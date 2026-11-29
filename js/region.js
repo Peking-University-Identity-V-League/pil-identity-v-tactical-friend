@@ -178,7 +178,7 @@ export function drawCanvas() {
   
   if (selDisplay.doors && doorIcon.loaded) {
     const doorSize = Math.max(14, Math.round(canvasWidth * selDisplay.doorSize / 100))
-    MAPS_DATA[S.currentMapId].escapeDoors.slice(0, 2).forEach(([dx, dy]) => {
+    MAPS_DATA[S.currentMapId].escapeDoors.forEach(({ location: [dx, dy] }) => {
       ctx.drawImage(doorIcon.img,
         dx / MAPS_DATA[S.currentMapId].mapSize[0] * canvasWidth - doorSize / 2,
         dy / MAPS_DATA[S.currentMapId].mapSize[1] * canvasHeight - doorSize / 2,

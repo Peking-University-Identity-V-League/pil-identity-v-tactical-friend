@@ -39,7 +39,7 @@ function mapProfiles() {
   return MAPS_DATA.map(map => ({
     id: map.mapId, sceneId: map.game_id, scaleRange: map.scaleRange, rotateWorldAxes: map.rotateWorldAxes,
     size: map.mapSize, ciphers: map.ciphers,
-    combinations: map.cipherCombinations, doors: map.escapeDoors.slice(0, 2),
+    combinations: map.cipherCombinations, doors: map.escapeDoors,
     chairGroups: rocketChairGroups(map), basements: Object.values(map.basements ?? {}),
     dungeons: map.dungeons, spawnGroups: spawnPointGroups(map),
   }));
@@ -302,13 +302,14 @@ function cipherStateAt(cipher, at) {
 function renderCipherRows(at) {
   for (const { cipher, samples, icon, bar, percent, fixers } of cipherRows) {
     const { done, forced, index, value, pct } = cipherStateAt(cipher, at);
-    const shown = value == null ? tr('cipher.unknown') : Math.round(value * 10) / 10 + '%';
+    const rounded = value == null ? null : Math.round(value * 10) / 10;
+    const shown = rounded == null ? tr('cipher.unknown') : rounded.toFixed(1) + '%';
     const actors = done ? tr('event.cipher') : forced ? tr('cipher.forced') : samples[index]?.fixers || '—';
     if (percent.textContent !== shown) {
       percent.textContent = shown;
       // 用 visibility 而非 hidden：保留滑块占位，「未知」行与有进度行按列对齐
       bar.style.visibility = value == null ? 'hidden' : 'visible';
-      if (value != null) bar.value = Math.round(value * 10) / 10;
+      if (rounded != null) bar.value = rounded;
       const src = tacCipherIconFor(pct);
       if (icon.getAttribute('src') !== src) icon.src = src;
     }
@@ -379,8 +380,8 @@ function installSession(replay) {
     layer.append(pin.el, pctLabel);
     return { ...pin, type: 'cipher', cipher, pctLabel };
   });
-  replay.doors.forEach((xy, index) => {
-    const pin = makePin('tac-replay-door', COMMON_ICON_URL.escapeDoor, tr('event.gatePoint', { index: index + 1 }));
+  replay.doors.forEach(({ xy, name }) => {
+    const pin = makePin('tac-replay-door', COMMON_ICON_URL.escapeDoor, name);
     movePin(pin.el, xy);
     layer.append(pin.el);
     markerNodes.push({ ...pin, type: 'gate' });
@@ -395,12 +396,13 @@ function installSession(replay) {
   const roles = new Map(replay.players.map(p => [p.uid, playerRoleName(p)]));
   cipherRows = buildCipherRows(replay.ciphers, roles);
   const ciphers = new Map(replay.ciphers.map(p => [p.uid, p.name]));
+  const doors = new Map(replay.doors.map(door => [door.game_id, door.name]));
   eventNodes = replay.events.filter(event => event.time >= replay.playbackStart).map(event => {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'tac-add-btn';
     const target = event.type === 'cipher' ? ciphers.get(event.target) ?? tr('cipher.unknownPoint')
-      : event.type === 'gate' && event.door != null ? tr('event.gatePoint', { index: event.door + 1 }) : '';
+      : event.type === 'gate' ? doors.get(event.doorId) : '';
     const moment = document.createElement('span');
     moment.className = 'tac-timeline-time';
     moment.textContent = clock(elapsedTime(replay, event.time));
@@ -479,6 +481,7 @@ function render() {
   tacMapWrap.classList.toggle('tac-show-replay', show);
   $('Go').hidden = here;
   $('Play').disabled = !here;
+  $('CardPlay').disabled = !here;
   $('Scrub').disabled = !here;
   $('Add').disabled = !here;
   $('Scrub').value = String(elapsedTime(session, time));
@@ -533,11 +536,13 @@ function seek(at) {
 }
 
 function setPlayLabel(playing) {
-  const play = $('Play');
-  play.textContent = playing ? '⏸' : '▶';
-  play.title = tr(playing ? 'control.pause' : 'control.play');
-  play.setAttribute('aria-label', play.title);
-  play.setAttribute('aria-pressed', String(playing));
+  const label = tr(playing ? 'control.pause' : 'control.play');
+  for (const play of [$('Play'), $('CardPlay')]) {
+    play.textContent = playing ? '⏸' : '▶';
+    play.title = label;
+    play.setAttribute('aria-label', label);
+    play.setAttribute('aria-pressed', String(playing));
+  }
 }
 
 function pause() {
@@ -576,14 +581,15 @@ export function bindReplay(onAdd) {
   $('Help').addEventListener('click', () => help.showModal());
   help.addEventListener('click', event => { if (event.target === help) help.close(); });
   $('Demo').addEventListener('click', async () => {
-    // 自带示例回放：抓取 replay_reference/01/ 下的文件，走与文件夹导入相同的解析流程
+    // 自带示例回放：抓取 replay_reference/01/ 下的文件，走与文件夹导入相同的解析流程。
+    // b站 toy 等平台不上传 .txt，文件以 .json 扩展名存放；解析器只认 File.name，这里还原为 .txt。
     const base = 'replay_reference/01/';
     const demo = $('Demo');
     demo.disabled = true;
     try {
       const files = [];
       const fetchFile = async name => {
-        const res = await fetch(base + name);
+        const res = await fetch(base + name.replace(/\.txt$/, '.json'));
         if (!res.ok) throw new Error(name);
         files.push(new File([await res.arrayBuffer()], name));
       };
@@ -591,9 +597,11 @@ export function bindReplay(onAdd) {
       await fetchFile('total_info.txt');
       for (let i = 0; ; i++) {
         const name = 'battle_frames_snapshot_' + i + '.txt';
-        const res = await fetch(base + name);
-        if (!res.ok) break;
-        files.push(new File([await res.arrayBuffer()], name));
+        try {
+          await fetchFile(name);
+        } catch {
+          break;
+        }
       }
       help.close();
       pending = { files, folder: '01' };
@@ -644,12 +652,17 @@ export function bindReplay(onAdd) {
     pause();
     seek(Math.round((session.playbackStart + Number($('Scrub').value)) * 1000) / 1000);
   });
-  $('Play').addEventListener('click', () => {
+  const togglePlayback = () => {
     if (!session || frame) { pause(); return; }
     if (time >= session.duration) seek(session.playbackStart);
     setPlayLabel(true);
     frame = requestAnimationFrame(tick);
-  });
+  };
+  $('Play').addEventListener('click', togglePlayback);
+  $('CardPlay').addEventListener('click', togglePlayback);
+  const speed = $('Speed'), cardSpeed = $('CardSpeed');
+  speed.addEventListener('change', () => { cardSpeed.value = speed.value; });
+  cardSpeed.addEventListener('change', () => { speed.value = cardSpeed.value; });
   $('Add').addEventListener('click', () => addSnapshot(onAdd));
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
   if (typeof MutationObserver === 'function') {

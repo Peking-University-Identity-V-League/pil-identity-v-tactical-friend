@@ -46,6 +46,7 @@ function files({ zoneSelection = true } = {}) {
     }]),
     ...machines.map((point, i) => [i + 6, { uid: i + 6, unit_type: 3, pos: world(point) }]),
     [13, { uid: 13, unit_type: 10, pos: world([661, 134]) }],
+    [18, { uid: 18, unit_type: 6, pos: world([1214, 772]) }],
     ...basement.map((point, i) => {
       const [x, , z] = world(point);
       return [i + 14, { uid: i + 14, unit_type: 4, pos: [x, -68, z] }];
@@ -67,6 +68,10 @@ function files({ zoneSelection = true } = {}) {
     [1005.25, { et: 10150, key: 'rot_end' }],
     [1006, { et: 8, opt: 'camera_rot_end' }],
   ];
+  const gateEvents = zoneSelection ? [] : [
+    [1008.65, { key: 'sync_position_and_direction', uid: 2, sync_position: true, position: world([50, 180]) }],
+    [1008.75, { data: { func: 'on_open_door_success', args: [2, true] } }],
+  ];
   const recording = {
     'game_info.txt': { genius_data: {} },
     'total_info.txt': {
@@ -74,6 +79,7 @@ function files({ zoneSelection = true } = {}) {
       video_frame: { 0: { t1: 1005, t2: 1009 }, 1: { t1: null, t2: null } },
       markers: [
         ...(zoneSelection ? [{ time: 3, type: 'cipher_done', extra: { uid: 6, fixers: [2] } }] : []),
+        ...(zoneSelection ? [{ time: 3.75, type: 'gate_open', extra: { door_uid: 18, opener_uid: 2 } }] : []),
         { time: 4, type: 'eliminate', extra: { uid: 3 } },
       ],
       ...(zoneSelection ? { zone_select_info: { scene_id: 75, player_info: [
@@ -84,8 +90,9 @@ function files({ zoneSelection = true } = {}) {
     },
     'battle_frames_snapshot_1.txt': { data: [] },
     'battle_frames_snapshot_0.txt': {
-      data: [{ snap_shot: { event_data: { scene_id: 75, entities, has_select_zone_stage: zoneSelection } },
-        battle_event: [...intro, ...moves, ...cipherEvents].sort((a, b) => a[0] - b[0]) }],
+      data: [{ snap_shot: { event_data: { scene_id: 75, entities, has_select_zone_stage: zoneSelection,
+        entities_in_scene: { 18: { uid: 18, unit_type: 6, door_idx: '2' } } } },
+        battle_event: [...intro, ...moves, ...cipherEvents, ...gateEvents].sort((a, b) => a[0] - b[0]) }],
     },
   };
   return Object.entries(recording).map(([name, item]) => ({ name, mimeType: 'text/plain', buffer: pickle(item) }));
@@ -154,7 +161,11 @@ test('replay folder import checks files, jumps to a cipher event and transfers s
   await expect(timeline).toHaveCSS('position', 'fixed');
   await expect(timeline).toHaveCSS('bottom', '0px');
   await expect(footer).toBeHidden();
-  await expect(page.locator('#tacReplayMatchCard #tacReplayPlay')).toHaveCount(0);
+  const matchControls = page.locator('#tacReplayMatchCard .tac-replay-match-controls');
+  const cardPlay = matchControls.locator('#tacReplayCardPlay');
+  const cardSpeed = matchControls.getByRole('combobox', { name: '倍速' });
+  await expect(cardPlay).toBeVisible();
+  await expect(matchControls.getByRole('button', { name: '将此刻置入战术面板' })).toBeVisible();
   await expect(timeline.locator('#tacReplayAdd')).toHaveCount(0);
   await expect(page.locator('#tacReplayMatchCard ~ #tacReplayInfoCard')).toBeVisible();
   const cipherCard = page.locator('#tacReplayCipherCard');
@@ -170,15 +181,15 @@ test('replay folder import checks files, jumps to a cipher event and transfers s
     control.dispatchEvent(new Event('input'));
   }, at);
   await seek('5.51');
-  await expect(machines.first().locator(':scope > .tac-cipher-row-slider + .tac-cipher-row-val')).toHaveText('25%');
+  await expect(machines.first().locator(':scope > .tac-cipher-row-slider + .tac-cipher-row-val')).toHaveText('25.0%');
   await expect(machines.first()).toContainText('玩具商');
   await seek('6.51');
-  await expect(machines.first()).toContainText('35%');
+  await expect(machines.first()).toContainText('35.0%');
   await expect(page.locator('.tac-replay-cipher-pct').first()).toBeVisible();
   await expect(page.locator('.tac-replay-cipher-pct').first()).toHaveText('35%');
   await seek('8.5');
-  await expect(machines.first()).toContainText('100%');
-  await expect(machines.nth(1)).toContainText('30%');
+  await expect(machines.first()).toContainText('100.0%');
+  await expect(machines.nth(1)).toContainText('30.0%');
   await expect(machines.nth(1)).toContainText('大门解锁');
   await seek('0');
   await expect(machines.first()).toContainText('未知');
@@ -222,12 +233,24 @@ test('replay folder import checks files, jumps to a cipher event and transfers s
   }
   const columns = await eventList.locator('li').evaluateAll(rows =>
     rows.map(row => Array.from(row.children, cell => cell.getBoundingClientRect().x)));
-  expect(columns).toHaveLength(2);
+  expect(columns).toHaveLength(3);
   expect(columns[0]).toEqual(columns[1]);
+  expect(columns[0]).toEqual(columns[2]);
+  await expect(eventList).toContainText('逃生门打开·侧门');
   await expect(page.locator('#tacReplayEvents')).not.toContainText('ReplayPlayer');
   const play = timeline.locator('#tacReplayPlay');
+  const timelineSpeed = timeline.getByRole('combobox', { name: '倍速' });
+  await cardSpeed.selectOption('2');
+  await expect(timelineSpeed).toHaveValue('2');
+  await timelineSpeed.selectOption('1');
+  await expect(cardSpeed).toHaveValue('1');
   await expect(play).toHaveText('▶');
   await expect(play).toHaveAccessibleName('播放');
+  await cardPlay.click();
+  await expect(cardPlay).toHaveText('⏸');
+  await expect(play).toHaveAttribute('aria-pressed', 'true');
+  await play.click();
+  await expect(cardPlay).toHaveText('▶');
   await play.click();
   await expect(play).toHaveText('⏸');
   await expect(play).toHaveAttribute('aria-pressed', 'true');
@@ -238,6 +261,7 @@ test('replay folder import checks files, jumps to a cipher event and transfers s
   await expect(timeline).toBeVisible();
   await expect(play).toHaveText('▶');
   await expect(play).toHaveAttribute('aria-pressed', 'false');
+  await expect(cardPlay).toHaveAttribute('aria-pressed', 'false');
   await expect(footer).toBeHidden();
   await event.click();
   await expect(page.locator('#tacReplayTime')).toHaveText('0:08 / 0:09');
@@ -290,6 +314,7 @@ test('legacy cipher positions import without a group and show non-zone spawns', 
   await expect(page.locator('.tac-replay-cipher:visible')).toHaveCount(7);
   await expect(page.locator('#tacReplayEvents li').first()).toContainText('破译完成·');
   await expect(page.locator('#tacReplayEvents li').first()).not.toContainText('未知点位');
+  await expect(page.locator('#tacReplayEvents')).toContainText('逃生门打开·侧门');
   await expect(page.locator('#tacReplayTime')).toHaveText('0:0 / 0:03');
   await expect(page.locator('#tacReplayScrub')).toHaveValue('0');
   await expect(page.locator('#tacReplayCiphers li').first()).toContainText('29.9%');
