@@ -209,6 +209,7 @@ export function bindToolbar() {
   });
   document.querySelectorAll('.tac-tool[data-tool]').forEach((btn) =>
     btn.addEventListener('click', () => setTacTool(btn.dataset.tool)));
+  syncTacSubCards();
 }
 
 export function bindMap3dNavigation() {

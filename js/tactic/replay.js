@@ -32,6 +32,7 @@ let layer;
 let rosterNodes = [];
 let markerNodes = [];
 let eventNodes = [];
+let cipherRows = [];
 let pending = null;
 
 function mapProfiles() {
@@ -156,11 +157,11 @@ function clock(value) {
     + '.' + String(centiseconds % 100).padStart(2, '0');
 }
 
-function floorIndex(points, target) {
+function floorIndex(points, target, timestamp = point => point[0]) {
   let lo = 0, hi = points.length;
   while (lo < hi) {
     const mid = (lo + hi) >>> 1;
-    if (points[mid][0] <= target) lo = mid + 1;
+    if (timestamp(points[mid]) <= target) lo = mid + 1;
     else hi = mid;
   }
   return Math.max(0, lo - 1);
@@ -241,6 +242,52 @@ function renderScene(replay) {
   }));
 }
 
+function buildCipherRows(ciphers, roles) {
+  const list = $('Ciphers');
+  list.replaceChildren();
+  return ciphers.map(cipher => {
+    const row = document.createElement('li');
+    const name = document.createElement('span');
+    name.textContent = cipher.name;
+    const reading = document.createElement('span');
+    const bar = document.createElement('progress');
+    bar.max = 100;
+    bar.setAttribute('aria-label', cipher.name);
+    const percent = document.createElement('span');
+    reading.append(bar, percent);
+    const fixers = document.createElement('span');
+    const samples = cipher.samples.map(sample => ({
+      ...sample,
+      fixers: [...new Set(sample.players.map(id => roles.get(id)))].concat(
+        sample.unknownFixer ? [tr('cipher.unknownRole')] : []).join(' · '),
+    }));
+    row.append(name, reading, fixers);
+    list.append(row);
+    return { cipher, samples, bar, percent, fixers };
+  });
+}
+
+function renderCipherRows(at) {
+  for (const { cipher, samples, bar, percent, fixers } of cipherRows) {
+    const done = cipher.doneAt != null && at >= cipher.doneAt;
+    const forced = !done && cipher.forcedAt != null && at >= cipher.forcedAt;
+    const lookupTime = forced ? cipher.forcedAt : at;
+    const known = samples.length && lookupTime >= samples[0].time;
+    const sample = known ? samples[floorIndex(samples, lookupTime, point => point.time)] : null;
+    const estimated = sample && lookupTime > sample.time && sample.rate !== 0;
+    const value = done ? 100 : !sample ? null : estimated
+      ? Math.max(0, Math.min(99.9, sample.value + (lookupTime - sample.time) * sample.rate)) : sample.value;
+    const shown = value == null ? tr('cipher.unknown') : (estimated && !done ? '≈' : '') + Math.round(value * 10) / 10 + '%';
+    const actors = done ? tr('event.cipher') : forced ? tr('cipher.forced') : sample?.fixers || '—';
+    if (percent.textContent !== shown) {
+      percent.textContent = shown;
+      bar.hidden = value == null;
+      if (value != null) bar.value = Math.round(value * 10) / 10;
+    }
+    if (fixers.textContent !== actors) fixers.textContent = actors;
+  }
+}
+
 function makePin(className, url, label) {
   const el = document.createElement('span');
   el.className = 'tac-replay-pin ' + className;
@@ -294,13 +341,11 @@ function installSession(replay) {
     layer.append(pin.el);
     return { player, path, ...pin };
   });
-  const doneAt = new Map();
-  for (const e of replay.events) if (e.type === 'cipher' && !doneAt.has(e.target)) doneAt.set(e.target, e.time);
   markerNodes = replay.ciphers.map(cipher => {
     const pin = makePin('tac-replay-cipher', COMMON_ICON_URL.cipherMachine, cipher.name);
     movePin(pin.el, cipher.xy);
     layer.append(pin.el);
-    return { ...pin, type: 'cipher', at: doneAt.get(cipher.uid) ?? Infinity };
+    return { ...pin, type: 'cipher', at: cipher.doneAt ?? Infinity };
   });
   replay.doors.forEach((xy, index) => {
     const pin = makePin('tac-replay-door', COMMON_ICON_URL.escapeDoor, tr('event.gatePoint', { index: index + 1 }));
@@ -316,12 +361,13 @@ function installSession(replay) {
     markerNodes.push({ ...pin, type: point.type, basement: point.basement, at: Infinity });
   }
   const roles = new Map(replay.players.map(p => [p.uid, playerRoleName(p)]));
+  cipherRows = buildCipherRows(replay.ciphers, roles);
   const ciphers = new Map(replay.ciphers.map(p => [p.uid, p.name]));
   eventNodes = replay.events.map(event => {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'tac-anim-btn';
-    const target = event.type === 'cipher' ? ciphers.get(event.target)
+    const target = event.type === 'cipher' ? ciphers.get(event.target) ?? tr('cipher.unknownPoint')
       : event.type === 'gate' && event.door != null ? tr('event.gatePoint', { index: event.door + 1 }) : '';
     const moment = document.createElement('span');
     moment.className = 'tac-timeline-time';
@@ -353,6 +399,7 @@ function installSession(replay) {
   renderScene(replay);
   $('InfoCard').open = true;
   $('MatchCard').open = true;
+  $('CipherCard').open = true;
   syncReplayView();
 }
 
@@ -400,6 +447,7 @@ function render() {
   $('Add').disabled = !here || snapshotTokens().length === 0;
   $('Scrub').value = String(time);
   $('Time').textContent = formatTimelineTime(time, session.duration);
+  if (active) renderCipherRows(time);
 
   for (const { event, row } of eventNodes) row.classList.toggle('is-past', event.time <= time);
   if (!show) return;
@@ -474,6 +522,7 @@ export function syncReplayView(enabled = active) {
   $('ImportCard').hidden = !enabled;
   $('InfoCard').hidden = !enabled || !session;
   $('MatchCard').hidden = !enabled || !session;
+  $('CipherCard').hidden = !enabled || !session;
   $('Timeline').hidden = !enabled || !session;
   if (entering) $('ImportCard').open = true;
   syncImport();
@@ -538,8 +587,10 @@ export function bindReplay(onAdd) {
     rosterNodes = [];
     markerNodes = [];
     eventNodes = [];
+    cipherRows = [];
     $('Players').replaceChildren();
     $('Events').replaceChildren();
+    $('Ciphers').replaceChildren();
     $('Scene').replaceChildren();
     $('Status').textContent = '';
     tacMapWrap.classList.remove('tac-show-replay');

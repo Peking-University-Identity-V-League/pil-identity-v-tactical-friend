@@ -267,11 +267,14 @@ function matchCipherGroup(ciphers, map) {
   const det = xx * zz - xz * xz;
   if (!(det > 1)) throw new ReplayError('calibration');
   const labels = new Map(map.ciphers.map(cipher => [cipher.id, cipher]));
+  const knownPositions = new Set(map.ciphers.map(cipher => cipher.pos_id).filter(Number.isInteger));
   const [minScale, maxScale] = map.scaleRange;
   let best = null, second = Infinity;
   function evaluate(order, group, meanU, meanV) {
     let xu = 0, zu = 0, xv = 0, zv = 0;
     for (let i = 0; i < n; i++) {
+      const posId = ciphers[i].pos_id;
+      if (knownPositions.has(posId) && order[i].pos_id !== posId) return;
       const [x, z] = centered[i], [u, v] = order[i].location;
       xu += x * (u - meanU); zu += z * (u - meanU);
       xv += x * (v - meanV); zv += z * (v - meanV);
@@ -395,6 +398,99 @@ function identifyLayouts(points, map, dungeon) {
   };
 }
 
+function createCipherRecorder() {
+  const streams = new Map();
+  const starts = new Map();
+  // Index starts by player and time so nearby broadcasts can be matched without scanning the whole replay.
+  const bucket = time => Math.floor(time / 0.05);
+  const nearby = (time, player) => {
+    const b = bucket(time);
+    return [b - 1, b, b + 1].flatMap(i => starts.get(player + ':' + i) ?? [])
+      .filter(start => Math.abs(start.time - time) <= 0.05);
+  };
+  return {
+    read(time, data, ciphers, players) {
+      const { func, id, args } = data ?? {};
+      if (func === 'broadcast_all') {
+        const start = args?.[0];
+        if (start?.opt !== 1 || !players.has(start.uid) || !ciphers.has(start.target_uid)) return;
+        const key = start.uid + ':' + bucket(time);
+        if (!starts.has(key)) starts.set(key, []);
+        starts.get(key).push({ time, target: start.target_uid });
+        return;
+      }
+      if (!uid(id) || !Array.isArray(args)) return;
+      const [value, rate, fixers] = args;
+      const isProgress = func === 'client_update_process' && fixers && typeof fixers === 'object'
+        && !Array.isArray(fixers) && Number.isFinite(value) && value >= 0 && value <= 100 && Number.isFinite(rate);
+      const isDone = func === 'process_fix_compete' && Array.isArray(value)
+        && Number.isInteger(rate) && rate >= 0 && rate <= 4;
+      const isForced = func === 'complete_fixed_by_door';
+      if (!isProgress && !isDone && !isForced) return;
+      if (!streams.has(id)) streams.set(id, { id, samples: [], done: null, forcedAt: null });
+      const stream = streams.get(id);
+      if (isProgress) {
+        const fixerIds = Object.keys(fixers).map(Number).filter(uid);
+        stream.samples.push({ time, value, rate, players: fixerIds.filter(player => players.has(player)),
+          unknownFixer: fixerIds.some(player => !players.has(player)) });
+      }
+      if (isDone && stream.done === null) {
+        const participants = [...value, ...(Array.isArray(fixers) ? fixers : [])];
+        stream.done = { time, order: rate, players: [...new Set(participants.filter(player => players.has(player)))] };
+      }
+      if (isForced && stream.forcedAt === null) stream.forcedAt = time;
+    },
+    resolve(ciphers, markers, events) {
+      const tracks = new Map([...ciphers].map(uid => [uid, { samples: [], doneAt: null, forcedAt: null }]));
+      for (const stream of streams.values()) {
+        const done = stream.done;
+        const sameTime = done ? markers.filter(mark => Math.abs(mark.time - done.time) <= 0.15) : [];
+        const sameOrder = sameTime.filter(mark => mark.order === done.order);
+        const candidates = sameOrder.length ? sameOrder : sameTime.filter(mark => mark.order == null);
+        stream.marker = candidates.length === 1 ? candidates[0] : null;
+        const strong = stream.marker?.target ?? (ciphers.has(stream.id) ? stream.id : null);
+        const related = new Set();
+        if (strong == null) {
+          for (const sample of stream.samples) {
+            for (const player of sample.players) {
+              const matches = new Set(nearby(sample.time, player).map(start => start.target));
+              if (matches.size === 1) related.add(matches.values().next().value);
+            }
+          }
+        }
+        stream.target = strong ?? (related.size === 1 ? related.values().next().value : null);
+      }
+      const byTarget = new Map();
+      for (const stream of streams.values()) {
+        if (stream.target == null) continue;
+        if (!byTarget.has(stream.target)) byTarget.set(stream.target, []);
+        byTarget.get(stream.target).push(stream);
+      }
+      for (const [target, sources] of byTarget) {
+        if (sources.length !== 1) continue;
+        const { samples, forcedAt } = sources[0];
+        const track = tracks.get(target);
+        track.samples = samples.filter(sample => forcedAt == null || sample.time < forcedAt - 0.05 || sample.value < 100)
+          .sort((a, b) => a.time - b.time);
+        track.forcedAt = forcedAt;
+      }
+      for (const marker of markers) {
+        const { target, time, players } = marker;
+        events.push({ type: 'cipher', target, time, players });
+        tracks.get(target).doneAt ??= time;
+      }
+      for (const { done, target, marker } of streams.values()) {
+        if (!done || marker) continue;
+        const track = tracks.get(target);
+        if (track?.doneAt != null && Math.abs(track.doneAt - done.time) <= 0.15) continue;
+        if (track && track.doneAt == null) track.doneAt = done.time;
+        events.push({ type: 'cipher', time: done.time, target, players: done.players });
+      }
+      return tracks;
+    },
+  };
+}
+
 export async function parseReplay(files, maps, { roleIds = {}, progress = () => {}, cancelled = () => false } = {}) {
   const { game, total, frames } = collectReplayFiles(files);
   const gameInfo = await readFile(game);
@@ -424,7 +520,9 @@ export async function parseReplay(files, maps, { roleIds = {}, progress = () => 
   let map, players, ciphers, entities, calibration, hasZoneSelection, count = 0, duration = 0;
   const events = [];
   const gateEvents = [];
-  const cipherEvents = new Map();
+  const cipherRecorder = createCipherRecorder();
+  const cipherMarkers = [];
+  let cipherUids;
   const talentByUid = new Map(Object.values(gameInfo.genius_data).filter(p => uid(p?.uid)).map(p => [p.uid, p]));
   for (let index = 0; index < frames.length; index++) {
     if (cancelled()) throw new ReplayError('cancelled');
@@ -462,6 +560,7 @@ export async function parseReplay(files, maps, { roleIds = {}, progress = () => 
       }));
       if (players.size !== 5 || [...players.values()].filter(p => p.camp === 'hunter').length !== 1) throw new ReplayError('roster');
       ciphers = entities.filter(e => e.unit_type === 3);
+      cipherUids = new Set(ciphers.map(cipher => cipher.uid));
       calibration = matchCipherGroup(ciphers, map);
     }
     const span = meta.video_frame?.[index];
@@ -496,13 +595,7 @@ export async function parseReplay(files, maps, { roleIds = {}, progress = () => 
         if (func === 'on_open_door_success' && args?.[1] === true && players.has(arg)) {
           gateEvents.push({ time, type: 'gate', players: [arg] });
         }
-        if (func === 'process_fix_compete' && uid(event.data.id) && Array.isArray(arg)
-            && Number.isInteger(args[1]) && args[1] >= 0 && args[1] <= 4) {
-          const fixers = [...new Set(arg.filter(id => players.has(id)))];
-          if (fixers.length && !cipherEvents.has(event.data.id)) {
-            cipherEvents.set(event.data.id, { time, type: 'cipher', players: fixers });
-          }
-        }
+        cipherRecorder.read(time, event.data, cipherUids, players);
       }
     }
     progress(index + 1, frames.length);
@@ -514,8 +607,9 @@ export async function parseReplay(files, maps, { roleIds = {}, progress = () => 
     const time = roundTime(marker.time + origin - t0), extra = marker.extra ?? {};
     if (!isTime(time)) throw new ReplayError('invalid', { file: total.name });
     duration = Math.max(duration, time);
-    if (marker.type === 'cipher_done' && uid(extra.uid)) {
-      events.push({ time, type: 'cipher', target: extra.uid, players: Array.isArray(extra.fixers) ? extra.fixers.filter(id => players.has(id)) : [] });
+    if (marker.type === 'cipher_done' && cipherUids.has(extra.uid)) {
+      cipherMarkers.push({ time, target: extra.uid, order: extra.generator_num,
+        players: Array.isArray(extra.fixers) ? extra.fixers.filter(id => players.has(id)) : [] });
     } else if (marker.type === 'gate_open') {
       events.push({ time, type: 'gate', target: uid(extra.door_uid) ? extra.door_uid : null,
         players: players.has(extra.opener_uid) ? [extra.opener_uid] : [] });
@@ -525,7 +619,7 @@ export async function parseReplay(files, maps, { roleIds = {}, progress = () => 
       events.push({ time, type: 'eliminate', players: [extra.uid] });
     }
   }
-  if (!events.some(event => event.type === 'cipher')) events.push(...cipherEvents.values());
+  const cipherTracks = cipherRecorder.resolve(cipherUids, cipherMarkers, events);
   for (const event of gateEvents) {
     if (!events.some(other => other.type === 'gate' && Math.abs(other.time - event.time) < 1
       && other.players[0] === event.players[0])) events.push(event);
@@ -558,7 +652,7 @@ export async function parseReplay(files, maps, { roleIds = {}, progress = () => 
     version: 1, mapId: map.id, group, rms, duration: roundTime(duration), matchType: Number.isSafeInteger(meta.match_type) ? meta.match_type : null,
     players: roster,
     ciphers: ciphers.map((c, i) => ({ uid: c.uid, id: targets[i].id, name: targets[i].name,
-      xy: targets[i].location.map((coord, axis) => coord / map.size[axis]) })),
+      xy: targets[i].location.map((coord, axis) => coord / map.size[axis]), ...cipherTracks.get(c.uid) })),
     staticPoints, doors, events, hasZoneSelection,
     layouts: { ...identifyLayouts(staticPoints, map, dungeon), spawnGroup },
   };

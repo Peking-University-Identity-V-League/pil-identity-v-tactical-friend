@@ -54,13 +54,22 @@ function files({ zoneSelection = true } = {}) {
   const moves = spawn.map(([x, y], i) => [1007 + i / 100, {
     data: { func: 'handle_joystick_move_self_event', args: [{ uid: i + 1, pos: world([x + 10, y]) }] },
   }]);
+  const cipherEvents = [
+    [1005.5, { data: { func: 'broadcast_all', args: [{ opt: 1, uid: 2, target_uid: 6 }] } }],
+    [1005.51, { data: { id: 494, func: 'client_update_process', args: [25, 10, { 2: 1 }] } }],
+    [1006.5, { data: { func: 'broadcast_all', args: [{ opt: 1, uid: 4, target_uid: 7 }] } }],
+    [1006.51, { data: { id: 506, func: 'client_update_process', args: [30, 0, { 4: 1 }] } }],
+    [1008, { data: { id: 494, func: 'process_fix_compete', args: [[2], 4, [2]] } }],
+    [1008.5, { data: { id: 506, func: 'complete_fixed_by_door', args: [0] } }],
+    [1008.5, { data: { id: 506, func: 'client_update_process', args: [100, 0, {}] } }],
+  ];
   const recording = {
     'game_info.txt': { genius_data: {} },
     'total_info.txt': {
       version: 1, begin_battle_time_client: 1000, first_happen_time: 1005,
       video_frame: { 0: { t1: 1005, t2: 1009 }, 1: { t1: null, t2: null } },
       markers: [
-        { time: 3, type: 'cipher_done', extra: { uid: 6, fixers: [2] } },
+        ...(zoneSelection ? [{ time: 3, type: 'cipher_done', extra: { uid: 6, fixers: [2] } }] : []),
         { time: 4, type: 'eliminate', extra: { uid: 3 } },
       ],
       ...(zoneSelection ? { zone_select_info: { scene_id: 75, player_info: [
@@ -71,7 +80,8 @@ function files({ zoneSelection = true } = {}) {
     },
     'battle_frames_snapshot_1.txt': { data: [] },
     'battle_frames_snapshot_0.txt': {
-      data: [{ snap_shot: { event_data: { scene_id: 75, entities, has_select_zone_stage: zoneSelection } }, battle_event: moves }],
+      data: [{ snap_shot: { event_data: { scene_id: 75, entities, has_select_zone_stage: zoneSelection } },
+        battle_event: [...moves, ...cipherEvents].sort((a, b) => a[0] - b[0]) }],
     },
   };
   return Object.entries(recording).map(([name, item]) => ({ name, mimeType: 'text/plain', buffer: pickle(item) }));
@@ -85,7 +95,9 @@ async function writeReplayFolder(testInfo, name, entries) {
 }
 
 test('replay folder import checks files, jumps to a cipher event and transfers selected roles with undo', async ({ page }, testInfo) => {
+  await expect(page.locator('#tacCipherCard')).toBeVisible();
   await tool(page, 'replay');
+  await expect(page.locator('#tacCipherCard')).toBeHidden();
   const timeline = page.locator('#tacReplayTimeline');
   const footer = page.locator('.footer');
   await expect(timeline).toBeHidden();
@@ -121,7 +133,30 @@ test('replay folder import checks files, jumps to a cipher event and transfers s
   await expect(footer).toBeHidden();
   await expect(page.locator('#tacReplayMatchCard #tacReplayPlay')).toHaveCount(0);
   await expect(timeline.locator('#tacReplayAdd')).toHaveCount(0);
-  await expect(page.locator('#tacReplayMatchCard + #tacReplayInfoCard')).toBeVisible();
+  await expect(page.locator('#tacReplayMatchCard ~ #tacReplayInfoCard')).toBeVisible();
+  const cipherCard = page.locator('#tacReplayCipherCard');
+  await expect(cipherCard).toBeVisible();
+  const machines = cipherCard.locator('li');
+  await expect(machines).toHaveCount(7);
+  await expect(machines.first()).toContainText('未知');
+  await cipherCard.locator('summary').click();
+  await expect(machines.first()).toBeHidden();
+  await cipherCard.locator('summary').click();
+  const seek = at => page.locator('#tacReplayScrub').evaluate((control, time) => {
+    control.value = time;
+    control.dispatchEvent(new Event('input'));
+  }, at);
+  await seek('5.51');
+  await expect(machines.first()).toContainText('25%');
+  await expect(machines.first()).toContainText('玩具商');
+  await seek('6.51');
+  await expect(machines.first()).toContainText('≈35%');
+  await seek('8.5');
+  await expect(machines.first()).toContainText('100%');
+  await expect(machines.nth(1)).toContainText('30%');
+  await expect(machines.nth(1)).toContainText('大门解锁');
+  await seek('0');
+  await expect(machines.first()).toContainText('未知');
   for (const id of ['tacReplayEvents', 'tacReplayPlayers', 'tacReplayScene']) {
     const content = page.locator('#' + id);
     const toggle = page.locator(`.tac-replay-section:has(#${id}) > summary`);
@@ -215,4 +250,6 @@ test('legacy cipher positions import without a group and show non-zone spawns', 
     '未知组别密码机', '第1组地窖', '未知组别狂欢之椅', '第1组地下室', '第1组出生点',
   ]);
   await expect(page.locator('.tac-replay-cipher:visible')).toHaveCount(7);
+  await expect(page.locator('#tacReplayEvents li').first()).toContainText('破译完成·');
+  await expect(page.locator('#tacReplayEvents li').first()).not.toContainText('未知点位');
 });

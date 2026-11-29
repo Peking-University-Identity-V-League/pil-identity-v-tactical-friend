@@ -5250,6 +5250,19 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
 .tac-replay-player-table .tac-anim-btn { white-space: nowrap; }
 .tac-replay-player-name { font-size: 12px; }
 .tac-replay-player-zone { font-size: 11px; color: var(--text-secondary); }
+.tac-replay-ciphers { list-style: none; padding: 0; margin: 0; font-size: 12px; }
+.tac-replay-ciphers li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 5px 0;
+  overflow-wrap: anywhere;
+}
+.tac-replay-ciphers li + li { border-top: 1px solid var(--border); }
+.tac-replay-ciphers li > :nth-child(2) { display: flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
+.tac-replay-ciphers progress { flex: 1; min-width: 0; height: 8px; accent-color: var(--scrub-accent); }
+.tac-replay-ciphers progress + span { white-space: nowrap; }
 .tac-replay-events {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
