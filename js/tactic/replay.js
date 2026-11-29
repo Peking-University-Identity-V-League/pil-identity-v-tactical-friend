@@ -1,7 +1,7 @@
 import { formatTimelineTime } from '../core/anim.js';
 import { showToast, tacMapWrap, tacticView } from '../core/dom.js';
 import { translate } from '../core/i18n.js';
-import { tacBoard, tacDisplay } from '../core/persist.js';
+import { tacBoard, tacDisplay, tacSave } from '../core/persist.js';
 import { S } from '../core/state.js';
 import { COMMON_ICON_URL } from '../data/items_common.js';
 import { MAPS_DATA, rocketChairGroups, spawnPointGroups } from '../data/maps.js';
@@ -360,15 +360,22 @@ function installSession(replay) {
   const zones = MAPS_DATA[replay.mapId].zones;
   const playersByCamp = ['survivor', 'hunter'].flatMap(camp => replay.players.filter(player => player.camp === camp));
   roster.append(...playersByCamp.map(player => makePlayerRow(player, zones)));
-  rosterNodes = replay.players.map((player, index) => {
+  const survivorColors = ['#38bdf8', '#6de8aa', '#f3c153', '#c597ff'];
+  let survivorIndex = 0;
+  rosterNodes = replay.players.map(player => {
     const pin = makePin('tac-replay-player', TAC_ROLES[player.role]?.icon ?? COMMON_ICON_URL[player.camp], labelPlayer(player));
+    const bearing = document.createElement('span');
+    bearing.className = 'tac-replay-bearing';
+    bearing.hidden = true;
+    bearing.setAttribute('aria-hidden', 'true');
+    pin.el.append(bearing);
     const path = document.createElementNS(TAC_SVG_NS, 'path');
-    const color = ['#f7586c', '#38bdf8', '#f3c153', '#6de8aa', '#c597ff'][index];
+    const color = player.camp === 'hunter' ? '#f7586c' : survivorColors[survivorIndex++];
     path.setAttribute('stroke', color);
     pin.el.style.setProperty('--replay-player', color);
     svg.append(path);
     layer.append(pin.el);
-    return { player, path, ...pin };
+    return { player, path, bearing, ...pin };
   });
   markerNodes = replay.ciphers.map(cipher => {
     const pin = makePin('tac-replay-cipher', COMMON_ICON_URL.cipherMachine, cipher.name);
@@ -391,7 +398,7 @@ function installSession(replay) {
     const pin = makePin('tac-replay-object', COMMON_ICON_URL[point.type === 'chair' ? 'rocketChair' : 'box'], tr('object.' + point.type));
     movePin(pin.el, point.xy);
     layer.append(pin.el);
-    markerNodes.push({ ...pin, type: point.type, basement: point.basement });
+    markerNodes.push({ ...pin, type: point.type, uid: point.uid, basement: point.basement });
   }
   const roles = new Map(replay.players.map(p => [p.uid, playerRoleName(p)]));
   cipherRows = buildCipherRows(replay.ciphers, roles);
@@ -490,10 +497,23 @@ function render() {
 
   for (const { event, row } of eventNodes) row.classList.toggle('is-past', event.time <= time);
   if (!show) return;
-  for (const { el, img, type, basement, cipher, pctLabel } of markerNodes) {
+  layer.classList.toggle('tac-replay-circle', tacDisplay.replayCircle);
+  layer.style.setProperty('--replay-role-size', tacDisplay.replayRoleSize + '%');
+  let showAllChairs = false;
+  const occupiedChairs = new Set();
+  for (const player of session.players) {
+    const { chairVisibility, end } = player;
+    if (!chairVisibility.length || (end != null && time >= end)) continue;
+    const [start, until, chair] = chairVisibility[floorIndex(chairVisibility, time)];
+    if (time < start || time >= until) continue;
+    if (chair == null) showAllChairs = true;
+    else occupiedChairs.add(chair);
+  }
+  for (const { el, img, type, uid, basement, cipher, pctLabel } of markerNodes) {
     const [visible, width] = type === 'cipher' ? [tacDisplay.ciphers, tacDisplay.cipherSize]
       : type === 'gate' ? [tacDisplay.escapeDoors, tacDisplay.escapeDoorSize]
-        : type === 'chair' ? [basement ? tacDisplay.rocketChairsBasement : tacDisplay.rocketChairs, tacDisplay.rocketChairSize]
+        : type === 'chair' ? [showAllChairs || occupiedChairs.has(uid)
+          || (basement ? tacDisplay.rocketChairsBasement : tacDisplay.rocketChairs), tacDisplay.rocketChairSize]
           : [basement ? tacDisplay.boxesBasement : tacDisplay.boxes, tacDisplay.boxSize];
     el.hidden = !visible;
     el.style.width = width + '%';
@@ -509,22 +529,28 @@ function render() {
       }
     }
   }
-  for (const { player, el, path } of rosterNodes) {
+  for (const { player, el, path, bearing } of rosterNodes) {
     const xy = selected.has(player.uid) ? positionAt(player, time) : null;
     el.hidden = !xy || !usable(xy);
     if (el.hidden) { path.removeAttribute('d'); continue; }
     movePin(el, xy);
-    const start = Math.max(0, time - 8);
-    let d = '';
-    for (let i = floorIndex(player.track, start); i < player.track.length; i++) {
+    const heading = tacDisplay.replayDirection ? player.headings[floorIndex(player.headings, time)] : null;
+    bearing.hidden = !heading || heading[0] > time;
+    if (!bearing.hidden) bearing.style.transform = `rotate(${heading[1]}deg)`;
+    if (!tacDisplay.replayTrail) { path.removeAttribute('d'); continue; }
+    const start = Math.max(session.playbackStart, time - tacDisplay.replayTrailSeconds);
+    const pathPoint = ([x, y]) => (x * 1000).toFixed(2) + ',' + (y * 1000).toFixed(2);
+    const tail = positionAt(player, start);
+    let d = tail && usable(tail) ? 'M' + pathPoint(tail) : '';
+    for (let i = floorIndex(player.track, start) + 1; i < player.track.length; i++) {
       const [t, x, y, gap] = player.track[i];
       if (t > time) break;
       if (!usable([x, y])) continue;
-      d += (gap || !d ? 'M' : 'L') + (x * 1000).toFixed(2) + ',' + (y * 1000).toFixed(2);
+      d += (gap || !d ? 'M' : 'L') + pathPoint([x, y]);
     }
     if (d) {
       const next = player.track[floorIndex(player.track, time) + 1];
-      if (!next?.[3]) d += 'L' + (xy[0] * 1000).toFixed(2) + ',' + (xy[1] * 1000).toFixed(2);
+      if (!next?.[3]) d += 'L' + pathPoint(xy);
     }
     path.setAttribute('d', d);
   }
@@ -569,14 +595,46 @@ export function syncReplayView(enabled = active) {
   $('InfoCard').hidden = !enabled || !session;
   $('MatchCard').hidden = !enabled || !session;
   $('CipherCard').hidden = !enabled || !session;
+  $('SettingsCard').hidden = !enabled;
   $('Timeline').hidden = !enabled || !session;
   if (entering) $('ImportCard').open = true;
   syncImport();
   render();
 }
 
+function bindReplaySettings() {
+  const size = $('RoleSize'), reset = $('RoleSizeDefault'), length = $('TrailSeconds');
+  const sync = () => {
+    reset.checked = size.value === size.defaultValue;
+    $('TrailLength').textContent = tr('settings.seconds', { seconds: length.value });
+    length.disabled = !tacDisplay.replayTrail;
+  };
+  for (const [id, key] of [
+    ['Circle', 'replayCircle'], ['RoleSize', 'replayRoleSize'], ['Direction', 'replayDirection'],
+    ['Trail', 'replayTrail'], ['TrailSeconds', 'replayTrailSeconds'],
+  ]) {
+    const control = $(id);
+    const checkbox = control.type === 'checkbox';
+    if (checkbox) control.checked = tacDisplay[key];
+    else control.value = tacDisplay[key];
+    control.addEventListener(checkbox ? 'change' : 'input', () => {
+      tacDisplay[key] = checkbox ? control.checked : Number(control.value);
+      sync();
+      tacSave();
+      render();
+    });
+  }
+  reset.addEventListener('change', () => {
+    if (!reset.checked) return;
+    size.value = size.defaultValue;
+    size.dispatchEvent(new Event('input'));
+  });
+  sync();
+}
+
 export function bindReplay(onAdd) {
   bindReplayTalentTree();
+  bindReplaySettings();
   const help = $('HelpDialog');
   $('Help').addEventListener('click', () => help.showModal());
   help.addEventListener('click', event => { if (event.target === help) help.close(); });

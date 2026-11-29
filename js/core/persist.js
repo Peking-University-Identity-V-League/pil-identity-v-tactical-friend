@@ -213,6 +213,7 @@ export const tacDisplay = {
   boxesBasement: false,
   phoneBooths: false, phoneBoothSize: TAC_DISPLAY_DEFAULT.phoneBoothSize,
   springBoxes: false, springBoxRange: false, springBoxSize: TAC_DISPLAY_DEFAULT.springBoxSize,
+  replayCircle: true, replayRoleSize: 4, replayDirection: false, replayTrail: true, replayTrailSeconds: 8,
 
   showCoords: false,
   selGlow: true,

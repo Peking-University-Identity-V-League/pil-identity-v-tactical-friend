@@ -5231,6 +5231,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
 .tac-replay-tutorials .law-btn { text-decoration: none; }
 .tac-replay-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .tac-replay-actions label { display: flex; align-items: center; gap: 4px; }
+#tacReplaySettingsCard .tac-replay-actions { display: grid; gap: 6px; }
+#tacReplaySettingsCard .tac-replay-actions .tac-manage-row { align-items: center; }
+#tacReplaySettingsCard .tac-replay-actions #tacReplayTrailSeconds { width: 96px; flex: none; }
+#tacReplaySettingsCard .tac-replay-actions #tacReplayTrailLength { color: var(--text-secondary); font-size: 11px; }
 .tac-replay-match-controls { flex-wrap: nowrap; }
 .tac-replay-match-controls .tac-timeline-play { flex: none; }
 .tac-replay-match-controls .tac-add-btn { min-width: 0; overflow-wrap: anywhere; }
@@ -5275,6 +5279,21 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
 .tac-replay-ciphers li + li { border-top: 1px solid rgba(148, 163, 184, 0.15); }
 .tac-replay-cipher-slider { pointer-events: none; accent-color: var(--accent-ui); }
 .tac-replay-cipher-fixers { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); }
+/* 手机端：单行网格塞不下名称+滑杆+百分比+破译角色，改为三行——
+   首行 图标+名称+百分比，第二行整行滑杆，第三行破译角色 */
+@media (max-width: 768px) {
+  .tac-replay-ciphers li {
+    grid-template-columns: 22px minmax(0, 1fr) 44px;
+    grid-template-areas:
+      "icon name val"
+      "icon slider slider"
+      "icon fixers fixers";
+    row-gap: 3px;
+  }
+  .tac-replay-ciphers .tac-cipher-row-val { grid-area: val; align-self: center; }
+  .tac-replay-ciphers .tac-replay-cipher-slider { grid-area: slider; }
+  .tac-replay-ciphers .tac-replay-cipher-fixers { grid-area: fixers; white-space: normal; }
+}
 .tac-replay-events {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -5331,7 +5350,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
 }
-.tac-replay-player { width: 6%; z-index: 2; }
+.tac-replay-player { width: var(--replay-role-size, 4%); z-index: 2; }
 .tac-replay-badge {
   display: grid;
   place-items: center;
@@ -5340,13 +5359,26 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
   transform: rotate(calc(var(--k, 0) * 90deg));
 }
 .tac-replay-badge img { display: block; width: 100%; height: 100%; object-fit: contain; }
-.tac-replay-player .tac-replay-badge {
+.tac-replay-circle .tac-replay-player .tac-replay-badge {
   border: 2px solid var(--replay-player, #8bfa78);
   border-radius: 50%;
   background: #1a2029;
   box-shadow: 0 1px 4px #0008;
 }
-.tac-replay-player .tac-replay-badge img { border-radius: 50%; }
+.tac-replay-circle .tac-replay-player .tac-replay-badge img { border-radius: 50%; }
+.tac-replay-bearing { position: absolute; inset: 0; pointer-events: none; }
+.tac-replay-bearing::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  transform: translateY(-50%);
+  border: 4px solid transparent;
+  border-right: 0;
+  border-left: 7px solid var(--replay-player);
+  filter: drop-shadow(0 1px 2px #000);
+}
+#tacReplayTrailSeconds { width: clamp(65px, 26%, 140px); accent-color: var(--scrub-accent); }
 
 /* Replay talent viewer uses the same modal and theme tokens as the panel. */
 .tac-replay-dialog {
