@@ -518,6 +518,7 @@ export async function parseReplay(files, maps, { roleIds = {}, progress = () => 
   }
 
   let map, players, ciphers, entities, calibration, hasZoneSelection, count = 0, duration = 0;
+  let cameraEnd = Infinity, rotationEnd = Infinity;
   const events = [];
   const gateEvents = [];
   const cipherRecorder = createCipherRecorder();
@@ -579,6 +580,10 @@ export async function parseReplay(files, maps, { roleIds = {}, progress = () => 
         if (span && (span.t2 <= 0 || stamp < span.t1 - 1 || stamp > span.t2 + 1)) throw new ReplayError('mixed', { file: file.name });
         const time = roundTime(stamp - t0);
         duration = Math.max(duration, time);
+        if (stamp >= origin) {
+          if (event.et === 8 && event.opt === 'camera_rot_end') cameraEnd = Math.min(cameraEnd, time);
+          if (event.et === 10150 && event.key === 'rot_end') rotationEnd = Math.min(rotationEnd, time);
+        }
         const { func, args } = event.data ?? {}, arg = args?.[0];
         let who, pos, priority;
         if (func === 'handle_joystick_move_self_event' || func === 'handle_joystick_move_all_event') {
@@ -648,8 +653,10 @@ export async function parseReplay(files, maps, { roleIds = {}, progress = () => 
   }
   const dungeons = entities.filter(e => e.unit_type === 10);
   const dungeon = dungeons.length === 1 ? toPixels(dungeons[0].pos) : null;
+  const playbackStart = [cameraEnd, rotationEnd].find(time => time < roundTime(duration)) ?? 0;
   return {
-    version: 1, mapId: map.id, group, rms, duration: roundTime(duration), matchType: Number.isSafeInteger(meta.match_type) ? meta.match_type : null,
+    version: 1, mapId: map.id, group, rms, duration: roundTime(duration), playbackStart,
+    matchType: Number.isSafeInteger(meta.match_type) ? meta.match_type : null,
     players: roster,
     ciphers: ciphers.map((c, i) => ({ uid: c.uid, id: targets[i].id, name: targets[i].name,
       xy: targets[i].location.map((coord, axis) => coord / map.size[axis]), ...cipherTracks.get(c.uid) })),

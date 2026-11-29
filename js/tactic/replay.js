@@ -157,6 +157,10 @@ function clock(value) {
     + '.' + String(centiseconds % 100).padStart(2, '0');
 }
 
+function elapsedTime(replay, at) {
+  return Math.round((at - replay.playbackStart) * 1000) / 1000;
+}
+
 function floorIndex(points, target, timestamp = point => point[0]) {
   let lo = 0, hi = points.length;
   while (lo < hi) {
@@ -249,19 +253,18 @@ function buildCipherRows(ciphers, roles) {
     const row = document.createElement('li');
     const name = document.createElement('span');
     name.textContent = cipher.name;
-    const reading = document.createElement('span');
     const bar = document.createElement('progress');
     bar.max = 100;
     bar.setAttribute('aria-label', cipher.name);
     const percent = document.createElement('span');
-    reading.append(bar, percent);
+    percent.className = 'tac-replay-cipher-value';
     const fixers = document.createElement('span');
     const samples = cipher.samples.map(sample => ({
       ...sample,
       fixers: [...new Set(sample.players.map(id => roles.get(id)))].concat(
         sample.unknownFixer ? [tr('cipher.unknownRole')] : []).join(' · '),
     }));
-    row.append(name, reading, fixers);
+    row.append(name, bar, percent, fixers);
     list.append(row);
     return { cipher, samples, bar, percent, fixers };
   });
@@ -320,7 +323,7 @@ function installSession(replay) {
   closeReplayTalentTree();
   pause();
   session = replay;
-  time = 0;
+  time = replay.playbackStart;
   selected = new Set(replay.players.map(p => p.uid));
   const roster = $('Players'), events = $('Events');
   roster.replaceChildren();
@@ -375,7 +378,7 @@ function installSession(replay) {
   const roles = new Map(replay.players.map(p => [p.uid, playerRoleName(p)]));
   cipherRows = buildCipherRows(replay.ciphers, roles);
   const ciphers = new Map(replay.ciphers.map(p => [p.uid, p.name]));
-  eventNodes = replay.events.map(event => {
+  eventNodes = replay.events.filter(event => event.time >= replay.playbackStart).map(event => {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'tac-anim-btn';
@@ -383,7 +386,7 @@ function installSession(replay) {
       : event.type === 'gate' && event.door != null ? tr('event.gatePoint', { index: event.door + 1 }) : '';
     const moment = document.createElement('span');
     moment.className = 'tac-timeline-time';
-    moment.textContent = clock(event.time);
+    moment.textContent = clock(elapsedTime(replay, event.time));
     const action = document.createElement('span');
     action.className = 'tac-replay-event-action';
     const label = tr('event.' + event.type);
@@ -404,10 +407,7 @@ function installSession(replay) {
     events.append(row);
     return { event, row };
   });
-  $('Summary').textContent = tr('summary', {
-    map: MAPS_DATA[replay.mapId].mapName, duration: clock(replay.duration),
-  });
-  $('Scrub').max = String(replay.duration);
+  $('Scrub').max = String(elapsedTime(replay, replay.duration));
   renderScene(replay);
   $('InfoCard').open = true;
   $('MatchCard').open = true;
@@ -464,8 +464,8 @@ function render() {
   $('Play').disabled = !here;
   $('Scrub').disabled = !here;
   $('Add').disabled = !here;
-  $('Scrub').value = String(time);
-  $('Time').textContent = formatTimelineTime(time, session.duration);
+  $('Scrub').value = String(elapsedTime(session, time));
+  $('Time').textContent = formatTimelineTime(elapsedTime(session, time), elapsedTime(session, session.duration));
   if (active) renderCipherRows(time);
 
   for (const { event, row } of eventNodes) row.classList.toggle('is-past', event.time <= time);
@@ -511,7 +511,7 @@ function render() {
 }
 
 function seek(at) {
-  time = Math.min(session.duration, Math.max(0, at));
+  time = Math.min(session.duration, Math.max(session.playbackStart, at));
   render();
 }
 
@@ -555,9 +555,13 @@ export function syncReplayView(enabled = active) {
 
 export function bindReplay(onAdd) {
   bindReplayTalentTree();
+  const help = $('HelpDialog');
+  $('Help').addEventListener('click', () => help.showModal());
+  help.addEventListener('click', event => { if (event.target === help) help.close(); });
   const input = $('Folder');
   const path = $('Path');
-  const typedFolder = () => path.value.trim().replace(/^"|"$/g, '').replace(/[\\/]+$/, '').split(/[\\/]/).pop();
+  const enteredPath = () => path.value.trim().replace(/^"|"$/g, '');
+  const typedFolder = () => enteredPath().replace(/[\\/]+$/, '').split(/[\\/]/).pop();
   $('FolderButton').addEventListener('click', () => input.click());
   input.addEventListener('change', () => {
     const files = Array.from(input.files);
@@ -566,7 +570,9 @@ export function bindReplay(onAdd) {
     // The picker exposes only paths relative to the chosen folder's parent.
     const folder = files[0].webkitRelativePath.split('/')[0];
     const direct = files.filter(file => file.webkitRelativePath.split('/').length === 2);
-    if (typedFolder() !== folder) path.value = '';
+    const fullPath = enteredPath();
+    const absolute = /^(?:[a-z]:[\\/]|\\\\|\/)/i.test(fullPath);
+    path.value = absolute && typedFolder() === folder ? fullPath : '';
     pending = { files: direct, folder };
     $('Status').textContent = '';
     syncImport();
@@ -583,10 +589,14 @@ export function bindReplay(onAdd) {
   });
   $('Cancel').addEventListener('click', cancelImport);
   $('Go').addEventListener('click', goToReplayMap);
-  $('Scrub').addEventListener('input', () => { pause(); seek(Number($('Scrub').value)); });
+  $('Scrub').addEventListener('input', () => {
+    if (!session) return;
+    pause();
+    seek(Math.round((session.playbackStart + Number($('Scrub').value)) * 1000) / 1000);
+  });
   $('Play').addEventListener('click', () => {
     if (!session || frame) { pause(); return; }
-    if (time >= session.duration) seek(0);
+    if (time >= session.duration) seek(session.playbackStart);
     setPlayLabel(true);
     frame = requestAnimationFrame(tick);
   });

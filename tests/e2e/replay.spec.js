@@ -63,6 +63,10 @@ function files({ zoneSelection = true } = {}) {
     [1008.5, { data: { id: 506, func: 'complete_fixed_by_door', args: [0] } }],
     [1008.5, { data: { id: 506, func: 'client_update_process', args: [100, 0, {}] } }],
   ];
+  const intro = zoneSelection ? [] : [
+    [1005.25, { et: 10150, key: 'rot_end' }],
+    [1006, { et: 8, opt: 'camera_rot_end' }],
+  ];
   const recording = {
     'game_info.txt': { genius_data: {} },
     'total_info.txt': {
@@ -81,7 +85,7 @@ function files({ zoneSelection = true } = {}) {
     'battle_frames_snapshot_1.txt': { data: [] },
     'battle_frames_snapshot_0.txt': {
       data: [{ snap_shot: { event_data: { scene_id: 75, entities, has_select_zone_stage: zoneSelection } },
-        battle_event: [...moves, ...cipherEvents].sort((a, b) => a[0] - b[0]) }],
+        battle_event: [...intro, ...moves, ...cipherEvents].sort((a, b) => a[0] - b[0]) }],
     },
   };
   return Object.entries(recording).map(([name, item]) => ({ name, mimeType: 'text/plain', buffer: pickle(item) }));
@@ -111,8 +115,25 @@ test('replay folder import checks files, jumps to a cipher event and transfers s
   const recording = files();
   await expect(page.locator('#tacReplayImportCard input[type=file]')).toHaveCount(1);
   await expect(page.locator('.tac-replay-folder-row #tacReplayFolderButton + #tacReplayPath')).toBeVisible();
+  await expect(page.locator('#tacReplayFolderButton')).toHaveText('选择文件夹');
   await expect(pathInput).toHaveAccessibleName('回放文件夹路径');
-  await expect(page.locator('#tacReplayImportCard')).toContainText('回放只在本地读取解析，不会上传服务器。支持匹配与排位模式对局回放。');
+  const importCard = page.locator('#tacReplayImportCard');
+  await expect(importCard.locator('hr')).toBeVisible();
+  await expect(importCard).toContainText('如何获取回放文件？');
+  await expect(importCard.getByRole('link', { name: '移动端教学' }))
+    .toHaveAttribute('href', 'https://www.bilibili.com/video/BV1Wy4y1371k');
+  await expect(importCard.getByRole('link', { name: 'PC端教学' }))
+    .toHaveAttribute('href', 'https://www.bilibili.com/video/BV1CQ4y1K7us');
+  const help = importCard.getByRole('button', { name: '帮助' });
+  const dialog = page.getByRole('dialog', { name: '帮助' });
+  await help.click();
+  await expect(dialog.getByRole('listitem')).toHaveText([
+    '回放只在本地读取解析，不会上传服务器。支持匹配与排位模式对局回放。',
+    '通常，回放的前十秒为加载阶段，开局人物不动是正常现象。',
+  ]);
+  await dialog.getByRole('button', { name: '关闭' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(help).toBeFocused();
   await selectFolder('incomplete', recording.filter(file => !file.name.endsWith('_1.txt')));
   await expect(pathInput).toHaveValue('');
   await expect(page.locator('#tacReplaySelection')).toContainText('「incomplete」');
@@ -121,7 +142,7 @@ test('replay folder import checks files, jumps to a cipher event and transfers s
   await expect(timeline).toBeHidden();
   await expect(footer).toBeVisible();
   const fullPath = testInfo.outputPath('complete');
-  await pathInput.fill(fullPath);
+  await pathInput.fill('"' + fullPath + '"');
   await selectFolder('complete', recording);
   await expect(pathInput).toHaveValue(fullPath);
   await expect(pathInput).toHaveAttribute('title', fullPath);
@@ -147,7 +168,7 @@ test('replay folder import checks files, jumps to a cipher event and transfers s
     control.dispatchEvent(new Event('input'));
   }, at);
   await seek('5.51');
-  await expect(machines.first()).toContainText('25%');
+  await expect(machines.first().locator(':scope > progress + .tac-replay-cipher-value')).toHaveText('25%');
   await expect(machines.first()).toContainText('玩具商');
   await seek('6.51');
   await expect(machines.first()).toContainText('≈35%');
@@ -172,6 +193,7 @@ test('replay folder import checks files, jumps to a cipher event and transfers s
   await expect(page.locator('#tacReplayScene li')).toHaveText([
     '第3组密码机', '第1组地窖', '未知组别狂欢之椅', '第1组地下室',
   ]);
+  await expect(page.locator('#tacReplaySummary')).toHaveCount(0);
   const players = page.getByRole('table', { name: '角色信息' }).getByRole('row');
   await expect(players).toHaveCount(5);
   await expect(players.first().getByRole('cell')).toHaveText([
@@ -266,7 +288,11 @@ test('legacy cipher positions import without a group and show non-zone spawns', 
   await expect(page.locator('.tac-replay-cipher:visible')).toHaveCount(7);
   await expect(page.locator('#tacReplayEvents li').first()).toContainText('破译完成·');
   await expect(page.locator('#tacReplayEvents li').first()).not.toContainText('未知点位');
-  await page.getByRole('button', { name: '跳转到 0:08.00' }).click();
+  await expect(page.locator('#tacReplayTime')).toHaveText('0:0 / 0:03');
+  await expect(page.locator('#tacReplayScrub')).toHaveValue('0');
+  await expect(page.locator('#tacReplayCiphers li').first()).toContainText('≈29.9%');
+  await page.getByRole('button', { name: '跳转到 0:02.00' }).click();
+  await expect(page.locator('#tacReplayTime')).toHaveText('0:02 / 0:03');
   for (const toggle of await page.locator('#tacReplayPlayers input').all()) await toggle.uncheck();
   await page.locator('#tacReplayMatchCard').getByRole('button', { name: '将此刻置入战术面板' }).click();
   await expect(page.locator('.tac-token:visible')).toHaveCount(0);
