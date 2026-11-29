@@ -218,13 +218,19 @@ function tacCipherPctOf(mapId, cid) {
 }
 
 function tacCipherSetPct(mapId, cid, pct) {
+  tacCipherSetProgress(mapId, [[cid, pct]]);
+}
+
+export function tacCipherSetProgress(mapId, entries) {
   if (!tacCipherProgress[mapId]) tacCipherProgress[mapId] = {};
-  if (pct == null) delete tacCipherProgress[mapId][cid];
-  else tacCipherProgress[mapId][cid] = Math.min(100, Math.max(0, Math.round(pct)));
+  for (const [cid, pct] of entries) {
+    if (pct == null) delete tacCipherProgress[mapId][cid];
+    else tacCipherProgress[mapId][cid] = Math.min(100, Math.max(0, Math.round(pct)));
+  }
   tacCipherProgressSave();
 }
 
-function tacCipherIconFor(pct) {
+export function tacCipherIconFor(pct) {
   if (pct != null && pct >= 100) return COMMON_ICON_URL.cipherMachineDone;
   return CIPHER_ICON_URL;
 }
@@ -238,15 +244,22 @@ function tacCipherAllIds(map) {
   return (tacDisplay.cipherDuo && map.cipherAllDuoHunters) || map.cipherAll;
 }
 
+export function tacCipherBoardIds(map) {
+  const snapshot = tacBoard().cipherSnapshotIds;
+  if (tacDisplay.cipherAll) return snapshot
+    ? [...new Set([...tacCipherAllIds(map), ...snapshot])] : tacCipherAllIds(map);
+  return snapshot ?? tacCipherCombos(map)[S.currentCipherIndex];
+}
+
 function renderTacCiphers() {
   if (!tacMapWrap) return;
   // The prediction remains visible and must update even when cipher icons do not.
   renderTacTreasure();
-  tacMapWrap.querySelectorAll('.tac-cipher, .tac-cipher-pct').forEach((el) => el.remove());
+  tacMapWrap.querySelectorAll('.tac-cipher, .tac-cipher-pct:not(.tac-replay-cipher-pct)').forEach((el) => el.remove());
   if (!tacDisplay.ciphers || !cipherIcon.loaded) return;
   const map = MAPS_DATA[S.currentMapId];
   const [imgW, imgH] = map.mapSize;
-  (tacDisplay.cipherAll ? tacCipherAllIds(map) : tacCipherCombos(map)[S.currentCipherIndex]).forEach((cid) => {
+  tacCipherBoardIds(map).forEach((cid) => {
     const c = cipherOf(S.currentMapId, cid);
     if (!c) return;
     const pct = tacCipherPctOf(S.currentMapId, cid);
@@ -267,13 +280,14 @@ function renderTacCiphers() {
       txt.textContent = `${pct}%`;
       txt.style.left = `${(c.location[0] / imgW) * 100}%`;
       txt.style.top = `${(c.location[1] / imgH) * 100}%`;
-      txt.style.transform = `translate(-50%, -50%) rotate(${tacUpRot()}deg) translateY(${tacDisplay.cipherSize / 2 + 0.05}cqw)`;
+      txt.style.setProperty('--cipher-offset', `${tacDisplay.cipherSize / 2 + 0.05}cqw`);
       tacLayer().appendChild(txt);
     }
   });
 }
 
 function switchTacCipher(step) {
+  delete tacBoard().cipherSnapshotIds;
   const count = tacCipherCombos(MAPS_DATA[S.currentMapId]).length;
   S.currentCipherIndex = (S.currentCipherIndex + step + count) % count;
   syncTacImage();
@@ -286,7 +300,9 @@ function syncTacCipherCard() {
   const map = MAPS_DATA[S.currentMapId];
   const combos = tacCipherCombos(map);
   const count = combos.length;
-  const text = translate("ui.tac.display.cipher.layout", { index: S.currentCipherIndex + 1, count: count });
+  const snapshot = tacBoard().cipherSnapshotIds;
+  const text = snapshot ? translate("ui.replay.cipher.snapshotLayout")
+    : translate("ui.tac.display.cipher.layout", { index: S.currentCipherIndex + 1, count: count });
   tacDispCipherText.textContent = text;
   tacCipherCardText.textContent = text;
   tacCipherCardShowEl.checked = !!tacDisplay.ciphers;
@@ -303,7 +319,7 @@ function syncTacCipherCard() {
   tacCipherCardSizeDefEl.checked = tacDisplay.cipherSize === TAC_DISPLAY_DEFAULT.cipherSize;
   tacCipherSizeDefEl.checked = tacCipherCardSizeDefEl.checked;
   tacCipherList.innerHTML = '';
-  combos[S.currentCipherIndex].forEach((cid) => {
+  (snapshot ?? combos[S.currentCipherIndex]).forEach((cid) => {
     const c = cipherOf(S.currentMapId, cid);
     if (!c) return;
     const pct = tacCipherPctOf(S.currentMapId, cid);
@@ -621,7 +637,7 @@ function renderTacTreasure() {
   // 书页管理不共享：只取当前开启书页管理的那个冒险家，以其位置推算
   const token = tacBoard().tokens.find((t) => t.role === 'explorer' && t.showTreasureRange) || null;
   const rings = getTreasureRings(MAPS_DATA[S.currentMapId], token,
-    S.currentCipherIndex, TAC_TREASURE_RULE);
+    S.currentCipherIndex, TAC_TREASURE_RULE, tacBoard().cipherSnapshotIds);
   rings.forEach((ring) => {
     const el = document.createElement('div');
     el.className = 'tac-treasure-ring' + (ring.excluded ? ' excluded' : '');

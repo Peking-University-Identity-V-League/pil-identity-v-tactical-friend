@@ -25,8 +25,7 @@ import { tacCarryCanvas, tacCarryState } from './analysis-carry.js';
 import { tacPathCanvas, tacPathState } from './analysis-path.js';
 import {
   tacBasementList,
-  tacCipherAllIds,
-  tacCipherCombos,
+  tacCipherBoardIds,
   tacCipherPctOf,
   tacDoorPoints,
   tacRotK,
@@ -49,7 +48,7 @@ async function tacExportImage() {
   const map = MAPS_DATA[S.currentMapId];
   const treasureRings = getTreasureRings(map,
     tacBoard().tokens.find((t) => t.role === 'explorer' && t.showTreasureRange) || null,
-    S.currentCipherIndex, TAC_TREASURE_RULE);
+    S.currentCipherIndex, TAC_TREASURE_RULE, tacBoard().cipherSnapshotIds);
   const [W0, H0] = map.mapSize;
   // 以旋转层（地图原始宽高比）为地图空间参考
   const wrapW = (tacRot && tacRot.clientWidth) || tacMapWrap.clientWidth || 1;
@@ -189,7 +188,7 @@ async function tacExportImage() {
       uctx.textAlign = 'center';
       uctx.textBaseline = 'top';
       uctx.lineJoin = 'round';
-      (tacDisplay.cipherAll ? tacCipherAllIds(map) : tacCipherCombos(map)[S.currentCipherIndex]).forEach((cid) => {
+      tacCipherBoardIds(map).forEach((cid) => {
         const c = cipherOf(S.currentMapId, cid);
         if (!c) return;
         const [x, y] = PXY(c.location[0] / W0, c.location[1] / H0);

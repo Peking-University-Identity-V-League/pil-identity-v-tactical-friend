@@ -151,12 +151,15 @@ test('replay folder import checks files, jumps to a cipher event and transfers s
   await expect(machines.first()).toContainText('玩具商');
   await seek('6.51');
   await expect(machines.first()).toContainText('≈35%');
+  await expect(page.locator('.tac-replay-cipher-pct').first()).toBeVisible();
+  await expect(page.locator('.tac-replay-cipher-pct').first()).toHaveText('35%');
   await seek('8.5');
   await expect(machines.first()).toContainText('100%');
   await expect(machines.nth(1)).toContainText('30%');
   await expect(machines.nth(1)).toContainText('大门解锁');
   await seek('0');
   await expect(machines.first()).toContainText('未知');
+  await expect(page.locator('.tac-replay-cipher-pct').first()).toBeHidden();
   for (const id of ['tacReplayEvents', 'tacReplayPlayers', 'tacReplayScene']) {
     const content = page.locator('#' + id);
     const toggle = page.locator(`.tac-replay-section:has(#${id}) > summary`);
@@ -214,7 +217,13 @@ test('replay folder import checks files, jumps to a cipher event and transfers s
   await expect(footer).toBeHidden();
   await event.click();
   await expect(page.locator('#tacReplayTime')).toHaveText('0:08 / 0:09');
-  await expect(page.locator('.tac-replay-cipher.is-complete')).toHaveCount(1);
+  const doneIcon = await page.evaluate(async () =>
+    (await import('/js/data/items_common.js')).COMMON_ICON_URL.cipherMachineDone);
+  await expect(page.locator('.tac-replay-cipher').first().locator('img')).toHaveAttribute('src', doneIcon);
+  await expect(page.locator('.tac-replay-cipher-pct').first()).toHaveText('100%');
+  for (const type of ['cipher', 'door']) {
+    await expect(page.locator('.tac-replay-' + type).first().locator('.tac-replay-badge')).toHaveCSS('border-radius', '0px');
+  }
   await page.locator('#tacReplayPlayers input').first().uncheck();
   await expect(page.locator('.tac-replay-player:visible')).toHaveCount(4);
   await selectFolder('invalid', [{ name: 'total_info.txt', buffer: Buffer.from('invalid') }]);
@@ -227,8 +236,13 @@ test('replay folder import checks files, jumps to a cipher event and transfers s
   await expect(timeline).toBeHidden();
   await expect(footer).toBeVisible();
   await expect(page.locator('.tac-token:visible')).toHaveCount(4);
+  const placedCiphers = page.locator('#tacCipherCard .tac-cipher-row');
+  await expect(placedCiphers).toHaveCount(7);
+  await expect(placedCiphers.locator('.tac-cipher-row-val')).toHaveText(['100%', '30%', '', '', '', '', '']);
+  await expect(placedCiphers.first().locator('img')).toHaveAttribute('src', doneIcon);
   await page.locator('#tacUndoBtn').click();
   await expect(page.locator('.tac-token:visible')).toHaveCount(0);
+  await expect(page.locator('#tacCipherCard .tac-cipher-row-val').filter({ hasText: '%' })).toHaveCount(0);
   await tool(page, 'replay');
   await expect(timeline).toBeVisible();
   await tool(page, 'anim');
@@ -252,4 +266,10 @@ test('legacy cipher positions import without a group and show non-zone spawns', 
   await expect(page.locator('.tac-replay-cipher:visible')).toHaveCount(7);
   await expect(page.locator('#tacReplayEvents li').first()).toContainText('破译完成·');
   await expect(page.locator('#tacReplayEvents li').first()).not.toContainText('未知点位');
+  await page.getByRole('button', { name: '跳转到 0:08.00' }).click();
+  for (const toggle of await page.locator('#tacReplayPlayers input').all()) await toggle.uncheck();
+  await page.locator('#tacReplayMatchCard').getByRole('button', { name: '将此刻置入战术面板' }).click();
+  await expect(page.locator('.tac-token:visible')).toHaveCount(0);
+  await expect(page.locator('#tacCipherCard .tac-cipher-row-val')).toHaveText(['100%', '30%', '', '', '', '', '']);
+  await expect(page.locator('#tacCipherCardText')).toHaveText('回放密码机布局');
 });

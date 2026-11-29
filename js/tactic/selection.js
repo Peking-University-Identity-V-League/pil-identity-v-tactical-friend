@@ -42,12 +42,14 @@ import {
 import {
   renderTacArrows,
   renderTacBoard,
+  renderTacCiphers,
   renderTacTreasure,
+  syncTacCipherCard,
   setTacPanDrag,
   tacApplyZoom,
   tacBasementList,
-  tacCipherAllIds,
-  tacCipherCombos,
+  tacCipherBoardIds,
+  tacCipherSetProgress,
   tacDoorPoints,
   tacPanDrag,
   tacRotK,
@@ -139,7 +141,7 @@ function tacSnapTarget(p, excl) {
   const [imgW, imgH] = map.mapSize;
   const pts = [];
   if (tacDrawSettings.snap.cipher && tacDisplay.ciphers) {
-    (tacDisplay.cipherAll ? tacCipherAllIds(map) : tacCipherCombos(map)[S.currentCipherIndex]).forEach((cid) => {
+    tacCipherBoardIds(map).forEach((cid) => {
       const c = cipherOf(S.currentMapId, cid);
       if (c) pts.push({
         x: c.location[0] / imgW, y: c.location[1] / imgH,
@@ -323,6 +325,13 @@ function tacUndo() {
     const removed = new Set(act.ids);
     board.tokens = board.tokens.filter(token => !removed.has(token.tid));
     if (removed.has(tacSelected)) tacSelected = null;
+    if (act.previousCiphers) {
+      if (act.previousLayout) board.cipherSnapshotIds = act.previousLayout;
+      else delete board.cipherSnapshotIds;
+      tacCipherSetProgress(S.currentMapId, act.previousCiphers);
+      renderTacCiphers();
+      syncTacCipherCard();
+    }
   } else if (act.type === 'remove') {
     board.tokens.push({ ...act.token });
   } else if (act.type === 'addItem') {

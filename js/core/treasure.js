@@ -1,10 +1,10 @@
 // Return map-relative ring geometry shared by the board and PNG export.
 // Radii are relative to map width, matching the circular CSS overlays.
-export function getTreasureRings(map, token, cipherIndex, rule) {
+export function getTreasureRings(map, token, cipherIndex, rule, cipherIds = map.cipherCombinations[cipherIndex] || []) {
   if (!map.widthM || !token?.showTreasureRange) return [];
   const [width, height] = map.mapSize;
   const metresPerPixel = map.widthM / width;
-  const candidates = (map.cipherCombinations[cipherIndex] || [])
+  const candidates = cipherIds
     .map((id) => map.ciphers.find((cipher) => cipher.id === id))
     .filter(Boolean)
     .map((cipher) => ({

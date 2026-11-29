@@ -2868,7 +2868,7 @@ details.ded-card[open] > summary .arrow { transform: rotate(90deg); }
   filter: drop-shadow(0 0 4px rgba(0, 0, 0, 0.55));
 }
 
-/* 密码机卡片：地图上密码机上方的破译百分比数字 */
+/* 密码机卡片：地图上密码机下方的破译百分比数字 */
 .tac-cipher-pct {
   position: absolute;
   z-index: 3;
@@ -2878,6 +2878,7 @@ details.ded-card[open] > summary .arrow { transform: rotate(90deg); }
   color: #f8fafc;
   text-shadow: 0 0 3px rgba(0, 0, 0, 0.95), 0 1px 2px rgba(0, 0, 0, 0.8);
   white-space: nowrap;
+  transform: translate(-50%, -50%) rotate(calc(var(--k, 0) * 90deg)) translateY(var(--cipher-offset, 0cqw));
   pointer-events: none;
   user-select: none;
 }
@@ -5290,7 +5291,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
 .tac-replay-events li.is-past { color: var(--hover-text); background: var(--hover-bg); }
 .tac-show-replay :is(.tac-token, .tac-item-pin, .tac-item-circle, .tac-role-circle,
     .tac-text, .tac-arrow-svg, .tac-measure-dot, .tac-anim-dot,
-    .tac-cipher, .tac-cipher-pct, .tac-door, .tac-chair, .tac-box) { visibility: hidden; }
+    .tac-cipher, .tac-cipher-pct:not(.tac-replay-cipher-pct), .tac-door, .tac-chair, .tac-box) { visibility: hidden; }
 .tac-replay-layer { position: absolute; inset: 0; z-index: 300; pointer-events: none; }
 .tac-replay-layer svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .tac-replay-layer path {
@@ -5316,7 +5317,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
   transform: rotate(calc(var(--k, 0) * 90deg));
 }
 .tac-replay-badge img { display: block; width: 100%; height: 100%; object-fit: contain; }
-.tac-replay-player .tac-replay-badge, .tac-replay-pin.is-complete .tac-replay-badge {
+.tac-replay-player .tac-replay-badge {
   border: 2px solid var(--replay-player, #8bfa78);
   border-radius: 50%;
   background: #1a2029;

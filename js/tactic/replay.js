@@ -8,7 +8,7 @@ import { MAPS_DATA, rocketChairGroups, spawnPointGroups } from '../data/maps.js'
 import { TAC_ROLES } from '../data/roles.js';
 import { TAC_MANAGE_DEFAULT, TAC_SVG_NS } from '../data/tactic-data.js';
 import { switchMap } from '../shell.js';
-import { tacLayer } from './board.js';
+import { renderTacCiphers, syncTacCipherCard, tacCipherIconFor, tacCipherPctOf, tacCipherSetProgress, tacLayer } from './board.js';
 import { bindReplayTalentTree, closeReplayTalentTree, openReplayTalentTree } from './replay-talents.js';
 import { tacUndoStack } from './selection.js';
 
@@ -267,18 +267,26 @@ function buildCipherRows(ciphers, roles) {
   });
 }
 
+function cipherStateAt(cipher, at) {
+  const done = cipher.doneAt != null && at >= cipher.doneAt;
+  const forced = !done && cipher.forcedAt != null && at >= cipher.forcedAt;
+  const lookupTime = forced ? cipher.forcedAt : at;
+  const { samples } = cipher;
+  const index = samples.length && lookupTime >= samples[0].time
+    ? floorIndex(samples, lookupTime, point => point.time) : -1;
+  const sample = samples[index];
+  const estimated = sample && lookupTime > sample.time && sample.rate !== 0;
+  const value = done ? 100 : !sample ? null : estimated
+    ? Math.max(0, Math.min(99.9, sample.value + (lookupTime - sample.time) * sample.rate)) : sample.value;
+  const pct = value == null ? null : done ? 100 : Math.min(99, Math.round(value));
+  return { done, forced, index, estimated, value, pct };
+}
+
 function renderCipherRows(at) {
   for (const { cipher, samples, bar, percent, fixers } of cipherRows) {
-    const done = cipher.doneAt != null && at >= cipher.doneAt;
-    const forced = !done && cipher.forcedAt != null && at >= cipher.forcedAt;
-    const lookupTime = forced ? cipher.forcedAt : at;
-    const known = samples.length && lookupTime >= samples[0].time;
-    const sample = known ? samples[floorIndex(samples, lookupTime, point => point.time)] : null;
-    const estimated = sample && lookupTime > sample.time && sample.rate !== 0;
-    const value = done ? 100 : !sample ? null : estimated
-      ? Math.max(0, Math.min(99.9, sample.value + (lookupTime - sample.time) * sample.rate)) : sample.value;
+    const { done, forced, index, estimated, value } = cipherStateAt(cipher, at);
     const shown = value == null ? tr('cipher.unknown') : (estimated && !done ? '≈' : '') + Math.round(value * 10) / 10 + '%';
-    const actors = done ? tr('event.cipher') : forced ? tr('cipher.forced') : sample?.fixers || '—';
+    const actors = done ? tr('event.cipher') : forced ? tr('cipher.forced') : samples[index]?.fixers || '—';
     if (percent.textContent !== shown) {
       percent.textContent = shown;
       bar.hidden = value == null;
@@ -344,21 +352,25 @@ function installSession(replay) {
   markerNodes = replay.ciphers.map(cipher => {
     const pin = makePin('tac-replay-cipher', COMMON_ICON_URL.cipherMachine, cipher.name);
     movePin(pin.el, cipher.xy);
-    layer.append(pin.el);
-    return { ...pin, type: 'cipher', at: cipher.doneAt ?? Infinity };
+    const pctLabel = document.createElement('span');
+    pctLabel.className = 'tac-cipher-pct tac-replay-cipher-pct';
+    pctLabel.hidden = true;
+    movePin(pctLabel, cipher.xy);
+    layer.append(pin.el, pctLabel);
+    return { ...pin, type: 'cipher', cipher, pctLabel };
   });
   replay.doors.forEach((xy, index) => {
     const pin = makePin('tac-replay-door', COMMON_ICON_URL.escapeDoor, tr('event.gatePoint', { index: index + 1 }));
     movePin(pin.el, xy);
     layer.append(pin.el);
-    markerNodes.push({ ...pin, type: 'gate', at: replay.events.find(e => e.type === 'gate' && e.door === index)?.time ?? Infinity });
+    markerNodes.push({ ...pin, type: 'gate' });
   });
   for (const point of replay.staticPoints) {
     if (point.type === 'gate' || !usable(point.xy)) continue;
     const pin = makePin('tac-replay-object', COMMON_ICON_URL[point.type === 'chair' ? 'rocketChair' : 'box'], tr('object.' + point.type));
     movePin(pin.el, point.xy);
     layer.append(pin.el);
-    markerNodes.push({ ...pin, type: point.type, basement: point.basement, at: Infinity });
+    markerNodes.push({ ...pin, type: point.type, basement: point.basement });
   }
   const roles = new Map(replay.players.map(p => [p.uid, playerRoleName(p)]));
   cipherRows = buildCipherRows(replay.ciphers, roles);
@@ -421,8 +433,8 @@ function snapshotTokens() {
 }
 
 function addSnapshot(onAdd) {
+  if (!session || S.currentMapId !== session.mapId) return;
   const tokens = snapshotTokens();
-  if (!tokens.length) return;
   pause();
   const board = tacBoard();
   const ids = tokens.map(token => {
@@ -430,8 +442,15 @@ function addSnapshot(onAdd) {
     board.tokens.push(token);
     return token.tid;
   });
-  tacUndoStack.push({ type: 'replaySnapshot', ids });
+  const mapId = session.mapId;
+  const previousLayout = board.cipherSnapshotIds;
+  const previousCiphers = session.ciphers.map(cipher => [cipher.id, tacCipherPctOf(mapId, cipher.id)]);
+  board.cipherSnapshotIds = session.ciphers.map(cipher => cipher.id);
+  tacCipherSetProgress(mapId, session.ciphers.map(cipher => [cipher.id, cipherStateAt(cipher, time).pct]));
+  tacUndoStack.push({ type: 'replaySnapshot', ids, previousCiphers, previousLayout });
   onAdd();
+  renderTacCiphers();
+  syncTacCipherCard();
   showToast(tr('status.added', { count: ids.length }));
 }
 
@@ -444,25 +463,30 @@ function render() {
   $('Go').hidden = here;
   $('Play').disabled = !here;
   $('Scrub').disabled = !here;
-  $('Add').disabled = !here || snapshotTokens().length === 0;
+  $('Add').disabled = !here;
   $('Scrub').value = String(time);
   $('Time').textContent = formatTimelineTime(time, session.duration);
   if (active) renderCipherRows(time);
 
   for (const { event, row } of eventNodes) row.classList.toggle('is-past', event.time <= time);
   if (!show) return;
-  for (const { el, img, type, at, basement } of markerNodes) {
+  for (const { el, img, type, basement, cipher, pctLabel } of markerNodes) {
     const [visible, width] = type === 'cipher' ? [tacDisplay.ciphers, tacDisplay.cipherSize]
       : type === 'gate' ? [tacDisplay.escapeDoors, tacDisplay.escapeDoorSize]
         : type === 'chair' ? [basement ? tacDisplay.rocketChairsBasement : tacDisplay.rocketChairs, tacDisplay.rocketChairSize]
           : [basement ? tacDisplay.boxesBasement : tacDisplay.boxes, tacDisplay.boxSize];
     el.hidden = !visible;
     el.style.width = width + '%';
-    const done = time >= at;
-    el.classList.toggle('is-complete', done);
     if (type === 'cipher') {
-      const src = COMMON_ICON_URL[done ? 'cipherMachineDone' : 'cipherMachine'];
+      const { pct } = cipherStateAt(cipher, time);
+      const src = tacCipherIconFor(pct);
       if (img.getAttribute('src') !== src) img.src = src;
+      pctLabel.hidden = !visible || pct == null;
+      if (!pctLabel.hidden) {
+        const text = pct + '%';
+        if (pctLabel.textContent !== text) pctLabel.textContent = text;
+        pctLabel.style.setProperty('--cipher-offset', (width / 2 + 0.05) + 'cqw');
+      }
     }
   }
   for (const { player, el, path } of rosterNodes) {
