@@ -17,6 +17,7 @@ export const TAC_SURVIVOR_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/4/43/4lql67bftg4hb0bm3gvhlj12mf0hx6a.png/90px-%E5%B9%B8%E8%BF%90%E5%84%BF%E5%A4%B4%E5%83%8F.png',
   },
   doctor: {
+    game_id: 14,
     name: translate("characters.doctor.name"),
     camp: 'survivor',
     traits: {
@@ -27,6 +28,7 @@ export const TAC_SURVIVOR_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/3/3f/1w5x3hebebapsytc5agra0mfbk1evwk.png/90px-%E5%8C%BB%E7%94%9F%E5%A4%B4%E5%83%8F.png',
   },
   lawyer: {
+    game_id: 15,
     name: translate("characters.lawyer.name"),
     camp: 'survivor',
     traits: {
@@ -49,6 +51,7 @@ export const TAC_SURVIVOR_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/2/29/1ng3fsmkec1slkxdgtwg5pv2b69w0n4.png/90px-%E2%80%9C%E6%85%88%E5%96%84%E5%AE%B6%E2%80%9D%E5%A4%B4%E5%83%8F.png',
   },
   gardener: {
+    game_id: 17,
     name: translate("characters.gardener.name"),
     camp: 'survivor',
     ranges: {
@@ -61,6 +64,7 @@ export const TAC_SURVIVOR_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/f/f6/j9xl16i2incpfel2f5v06l2qrn65u6m.png/90px-%E5%9B%AD%E4%B8%81%E5%A4%B4%E5%83%8F.png',
   },
   magician: {
+    game_id: 21,
     name: translate("characters.magician.name"),
     camp: 'survivor',
     traits: {
@@ -71,6 +75,7 @@ export const TAC_SURVIVOR_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/d/df/rsppa4etapj4i0a9vpqeary620yfpu6.png/90px-%E9%AD%94%E6%9C%AF%E5%B8%88%E5%A4%B4%E5%83%8F.png',
   },
   explorer: {
+    game_id: 23,
     name: translate("characters.explorer.name"),
     camp: 'survivor',
     traits: {
@@ -90,12 +95,14 @@ export const TAC_SURVIVOR_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/8/8d/4bayjt56xydhpwb91pcie4hpbnm6gp7.png/90px-%E5%86%92%E9%99%A9%E5%AE%B6%E5%A4%B4%E5%83%8F.png',
   },
   mercenary: {
+    game_id: 25,
     name: translate("characters.mercenary.name"),
     camp: 'survivor',
     items: ['elbowPads', 'elbowPadsOff'],
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/4/4c/3q44aot13l2d3en8vhxflg2hkq1e5h9.png/90px-%E4%BD%A3%E5%85%B5%E5%A4%B4%E5%83%8F.png',
   },
   coordinator: {
+    game_id: 32,
     name: translate("characters.coordinator.name"),
     camp: 'survivor',
     traits: {
@@ -112,12 +119,14 @@ export const TAC_SURVIVOR_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/2/22/22nticg5kk2o0m6d5krcoaambmjfxk1.png/90px-%E7%A9%BA%E5%86%9B%E5%A4%B4%E5%83%8F.png',
   },
   mechanic: {
+    game_id: 34,
     name: translate("characters.mechanic.name"),
     camp: 'survivor',
     items: ['mechanicsDoll', 'mechanicsDollControl'],
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/3/35/der9jwp2lihygo0cq7wpfkqz84zg63a.png/90px-%E6%9C%BA%E6%A2%B0%E5%B8%88%E5%A4%B4%E5%83%8F.png',
   },
   forward: {
+    game_id: 59,
     name: translate("characters.forward.name"),
     camp: 'survivor',
     traits: {
@@ -130,6 +139,7 @@ export const TAC_SURVIVOR_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/1/17/adh59za8e9rtz8cfqzxyalsa1ipa3n0.png/90px-%E5%89%8D%E9%94%8B%E5%A4%B4%E5%83%8F.png',
   },
   theMindsEye: {
+    game_id: 62,
     name: translate("characters.theMindsEye.name"),
     camp: 'survivor',
     traits: {
@@ -150,12 +160,14 @@ export const TAC_SURVIVOR_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/d/d8/qvgdwg0j78wq87wwueb2o5h3s5uduy3.png/90px-%E7%9B%B2%E5%A5%B3%E5%A4%B4%E5%83%8F.png',
   },
   priestess: {
+    game_id: 68,
     name: translate("characters.priestess.name"),
     camp: 'survivor',
     items: ['straightPassage', 'ultralongPassage'],
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/5/56/clgsyw7wsb933tstoge2j3f305agt86.png/90px-%E7%A5%AD%E5%8F%B8%E5%A4%B4%E5%83%8F.png',
   },
   perfumer: {
+    game_id: 72,
     name: translate("characters.perfumer.name"),
     camp: 'survivor',
     items: ['euphoriaPerfume'],
@@ -174,6 +186,7 @@ export const TAC_SURVIVOR_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/0/0f/6g0s5afin66fseijjq4kqwo2hmx6kae.png/90px-%E7%89%9B%E4%BB%94%E5%A4%B4%E5%83%8F.png',
   },
   femaleDancer: {
+    game_id: 36,
     name: translate("characters.femaleDancer.name"),
     camp: 'survivor',
     ranges: {
@@ -198,6 +211,7 @@ export const TAC_SURVIVOR_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/a/ac/9ycf32ktg7qe2234e49d8mzrc18ma1w.png/90px-%E5%85%A5%E6%AE%93%E5%B8%88%E5%A4%B4%E5%83%8F.png',
   },
   prospector: {
+    game_id: 87,
     name: translate("characters.prospector.name"),
     camp: 'survivor',
     ranges: {
@@ -245,6 +259,7 @@ export const TAC_SURVIVOR_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/b/b0/qix27d33osv7o1ti0g244pf7xzp8d0x.png/90px-%E9%87%8E%E4%BA%BA%E5%A4%B4%E5%83%8F.png',
   },
   acrobat: {
+    game_id: 89,
     name: translate("characters.acrobat.name"),
     camp: 'survivor',
     ranges: {
@@ -273,6 +288,7 @@ export const TAC_SURVIVOR_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/0/0d/fcqecshh4fczyoeczq8ly2yt3rx0f5q.png/90px-%E5%A4%A7%E5%89%AF%E5%A4%B4%E5%83%8F.png',
   },
   barmaid: {
+    game_id: 91,
     name: translate("characters.barmaid.name"),
     camp: 'survivor',
     traits: {
@@ -295,6 +311,7 @@ export const TAC_SURVIVOR_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/d/d7/mhxuubsfzzp0yxdeilggtix32euxgf4.png/90px-%E9%82%AE%E5%B7%AE%E5%A4%B4%E5%83%8F.png',
   },
   graveKeeper: {
+    game_id: 96,
     name: translate("characters.graveKeeper.name"),
     camp: 'survivor',
     traits: {
@@ -330,6 +347,7 @@ export const TAC_SURVIVOR_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/6/63/3s9842m4mdlccry2lxz1u1cr8cecz3s.png/90px-%E6%98%86%E8%99%AB%E5%AD%A6%E8%80%85%E5%A4%B4%E5%83%8F.png',
   },
   painter: {
+    game_id: 104,
     name: translate("characters.painter.name"),
     camp: 'survivor',
     traits: {
@@ -340,6 +358,7 @@ export const TAC_SURVIVOR_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/5/56/821z7af4xzflb8o5ad3jxjzqzxswqqh.png/90px-%E7%94%BB%E5%AE%B6%E5%A4%B4%E5%83%8F.png',
   },
   batter: {
+    game_id: 106,
     name: translate("characters.batter.name"),
     camp: 'survivor',
     traits: {
@@ -358,6 +377,7 @@ export const TAC_SURVIVOR_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/6/64/qfrijnvjm5sr2pq8ny1mv2zxj60k7b0.png/90px-%E5%87%BB%E7%90%83%E6%89%8B%E5%A4%B4%E5%83%8F.png',
   },
   toyMerchant: {
+    game_id: 107,
     name: translate("characters.toyMerchant.name"),
     camp: 'survivor',
     speeds: [
@@ -371,6 +391,7 @@ export const TAC_SURVIVOR_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/9/9e/sjqzxjfh9dr8zjhdl3y9g5xoibszlck.png/90px-%E7%8E%A9%E5%85%B7%E5%95%86%E5%A4%B4%E5%83%8F.png',
   },
   psychologist: {
+    game_id: 110,
     name: translate("characters.psychologist.name"),
     camp: 'survivor',
     ranges: {
@@ -413,6 +434,7 @@ export const TAC_SURVIVOR_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/3/33/9rjzftpqbbo1z2uuyqlrm8jay8mwmci.png/90px-%E5%B0%8F%E8%AF%B4%E5%AE%B6%E5%A4%B4%E5%83%8F.png',
   },
   littleGirl: {
+    game_id: 111,
     name: translate("characters.littleGirl.name"),
     camp: 'survivor',
     ranges: {
@@ -502,6 +524,7 @@ export const TAC_SURVIVOR_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/1/11/pkpubifvltwi4g20xgegmmfr5hp0w7e.png/90px-%E9%A3%9E%E8%A1%8C%E5%AE%B6%E5%A4%B4%E5%83%8F.png',
   },
   cheerleader: {
+    game_id: 131,
     name: translate("characters.cheerleader.name"),
     camp: 'survivor',
     traits: {
@@ -518,6 +541,7 @@ export const TAC_SURVIVOR_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/4/49/ksf2totnw4cumjj4rf0jxcoryl5ispq.png/90px-%E6%8B%89%E6%8B%89%E9%98%9F%E5%91%98%E5%A4%B4%E5%83%8F.png',
   },
   puppeteer: {
+    game_id: 134,
     name: translate("characters.puppeteer.name"),
     camp: 'survivor',
     traits: {
@@ -546,6 +570,7 @@ export const TAC_SURVIVOR_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/3/38/7yxt90beix98wxs6z3guktddhnpj1t1.png/90px-%E7%81%AB%E7%81%BE%E8%B0%83%E6%9F%A5%E5%91%98%E5%A4%B4%E5%83%8F.png',
   },
   faroLady: {
+    game_id: 135,
     name: translate("characters.faroLady.name"),
     camp: 'survivor',
     ranges: {
@@ -571,6 +596,7 @@ export const TAC_SURVIVOR_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/9/97/10yk7nm7qb4focpftij0jl8d4y15itk.png/90px-%E2%80%9C%E9%AA%91%E5%A3%AB%E2%80%9D%E5%A4%B4%E5%83%8F.png',
   },
   meteorologist: {
+    game_id: 142,
     name: translate("characters.meteorologist.name"),
     camp: 'survivor',
     traits: {
@@ -587,6 +613,7 @@ export const TAC_SURVIVOR_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/d/d1/31tsfob5vzra69oorilz2powtnzcaxj.png/90px-%E6%B0%94%E8%B1%A1%E5%AD%A6%E5%AE%B6%E5%A4%B4%E5%83%8F.png',
   },
   archer: {
+    game_id: 144,
     name: translate("characters.archer.name"),
     camp: 'survivor',
     fearRadius: { mult: 0.76 },
@@ -612,6 +639,7 @@ export const TAC_SURVIVOR_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/f/fe/b5912707v68vwuk88fyr8d2lqs66to0.png/90px-%E2%80%9C%E9%80%83%E8%84%B1%E5%A4%A7%E5%B8%88%E2%80%9D%E5%A4%B4%E5%83%8F.png',
   },
   lanternist: {
+    game_id: 150,
     name: translate("characters.lanternist.name"),
     camp: 'survivor',
     speeds: [
@@ -621,6 +649,7 @@ export const TAC_SURVIVOR_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/0/00/ovc4lksvcclqsfd8548sof4m0207b9h.png/90px-%E5%B9%BB%E7%81%AF%E5%B8%88%E5%A4%B4%E5%83%8F.png',
   },
   matador: {
+    game_id: 152,
     name: translate("characters.matador.name"),
     camp: 'survivor',
     ranges: {
@@ -646,6 +675,7 @@ export const TAC_SURVIVOR_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/b/b4/ezpalvrvblo048p3uaf9ejyqlggq095.png/90px-%E9%BB%98%E5%89%A7%E8%89%BA%E4%BA%BA%E5%A4%B4%E5%83%8F.png',
   },
   prodigy: {
+    game_id: 157,
     name: translate("characters.prodigy.name"),
     camp: 'survivor',
     items: ['hamster', 'hamsterCancel', 'dirtball', 'pushingState', 'performanceState'],

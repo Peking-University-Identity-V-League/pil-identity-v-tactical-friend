@@ -250,16 +250,6 @@ function matchCipherGroup(ciphers, map) {
   return best;
 }
 
-const supportedRoles = {
-  2: 'smileyFace', 14: 'doctor', 15: 'lawyer', 17: 'gardener', 21: 'magician', 23: 'explorer', 25: 'mercenary',
-  32: 'coordinator', 34: 'mechanic', 36: 'femaleDancer', 59: 'forward', 62: 'theMindsEye', 63: 'geisha', 64: 'theFeaster',
-  66: 'wuchang', 68: 'priestess', 72: 'perfumer', 81: 'dreamwitch', 87: 'prospector', 89: 'acrobat', 91: 'barmaid', 93: 'guard26',
-  96: 'graveKeeper', 102: 'theBreakingWheel', 104: 'painter', 106: 'batter',
-  107: 'toyMerchant', 110: 'psychologist', 111: 'littleGirl',
-  127: 'hermit',
-  131: 'cheerleader', 134: 'puppeteer', 135: 'faroLady', 136: 'theShadow', 140: 'goatman',
-  142: 'meteorologist', 144: 'archer', 147: 'cueist', 150: 'lanternist', 151: 'queenBee', 152: 'matador', 157: 'prodigy',
-};
 const roundTime = time => Math.round(time * 1000) / 1000;
 const isTime = time => Number.isFinite(time) && time >= 0 && time <= limit.seconds;
 
@@ -312,7 +302,7 @@ function identifyLayouts(points, map) {
   };
 }
 
-export async function parseReplay(files, maps, { progress = () => {}, cancelled = () => false } = {}) {
+export async function parseReplay(files, maps, { roleIds = {}, progress = () => {}, cancelled = () => false } = {}) {
   const { game, total, frames } = collectReplayFiles(files);
   const gameInfo = await readFile(game);
   if (!gameInfo?.genius_data || typeof gameInfo.genius_data !== 'object') throw new ReplayError('invalid', { file: game.name });
@@ -365,7 +355,8 @@ export async function parseReplay(files, maps, { progress = () => {}, cancelled 
             .map(([id, level]) => [id, level]) : []);
         const zone = meta.zone_select_info?.player_info;
         const matches = Array.isArray(zone) ? zone.filter(p => p?.role_id === e.pid && p.unit_type === e.unit_type) : [];
-        return [e.uid, { uid: e.uid, pid, role: supportedRoles[pid] ?? null, camp: e.unit_type === 1 ? 'hunter' : 'survivor',
+        const camp = e.unit_type === 1 ? 'hunter' : 'survivor';
+        return [e.uid, { uid: e.uid, pid, role: roleIds[camp]?.[pid] ?? null, camp,
           name: typeof e.player_name === 'string' ? e.player_name.slice(0, 64) : '',
           zone: matches.length === 1 && Number.isSafeInteger(matches[0].zone_id) ? matches[0].zone_id : null,
           talents, points: [{ time: 0, pos: e.pos, priority: 0 }], end: null }];
@@ -469,9 +460,9 @@ export async function parseReplay(files, maps, { progress = () => {}, cancelled 
 }
 
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) {
-  self.onmessage = async ({ data: { files, map } }) => {
+  self.onmessage = async ({ data: { files, map, roleIds } }) => {
     try {
-      const replay = await parseReplay(files, map, { progress: (done, total) => self.postMessage({ done, total }) });
+      const replay = await parseReplay(files, map, { roleIds, progress: (done, total) => self.postMessage({ done, total }) });
       self.postMessage({ replay });
     } catch (error) {
       self.postMessage({ error: { code: error.code ?? 'invalid', params: error.params ?? { file: '' } } });

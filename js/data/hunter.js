@@ -23,6 +23,7 @@ export const TAC_HUNTER_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/4/43/9ji6s1uz7c0dnn0r70zxv4a3cx67xm2.png/90px-%E5%8E%82%E9%95%BF%E5%A4%B4%E5%83%8F.png',
   },
   smileyFace: {
+    game_id: 2,
     name: translate("characters.smileyFace.name"),
     camp: 'hunter',
     traits: {
@@ -81,6 +82,7 @@ export const TAC_HUNTER_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/9/97/dpvb1d7e4f03tqh9s0l0ulua91ouuab.png/90px-%E8%9C%98%E8%9B%9B%E5%A4%B4%E5%83%8F.png',
   },
   geisha: {
+    game_id: 63,
     name: translate("characters.geisha.name"),
     camp: 'hunter',
     traits: {
@@ -96,6 +98,7 @@ export const TAC_HUNTER_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/b/bd/qcstapls4hnm6fckekl6l6890h19vst.png/90px-%E7%BA%A2%E8%9D%B6%E5%A4%B4%E5%83%8F.png',
   },
   wuchang: {
+    game_id: 66,
     name: translate("characters.wuchang.name"),
     camp: 'hunter',
     traits: {
@@ -129,6 +132,7 @@ export const TAC_HUNTER_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/4/4a/kybq2j420o43mr2b0wi5qy4wgtmq65k.png/90px-%E7%96%AF%E7%9C%BC%E5%A4%B4%E5%83%8F.png',
   },
   theFeaster: {
+    game_id: 64,
     name: translate("characters.theFeaster.name"),
     camp: 'hunter',
     traits: {
@@ -148,6 +152,7 @@ export const TAC_HUNTER_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/3/30/3yr81lwbegfcgotyiis8yknwc2224is.png/90px-%E9%BB%84%E8%A1%A3%E4%B9%8B%E4%B8%BB%E5%A4%B4%E5%83%8F.png',
   },
   dreamWitch: {
+    game_id: 81,
     name: translate("characters.dreamWitch.name"),
     camp: 'hunter',
     traits: {
@@ -206,6 +211,7 @@ export const TAC_HUNTER_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/9/93/5sfpytt0vm3cjq75sr912v6eaxzqh7z.png/90px-%E7%BA%A2%E5%A4%AB%E4%BA%BA%E5%A4%B4%E5%83%8F.png',
   },
   guard26: {
+    game_id: 93,
     name: translate("characters.guard26.name"),
     camp: 'hunter',
     speed: 4.64,
@@ -280,6 +286,7 @@ export const TAC_HUNTER_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/b/b7/6bjonfiuioth8cvmi8vvfae13ii1f3d.png/90px-%E2%80%9C%E5%8D%9A%E5%A3%AB%E2%80%9D%E5%A4%B4%E5%83%8F.png',
   },
   theBreakingWheel: {
+    game_id: 102,
     name: translate("characters.theBreakingWheel.name"),
     camp: 'hunter',
     speed: { [translate("characters.theBreakingWheel.humanForm")]: 4.64, [translate("characters.theBreakingWheel.wheelForm")]: 10.13 },
@@ -352,6 +359,7 @@ export const TAC_HUNTER_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/a/ac/3wfd3yosh529sx4uxfxu0hq9qrzocnl.png/90px-%E2%80%9C%E8%AE%B0%E5%BD%95%E5%91%98%E2%80%9D%E5%A4%B4%E5%83%8F.png',
   },
   hermit: {
+    game_id: 127,
     name: translate("characters.hermit.name"),
     camp: 'hunter',
     speed: 4.64,
@@ -413,6 +421,7 @@ export const TAC_HUNTER_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/b/b8/bkshz3pnyhz1mhmq3xrr3bgr2mctkc0.png/90px-%E2%80%9C%E6%84%9A%E4%BA%BA%E9%87%91%E2%80%9D%E5%A4%B4%E5%83%8F.png',
   },
   theShadow: {
+    game_id: 136,
     name: translate("characters.theShadow.name"),
     camp: 'hunter',
     speed: { [translate("characters.theShadow.ivy")]: 4.64, [translate("items.theShadow.yithian.name")]: 7.59 },
@@ -426,6 +435,7 @@ export const TAC_HUNTER_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/b/b7/sm52k5nm0azevp1522d8fdx7p59d4nl.png/90px-%E6%97%B6%E7%A9%BA%E4%B9%8B%E5%BD%B1%E5%A4%B4%E5%83%8F.png',
   },
   goatman: {
+    game_id: 140,
     name: translate("characters.goatman.name"),
     camp: 'hunter',
     speed: 4.64,
@@ -463,6 +473,7 @@ export const TAC_HUNTER_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/a/af/c1idozmlwq4h20eylgrl3zzuueatha9.png/90px-%E6%9D%82%E8%B4%A7%E5%95%86%E5%A4%B4%E5%83%8F.png',
   },
   cueist: {
+    game_id: 147,
     name: translate("characters.cueist.name"),
     camp: 'hunter',
     traits: {
@@ -482,6 +493,7 @@ export const TAC_HUNTER_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/e/e5/7st2e3ycktftdvdl68mdlub4aun3g6a.png/90px-%E2%80%9C%E5%8F%B0%E7%90%83%E6%89%8B%E2%80%9D%E5%A4%B4%E5%83%8F.png',
   },
   queenBee: {
+    game_id: 151,
     name: translate("characters.queenBee.name"),
     camp: 'hunter',
     traits: {

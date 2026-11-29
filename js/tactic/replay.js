@@ -21,6 +21,11 @@ const replayMaps = [
 const $ = id => document.getElementById('tacReplay' + id);
 const tr = (key, params) => translate('ui.replay.' + key, params);
 const usable = xy => xy.every(v => Number.isFinite(v) && v >= 0 && v <= 1);
+// Send only role keys and game IDs, keeping the replay worker self-contained.
+const roleIds = { survivor: {}, hunter: {} };
+for (const [key, { camp, game_id }] of Object.entries(TAC_ROLES)) {
+  if (Number.isSafeInteger(game_id) && roleIds[camp]) roleIds[camp][game_id] = key;
+}
 
 let session = null;
 let job = null;
@@ -58,6 +63,7 @@ function workerUrl() {
 async function parseLocally(files, map, task) {
   const { parseReplay } = await import('./replay-data.js');
   return parseReplay(files, map, {
+    roleIds,
     cancelled: () => task.cancelled,
     progress: (done, total) => progress(task, done, total),
   });
@@ -84,7 +90,7 @@ function parseWithWorker(files, map, task) {
         else progress(task, data.done, data.total);
       };
       startupTimeout = setTimeout(() => finish(reject, { fallback: true }), 15000);
-      worker.postMessage({ files, map });
+      worker.postMessage({ files, map, roleIds });
     } catch {
       finish(reject, { fallback: true });
     }
