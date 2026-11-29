@@ -25,6 +25,29 @@ Object.entries(TAC_SURVIVOR_ROLES).forEach(([roleKey, r]) => {
   if (fr.mult) FEAR_MODS.survivor.push([roleKey, fearLabel(r.name, null, fr.mult), fr.mult]);
 });
 
+// 分支按上、右、下、左排列。每支依次是四个主节点、两个分叉节点和各自的叶节点。
+export const TALENT_TREE_BRANCH = {
+  survivor: [
+    ['herdBehavior', 'boldGambit', 'webersLaw', 'flywheelEffect', 'survivorsInstinct', 'mutualSupport',
+      'defenseMechanism', 'healing', 'symbioticEffect', 'attachmentEffect'],
+    ['curiosity', 'sticker', 'escape', 'borrowedTime', 'distraction', 'telepathy',
+      'touchEffect', 'snooze', 'companionEffect', 'audienceEffect'],
+    ['birdcageEffect', 'saviorComplex', 'herdMentality', 'tideTurner', 'catharsisEffect', 'sneak',
+      'emergencyReserves', 'empathy', 'shelter', 'doctor'],
+    ['riskyMove', 'horseflyEffect', 'muscleMemory', 'kneeJerkReflex', 'exitPath', 'wellEarned',
+      'brewingEffect', 'sensoryAdaptation', 'willToSurvive', 'greatPower'],
+  ],
+  hunter: [
+    ['deteriorate', 'wither', 'destructiveness', 'confinedSpace', 'panic', 'obsession',
+      'berserk', 'rage', 'mischievous', 'famine'],
+    ['constrain', 'huntersInstinct', 'hospitable', 'trumpCard', 'announcement', 'desperateFight',
+      'impact', 'wantedOrder', 'addiction', 'nostalgic'],
+    ['inertia', 'mock', 'carnival', 'detention', 'overwhelm', 'tippingPoint',
+      'impulsive', 'skittish', 'giantClaw', 'sadist'],
+    ['deerHunt', 'tolerance', 'afterEffects', 'insolence', 'controlFreak', 'exhibitionist',
+      'claustrophobia', 'lingeringMight', 'streetSweeper', 'hunt'],
+  ],
+};
 
 // 角色人格（天赋）注册表：求生者 40 人格 + 恐惧半径，监管者 40 人格 + 耳鸣。
 // 仅部分人格外加 ranges（有明确距离参数、需要在地图上画圈的）；其余只有名称和图标。
@@ -125,7 +148,7 @@ export const TAC_TALENT_TYPES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/7/74/0m43fe23ldq8wcysaps2zfr95azenr9.png',
   },
   attachmentEffect: {
-    game_id: 37,
+    game_id: 38,
     name: translate("talent.survivor.attachmentEffect"),
     camp: 'survivor',
     icon: 'https://patchwiki.biligame.com/images/dwrg/2/2a/0sjfxsryqw4hmowjjp3mcd4njul5ebz.png',
@@ -183,7 +206,7 @@ export const TAC_TALENT_TYPES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/2/20/jc5doviawspochewch8rr9akvg3wwix.png',
   },
   audienceEffect: {
-    game_id: 38,
+    game_id: 37,
     name: translate("talent.survivor.audienceEffect"),
     camp: 'survivor',
     icon: 'https://patchwiki.biligame.com/images/dwrg/1/15/8hrlz9y5ggtx1ier7pvo8mtqagcgl21.png',

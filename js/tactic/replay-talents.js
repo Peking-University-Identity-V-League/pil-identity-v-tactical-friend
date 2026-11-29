@@ -1,26 +1,17 @@
 import { translate } from '../core/i18n.js';
-import { TAC_TALENT_TYPES } from '../data/talents.js';
+import { TAC_TALENT_TYPES, TALENT_TREE_BRANCH } from '../data/talents.js';
 
-// Each branch lists the four main nodes, the two branch points, then their
-// respective leaves. Game IDs are shared by both camps; talent names are not.
-const branches = [
-  [1, 3, 5, 8, 4, 2, 6, 7, 33, 37],
-  [9, 11, 13, 16, 12, 10, 14, 15, 34, 38],
-  [17, 19, 21, 24, 18, 20, 35, 39, 22, 23],
-  [25, 27, 29, 32, 26, 28, 36, 40, 30, 31],
-];
 const positions = [
   [62, 0], [126, 0], [190, 0], [256, 0],
   [113, -53], [113, 53], [178, -57], [147, -105], [178, 57], [147, 105],
 ];
 const parents = [-1, 0, 1, 2, 0, 0, 4, 4, 5, 5];
 const directions = [[0, -1], [1, 0], [0, 1], [-1, 0]];
-const treeIds = new Set(branches.flat());
 const size = 600, center = size / 2;
 const svgNS = 'http://www.w3.org/2000/svg';
 const byCamp = { survivor: new Map(), hunter: new Map() };
-for (const talent of Object.values(TAC_TALENT_TYPES)) {
-  if (Number.isInteger(talent.game_id)) byCamp[talent.camp]?.set(talent.game_id, talent);
+for (const [key, talent] of Object.entries(TAC_TALENT_TYPES)) {
+  if (Number.isInteger(talent.game_id)) byCamp[talent.camp]?.set(talent.game_id, key);
 }
 
 const $ = key => document.getElementById('tacReplayTalent' + key);
@@ -89,19 +80,23 @@ export function openReplayTalentTree(player, label, button) {
   if (opener) return;
   const dialog = $('Dialog'), tree = $('Tree'), detail = $('Detail');
   const registry = byCamp[player.camp];
+  const branches = TALENT_TREE_BRANCH[player.camp] ?? [];
+  const treeKeys = new Set(branches.flat());
   const camp = translate('common.' + player.camp);
   const learned = new Map();
+  const unknown = new Map();
   for (const [id, level] of player.talents) {
-    if (level > (learned.get(id) ?? 0)) learned.set(id, level);
+    const key = registry?.get(id);
+    if (treeKeys.has(key)) {
+      if (level > (learned.get(key) ?? 0)) learned.set(key, level);
+    } else if (level > (unknown.get(id) ?? 0)) unknown.set(id, level);
   }
-  const nodeLabel = (id, level) => tr('player.talentLevel', {
-    name: registry?.get(id)?.name ?? tr('player.talentId', { id }), level,
-  });
+  const rankLabel = (name, level) => tr('player.talentLevel', { name, level });
   $('Player').textContent = label;
   detail.textContent = tr('tree.inspect');
-  const unknown = [...learned].filter(([id]) => !treeIds.has(id) || !registry?.has(id));
-  $('Notice').textContent = unknown.length
-    ? tr('tree.unknown', { list: unknown.map(([id, level]) => nodeLabel(id, level)).join(' · ') })
+  $('Notice').textContent = unknown.size
+    ? tr('tree.unknown', { list: [...unknown].map(([id, level]) =>
+      rankLabel(TAC_TALENT_TYPES[registry?.get(id)]?.name ?? tr('player.talentId', { id }), level)).join(' · ') })
     : learned.size ? '' : tr('tree.empty');
 
   tree.dataset.camp = player.camp;
@@ -114,24 +109,23 @@ export function openReplayTalentTree(player, label, button) {
   place(origin, [center, center]);
   tree.replaceChildren(svg, origin);
 
-  branches.forEach((ids, branch) => ids.forEach((id, index) => {
+  branches.forEach((keys, branch) => keys.forEach((key, index) => {
+    const { game_id: id, name, icon } = TAC_TALENT_TYPES[key];
     const point = coordinates(branch, index);
     const parent = parents[index];
-    const level = learned.get(id) ?? 0;
+    const level = learned.get(key) ?? 0;
     drawConnection(svg, parent < 0 ? [center, center] : coordinates(branch, parent), point,
-      level > 0 && (parent < 0 || learned.has(ids[parent])));
+      level > 0 && (parent < 0 || learned.has(keys[parent])));
 
     const node = document.createElement('button');
     node.type = 'button';
     node.className = 'tac-replay-tree-node';
     node.dataset.talentId = String(id);
-    const name = registry?.get(id)?.name ?? tr('player.talentId', { id });
-    const accessibleLabel = level ? nodeLabel(id, level) : tr('tree.unlearned', { name });
+    const accessibleLabel = level ? rankLabel(name, level) : tr('tree.unlearned', { name });
     node.title = accessibleLabel;
     node.setAttribute('aria-label', accessibleLabel);
     if (level) node.classList.add('is-learned');
     place(node, point);
-    const icon = registry?.get(id)?.icon;
     if (icon) {
       const image = document.createElement('img');
       image.alt = '';

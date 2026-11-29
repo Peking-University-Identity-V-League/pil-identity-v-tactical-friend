@@ -74,6 +74,7 @@ export const TAC_HUNTER_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/9/97/ivu0gnyhfvshbheysxmqaeqcq6j5pi3.png/90px-%E2%80%9C%E6%9D%B0%E5%85%8B%E2%80%9D%E5%A4%B4%E5%83%8F.png',
   },
   soulWeaver: {
+    game_id: 60,
     name: translate("characters.soulWeaver.name"),
     camp: 'hunter',
     traits: {
@@ -115,6 +116,7 @@ export const TAC_HUNTER_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/2/2a/gd5yd3hfaohhj2pozgqf2cfivpadbn6.png/90px-%E5%AE%BF%E4%BC%9E%E4%B9%8B%E9%AD%82%E5%A4%B4%E5%83%8F.png',
   },
   photographer: {
+    game_id: 74,
     name: translate("characters.photographer.name"),
     camp: 'hunter',
     speed: 4.64,
@@ -128,6 +130,7 @@ export const TAC_HUNTER_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/c/c6/rmzvfbp2mi0ucb13xcj6t6dzgd41tlz.png/90px-%E6%91%84%E5%BD%B1%E5%B8%88%E5%A4%B4%E5%83%8F.png',
   },
   madEyes: {
+    game_id: 80,
     name: translate("characters.madEyes.name"),
     camp: 'hunter',
     speed: 4.64,
@@ -189,6 +192,7 @@ export const TAC_HUNTER_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/1/1c/jtvvska3lxcxlxq9vpto2mq2lj3l2q9.png/90px-%E7%88%B1%E5%93%AD%E9%AC%BC%E5%A4%B4%E5%83%8F.png',
   },
   evilReptilian: {
+    game_id: 86,
     name: translate("characters.evilReptilian.name"),
     camp: 'hunter',
     speed: 4.64,
@@ -202,6 +206,7 @@ export const TAC_HUNTER_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/8/8b/e7uzw52eywkaptcdagdm61cihnpot2p.png/90px-%E5%AD%BD%E8%9C%A5%E5%A4%B4%E5%83%8F.png',
   },
   bloodyQueen: {
+    game_id: 85,
     name: translate("characters.bloodyQueen.name"),
     camp: 'hunter',
     speed: 4.64,
@@ -263,6 +268,7 @@ export const TAC_HUNTER_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/0/0a/7mjm285tyi076r96jb62rl469no2wn2.png/90px-%E5%B0%8F%E6%8F%90%E7%90%B4%E5%AE%B6%E5%A4%B4%E5%83%8F.png',
   },
   sculptor: {
+    game_id: 101,
     name: translate("characters.sculptor.name"),
     camp: 'hunter',
     traits: {
@@ -281,6 +287,7 @@ export const TAC_HUNTER_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/6/6a/b3mgw309lp8v5sqfzvrfroizdijrv50.png/90px-%E9%9B%95%E5%88%BB%E5%AE%B6%E5%A4%B4%E5%83%8F.png',
   },
   undead: {
+    game_id: 105,
     name: translate("characters.undead.name"),
     camp: 'hunter',
     traits: {
@@ -319,6 +326,7 @@ export const TAC_HUNTER_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/d/dc/dah1qypfv56191rerxkkvdytfvki1jh.png/90px-%E6%B8%94%E5%A5%B3%E5%A4%B4%E5%83%8F.png',
   },
   waxArtist: {
+    game_id: 112,
     name: translate("characters.waxArtist.name"),
     camp: 'hunter',
     speed: 4.73,
@@ -332,6 +340,7 @@ export const TAC_HUNTER_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/0/04/taokr9xvuhc9tlo57yedyyi08tdh90f.png/90px-%E8%9C%A1%E5%83%8F%E5%B8%88%E5%A4%B4%E5%83%8F.png',
   },
   nightmare: {
+    game_id: 117,
     name: translate("characters.nightmare.name"),
     camp: 'hunter',
     traits: {
@@ -349,6 +358,7 @@ export const TAC_HUNTER_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/8/8f/ea16nemw9m7j8rvj3sg1nm89jh44e7u.png/90px-%E2%80%9C%E5%99%A9%E6%A2%A6%E2%80%9D%E5%A4%B4%E5%83%8F.png',
   },
   clerk: {
+    game_id: 116,
     name: translate("characters.clerk.name"),
     camp: 'hunter',
     traits: {
@@ -374,6 +384,7 @@ export const TAC_HUNTER_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/4/4f/5ed5nvceb7pj3ohyyz493eupwfbowte.png/90px-%E9%9A%90%E5%A3%AB%E5%A4%B4%E5%83%8F.png',
   },
   nightWatch: {
+    game_id: 126,
     name: translate("characters.nightWatch.name"),
     camp: 'hunter',
     traits: {
@@ -393,6 +404,7 @@ export const TAC_HUNTER_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/c/c3/d99smic5vrfjsir2pwo8endmiaoipp5.png/90px-%E5%AE%88%E5%A4%9C%E4%BA%BA%E5%A4%B4%E5%83%8F.png',
   },
   operaSinger: {
+    game_id: 129,
     name: translate("characters.operaSinger.name"),
     camp: 'hunter',
     traits: {
@@ -413,6 +425,7 @@ export const TAC_HUNTER_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/b/be/k47ppq37pc3g92kjsu3iakot58em2pk.png/90px-%E6%AD%8C%E5%89%A7%E6%BC%94%E5%91%98%E5%A4%B4%E5%83%8F.png',
   },
   foolsGold: {
+    game_id: 133,
     name: translate("characters.foolsGold.name"),
     camp: 'hunter',
     speed: 4.64,
@@ -450,6 +463,7 @@ export const TAC_HUNTER_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/6/6c/1lx58h74jh6atpnkp3ve0z23d5xrwyy.png/90px-%E2%80%9C%E8%B7%9B%E8%84%9A%E7%BE%8A%E2%80%9D%E5%A4%B4%E5%83%8F.png',
   },
   hullabaloo: {
+    game_id: 143,
     name: translate("characters.hullabaloo.name"),
     camp: 'hunter',
     traits: {
@@ -467,6 +481,7 @@ export const TAC_HUNTER_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/4/4a/h01g2xvfrfnb48m8u3a1xghciyfd9cy.png/90px-%E2%80%9C%E5%96%A7%E5%9A%A3%E2%80%9D%E5%A4%B4%E5%83%8F.png',
   },
   peddler: {
+    game_id: 145,
     name: translate("characters.peddler.name"),
     camp: 'hunter',
     traits: {
@@ -518,6 +533,7 @@ export const TAC_HUNTER_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/c/c6/0kb43nn36sho3vxrlvy2byk5xt9wldt.png/90px-%E2%80%9C%E5%A5%B3%E7%8E%8B%E8%9C%82%E2%80%9D%E5%A4%B4%E5%83%8F.png',
   },
   dentist: {
+    game_id: 153,
     name: translate("characters.dentist.name"),
     camp: 'hunter',
     traits: {
@@ -539,6 +555,7 @@ export const TAC_HUNTER_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/5/55/qqgw8tk7p16rrgpfodmon5y9ljj2dq8.png/90px-%E2%80%9C%E7%89%99%E5%8C%BB%E2%80%9D%E5%A4%B4%E5%83%8F.png',
   },
   herztier: {
+    game_id: 155,
     name: translate("characters.herztier.name"),
     camp: 'hunter',
     traits: {

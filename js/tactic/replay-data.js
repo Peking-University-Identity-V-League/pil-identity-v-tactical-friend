@@ -346,7 +346,10 @@ export async function parseReplay(files, maps, { roleIds = {}, progress = () => 
           || (meta.zone_select_info?.scene_id != null && meta.zone_select_info.scene_id !== first.scene_id)) {
         throw new ReplayError('mixed', { file: file.name });
       }
-      entities = Object.values(first.entities).filter(e => uid(e?.uid) && position(e.pos));
+      // Photo-world copies point to their real-world counterpart via out_photo_uid.
+      // Survivor puppets share the player unit type, but do not belong to the roster.
+      entities = Object.values(first.entities).filter(e => uid(e?.uid) && position(e.pos)
+        && !(uid(e.out_photo_uid) && e.out_photo_uid > 0) && e.is_civilian_puppet !== true);
       players = new Map(entities.filter(e => e.unit_type === 1 || e.unit_type === 2).map(e => {
         const info = talentByUid.get(e.uid);
         const pid = Number.isSafeInteger(e.pid) ? e.pid : null;

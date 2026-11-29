@@ -11,17 +11,6 @@ import { tacLayer } from './board.js';
 import { bindReplayTalentTree, closeReplayTalentTree, openReplayTalentTree } from './replay-talents.js';
 import { tacUndoStack } from './selection.js';
 
-const replayMaps = [
-  { id: 0, sceneId: 6, scaleRange: [0.31, 0.46], rotateWorldAxes: true },
-  { id: 1, sceneId: 18, scaleRange: [0.29, 0.44], rotateWorldAxes: true },
-  { id: 2, sceneId: 11, scaleRange: [0.26, 0.40] },
-  { id: 3, sceneId: 19, scaleRange: [0.44, 0.65] },
-  { id: 4, sceneId: 30, scaleRange: [0.55, 0.82] },
-  { id: 5, sceneId: 33, scaleRange: [0.30, 0.46], rotateWorldAxes: true },
-  { id: 6, sceneId: 39, scaleRange: [0.37, 0.56] },
-  { id: 7, sceneId: 40, scaleRange: [0.64, 0.97] },
-  { id: 8, sceneId: 75, scaleRange: [0.5, 1.1] },
-];
 const $ = id => document.getElementById('tacReplay' + id);
 const tr = (key, params) => translate('ui.replay.' + key, params);
 const usable = xy => xy.every(v => Number.isFinite(v) && v >= 0 && v <= 1);
@@ -45,14 +34,12 @@ let eventNodes = [];
 let pending = null;
 
 function mapProfiles() {
-  return replayMaps.map(profile => {
-    const map = MAPS_DATA[profile.id];
-    return {
-      ...profile, size: map.mapSize, ciphers: map.ciphers,
-      combinations: map.cipherCombinations, doors: map.escapeDoors.slice(0, 2),
-      chairGroups: rocketChairGroups(map), basements: Object.values(map.basements ?? {}),
-    };
-  });
+  return MAPS_DATA.map(map => ({
+    id: map.mapId, sceneId: map.game_id, scaleRange: map.scaleRange, rotateWorldAxes: map.rotateWorldAxes,
+    size: map.mapSize, ciphers: map.ciphers,
+    combinations: map.cipherCombinations, doors: map.escapeDoors.slice(0, 2),
+    chairGroups: rocketChairGroups(map), basements: Object.values(map.basements ?? {}),
+  }));
 }
 
 function workerUrl() {

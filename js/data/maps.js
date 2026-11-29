@@ -10,6 +10,10 @@ export const MAPS_DATA = [
     const mapImage = 'https://patchwiki.biligame.com/images/dwrg/thumb/4/44/bk8sfefxhz54qr2uxqq6grugfshrczs.png/750px-%E5%86%9B%E5%B7%A5%E5%8E%82_%E4%BF%AF%E8%A7%86%E5%9B%BE_%E5%85%A8.png';
     const mapSize = [750, 644];
 
+    const game_id = 6;
+    const scaleRange = [0.31, 0.46];
+    const rotateWorldAxes = true;
+
     const widthM = 166.2;
     const zonesInfo = [27, 30, 226.1, 197, 3, 3];
     const zoneNames = [
@@ -248,6 +252,7 @@ export const MAPS_DATA = [
 
     return {
       mapId, mapName, mapNameEn,
+      game_id, scaleRange, rotateWorldAxes,
       mapImage, mapSize, widthM, zonesInfo, zoneNames,
       law_urls, ciphers, cipherCombinations, cipherAll, fixedHint, hints,
       escapeDoors, dungeons, rocketChairs, rocketChairCombinations, rocketChairAll, lockers, chests,
@@ -280,6 +285,10 @@ export const MAPS_DATA = [
     const mapNameEn = translateEn("maps.sacredHeartHospital.mapName");
     const mapImage = 'https://patchwiki.biligame.com/images/dwrg/6/64/1znuvz3676hq8xyjdd26vxz99l3n3ds.png';
     const mapSize = [644, 604];
+
+    const game_id = 18;
+    const scaleRange = [0.29, 0.44];
+    const rotateWorldAxes = true;
 
     const widthM = 151.5;
     const zonesInfo = [65.5, 19.5, 188, 174.5, 3, 3];
@@ -512,6 +521,7 @@ export const MAPS_DATA = [
 
     return {
       mapId, mapName, mapNameEn,
+      game_id, scaleRange, rotateWorldAxes,
       mapImage, mapSize, widthM, zonesInfo, zoneNames,
       law_urls, ciphers, cipherCombinations, cipherAll, fixedHint, hints,
       escapeDoors, dungeons, rocketChairs, rocketChairCombinations, rocketChairAll, lockers, chests,
@@ -548,6 +558,10 @@ export const MAPS_DATA = [
     const mapNameEn = translateEn("maps.theRedChurch.mapName");
     const mapImage = 'https://patchwiki.biligame.com/images/dwrg/2/21/tqsaom4k0h9tijgczzutlq6tyatxtty.png';
     const mapSize = [596, 599];
+
+    const game_id = 11;
+    const scaleRange = [0.26, 0.40];
+    const rotateWorldAxes = false;
 
     const widthM = 153.5;
     const zonesInfo = [72.5, 104.3, 163.7, 141.7, 3, 3];
@@ -786,6 +800,7 @@ export const MAPS_DATA = [
 
     return {
       mapId, mapName, mapNameEn,
+      game_id, scaleRange, rotateWorldAxes,
       mapImage, mapSize, widthM, zonesInfo, zoneNames,
       law_urls, ciphers, cipherCombinations, cipherAll, fixedHint, hints,
       escapeDoors, dungeons, rocketChairs, rocketChairCombinations, rocketChairAll, lockers, chests,
@@ -828,6 +843,10 @@ export const MAPS_DATA = [
     const mapNameEn = translateEn("maps.lakesideVillage.mapName");
     const mapImage = 'https://patchwiki.biligame.com/images/dwrg/0/0e/h7t6n6gum5qpc0h8mhhk5fissh04xbq.png';
     const mapSize = [1280, 1208];
+
+    const game_id = 19;
+    const scaleRange = [0.44, 0.65];
+    const rotateWorldAxes = false;
 
     const widthM = 199.1;
     const zonesInfo = [154, 202, 244, 281, 4, 3];
@@ -1113,6 +1132,7 @@ export const MAPS_DATA = [
 
     return {
       mapId, mapName, mapNameEn,
+      game_id, scaleRange, rotateWorldAxes,
       mapImage, mapSize, widthM, zonesInfo, zoneNames,
       law_urls, ciphers, cipherCombinations, cipherAll, cipherCombinationsDuoHunters, cipherAllDuoHunters, fixedHint, hints,
       escapeDoors, dungeons, rocketChairs, rocketChairCombinations, rocketChairAll, lockers, chests, phoneBooths,
@@ -1157,6 +1177,10 @@ export const MAPS_DATA = [
     const mapNameEn = translateEn("maps.moonlitRiverPark.mapName");
     const mapImage = 'https://patchwiki.biligame.com/images/dwrg/1/10/3qp1mkiy5mhg421bfbytquibtwyh5j8.png';
     const mapSize = [1492, 1028];
+
+    const game_id = 30;
+    const scaleRange = [0.55, 0.82];
+    const rotateWorldAxes = false;
 
     const widthM = 184.4;
     const zonesInfo = [14, 89.8, 364.6, 281.2, 4, 3];
@@ -1431,6 +1455,7 @@ export const MAPS_DATA = [
 
     return {
       mapId, mapName, mapNameEn,
+      game_id, scaleRange, rotateWorldAxes,
       mapImage, mapSize, widthM, zonesInfo, zoneNames,
       law_urls, ciphers, cipherCombinations, cipherAll, cipherCombinationsDuoHunters, cipherAllDuoHunters, fixedHint, hints,
       escapeDoors, dungeons, rocketChairs, rocketChairCombinations, rocketChairAll, lockers, chests, phoneBooths, springBox,
@@ -1465,6 +1490,10 @@ export const MAPS_DATA = [
     const mapNameEn = translateEn("maps.leosMemory.mapName");
     const mapImage = 'https://patchwiki.biligame.com/images/dwrg/thumb/5/53/t9v9ezb7qvnlatez60eex59ab1f7w8p.png/750px-%E9%87%8C%E5%A5%A5%E7%9A%84%E5%9B%9E%E5%BF%86_%E4%BF%AF%E8%A7%86%E5%9B%BE_%E5%85%A8.png';
     const mapSize = [750, 635];
+
+    const game_id = 33;
+    const scaleRange = [0.30, 0.46];
+    const rotateWorldAxes = true;
 
     const widthM = 168.6;
     const zonesInfo = [38.5, 28.5, 222.3, 194.7, 3, 3];
@@ -1744,6 +1773,7 @@ export const MAPS_DATA = [
 
     return {
       mapId, mapName, mapNameEn,
+      game_id, scaleRange, rotateWorldAxes,
       mapImage, mapSize, widthM, zonesInfo, zoneNames,
       law_urls, ciphers, cipherCombinations, cipherAll, cipherCombinationsDuoHunters, cipherAllDuoHunters, fixedHint, hints,
       escapeDoors, dungeons, rocketChairs, rocketChairCombinations, rocketChairAll, lockers, chests, phoneBooths,
@@ -1793,6 +1823,10 @@ export const MAPS_DATA = [
     const mapNameEn = translateEn("maps.eversleepingTown.mapName");
     const mapImage = 'https://patchwiki.biligame.com/images/dwrg/thumb/2/2f/cdwrcy0q4j8t8wqmo6gv50xbe0mptak.png/750px-%E6%B0%B8%E7%9C%A0%E9%95%87_%E4%BF%AF%E8%A7%86%E5%9B%BE_%E5%85%A8.png';
     const mapSize = [750, 874];
+
+    const game_id = 39;
+    const scaleRange = [0.37, 0.56];
+    const rotateWorldAxes = false;
 
     const widthM = 137;
     const zonesInfo = [89.4, 30.2, 206.1, 196.3, 3, 3];
@@ -2064,6 +2098,7 @@ export const MAPS_DATA = [
 
     return {
       mapId, mapName, mapNameEn,
+      game_id, scaleRange, rotateWorldAxes,
       mapImage, mapSize, widthM, zonesInfo, zoneNames,
       law_urls, ciphers, cipherCombinations, cipherAll, cipherCombinationsDuoHunters, cipherAllDuoHunters, fixedHint, hints,
       escapeDoors, dungeons, rocketChairs, rocketChairCombinations, rocketChairAll, lockers, chests, phoneBooths,
@@ -2097,6 +2132,10 @@ export const MAPS_DATA = [
     const mapNameEn = translateEn("maps.chinaTown.mapName");
     const mapImage = 'https://patchwiki.biligame.com/images/dwrg/c/cb/4g9knengpuuk8uyssm4zvpf1evw3d80.png';
     const mapSize = [1345, 1152];
+
+    const game_id = 40;
+    const scaleRange = [0.64, 0.97];
+    const rotateWorldAxes = false;
 
     const widthM = 144.1;
     const zonesInfo = [83, 39, 406.5, 355.1, 3, 3];
@@ -2341,6 +2380,7 @@ export const MAPS_DATA = [
 
     return {
       mapId, mapName, mapNameEn,
+      game_id, scaleRange, rotateWorldAxes,
       mapImage, mapSize, widthM, zonesInfo, zoneNames,
       law_urls, ciphers, cipherCombinations, cipherAll, fixedHint, hints,
       escapeDoors, dungeons, rocketChairs, rocketChairCombinations, rocketChairAll, lockers, chests,
@@ -2390,6 +2430,10 @@ export const MAPS_DATA = [
     const mapNameEn = translateEn("maps.darkwoods.mapName");
     const mapImage = 'https://patchwiki.biligame.com/images/dwrg/f/f7/40wez8dwwtlpyuljfmydkle6lpp0gdv.png';
     const mapSize = [1247, 1265];
+
+    const game_id = 75;
+    const scaleRange = [0.5, 1.1];
+    const rotateWorldAxes = false;
 
     const widthM = 133.8;
     const zonesInfo = [41.5, 40.5, 393.2, 381.5, 3, 3];
@@ -2626,6 +2670,7 @@ export const MAPS_DATA = [
 
     return {
       mapId, mapName, mapNameEn,
+      game_id, scaleRange, rotateWorldAxes,
       mapImage, mapSize, widthM, zonesInfo, zoneNames,
       law_urls, ciphers, cipherCombinations, cipherAll, fixedHint, hints,
       escapeDoors, dungeons, rocketChairs, rocketChairCombinations, rocketChairAll, lockers, chests,

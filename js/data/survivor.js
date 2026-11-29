@@ -5,6 +5,7 @@ import { translate } from '../core/i18n.js';
 // speeds: 角色专属基础移速（form 形态序号；group 决定归入“角色”还是“固定”移速组）
 export const TAC_SURVIVOR_ROLES = {
   luckyGuy: {
+    game_id: 3,
     name: translate("characters.luckyGuy.name"),
     camp: 'survivor',
     ranges: {
@@ -39,6 +40,7 @@ export const TAC_SURVIVOR_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/7/75/cbk98bqc51i4mojakibyl03xd20uk14.png/90px-%E5%BE%8B%E5%B8%88%E5%A4%B4%E5%83%8F.png',
   },
   thief: {
+    game_id: 16,
     name: translate("characters.thief.name"),
     camp: 'survivor',
     ranges: {
@@ -174,6 +176,7 @@ export const TAC_SURVIVOR_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/6/60/7042qxxqgrsijjmv85o9fp8siwgrziy.png/90px-%E8%B0%83%E9%A6%99%E5%B8%88%E5%A4%B4%E5%83%8F.png',
   },
   cowboy: {
+    game_id: 73,
     name: translate("characters.cowboy.name"),
     camp: 'survivor',
     ranges: {
@@ -206,6 +209,7 @@ export const TAC_SURVIVOR_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/7/7f/kc24bm0cjockhhopjtef8rg25q48bhd.png/90px-%E5%85%88%E7%9F%A5%E5%A4%B4%E5%83%8F.png',
   },
   embalmer: {
+    game_id: 79,
     name: translate("characters.embalmer.name"),
     camp: 'survivor',
     items: ['makeupBox', 'coffin'],
@@ -241,6 +245,7 @@ export const TAC_SURVIVOR_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/6/61/ezw8a4g51y9o4zufeug2rbeemzmdzs5.png/90px-%E5%92%92%E6%9C%AF%E5%B8%88%E5%A4%B4%E5%83%8F.png',
   },
   wildling: {
+    game_id: 88,
     name: translate("characters.wildling.name"),
     camp: 'survivor',
     speeds: [
@@ -276,6 +281,7 @@ export const TAC_SURVIVOR_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/c/c4/c6whxfr6ba7v3pv5xcskfvv0rvgt4e8.png/90px-%E6%9D%82%E6%8A%80%E6%BC%94%E5%91%98%E5%A4%B4%E5%83%8F.png',
   },
   firstOfficer: {
+    game_id: 90,
     name: translate("characters.firstOfficer.name"),
     camp: 'survivor',
     ranges: {
@@ -423,6 +429,7 @@ export const TAC_SURVIVOR_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/6/63/3ihjylgclyicqv0c9xxhw3lg6ccrzts.png/90px-%E7%97%85%E6%82%A3%E5%A4%B4%E5%83%8F.png',
   },
   novelist: {
+    game_id: 113,
     name: translate("characters.novelist.name"),
     camp: 'survivor',
     traits: {
@@ -453,6 +460,7 @@ export const TAC_SURVIVOR_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/0/0f/9fgs5q97em3fq64uahgmlkfl3fer2g8.png/90px-%E2%80%9C%E5%B0%8F%E5%A5%B3%E5%AD%A9%E2%80%9D%E5%A4%B4%E5%83%8F.png',
   },
   weepingClown: {
+    game_id: 115,
     name: translate("characters.weepingClown.name"),
     camp: 'survivor',
     traits: {
@@ -470,6 +478,7 @@ export const TAC_SURVIVOR_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/2/2f/gnwi7vgnop543ts7ki7d99fkhoc18wf.png/90px-%E5%93%AD%E6%B3%A3%E5%B0%8F%E4%B8%91%E5%A4%B4%E5%83%8F.png',
   },
   professor: {
+    game_id: 122,
     name: translate("characters.professor.name"),
     camp: 'survivor',
     items: ['scale', 'injection'],
@@ -641,6 +650,7 @@ export const TAC_SURVIVOR_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/e/e5/gvjxblieo1gyabfvvx6ezapc8b80mkn.png/90px-%E5%BC%93%E7%AE%AD%E6%89%8B%E5%A4%B4%E5%83%8F.png',
   },
   escapologist: {
+    game_id: 146,
     name: translate("characters.escapologist.name"),
     camp: 'survivor',
     traits: {
