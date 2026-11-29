@@ -193,6 +193,66 @@ function* permutations(values, start = 0) {
   }
 }
 
+function legacyCipherOrders(axes, pool, evaluate) {
+  // Use the widest triangle so the provisional transform stays stable over the other anchors.
+  let triangle, area = 0;
+  for (let i = 0; i < axes.length - 2; i++) {
+    for (let j = i + 1; j < axes.length - 1; j++) {
+      for (let k = j + 1; k < axes.length; k++) {
+        const [[x, z], [u, v], [s, t]] = [axes[i], axes[j], axes[k]];
+        const cross = (u - x) * (t - z) - (s - x) * (v - z);
+        if (Math.abs(cross) > Math.abs(area)) {
+          area = cross;
+          triangle = [i, j, k];
+        }
+      }
+    }
+  }
+  if (!triangle) return;
+  const [i, j, k] = triangle;
+  const [[x, z], [u, v], [s, t]] = triangle.map(index => axes[index]);
+  const remaining = axes.flatMap(([px, pz], index) => {
+    if (triangle.includes(index)) return [];
+    const b = ((px - x) * (t - z) - (s - x) * (pz - z)) / area;
+    const c = ((u - x) * (pz - z) - (px - x) * (v - z)) / area;
+    return [{ index, a: 1 - b - c, b, c }];
+  });
+  const order = new Array(axes.length);
+  function assign(candidates, depth, used) {
+    if (depth === candidates.length) {
+      evaluate(order);
+      return;
+    }
+    const { index, targets } = candidates[depth];
+    for (const target of targets) {
+      if (used.has(target)) continue;
+      order[index] = target;
+      used.add(target);
+      assign(candidates, depth + 1, used);
+      used.delete(target);
+    }
+  }
+  for (const first of pool) {
+    for (const second of pool) {
+      if (second === first) continue;
+      for (const third of pool) {
+        if (third === first || third === second) continue;
+        const candidates = remaining.map(({ index, a, b, c }) => {
+          const px = a * first.location[0] + b * second.location[0] + c * third.location[0];
+          const py = a * first.location[1] + b * second.location[1] + c * third.location[1];
+          // Each of the three triangle points and the candidate may deviate up to 6 px.
+          return { index, targets: pool.filter(p => Math.hypot(px - p.location[0], py - p.location[1]) <= 24) };
+        });
+        if (candidates.some(({ targets }) => !targets.length)) continue;
+        order[i] = first;
+        order[j] = second;
+        order[k] = third;
+        assign(candidates, 0, new Set([first, second, third]));
+      }
+    }
+  }
+}
+
 function matchCipherGroup(ciphers, map) {
   const n = ciphers.length;
   if (n !== 7) throw new ReplayError('calibration');
@@ -207,46 +267,56 @@ function matchCipherGroup(ciphers, map) {
   const det = xx * zz - xz * xz;
   if (!(det > 1)) throw new ReplayError('calibration');
   const labels = new Map(map.ciphers.map(cipher => [cipher.id, cipher]));
+  const [minScale, maxScale] = map.scaleRange;
   let best = null, second = Infinity;
+  function evaluate(order, group, meanU, meanV) {
+    let xu = 0, zu = 0, xv = 0, zv = 0;
+    for (let i = 0; i < n; i++) {
+      const [x, z] = centered[i], [u, v] = order[i].location;
+      xu += x * (u - meanU); zu += z * (u - meanU);
+      xv += x * (v - meanV); zv += z * (v - meanV);
+    }
+    const a = (zz * xu - xz * zu) / det, b = (xx * zu - xz * xu) / det;
+    const c = (zz * xv - xz * zv) / det, d = (xx * zv - xz * xv) / det;
+    // Once oriented, the first axis increases with pixel X and the second decreases with pixel Y.
+    // Reject reflected/swapped or degenerate fits, even if they align seven anchor points.
+    if (a < minScale || a > maxScale || -d < minScale || -d > maxScale
+        || Math.abs(b) > minScale * 0.24 || Math.abs(c) > minScale * 0.24) return;
+    let sum = 0, max = 0;
+    for (let i = 0; i < n; i++) {
+      const [x, z] = centered[i], [u, v] = order[i].location;
+      const error = Math.hypot(a * x + b * z + meanU - u, c * x + d * z + meanV - v);
+      sum += error ** 2; max = Math.max(max, error);
+    }
+    const rms = Math.sqrt(sum / n);
+    if (!best || rms < best.rms) {
+      second = best?.rms ?? Infinity;
+      best = { rms, max, group, targets: [...order], toMap: pos => {
+        const [x, z] = mapAxes(pos);
+        return [
+          (a * (x - meanX) + b * (z - meanZ) + meanU) / map.size[0],
+          (c * (x - meanX) + d * (z - meanZ) + meanV) / map.size[1],
+        ];
+      } };
+    } else second = Math.min(second, rms);
+  }
+  const center = points => [
+    points.reduce((sum, p) => sum + p.location[0], 0) / n,
+    points.reduce((sum, p) => sum + p.location[1], 0) / n,
+  ];
+  const reliable = maxRms => best && best.rms <= maxRms && best.max <= 6 && second - best.rms >= 2;
   map.combinations.forEach((ids, group) => {
     if (ids.length !== n || ids.some(id => !labels.has(id))) return;
     const targets = ids.map(id => labels.get(id));
-    const meanU = targets.reduce((sum, p) => sum + p.location[0], 0) / n;
-    const meanV = targets.reduce((sum, p) => sum + p.location[1], 0) / n;
-    for (const order of permutations(targets)) {
-      let xu = 0, zu = 0, xv = 0, zv = 0;
-      for (let i = 0; i < n; i++) {
-        const [x, z] = centered[i], [u, v] = order[i].location;
-        xu += x * (u - meanU); zu += z * (u - meanU);
-        xv += x * (v - meanV); zv += z * (v - meanV);
-      }
-      const a = (zz * xu - xz * zu) / det, b = (xx * zu - xz * xu) / det;
-      const c = (zz * xv - xz * zv) / det, d = (xx * zv - xz * xv) / det;
-      // Once oriented, the first axis increases with pixel X and the second decreases with pixel Y.
-      // Reject reflected/swapped or degenerate fits, even if they align seven anchor points.
-      const [min, maxScale] = map.scaleRange;
-      if (a < min || a > maxScale || -d < min || -d > maxScale
-          || Math.abs(b) > min * 0.24 || Math.abs(c) > min * 0.24) continue;
-      let sum = 0, max = 0;
-      for (let i = 0; i < n; i++) {
-        const [x, z] = centered[i], [u, v] = order[i].location;
-        const error = Math.hypot(a * x + b * z + meanU - u, c * x + d * z + meanV - v);
-        sum += error ** 2; max = Math.max(max, error);
-      }
-      const rms = Math.sqrt(sum / n);
-      if (!best || rms < best.rms) {
-        second = best?.rms ?? Infinity;
-        best = { rms, max, group, targets: [...order], toMap: pos => {
-          const [x, z] = mapAxes(pos);
-          return [
-            (a * (x - meanX) + b * (z - meanZ) + meanU) / map.size[0],
-            (c * (x - meanX) + d * (z - meanZ) + meanV) / map.size[1],
-          ];
-        } };
-      } else second = Math.min(second, rms);
-    }
+    const [meanU, meanV] = center(targets);
+    for (const order of permutations(targets)) evaluate(order, group, meanU, meanV);
   });
-  if (!best || best.rms > 3 || best.max > 6 || second - best.rms < 2) throw new ReplayError('calibration');
+  if (reliable(3)) return best;
+  best = null;
+  second = Infinity;
+  legacyCipherOrders(anchorAxes, map.ciphers, order => evaluate(order, null, ...center(order)));
+  // Some hand-measured legacy points add a small amount of error across all seven anchors.
+  if (!reliable(4)) throw new ReplayError('calibration');
   return best;
 }
 
@@ -275,7 +345,27 @@ function normalizeTrack(points, toMap) {
   return output;
 }
 
-function identifyLayouts(points, map) {
+function identifySpawnGroup(players, groups, toPixels) {
+  const hunter = players.find(p => p.camp === 'hunter');
+  const survivors = players.filter(p => p.camp === 'survivor').map(p => toPixels(p.points[0].pos));
+  const [hx, hy] = toPixels(hunter.points[0].pos);
+  const scores = groups.flatMap(({ hunter: [x, y], survivor }, index) => {
+    const hunterDistance = Math.hypot(hx - x, hy - y);
+    if (hunterDistance > 40 || survivor.length !== survivors.length) return [];
+    let best = Infinity;
+    for (const order of permutations([...survivor])) {
+      const distances = order.map(([px, py], i) => Math.hypot(px - survivors[i][0], py - survivors[i][1]));
+      // A first snapshot can already contain movement away from the spawn point.
+      if (distances.some(distance => distance > 100)) continue;
+      const rms = Math.sqrt((hunterDistance ** 2 + distances.reduce((sum, d) => sum + d ** 2, 0)) / players.length);
+      best = Math.min(best, rms);
+    }
+    return Number.isFinite(best) ? [{ index, rms: best }] : [];
+  }).sort((a, b) => a.rms - b.rms);
+  return scores.length && (scores[1]?.rms ?? Infinity) - scores[0].rms >= 15 ? scores[0].index : null;
+}
+
+function identifyLayouts(points, map, dungeon) {
   const chairs = points.filter(point => point.type === 'chair');
   const ground = chairs.filter(point => !point.basement);
   const underground = chairs.filter(point => point.basement);
@@ -292,11 +382,14 @@ function identifyLayouts(points, map) {
     });
   };
   const groups = map.chairGroups;
-  const chairMatches = (groups?.sets ?? []).map((set, index) => matches(set, ground) ? index : -1).filter(index => index >= 0);
+  const chairSets = groups?.sets.length === 0 ? [groups.fixed] : groups?.sets ?? [];
+  const chairMatches = chairSets.map((set, index) => matches(set, ground) ? index : -1).filter(index => index >= 0);
   const basements = (map.basements ?? []).map((b, index) => matches(b.rocketChairs, underground) ? index : -1)
     .filter(index => index >= 0);
+  const dungeons = dungeon ? map.dungeons.flatMap(([x, y], index) =>
+    Math.hypot(x - dungeon[0], y - dungeon[1]) <= 18 ? [index] : []) : [];
   return {
-    chairFixed: groups?.sets.length === 0 && matches(groups.fixed, ground),
+    dungeonGroup: dungeons.length === 1 ? dungeons[0] : null,
     chairGroup: chairMatches.length === 1 ? chairMatches[0] : null,
     basementGroup: basements.length === 1 ? basements[0] : null,
   };
@@ -328,7 +421,7 @@ export async function parseReplay(files, maps, { roleIds = {}, progress = () => 
     if (i >= frames.length) throw new ReplayError('missing', { file: snapshotName(i) });
   }
 
-  let map, players, ciphers, entities, calibration, count = 0, duration = 0;
+  let map, players, ciphers, entities, calibration, hasZoneSelection, count = 0, duration = 0;
   const events = [];
   const gateEvents = [];
   const cipherEvents = new Map();
@@ -346,18 +439,21 @@ export async function parseReplay(files, maps, { roleIds = {}, progress = () => 
           || (meta.zone_select_info?.scene_id != null && meta.zone_select_info.scene_id !== first.scene_id)) {
         throw new ReplayError('mixed', { file: file.name });
       }
+      hasZoneSelection = typeof first.has_select_zone_stage === 'boolean' ? first.has_select_zone_stage : !!meta.zone_select_info;
       // Photo-world copies point to their real-world counterpart via out_photo_uid.
       // Survivor puppets share the player unit type, but do not belong to the roster.
       entities = Object.values(first.entities).filter(e => uid(e?.uid) && position(e.pos)
         && !(uid(e.out_photo_uid) && e.out_photo_uid > 0) && e.is_civilian_puppet !== true);
+      const zonePlayers = Array.isArray(meta.zone_select_info?.player_info) ? meta.zone_select_info.player_info : [];
       players = new Map(entities.filter(e => e.unit_type === 1 || e.unit_type === 2).map(e => {
         const info = talentByUid.get(e.uid);
         const pid = Number.isSafeInteger(e.pid) ? e.pid : null;
         const talents = Object.values(info?.show_genius_dict ?? {}).flatMap(branch => Array.isArray(branch)
           ? branch.filter(pair => Array.isArray(pair) && Number.isSafeInteger(pair[0]) && Number.isSafeInteger(pair[1]))
             .map(([id, level]) => [id, level]) : []);
-        const zone = meta.zone_select_info?.player_info;
-        const matches = Array.isArray(zone) ? zone.filter(p => p?.role_id === e.pid && p.unit_type === e.unit_type) : [];
+        // Older recordings omit unit_type from the zone selection records.
+        const matches = pid == null ? [] : zonePlayers.filter(p =>
+          p?.role_id === pid && (p.unit_type == null || p.unit_type === e.unit_type));
         const camp = e.unit_type === 1 ? 'hunter' : 'survivor';
         return [e.uid, { uid: e.uid, pid, role: roleIds[camp]?.[pid] ?? null, camp,
           name: typeof e.player_name === 'string' ? e.player_name.slice(0, 64) : '',
@@ -436,9 +532,11 @@ export async function parseReplay(files, maps, { roleIds = {}, progress = () => 
   }
   events.sort((a, b) => a.time - b.time);
   const { toMap, group, rms, targets } = calibration;
+  const toPixels = pos => toMap(pos).map((coord, axis) => coord * map.size[axis]);
+  const spawnGroup = hasZoneSelection ? null : identifySpawnGroup([...players.values()], map.spawnGroups, toPixels);
   const roster = [...players.values()].map(({ points, ...player }) => ({ ...player, track: normalizeTrack(points, toMap) }));
   const doors = map.doors.map(([x, y]) => [x / map.size[0], y / map.size[1]]);
-  const staticPoints = entities.filter(e => [4, 5, 6, 10].includes(e.unit_type))
+  const staticPoints = entities.filter(e => [4, 5, 6].includes(e.unit_type))
     .map(e => ({ uid: e.uid, type: e.unit_type === 4 ? 'chair' : e.unit_type === 5 ? 'box' : 'gate',
       xy: toMap(e.pos), basement: e.pos[1] < -20 }));
   for (const event of events) {
@@ -454,11 +552,15 @@ export async function parseReplay(files, maps, { roleIds = {}, progress = () => 
       .sort((a, b) => a.d - b.d) : [];
     if (distances[0]?.d < 0.05 && (distances[1]?.d ?? Infinity) - distances[0].d > 0.03) event.door = distances[0].index;
   }
+  const dungeons = entities.filter(e => e.unit_type === 10);
+  const dungeon = dungeons.length === 1 ? toPixels(dungeons[0].pos) : null;
   return {
     version: 1, mapId: map.id, group, rms, duration: roundTime(duration), matchType: Number.isSafeInteger(meta.match_type) ? meta.match_type : null,
     players: roster,
-    ciphers: ciphers.map((c, i) => ({ uid: c.uid, id: targets[i].id, name: targets[i].name, xy: toMap(c.pos) })),
-    staticPoints, doors, events, layouts: identifyLayouts(staticPoints, map),
+    ciphers: ciphers.map((c, i) => ({ uid: c.uid, id: targets[i].id, name: targets[i].name,
+      xy: targets[i].location.map((coord, axis) => coord / map.size[axis]) })),
+    staticPoints, doors, events, hasZoneSelection,
+    layouts: { ...identifyLayouts(staticPoints, map, dungeon), spawnGroup },
   };
 }
 

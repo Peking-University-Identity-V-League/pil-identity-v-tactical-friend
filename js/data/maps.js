@@ -16,10 +16,16 @@ export const MAPS_DATA = [
 
     const widthM = 166.2;
     const zonesInfo = [27, 30, 226.1, 197, 3, 3];
-    const zoneNames = [
-      translate("maps.armsFactory.zoneNames.zoneNames0"), translate("maps.armsFactory.zoneNames.zoneNames1"), translate("maps.armsFactory.zoneNames.zoneNames2"),
-      translate("maps.armsFactory.zoneNames.zoneNames3"), translate("maps.armsFactory.zoneNames.zoneNames4"), translate("maps.armsFactory.zoneNames.zoneNames5"),
-      translate("maps.armsFactory.zoneNames.zoneNames6"), translate("maps.armsFactory.zoneNames.zoneNames7"), translate("maps.armsFactory.zoneNames.zoneNames8")
+    const zones = [
+      { game_id: '1', name: translate("maps.armsFactory.zoneNames.zoneNames0") },
+      { game_id: '4', name: translate("maps.armsFactory.zoneNames.zoneNames1") },
+      { game_id: '7', name: translate("maps.armsFactory.zoneNames.zoneNames2") },
+      { game_id: '2', name: translate("maps.armsFactory.zoneNames.zoneNames3") },
+      { game_id: '5', name: translate("maps.armsFactory.zoneNames.zoneNames4") },
+      { game_id: '8', name: translate("maps.armsFactory.zoneNames.zoneNames5") },
+      { game_id: '3', name: translate("maps.armsFactory.zoneNames.zoneNames6") },
+      { game_id: '6', name: translate("maps.armsFactory.zoneNames.zoneNames7") },
+      { game_id: '9', name: translate("maps.armsFactory.zoneNames.zoneNames8") },
     ];
     const law_urls = ['https://www.bilibili.com/video/BV1oauC6kEy9', 'https://v.douyin.com/b_OabxYks7k/'];
 
@@ -253,7 +259,7 @@ export const MAPS_DATA = [
     return {
       mapId, mapName, mapNameEn,
       game_id, scaleRange, rotateWorldAxes,
-      mapImage, mapSize, widthM, zonesInfo, zoneNames,
+      mapImage, mapSize, widthM, zonesInfo, zones,
       law_urls, ciphers, cipherCombinations, cipherAll, fixedHint, hints,
       escapeDoors, dungeons, rocketChairs, rocketChairCombinations, rocketChairAll, lockers, chests,
       basements, spawnPoints, spawnPointCombinations, fixedSpawns,
@@ -292,10 +298,16 @@ export const MAPS_DATA = [
 
     const widthM = 151.5;
     const zonesInfo = [65.5, 19.5, 188, 174.5, 3, 3];
-    const zoneNames = [
-      translate("maps.sacredHeartHospital.zoneNames.zoneNames0"), translate("maps.sacredHeartHospital.zoneNames.zoneNames1"), translate("maps.sacredHeartHospital.zoneNames.zoneNames2"),
-      translate("maps.sacredHeartHospital.zoneNames.zoneNames3"), translate("maps.sacredHeartHospital.zoneNames.zoneNames4"), translate("maps.sacredHeartHospital.zoneNames.zoneNames5"),
-      translate("maps.sacredHeartHospital.zoneNames.zoneNames6"), translate("maps.sacredHeartHospital.zoneNames.zoneNames7"), translate("maps.sacredHeartHospital.zoneNames.zoneNames8")
+    const zones = [
+      { game_id: '19', name: translate("maps.sacredHeartHospital.zoneNames.zoneNames0") },
+      { game_id: '22', name: translate("maps.sacredHeartHospital.zoneNames.zoneNames1") },
+      { game_id: '25', name: translate("maps.sacredHeartHospital.zoneNames.zoneNames2") },
+      { game_id: '20', name: translate("maps.sacredHeartHospital.zoneNames.zoneNames3") },
+      { game_id: '23', name: translate("maps.sacredHeartHospital.zoneNames.zoneNames4") },
+      { game_id: '26', name: translate("maps.sacredHeartHospital.zoneNames.zoneNames5") },
+      { game_id: '21', name: translate("maps.sacredHeartHospital.zoneNames.zoneNames6") },
+      { game_id: '24', name: translate("maps.sacredHeartHospital.zoneNames.zoneNames7") },
+      { game_id: '27', name: translate("maps.sacredHeartHospital.zoneNames.zoneNames8") },
     ];
     const law_urls = ['https://www.bilibili.com/video/BV117tB6pE5R', 'https://v.douyin.com/WLJ-VhInJbE'];
 
@@ -522,7 +534,7 @@ export const MAPS_DATA = [
     return {
       mapId, mapName, mapNameEn,
       game_id, scaleRange, rotateWorldAxes,
-      mapImage, mapSize, widthM, zonesInfo, zoneNames,
+      mapImage, mapSize, widthM, zonesInfo, zones,
       law_urls, ciphers, cipherCombinations, cipherAll, fixedHint, hints,
       escapeDoors, dungeons, rocketChairs, rocketChairCombinations, rocketChairAll, lockers, chests,
       basements, spawnPoints, spawnPointCombinations, fixedSpawns,
@@ -565,10 +577,16 @@ export const MAPS_DATA = [
 
     const widthM = 153.5;
     const zonesInfo = [72.5, 104.3, 163.7, 141.7, 3, 3];
-    const zoneNames = [
-      translate("maps.theRedChurch.zoneNames.zoneNames0"), translate("maps.theRedChurch.zoneNames.zoneNames1"), translate("maps.theRedChurch.zoneNames.zoneNames2"),
-      translate("maps.theRedChurch.zoneNames.zoneNames3"), translate("maps.theRedChurch.zoneNames.zoneNames4"), translate("maps.theRedChurch.zoneNames.zoneNames5"),
-      translate("maps.theRedChurch.zoneNames.zoneNames6"), translate("maps.theRedChurch.zoneNames.zoneNames7"), translate("maps.theRedChurch.zoneNames.zoneNames8")
+    const zones = [
+      { game_id: '10', name: translate("maps.theRedChurch.zoneNames.zoneNames0") },
+      { game_id: '13', name: translate("maps.theRedChurch.zoneNames.zoneNames1") },
+      { game_id: '16', name: translate("maps.theRedChurch.zoneNames.zoneNames2") },
+      { game_id: '11', name: translate("maps.theRedChurch.zoneNames.zoneNames3") },
+      { game_id: '14', name: translate("maps.theRedChurch.zoneNames.zoneNames4") },
+      { game_id: '17', name: translate("maps.theRedChurch.zoneNames.zoneNames5") },
+      { game_id: '12', name: translate("maps.theRedChurch.zoneNames.zoneNames6") },
+      { game_id: '15', name: translate("maps.theRedChurch.zoneNames.zoneNames7") },
+      { game_id: '18', name: translate("maps.theRedChurch.zoneNames.zoneNames8") },
     ];
     const law_urls = ['https://www.bilibili.com/video/BV169Y66PEiS', 'https://v.douyin.com/t7aa5IHJh9M'];
 
@@ -801,7 +819,7 @@ export const MAPS_DATA = [
     return {
       mapId, mapName, mapNameEn,
       game_id, scaleRange, rotateWorldAxes,
-      mapImage, mapSize, widthM, zonesInfo, zoneNames,
+      mapImage, mapSize, widthM, zonesInfo, zones,
       law_urls, ciphers, cipherCombinations, cipherAll, fixedHint, hints,
       escapeDoors, dungeons, rocketChairs, rocketChairCombinations, rocketChairAll, lockers, chests,
       basements, spawnPoints, spawnPointCombinations, fixedSpawns,
@@ -850,11 +868,19 @@ export const MAPS_DATA = [
 
     const widthM = 199.1;
     const zonesInfo = [154, 202, 244, 281, 4, 3];
-    const zoneNames = [
-      translate("maps.lakesideVillage.zoneNames.zoneNames0"), translate("maps.lakesideVillage.zoneNames.zoneNames1"), translate("maps.lakesideVillage.zoneNames.zoneNames2"),
-      translate("maps.lakesideVillage.zoneNames.zoneNames3"), translate("maps.lakesideVillage.zoneNames.zoneNames4"), translate("maps.lakesideVillage.zoneNames.zoneNames5"),
-      translate("maps.lakesideVillage.zoneNames.zoneNames6"), translate("maps.lakesideVillage.zoneNames.zoneNames7"), translate("maps.lakesideVillage.zoneNames.zoneNames8"),
-      translate("maps.lakesideVillage.zoneNames.zoneNames9"), translate("maps.lakesideVillage.zoneNames.zoneNames10"), translate("maps.lakesideVillage.zoneNames.zoneNames11")
+    const zones = [
+      { game_id: '28', name: translate("maps.lakesideVillage.zoneNames.zoneNames0") },
+      { game_id: '32', name: translate("maps.lakesideVillage.zoneNames.zoneNames1") },
+      { game_id: '36', name: translate("maps.lakesideVillage.zoneNames.zoneNames2") },
+      { game_id: '29', name: translate("maps.lakesideVillage.zoneNames.zoneNames3") },
+      { game_id: '33', name: translate("maps.lakesideVillage.zoneNames.zoneNames4") },
+      { game_id: '37', name: translate("maps.lakesideVillage.zoneNames.zoneNames5") },
+      { game_id: '30', name: translate("maps.lakesideVillage.zoneNames.zoneNames6") },
+      { game_id: '34', name: translate("maps.lakesideVillage.zoneNames.zoneNames7") },
+      { game_id: '38', name: translate("maps.lakesideVillage.zoneNames.zoneNames8") },
+      { game_id: '31', name: translate("maps.lakesideVillage.zoneNames.zoneNames9") },
+      { game_id: '35', name: translate("maps.lakesideVillage.zoneNames.zoneNames10") },
+      { game_id: '39', name: translate("maps.lakesideVillage.zoneNames.zoneNames11") },
     ];
     const law_urls = ['https://www.bilibili.com/video/BV1HvbD6pE9k', 'https://v.douyin.com/JM1zFSML9hw'];
 
@@ -1133,7 +1159,7 @@ export const MAPS_DATA = [
     return {
       mapId, mapName, mapNameEn,
       game_id, scaleRange, rotateWorldAxes,
-      mapImage, mapSize, widthM, zonesInfo, zoneNames,
+      mapImage, mapSize, widthM, zonesInfo, zones,
       law_urls, ciphers, cipherCombinations, cipherAll, cipherCombinationsDuoHunters, cipherAllDuoHunters, fixedHint, hints,
       escapeDoors, dungeons, rocketChairs, rocketChairCombinations, rocketChairAll, lockers, chests, phoneBooths,
       basements, spawnPoints, spawnPointCombinations, spawnPointsHunterDuoHunters, fixedSpawns,
@@ -1184,11 +1210,19 @@ export const MAPS_DATA = [
 
     const widthM = 184.4;
     const zonesInfo = [14, 89.8, 364.6, 281.2, 4, 3];
-    const zoneNames = [
-      translate("maps.moonlitRiverPark.zoneNames.zoneNames0"), translate("maps.moonlitRiverPark.zoneNames.zoneNames1"), translate("maps.moonlitRiverPark.zoneNames.zoneNames2"),
-      translate("maps.moonlitRiverPark.zoneNames.zoneNames3"), translate("maps.moonlitRiverPark.zoneNames.zoneNames4"), translate("maps.moonlitRiverPark.zoneNames.zoneNames5"),
-      translate("maps.moonlitRiverPark.zoneNames.zoneNames6"), translate("maps.moonlitRiverPark.zoneNames.zoneNames7"), translate("maps.moonlitRiverPark.zoneNames.zoneNames8"),
-      translate("maps.moonlitRiverPark.zoneNames.zoneNames9"), translate("maps.moonlitRiverPark.zoneNames.zoneNames10"), translate("maps.moonlitRiverPark.zoneNames.zoneNames11")
+    const zones = [
+      { game_id: '40', name: translate("maps.moonlitRiverPark.zoneNames.zoneNames0") },
+      { game_id: '44', name: translate("maps.moonlitRiverPark.zoneNames.zoneNames1") },
+      { game_id: '48', name: translate("maps.moonlitRiverPark.zoneNames.zoneNames2") },
+      { game_id: '41', name: translate("maps.moonlitRiverPark.zoneNames.zoneNames3") },
+      { game_id: '45', name: translate("maps.moonlitRiverPark.zoneNames.zoneNames4") },
+      { game_id: '49', name: translate("maps.moonlitRiverPark.zoneNames.zoneNames5") },
+      { game_id: '42', name: translate("maps.moonlitRiverPark.zoneNames.zoneNames6") },
+      { game_id: '46', name: translate("maps.moonlitRiverPark.zoneNames.zoneNames7") },
+      { game_id: '50', name: translate("maps.moonlitRiverPark.zoneNames.zoneNames8") },
+      { game_id: '43', name: translate("maps.moonlitRiverPark.zoneNames.zoneNames9") },
+      { game_id: '47', name: translate("maps.moonlitRiverPark.zoneNames.zoneNames10") },
+      { game_id: '51', name: translate("maps.moonlitRiverPark.zoneNames.zoneNames11") },
     ];
     const law_urls = ['https://www.bilibili.com/video/BV1gN8t6BEJp', 'https://v.douyin.com/W5bCLGlPRYg'];
     
@@ -1206,6 +1240,7 @@ export const MAPS_DATA = [
       { id: 'W_4', name: translate("maps.moonlitRiverPark.cipher.w4.name"), location: [444, 873], feature: translate("maps.moonlitRiverPark.cipher.w4.feature") },
       { id: 'W_5', name: translate("maps.moonlitRiverPark.cipher.w5.name"), location: [517, 607], feature: translate("maps.moonlitRiverPark.cipher.w5.feature") },
       { id: 'W_6', name: translate("maps.moonlitRiverPark.cipher.w6.name"), location: [482, 148], feature: translate("maps.default.cipher.feature") },
+      { id: 'M_2', name: translate("maps.moonlitRiverPark.cipher.m2.name"), location: [618, 291], legacy: true },
     ];
 
     const cipherCombinations = [
@@ -1226,7 +1261,7 @@ export const MAPS_DATA = [
 
     const cipherAll = ['E_1', 'E_2', 'E_3', 'E_4', 'E_5', 'M_1', 'W_1', 'W_2', 'W_3', 'W_4', 'W_5']
 
-    const cipherAllDuoHunters = ciphers.map((c) => c.id);
+    const cipherAllDuoHunters = ciphers.filter(c => !c.legacy).map(c => c.id);
 
     const fixedHint = translate("maps.moonlitRiverPark.fixedHint");
     const hints = [
@@ -1456,12 +1491,13 @@ export const MAPS_DATA = [
     return {
       mapId, mapName, mapNameEn,
       game_id, scaleRange, rotateWorldAxes,
-      mapImage, mapSize, widthM, zonesInfo, zoneNames,
+      mapImage, mapSize, widthM, zonesInfo, zones,
       law_urls, ciphers, cipherCombinations, cipherAll, cipherCombinationsDuoHunters, cipherAllDuoHunters, fixedHint, hints,
       escapeDoors, dungeons, rocketChairs, rocketChairCombinations, rocketChairAll, lockers, chests, phoneBooths, springBox,
       basements, spawnPoints, spawnPointCombinations, spawnPointsHunterDuoHunters, fixedSpawns,
       deduction: (() => {
-        const { fixed, region, exactly, either, chain } = dedHelpers(ciphers);
+        const currentCiphers = ciphers.filter(c => !c.legacy);
+        const { fixed, region, exactly, either, chain } = dedHelpers(currentCiphers);
         const CIPHERS_EAST = [translate("maps.moonlitRiverPark.cipher.e2.name"), translate("maps.moonlitRiverPark.cipher.e3.name"), translate("maps.moonlitRiverPark.cipher.e4.name"), translate("maps.moonlitRiverPark.cipher.e1.name"), translate("maps.moonlitRiverPark.cipher.e5.name")];
         const CIPHERS_WEST = [translate("maps.moonlitRiverPark.cipher.w1.name"), translate("maps.moonlitRiverPark.cipher.w2.name"), translate("maps.moonlitRiverPark.cipher.w3.name"), translate("maps.moonlitRiverPark.cipher.w4.name"), translate("maps.moonlitRiverPark.cipher.w5.name")];
         const rules = [
@@ -1479,7 +1515,7 @@ export const MAPS_DATA = [
           exactly({ n: 2, cipherNames: [translate("maps.moonlitRiverPark.cipher.w5.name"), translate("maps.moonlitRiverPark.cipher.w4.name"), translate("maps.moonlitRiverPark.cipher.e5.name")] }),
         ];
         return makeDeduction({
-          mapImage, mapSize, ciphers, cipherCombinations, rules,
+          mapImage, mapSize, ciphers: currentCiphers, cipherCombinations, rules,
         });
       })(),
     };
@@ -1497,10 +1533,16 @@ export const MAPS_DATA = [
 
     const widthM = 168.6;
     const zonesInfo = [38.5, 28.5, 222.3, 194.7, 3, 3];
-    const zoneNames = [
-      translate("maps.leosMemory.zoneNames.zoneNames0"), translate("maps.leosMemory.zoneNames.zoneNames1"), translate("maps.leosMemory.zoneNames.zoneNames2"),
-      translate("maps.leosMemory.zoneNames.zoneNames3"), translate("maps.leosMemory.zoneNames.zoneNames4"), translate("maps.leosMemory.zoneNames.zoneNames5"),
-      translate("maps.leosMemory.zoneNames.zoneNames6"), translate("maps.leosMemory.zoneNames.zoneNames7"), translate("maps.leosMemory.zoneNames.zoneNames8")
+    const zones = [
+      { game_id: '52', name: translate("maps.leosMemory.zoneNames.zoneNames0") },
+      { game_id: '55', name: translate("maps.leosMemory.zoneNames.zoneNames1") },
+      { game_id: '58', name: translate("maps.leosMemory.zoneNames.zoneNames2") },
+      { game_id: '53', name: translate("maps.leosMemory.zoneNames.zoneNames3") },
+      { game_id: '56', name: translate("maps.leosMemory.zoneNames.zoneNames4") },
+      { game_id: '59', name: translate("maps.leosMemory.zoneNames.zoneNames5") },
+      { game_id: '54', name: translate("maps.leosMemory.zoneNames.zoneNames6") },
+      { game_id: '57', name: translate("maps.leosMemory.zoneNames.zoneNames7") },
+      { game_id: '60', name: translate("maps.leosMemory.zoneNames.zoneNames8") },
     ];
     const law_urls = ['https://www.bilibili.com/video/BV1zFgW6oEfS', 'https://v.douyin.com/FxKkE1nBno4'];
 
@@ -1774,7 +1816,7 @@ export const MAPS_DATA = [
     return {
       mapId, mapName, mapNameEn,
       game_id, scaleRange, rotateWorldAxes,
-      mapImage, mapSize, widthM, zonesInfo, zoneNames,
+      mapImage, mapSize, widthM, zonesInfo, zones,
       law_urls, ciphers, cipherCombinations, cipherAll, cipherCombinationsDuoHunters, cipherAllDuoHunters, fixedHint, hints,
       escapeDoors, dungeons, rocketChairs, rocketChairCombinations, rocketChairAll, lockers, chests, phoneBooths,
       basements, spawnPoints, spawnPointCombinations, spawnPointsHunterDuoHunters, fixedSpawns,
@@ -1830,11 +1872,17 @@ export const MAPS_DATA = [
 
     const widthM = 137;
     const zonesInfo = [89.4, 30.2, 206.1, 196.3, 3, 3];
-    const zoneNames = [
-      translate("maps.eversleepingTown.zoneNames.zoneNames0"), translate("maps.eversleepingTown.zoneNames.zoneNames1"), translate("maps.eversleepingTown.zoneNames.zoneNames2"),
-      translate("maps.eversleepingTown.zoneNames.zoneNames3"), translate("maps.eversleepingTown.zoneNames.zoneNames4"), translate("maps.eversleepingTown.zoneNames.zoneNames5"),
-      translate("maps.eversleepingTown.zoneNames.zoneNames6"), translate("maps.eversleepingTown.zoneNames.zoneNames7"), translate("maps.eversleepingTown.zoneNames.zoneNames8"),
-      translate("maps.eversleepingTown.zoneNames.zoneNames9")
+    const zones = [
+      { game_id: '70', name: translate("maps.eversleepingTown.zoneNames.zoneNames0") },
+      { game_id: '63', name: translate("maps.eversleepingTown.zoneNames.zoneNames1") },
+      { game_id: '62', name: translate("maps.eversleepingTown.zoneNames.zoneNames2") },
+      { game_id: '61', name: translate("maps.eversleepingTown.zoneNames.zoneNames3") },
+      { game_id: '66', name: translate("maps.eversleepingTown.zoneNames.zoneNames4") },
+      { game_id: '65', name: translate("maps.eversleepingTown.zoneNames.zoneNames5") },
+      { game_id: '64', name: translate("maps.eversleepingTown.zoneNames.zoneNames6") },
+      { game_id: '69', name: translate("maps.eversleepingTown.zoneNames.zoneNames7") },
+      { game_id: '68', name: translate("maps.eversleepingTown.zoneNames.zoneNames8") },
+      { game_id: '67', name: translate("maps.eversleepingTown.zoneNames.zoneNames9") },
     ];
     const law_urls = [];
 
@@ -2099,7 +2147,7 @@ export const MAPS_DATA = [
     return {
       mapId, mapName, mapNameEn,
       game_id, scaleRange, rotateWorldAxes,
-      mapImage, mapSize, widthM, zonesInfo, zoneNames,
+      mapImage, mapSize, widthM, zonesInfo, zones,
       law_urls, ciphers, cipherCombinations, cipherAll, cipherCombinationsDuoHunters, cipherAllDuoHunters, fixedHint, hints,
       escapeDoors, dungeons, rocketChairs, rocketChairCombinations, rocketChairAll, lockers, chests, phoneBooths,
       basements, spawnPoints, spawnPointCombinations, spawnPointsHunterDuoHunters, fixedSpawns,
@@ -2139,10 +2187,16 @@ export const MAPS_DATA = [
 
     const widthM = 144.1;
     const zonesInfo = [83, 39, 406.5, 355.1, 3, 3];
-    const zoneNames = [
-      translate("maps.chinaTown.zoneNames.zoneNames0"), translate("maps.chinaTown.zoneNames.zoneNames1"), translate("maps.chinaTown.zoneNames.zoneNames2"),
-      translate("maps.chinaTown.zoneNames.zoneNames3"), translate("maps.chinaTown.zoneNames.zoneNames4"), translate("maps.chinaTown.zoneNames.zoneNames5"),
-      translate("maps.chinaTown.zoneNames.zoneNames6"), translate("maps.chinaTown.zoneNames.zoneNames7"), translate("maps.chinaTown.zoneNames.zoneNames8")
+    const zones = [
+      { game_id: '71', name: translate("maps.chinaTown.zoneNames.zoneNames0") },
+      { game_id: '74', name: translate("maps.chinaTown.zoneNames.zoneNames1") },
+      { game_id: '77', name: translate("maps.chinaTown.zoneNames.zoneNames2") },
+      { game_id: '72', name: translate("maps.chinaTown.zoneNames.zoneNames3") },
+      { game_id: '75', name: translate("maps.chinaTown.zoneNames.zoneNames4") },
+      { game_id: '78', name: translate("maps.chinaTown.zoneNames.zoneNames5") },
+      { game_id: '73', name: translate("maps.chinaTown.zoneNames.zoneNames6") },
+      { game_id: '76', name: translate("maps.chinaTown.zoneNames.zoneNames7") },
+      { game_id: '79', name: translate("maps.chinaTown.zoneNames.zoneNames8") },
     ];
     const law_urls = ['https://www.bilibili.com/video/BV1QGpF6CEos', ''];
 
@@ -2381,7 +2435,7 @@ export const MAPS_DATA = [
     return {
       mapId, mapName, mapNameEn,
       game_id, scaleRange, rotateWorldAxes,
-      mapImage, mapSize, widthM, zonesInfo, zoneNames,
+      mapImage, mapSize, widthM, zonesInfo, zones,
       law_urls, ciphers, cipherCombinations, cipherAll, fixedHint, hints,
       escapeDoors, dungeons, rocketChairs, rocketChairCombinations, rocketChairAll, lockers, chests,
       basements, spawnPoints, spawnPointCombinations, fixedSpawns,
@@ -2437,10 +2491,16 @@ export const MAPS_DATA = [
 
     const widthM = 133.8;
     const zonesInfo = [41.5, 40.5, 393.2, 381.5, 3, 3];
-    const zoneNames = [
-      translate("maps.darkwoods.zoneNames.zoneNames0"), translate("maps.darkwoods.zoneNames.zoneNames1"), translate("maps.darkwoods.zoneNames.zoneNames2"),
-      translate("maps.darkwoods.zoneNames.zoneNames3"), translate("maps.darkwoods.zoneNames.zoneNames4"), translate("maps.darkwoods.zoneNames.zoneNames5"),
-      translate("maps.darkwoods.zoneNames.zoneNames6"), translate("maps.darkwoods.zoneNames.zoneNames7"), translate("maps.darkwoods.zoneNames.zoneNames8")
+    const zones = [
+      { game_id: '80', name: translate("maps.darkwoods.zoneNames.zoneNames0") },
+      { game_id: '83', name: translate("maps.darkwoods.zoneNames.zoneNames1") },
+      { game_id: '86', name: translate("maps.darkwoods.zoneNames.zoneNames2") },
+      { game_id: '81', name: translate("maps.darkwoods.zoneNames.zoneNames3") },
+      { game_id: '84', name: translate("maps.darkwoods.zoneNames.zoneNames4") },
+      { game_id: '87', name: translate("maps.darkwoods.zoneNames.zoneNames5") },
+      { game_id: '82', name: translate("maps.darkwoods.zoneNames.zoneNames6") },
+      { game_id: '85', name: translate("maps.darkwoods.zoneNames.zoneNames7") },
+      { game_id: '88', name: translate("maps.darkwoods.zoneNames.zoneNames8") },
     ];
     const law_urls = [];
 
@@ -2671,7 +2731,7 @@ export const MAPS_DATA = [
     return {
       mapId, mapName, mapNameEn,
       game_id, scaleRange, rotateWorldAxes,
-      mapImage, mapSize, widthM, zonesInfo, zoneNames,
+      mapImage, mapSize, widthM, zonesInfo, zones,
       law_urls, ciphers, cipherCombinations, cipherAll, fixedHint, hints,
       escapeDoors, dungeons, rocketChairs, rocketChairCombinations, rocketChairAll, lockers, chests,
       basements, spawnPoints, spawnPointCombinations, fixedSpawns,

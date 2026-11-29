@@ -3,7 +3,7 @@ import { translate } from '../core/i18n.js';
 import { tacBoard, tacDisplay } from '../core/persist.js';
 import { S } from '../core/state.js';
 import { COMMON_ICON_URL } from '../data/items_common.js';
-import { MAPS_DATA, rocketChairGroups } from '../data/maps.js';
+import { MAPS_DATA, rocketChairGroups, spawnPointGroups } from '../data/maps.js';
 import { TAC_ROLES } from '../data/roles.js';
 import { TAC_MANAGE_DEFAULT, TAC_SVG_NS } from '../data/tactic-data.js';
 import { switchMap } from '../shell.js';
@@ -39,6 +39,7 @@ function mapProfiles() {
     size: map.mapSize, ciphers: map.ciphers,
     combinations: map.cipherCombinations, doors: map.escapeDoors.slice(0, 2),
     chairGroups: rocketChairGroups(map), basements: Object.values(map.basements ?? {}),
+    dungeons: map.dungeons, spawnGroups: spawnPointGroups(map),
   }));
 }
 
@@ -95,11 +96,12 @@ function progress(task, done, total) {
 function syncImport() {
   $('Start').disabled = !!job;
   $('FolderButton').disabled = !!job;
-  $('FilesButton').disabled = !!job;
-  $('Path').disabled = !!job;
+  const path = $('Path');
+  path.disabled = !!job;
+  path.title = path.value;
   $('Start').textContent = tr(job ? 'import.running' : 'import.start');
   $('Cancel').hidden = !job;
-  $('Close').disabled = !session && !pending && !job && !$('Path').value;
+  $('Close').disabled = !session && !pending && !job && !path.value;
   $('Selection').textContent = pending ? tr('import.selected', { count: pending.files.length }) : '';
 }
 
@@ -172,38 +174,47 @@ function positionAt(player, at) {
   return [x + (next[1] - x) * f, y + (next[2] - y) * f];
 }
 
-function labelPlayer(player) {
-  const role = TAC_ROLES[player.role]?.name ?? tr('player.unknown', { id: player.pid ?? '?' });
+function playerRoleName(player) {
+  return TAC_ROLES[player.role]?.name ?? tr('player.unknown', { id: player.pid ?? '?' });
+}
+
+function labelPlayer(player, role = playerRoleName(player)) {
   return player.name ? tr('player.label', { role, name: player.name }) : role;
 }
 
-function makePlayerRow(player) {
-  const row = document.createElement('div');
+function makePlayerRow(player, zones) {
+  const row = document.createElement('li');
   row.className = 'tac-replay-player-row';
+  const roleName = playerRoleName(player);
+  const playerLabel = labelPlayer(player, roleName);
   const label = document.createElement('label');
   label.className = 'tac-display-toggle';
   const input = document.createElement('input');
   input.type = 'checkbox';
   input.checked = true;
-  const title = document.createElement('span');
-  title.textContent = labelPlayer(player);
-  label.append(input, title);
+  input.setAttribute('aria-label', playerLabel);
+  const role = document.createElement('span');
+  role.textContent = roleName;
+  label.append(input, role);
+  const name = document.createElement('span');
+  name.className = 'tac-replay-player-name';
+  name.textContent = player.name;
+  const zone = document.createElement('small');
+  if (player.zone != null) {
+    const zoneName = zones.find(entry => String(entry.game_id) === String(player.zone))?.name;
+    zone.textContent = tr('player.zone', { zone: zoneName ?? '#' + player.zone });
+  }
   const talents = document.createElement('button');
   talents.type = 'button';
   talents.className = 'tac-anim-btn';
   talents.textContent = tr('tree.open');
   talents.setAttribute('aria-haspopup', 'dialog');
-  talents.setAttribute('aria-label', tr('tree.openFor', { player: title.textContent }));
+  talents.setAttribute('aria-label', tr('tree.openFor', { player: playerLabel }));
   talents.addEventListener('click', () => {
     pause();
-    openReplayTalentTree(player, title.textContent, talents);
+    openReplayTalentTree(player, playerLabel, talents);
   });
-  row.append(label, talents);
-  if (player.zone != null) {
-    const zone = document.createElement('small');
-    zone.textContent = tr('player.zone', { zone: player.zone });
-    row.append(zone);
-  }
+  row.append(label, name, zone, talents);
   input.addEventListener('change', () => {
     if (input.checked) selected.add(player.uid);
     else selected.delete(player.uid);
@@ -214,17 +225,17 @@ function makePlayerRow(player) {
 
 function renderScene(replay) {
   const layouts = replay.layouts;
-  const group = index => index == null ? tr('scene.unknown') : tr('scene.group', { group: index + 1 });
   const rows = [
-    ['scene.ciphers', group(replay.group)],
-    ['object.chair', layouts.chairFixed ? tr('scene.fixed') : group(layouts.chairGroup)],
-    ['scene.basement', group(layouts.basementGroup)],
+    [tr('scene.ciphers'), replay.group],
+    [translate('common.dungeon'), layouts.dungeonGroup],
+    [tr('object.chair'), layouts.chairGroup],
+    [tr('scene.basement'), layouts.basementGroup],
   ];
-  $('Scene').replaceChildren(...rows.flatMap(([key, value]) => {
-    const term = document.createElement('dt'), description = document.createElement('dd');
-    term.textContent = tr(key);
-    description.textContent = value;
-    return [term, description];
+  if (!replay.hasZoneSelection) rows.push([translate('common.spawnPoint'), layouts.spawnGroup]);
+  $('Scene').replaceChildren(...rows.map(([object, index]) => {
+    const row = document.createElement('li');
+    row.textContent = index == null ? tr('scene.unknown', { object }) : tr('scene.group', { group: index + 1, object });
+    return row;
   }));
 }
 
@@ -268,11 +279,17 @@ function installSession(replay) {
   layer.append(svg);
   tacLayer().append(layer);
 
+  const zones = MAPS_DATA[replay.mapId].zones;
   for (const camp of ['survivor', 'hunter']) {
     const title = document.createElement('div');
     title.className = 'tac-display-group-label';
+    title.id = 'tacReplayPlayers-' + camp;
     title.textContent = translate('common.' + camp);
-    roster.append(title, ...replay.players.filter(player => player.camp === camp).map(makePlayerRow));
+    const list = document.createElement('ul');
+    list.className = 'tac-replay-player-list';
+    list.setAttribute('aria-labelledby', title.id);
+    list.append(...replay.players.filter(player => player.camp === camp).map(player => makePlayerRow(player, zones)));
+    roster.append(title, list);
   }
   rosterNodes = replay.players.map((player, index) => {
     const pin = makePin('tac-replay-player', TAC_ROLES[player.role]?.icon ?? COMMON_ICON_URL[player.camp], labelPlayer(player));
@@ -305,7 +322,7 @@ function installSession(replay) {
     layer.append(pin.el);
     markerNodes.push({ ...pin, type: point.type, basement: point.basement, at: Infinity });
   }
-  const people = new Map(replay.players.map(p => [p.uid, labelPlayer(p)]));
+  const roles = new Map(replay.players.map(p => [p.uid, playerRoleName(p)]));
   const ciphers = new Map(replay.ciphers.map(p => [p.uid, p.name]));
   eventNodes = replay.events.map(event => {
     const button = document.createElement('button');
@@ -313,7 +330,7 @@ function installSession(replay) {
     button.className = 'tac-anim-btn';
     const target = event.type === 'cipher' ? ciphers.get(event.target)
       : event.type === 'gate' && event.door != null ? tr('event.gatePoint', { index: event.door + 1 }) : '';
-    const context = [target, ...event.players.map(id => people.get(id))].filter(Boolean).join(' · ');
+    const context = [target, ...event.players.map(id => roles.get(id))].filter(Boolean).join(' · ');
     button.textContent = clock(event.time) + '  ' + tr('event.' + event.type) + (context ? ' · ' + context : '');
     button.addEventListener('click', () => {
       if (S.currentMapId !== replay.mapId) goToReplayMap();
@@ -324,7 +341,7 @@ function installSession(replay) {
     return { event, button };
   });
   $('Summary').textContent = tr('summary', {
-    map: MAPS_DATA[replay.mapId].mapName, group: replay.group + 1, duration: clock(replay.duration),
+    map: MAPS_DATA[replay.mapId].mapName, duration: clock(replay.duration),
   });
   $('Scrub').max = String(replay.duration);
   renderScene(replay);
@@ -455,32 +472,28 @@ export function syncReplayView(enabled = active) {
 
 export function bindReplay(onAdd) {
   bindReplayTalentTree();
-  for (const id of ['Folder', 'Files']) {
-    const input = $(id);
-    $(id + 'Button').addEventListener('click', () => input.click());
-    input.addEventListener('change', () => {
-      const files = Array.from(input.files);
-      input.value = '';
-      if (!files.length) return;
-      // Relative paths are available on the input File objects, before worker cloning.
-      const direct = id === 'Folder' ? files.filter(file =>
-        !file.webkitRelativePath || file.webkitRelativePath.split('/').length === 2) : files;
-      const folder = id === 'Folder' ? files[0].webkitRelativePath?.split('/')[0] ?? '' : null;
-      const path = $('Path');
-      if (folder != null && (!path.value || path.value === pending?.folder)) path.value = folder;
-      if (folder === null) path.value = '';
-      pending = { files: direct, folder };
-      $('Status').textContent = '';
-      syncImport();
-    });
-  }
-  $('Path').addEventListener('input', syncImport);
+  const input = $('Folder');
+  const path = $('Path');
+  const typedFolder = () => path.value.trim().replace(/^"|"$/g, '').replace(/[\\/]+$/, '').split(/[\\/]/).pop();
+  $('FolderButton').addEventListener('click', () => input.click());
+  input.addEventListener('change', () => {
+    const files = Array.from(input.files);
+    input.value = '';
+    if (!files.length) return;
+    // The picker exposes only paths relative to the chosen folder's parent.
+    const folder = files[0].webkitRelativePath.split('/')[0];
+    const direct = files.filter(file => file.webkitRelativePath.split('/').length === 2);
+    if (typedFolder() !== folder) path.value = folder;
+    pending = { files: direct, folder };
+    $('Status').textContent = '';
+    syncImport();
+  });
+  path.addEventListener('input', syncImport);
   $('Start').addEventListener('click', () => {
-    const path = $('Path').value.trim().replace(/^"|"$/g, '').replace(/[\\/]+$/, '');
-    const folder = path.split(/[\\/]/).pop();
+    const folder = typedFolder();
     if (!pending || (folder && pending.folder !== folder)) {
       $('Status').textContent = tr('import.chooseFirst');
-      $('Folder').click();
+      input.click();
       return;
     }
     void importReplay(pending.files);

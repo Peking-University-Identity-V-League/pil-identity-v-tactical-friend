@@ -143,17 +143,14 @@ try {
         </summary>
         <div class="tac-replay-body">
           <div class="tac-manage-entry">
-            <label class="tac-manage-head" for="tacReplayPath" data-i18n="ui.replay.import.path"></label>
-            <input type="text" class="tac-replay-path" id="tacReplayPath" autocomplete="off" spellcheck="false"
-              data-i18n-attributes='{"placeholder":"ui.replay.import.pathPlaceholder"}'>
-            <div class="tac-replay-actions">
+            <div class="tac-replay-folder-row">
               <button type="button" class="tac-anim-btn" id="tacReplayFolderButton" data-i18n="ui.replay.import.folder"></button>
-              <button type="button" class="tac-anim-btn" id="tacReplayFilesButton" data-i18n="ui.replay.import.files"></button>
+              <input type="text" class="tac-replay-path" id="tacReplayPath" autocomplete="off" spellcheck="false"
+                aria-describedby="tacReplayPathHint" data-i18n-attributes='{"aria-label":"ui.replay.import.path","placeholder":"ui.replay.import.pathPlaceholder"}'>
             </div>
-            <input type="file" id="tacReplayFolder" webkitdirectory multiple hidden>
-            <input type="file" id="tacReplayFiles" accept=".txt" multiple hidden>
+            <input type="file" id="tacReplayFolder" webkitdirectory hidden>
             <small data-i18n="ui.replay.import.hint"></small>
-            <small data-i18n="ui.replay.import.pathHint"></small>
+            <small id="tacReplayPathHint" data-i18n="ui.replay.import.pathHint"></small>
             <p id="tacReplaySelection" class="tac-display-text"></p>
             <div class="tac-replay-actions">
               <button type="button" class="tac-anim-btn" id="tacReplayStart" data-i18n="ui.replay.import.start"></button>
@@ -161,27 +158,6 @@ try {
               <button type="button" class="tac-anim-btn" id="tacReplayClose" data-i18n="ui.replay.import.clear" disabled></button>
             </div>
             <p id="tacReplayStatus" class="tac-display-text" role="status" aria-live="polite"></p>
-          </div>
-        </div>
-      </details>
-
-      <details class="ded-card tac-replay-card" id="tacReplayInfoCard" open hidden>
-        <summary>
-          <span class="ded-sec-title">
-            <span class="ded-sec-zh" data-i18n="ui.replay.card.info"></span>
-            <span class="ded-sec-en" data-i18n-en="ui.replay.card.info"></span>
-          </span>
-          <span class="arrow">▶</span>
-        </summary>
-        <div class="tac-replay-body">
-          <div class="tac-manage-entry">
-            <div class="tac-manage-head" data-i18n="ui.replay.player.info"></div>
-            <div id="tacReplayPlayers"></div>
-          </div>
-          <div class="tac-manage-entry">
-            <div class="tac-manage-head" data-i18n="ui.replay.scene.title"></div>
-            <p id="tacReplaySummary" class="tac-display-text"></p>
-            <dl id="tacReplayScene" class="tac-replay-scene"></dl>
           </div>
         </div>
       </details>
@@ -217,6 +193,27 @@ try {
           <div class="tac-manage-entry">
             <div class="tac-manage-head" data-i18n="ui.replay.event.title"></div>
             <div id="tacReplayEvents" class="tac-replay-events"></div>
+          </div>
+        </div>
+      </details>
+
+      <details class="ded-card tac-replay-card" id="tacReplayInfoCard" open hidden>
+        <summary>
+          <span class="ded-sec-title">
+            <span class="ded-sec-zh" data-i18n="ui.replay.card.info"></span>
+            <span class="ded-sec-en" data-i18n-en="ui.replay.card.info"></span>
+          </span>
+          <span class="arrow">▶</span>
+        </summary>
+        <div class="tac-replay-body">
+          <div class="tac-manage-entry">
+            <div class="tac-manage-head" data-i18n="ui.replay.player.info"></div>
+            <div id="tacReplayPlayers"></div>
+          </div>
+          <div class="tac-manage-entry">
+            <div class="tac-manage-head" data-i18n="ui.replay.scene.title"></div>
+            <p id="tacReplaySummary" class="tac-display-text"></p>
+            <ul id="tacReplayScene" class="tac-replay-scene"></ul>
           </div>
         </div>
       </details>

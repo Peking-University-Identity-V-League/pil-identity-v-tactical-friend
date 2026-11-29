@@ -445,7 +445,6 @@ export function updateDistancePanel() {
 
   const zones = mapsZonesRelative[S.currentMapId]
   const centers = calculateZoneCenters(zones)
-  const zoneNamesList = MAPS_DATA[S.currentMapId].zoneNames
   let hunterZoneIdx = -1
   let hunterPos = { x: 0, y: 0 }
 
@@ -486,7 +485,7 @@ export function updateDistancePanel() {
   if (hasHunter) {
     const hunterPixelX = Math.round(hunterPos.x * mapSize[0])
     const hunterPixelY = Math.round(hunterPos.y * mapSize[1])
-    hunterZoneName.textContent = zoneNamesList[hunterZoneIdx] || translate("maps.default.zoneNames")
+    hunterZoneName.textContent = MAPS_DATA[S.currentMapId].zones[hunterZoneIdx]?.name || translate("maps.default.zoneNames")
     hunterPixelCoord.textContent = hunterPixelX + ', ' + hunterPixelY
     lockCipherName.textContent = lockName
     

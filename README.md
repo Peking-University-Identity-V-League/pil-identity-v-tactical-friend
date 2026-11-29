@@ -245,7 +245,7 @@ app/
 | 页签标题和切换行为 | `js/shell.js` | `TAB_TITLES`、`switchTab` |
 | 点击地图名后的换图菜单 | `js/shell.js` | `toggleMapSwitch`、`switchMap` |
 | 换地图、换底图、改地图英文名 | `js/data/maps.js` | `MAPS_DATA`、目标地图的 `mapNameEn`、`mapImage` |
-| 改区域名称或区域网格 | `js/data/maps.js` | `zoneNames`、`zonesInfo` |
+| 改区域名称或区域网格 | `js/data/maps.js` | `zones`、`zonesInfo` |
 | 改密码机名称或坐标 | `js/data/maps.js` | 目标地图的 `ciphers` |
 | 改七台密码机组合 | `js/data/maps.js` | `cipherCombinations` |
 | 改地窖或逃生门位置 | `js/data/maps.js` | `dungeons`、`escapeDoors` |
@@ -831,7 +831,7 @@ MAPS_DATA
 | `mapImage` | 底图 URL |
 | `mapSize` | 底图原始像素尺寸 `[width, height]` |
 | `zonesInfo` | 区域网格定义 |
-| `zoneNames` | 区域名称，顺序必须与网格换算后的顺序一致 |
+| `zones` | 区域列表，顺序与网格换算一致，每项包含回放区域编号 `game_id` 和名称 `name` |
 | `ciphers` | 所有密码机点位 |
 | `cipherCombinations` | 每组实际出现的七个密码机 ID |
 | `cipherAll` | 全部密码机 ID（由 `ciphers` 推导，显示设置「全部」使用） |
@@ -1412,7 +1412,7 @@ window.addEventListener('keydown'
 - 坐标是否基于原始 `mapSize`；
 - 是否把屏幕坐标当成图片坐标；
 - 新图片尺寸是否和 `mapSize` 一致；
-- 区域顺序是否与 `zoneNames` 一致。
+- 区域顺序是否与 `zones` 一致。
 
 ### 15.5 修改后看起来没有生效
 
