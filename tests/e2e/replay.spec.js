@@ -438,4 +438,48 @@ test('demo button imports the bundled reference replay', async ({ page }) => {
   expect(distance(takeoff, gliding)).toBeGreaterThan(5);
   expect(distance(gliding, landing)).toBeGreaterThan(5);
   expect(distance(landing, walking)).toBeLessThan(1);
+
+  const settings = page.locator('#tacReplaySettingsCard');
+  const circle = settings.getByRole('checkbox', { name: '圆框' });
+  const arrow = toyMerchant.locator('.tac-replay-bearing');
+  const direction = settings.getByRole('checkbox', { name: '朝向' });
+  const trail = settings.getByRole('checkbox', { name: '轨迹线', exact: true });
+  const size = settings.getByRole('slider', { name: '图标大小' });
+  const trailLength = settings.getByRole('slider', { name: '轨迹线长度' });
+  await expect(circle).toBeChecked();
+  await expect(direction).not.toBeChecked();
+  await expect(arrow).toBeHidden();
+  await expect(trail).toBeChecked();
+  await expect(size).toHaveValue('4');
+  await expect(trailLength).toHaveValue('8');
+  const badge = toyMerchant.locator('.tac-replay-badge');
+  await expect(badge).toHaveCSS('border-radius', '50%');
+  await circle.uncheck();
+  await expect(badge).toHaveCSS('border-radius', '0px');
+  const setRange = (control, value) => control.evaluate((input, newValue) => {
+    input.value = newValue;
+    input.dispatchEvent(new Event('input'));
+  }, value);
+  await setRange(size, '7');
+  await expect(page.locator('.tac-replay-layer')).toHaveCSS('--replay-role-size', '7%');
+  await settings.getByRole('checkbox', { name: '默认' }).check();
+  await expect(size).toHaveValue('4');
+  await expect(page.locator('.tac-replay-layer')).toHaveCSS('--replay-role-size', '4%');
+  await direction.check();
+  await seekToPoint('21');
+  await expect(arrow).toBeVisible();
+  const middleHeading = await arrow.evaluate(icon => icon.style.transform);
+  await seekToPoint('26.5');
+  expect(await arrow.evaluate(icon => icon.style.transform)).not.toBe(middleHeading);
+  const paths = page.locator('.tac-replay-layer svg path');
+  const pathLength = () => paths.evaluateAll(elements =>
+    elements.reduce((total, path) => total + (path.getAttribute('d')?.length ?? 0), 0));
+  const longTrail = await pathLength();
+  await setRange(trailLength, '1');
+  await expect(settings.locator('output')).toHaveText('1 秒');
+  expect(await pathLength()).toBeLessThan(longTrail);
+  await trail.uncheck();
+  await expect(trailLength).toBeDisabled();
+  await expect(page.locator('.tac-replay-layer svg path[d]')).toHaveCount(0);
+  await expect.poll(async () => (await read(page)).stored?.display?.replayTrail).toBe(false);
 });

@@ -348,6 +348,21 @@ function normalizeTrack(points, toMap) {
   return output;
 }
 
+function normalizeDirections(directions, toMap, size) {
+  const [originX, originY] = toMap([0, 0, 0]);
+  const headings = [];
+  for (const { time, direction } of directions.sort((a, b) => a.time - b.time)) {
+    const [x, y] = toMap(direction);
+    const dx = (x - originX) * size[0], dy = (y - originY) * size[1];
+    if (Math.hypot(dx, dy) < 1e-6) continue;
+    const angle = Math.round(Math.atan2(dy, dx) * 180 / Math.PI);
+    const last = headings.at(-1);
+    if (last?.[0] === time) last[1] = angle;
+    else if (last?.[1] !== angle) headings.push([time, angle]);
+  }
+  return headings;
+}
+
 function trackIndex(track, time) {
   let lo = 0, hi = track.length;
   while (lo < hi) {
@@ -697,7 +712,7 @@ export async function parseReplay(files, maps, { roleIds = {}, progress = () => 
         return [e.uid, { uid: e.uid, pid, role: roleIds[camp]?.[pid] ?? null, camp,
           name: typeof e.player_name === 'string' ? e.player_name.slice(0, 64) : '',
           zone: matches.length === 1 && Number.isSafeInteger(matches[0].zone_id) ? matches[0].zone_id : null,
-          talents, points: [{ time: 0, pos: e.pos, priority: 0 }], attachments: [], end: null }];
+          talents, points: [{ time: 0, pos: e.pos, priority: 0 }], directions: [], attachments: [], end: null }];
       }));
       if (players.size !== 5 || [...players.values()].filter(p => p.camp === 'hunter').length !== 1) throw new ReplayError('roster');
       ciphers = entities.filter(e => e.unit_type === 3);
@@ -725,18 +740,28 @@ export async function parseReplay(files, maps, { roleIds = {}, progress = () => 
           if (event.et === 10150 && event.key === 'rot_end') rotationEnd = Math.min(rotationEnd, time);
         }
         const { func, args } = event.data ?? {}, arg = args?.[0];
-        let who, pos, priority;
+        let who, pos, priority, direction;
         if (func === 'handle_joystick_move_self_event' || func === 'handle_joystick_move_all_event') {
-          who = arg?.uid; pos = arg?.pos; priority = 1;
-        } else if (event.key === 'sync_position_and_direction' && event.sync_position) {
-          who = event.uid; pos = event.position; priority = 2;
+          who = arg?.uid; pos = arg?.pos; priority = 1; direction = arg?.dir;
+        } else if (event.key === 'sync_position_and_direction') {
+          who = event.uid; pos = event.sync_position ? event.position : null; priority = 2;
+          direction = event.direction ?? event.dir;
+        } else if (event.et === 109 || event.et === 201) {
+          who = event.uid; direction = event.dir;
         } else if (event.et === 1236 && (event.opt === 5 || event.opt === 28)) {
           // Toy Merchant's flight uses dedicated position packets through takeoff, glide and landing.
           who = event.uid;
           pos = event.opt === 5 ? event.sync_pos : event.target_pos;
+          direction = event.opt === 5 ? event.sync_dir : event.target_dir;
           priority = event.opt === 5 ? 2 : 1;
+        } else if (event.et === 1236 && event.opt === 8) {
+          who = event.uid; direction = event.sync_v_dir_xz;
         }
-        if (players.has(who) && position(pos)) players.get(who).points.push({ time, pos, priority });
+        const mover = players.get(who);
+        if (mover) {
+          if (position(pos)) mover.points.push({ time, pos, priority });
+          if (position(direction)) mover.directions.push({ time, direction });
+        }
         if (func === 'handle_attack_event' && players.has(arg?.hit_uid)) events.push({ time, type: 'hit', players: [arg.hit_uid] });
         if (func === 'broadcast_hang_param' && players.has(arg?.hang_uid)) {
           players.get(arg.hang_uid).hangTime = time;
@@ -785,10 +810,11 @@ export async function parseReplay(files, maps, { roleIds = {}, progress = () => 
   const spawnGroup = hasZoneSelection ? null : identifySpawnGroup([...players.values()], map.spawnGroups, toPixels);
   const tracks = new Map([...players.values()].map(player => [player.uid, normalizeTrack(player.points, toMap)]));
   const chairAnchors = new Map([...chairPositions].map(([uid, pos]) => [uid, [...toMap(pos), pos[1]]]));
-  const roster = [...players.values()].map(({ points, attachments, hangTime, ...player }) => {
+  const roster = [...players.values()].map(({ points, directions, attachments, hangTime, ...player }) => {
     const { track, chairVisibility } = applyPositionAttachments(
       tracks.get(player.uid), attachments, tracks, chairAnchors, duration);
-    return { ...player, track, chairVisibility: chairVisibility.map(([start, end, chair]) =>
+    return { ...player, track, headings: normalizeDirections(directions, toMap, map.size),
+      chairVisibility: chairVisibility.map(([start, end, chair]) =>
       [start, end, realChairByUid.get(chair) ?? chair]) };
   });
   const relative = ([x, y]) => [x / map.size[0], y / map.size[1]];
