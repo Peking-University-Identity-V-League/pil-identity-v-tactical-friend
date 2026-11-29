@@ -139,22 +139,22 @@ try {
         <div class="tac-replay-body">
           <div class="tac-manage-entry">
             <div class="tac-replay-folder-row">
-              <button type="button" class="tac-anim-btn" id="tacReplayFolderButton" data-i18n="ui.replay.import.folder"></button>
+              <button type="button" class="tac-add-btn" id="tacReplayFolderButton" data-i18n="ui.replay.import.folder"></button>
               <input type="text" class="tac-replay-path" id="tacReplayPath" autocomplete="off" spellcheck="false"
                 data-i18n-attributes='{"aria-label":"ui.replay.import.path","placeholder":"ui.replay.import.pathPlaceholder"}'>
             </div>
             <input type="file" id="tacReplayFolder" webkitdirectory hidden>
             <p id="tacReplaySelection" class="tac-display-text"></p>
             <div class="tac-replay-actions">
-              <button type="button" class="tac-anim-btn" id="tacReplayStart" data-i18n="ui.replay.import.start"></button>
-              <button type="button" class="tac-anim-btn" id="tacReplayClose" data-i18n="ui.replay.import.clear" disabled></button>
-              <button type="button" class="tac-anim-btn" id="tacReplayHelp" aria-haspopup="dialog"
-                aria-controls="tacReplayHelpDialog" data-i18n="common.help"></button>
-              <button type="button" class="tac-anim-btn" id="tacReplayCancel" data-i18n="ui.replay.import.cancel" hidden></button>
+              <button type="button" class="tac-add-btn tac-carry-big" id="tacReplayStart" data-i18n="ui.replay.import.start"></button>
+              <button type="button" class="tac-add-btn tac-carry-big" id="tacReplayClose" data-i18n="ui.replay.import.clear" disabled></button>
+              <button type="button" class="tac-add-btn" id="tacReplayCancel" data-i18n="ui.replay.import.cancel" hidden></button>
             </div>
             <p id="tacReplayStatus" class="tac-display-text" role="status" aria-live="polite"></p>
             <hr class="tac-replay-import-divider">
             <div class="tac-replay-actions tac-replay-tutorials">
+              <button type="button" class="tac-add-btn" id="tacReplayHelp" aria-haspopup="dialog"
+                aria-controls="tacReplayHelpDialog" data-i18n="ui.replay.import.guide"></button>
               <span data-i18n="ui.replay.import.tutorialQuestion"></span>
               <a class="law-btn" href="https://www.bilibili.com/video/BV1Wy4y1371k" target="_blank" rel="noopener noreferrer">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
@@ -187,10 +187,10 @@ try {
         </summary>
         <div class="tac-replay-body">
           <div class="tac-replay-actions">
-            <button type="button" class="tac-anim-btn" id="tacReplayAdd" data-i18n="ui.replay.control.add"></button>
+            <button type="button" class="tac-add-btn" id="tacReplayAdd" data-i18n="ui.replay.control.add"></button>
           </div>
           <details class="tac-replay-section" open>
-            <summary class="tac-manage-head" data-i18n="ui.replay.event.title"></summary>
+            <summary data-i18n="ui.replay.event.title"></summary>
             <ul id="tacReplayEvents" class="tac-replay-events"></ul>
           </details>
         </div>
@@ -219,13 +219,13 @@ try {
         </summary>
         <div class="tac-replay-body">
           <details class="tac-replay-section" open>
-            <summary id="tacReplayPlayersTitle" class="tac-manage-head" data-i18n="ui.replay.player.info"></summary>
+            <summary id="tacReplayPlayersTitle" data-i18n="ui.replay.player.info"></summary>
             <table class="tac-replay-player-table" aria-labelledby="tacReplayPlayersTitle">
               <tbody id="tacReplayPlayers"></tbody>
             </table>
           </details>
           <details class="tac-replay-section" open>
-            <summary class="tac-manage-head" data-i18n="ui.replay.scene.title"></summary>
+            <summary data-i18n="ui.replay.scene.title"></summary>
             <ul id="tacReplayScene" class="tac-replay-scene"></ul>
           </details>
         </div>
@@ -1576,14 +1576,15 @@ try {
   <div id="tacReplayTalentMask" class="tac-modal-mask tac-replay-talent-mask" hidden></div>
   <dialog id="tacReplayHelpDialog" class="tac-modal tac-replay-dialog tac-replay-help-dialog" aria-labelledby="tacReplayHelpTitle">
     <form method="dialog" class="tac-modal-head">
-      <span id="tacReplayHelpTitle" data-i18n="common.help"></span>
+      <span id="tacReplayHelpTitle" data-i18n="ui.replay.import.guide"></span>
       <button data-i18n-attributes='{"aria-label":"common.close"}'>×</button>
     </form>
     <div class="tac-modal-body">
-      <ol>
-        <li data-i18n="ui.replay.import.hint"></li>
-        <li data-i18n="ui.replay.import.loadingHint"></li>
-      </ol>
+      <div class="tac-replay-guide">
+        <p data-i18n="ui.replay.import.hint"></p>
+        <p data-i18n="ui.replay.import.loadingHint"></p>
+        <p class="tac-replay-guide-files" data-i18n="ui.replay.import.requiredFiles"></p>
+      </div>
     </div>
   </dialog>
   <dialog id="tacReplayTalentDialog" class="tac-modal tac-replay-dialog tac-replay-talent-dialog" role="dialog"

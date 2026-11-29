@@ -120,22 +120,22 @@ test('replay folder import checks files, jumps to a cipher event and transfers s
   const importCard = page.locator('#tacReplayImportCard');
   await expect(importCard.locator('hr')).toBeVisible();
   await expect(importCard).toContainText('如何获取回放文件？');
-  await expect(importCard.getByRole('link', { name: '移动端教学' }))
+  await expect(importCard.getByRole('link', { name: '移动端' }))
     .toHaveAttribute('href', 'https://www.bilibili.com/video/BV1Wy4y1371k');
-  await expect(importCard.getByRole('link', { name: 'PC端教学' }))
+  await expect(importCard.getByRole('link', { name: 'PC端' }))
     .toHaveAttribute('href', 'https://www.bilibili.com/video/BV1CQ4y1K7us');
-  const help = importCard.getByRole('button', { name: '帮助' });
-  const dialog = page.getByRole('dialog', { name: '帮助' });
+  const help = importCard.getByRole('button', { name: '导入须知' });
+  const dialog = page.getByRole('dialog', { name: '导入须知' });
   await help.click();
-  await expect(dialog.getByRole('listitem')).toHaveText([
-    '回放只在本地读取解析，不会上传服务器。支持匹配与排位模式对局回放。',
-    '通常，回放的前十秒为加载阶段，开局人物不动是正常现象。',
-  ]);
+  await expect(dialog).toContainText('1、回放只在本地读取解析，不会上传服务器。支持匹配与排位模式对局回放。');
+  await expect(dialog).toContainText('2、通常，回放的前十秒为加载阶段，开局人物不动是正常现象。');
+  await expect(dialog).toContainText('3、文件夹内需要有以下文件：');
+  await expect(dialog).toContainText('battle_frames_snapshot_**.txt');
   await dialog.getByRole('button', { name: '关闭' }).click();
   await expect(dialog).toBeHidden();
   await expect(help).toBeFocused();
   await selectFolder('incomplete', recording.filter(file => !file.name.endsWith('_1.txt')));
-  await expect(pathInput).toHaveValue('');
+  await expect(pathInput).toHaveValue('incomplete');
   await expect(page.locator('#tacReplaySelection')).toContainText('「incomplete」');
   await page.locator('#tacReplayStart').click();
   await expect(page.locator('#tacReplayStatus')).toContainText('battle_frames_snapshot_1.txt');
@@ -168,10 +168,10 @@ test('replay folder import checks files, jumps to a cipher event and transfers s
     control.dispatchEvent(new Event('input'));
   }, at);
   await seek('5.51');
-  await expect(machines.first().locator(':scope > progress + .tac-replay-cipher-value')).toHaveText('25%');
+  await expect(machines.first().locator(':scope > .tac-cipher-row-slider + .tac-cipher-row-val')).toHaveText('25%');
   await expect(machines.first()).toContainText('玩具商');
   await seek('6.51');
-  await expect(machines.first()).toContainText('≈35%');
+  await expect(machines.first()).toContainText('35%');
   await expect(page.locator('.tac-replay-cipher-pct').first()).toBeVisible();
   await expect(page.locator('.tac-replay-cipher-pct').first()).toHaveText('35%');
   await seek('8.5');
@@ -214,7 +214,7 @@ test('replay folder import checks files, jumps to a cipher event and transfers s
   const event = eventList.getByRole('button', { name: '跳转到 0:08.00' });
   await expect(eventList.locator('li').first().locator(':scope > span')).toHaveText(['0:08.00', '破译完成·篝火堆', '玩具商']);
   await expect(eventList.locator('li > button:first-child').first()).toHaveText('↪');
-  await expect(event).toHaveCSS('width', '36px');
+  await expect(event).toHaveCSS('width', '48px');
   for (const id of ['tacTimelineSpeed', 'tacReplaySpeed']) {
     await expect(page.locator('#' + id + ' option').first()).toHaveCSS('color', 'rgb(0, 0, 0)');
   }
@@ -290,7 +290,7 @@ test('legacy cipher positions import without a group and show non-zone spawns', 
   await expect(page.locator('#tacReplayEvents li').first()).not.toContainText('未知点位');
   await expect(page.locator('#tacReplayTime')).toHaveText('0:0 / 0:03');
   await expect(page.locator('#tacReplayScrub')).toHaveValue('0');
-  await expect(page.locator('#tacReplayCiphers li').first()).toContainText('≈29.9%');
+  await expect(page.locator('#tacReplayCiphers li').first()).toContainText('29.9%');
   await page.getByRole('button', { name: '跳转到 0:02.00' }).click();
   await expect(page.locator('#tacReplayTime')).toHaveText('0:02 / 0:03');
   for (const toggle of await page.locator('#tacReplayPlayers input').all()) await toggle.uncheck();

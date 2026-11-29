@@ -213,7 +213,7 @@ function makePlayerRow(player, zones) {
   }
   const talents = document.createElement('button');
   talents.type = 'button';
-  talents.className = 'tac-anim-btn';
+  talents.className = 'tac-add-btn';
   talents.textContent = tr('tree.open');
   talents.setAttribute('aria-haspopup', 'dialog');
   talents.setAttribute('aria-label', tr('tree.openFor', { player: playerLabel }));
@@ -251,22 +251,36 @@ function buildCipherRows(ciphers, roles) {
   list.replaceChildren();
   return ciphers.map(cipher => {
     const row = document.createElement('li');
+    const icon = document.createElement('img');
+    icon.className = 'tac-cipher-row-icon';
+    icon.src = COMMON_ICON_URL.cipherMachine;
+    icon.alt = cipher.name;
+    icon.draggable = false;
     const name = document.createElement('span');
+    name.className = 'tac-cipher-row-name';
     name.textContent = cipher.name;
-    const bar = document.createElement('progress');
-    bar.max = 100;
+    // 只读滑动条：外观与密码机卡片的进度滑块一致
+    const bar = document.createElement('input');
+    bar.type = 'range';
+    bar.min = '0';
+    bar.max = '100';
+    bar.step = '0.1';
+    bar.value = '0';
+    bar.tabIndex = -1;
+    bar.className = 'tac-cipher-row-slider tac-replay-cipher-slider';
     bar.setAttribute('aria-label', cipher.name);
     const percent = document.createElement('span');
-    percent.className = 'tac-replay-cipher-value';
+    percent.className = 'tac-cipher-row-val';
     const fixers = document.createElement('span');
+    fixers.className = 'tac-replay-cipher-fixers';
     const samples = cipher.samples.map(sample => ({
       ...sample,
       fixers: [...new Set(sample.players.map(id => roles.get(id)))].concat(
         sample.unknownFixer ? [tr('cipher.unknownRole')] : []).join(' · '),
     }));
-    row.append(name, bar, percent, fixers);
+    row.append(icon, name, bar, percent, fixers);
     list.append(row);
-    return { cipher, samples, bar, percent, fixers };
+    return { cipher, samples, icon, bar, percent, fixers };
   });
 }
 
@@ -286,14 +300,17 @@ function cipherStateAt(cipher, at) {
 }
 
 function renderCipherRows(at) {
-  for (const { cipher, samples, bar, percent, fixers } of cipherRows) {
-    const { done, forced, index, estimated, value } = cipherStateAt(cipher, at);
-    const shown = value == null ? tr('cipher.unknown') : (estimated && !done ? '≈' : '') + Math.round(value * 10) / 10 + '%';
+  for (const { cipher, samples, icon, bar, percent, fixers } of cipherRows) {
+    const { done, forced, index, value, pct } = cipherStateAt(cipher, at);
+    const shown = value == null ? tr('cipher.unknown') : Math.round(value * 10) / 10 + '%';
     const actors = done ? tr('event.cipher') : forced ? tr('cipher.forced') : samples[index]?.fixers || '—';
     if (percent.textContent !== shown) {
       percent.textContent = shown;
-      bar.hidden = value == null;
+      // 用 visibility 而非 hidden：保留滑块占位，「未知」行与有进度行按列对齐
+      bar.style.visibility = value == null ? 'hidden' : 'visible';
       if (value != null) bar.value = Math.round(value * 10) / 10;
+      const src = tacCipherIconFor(pct);
+      if (icon.getAttribute('src') !== src) icon.src = src;
     }
     if (fixers.textContent !== actors) fixers.textContent = actors;
   }
@@ -381,7 +398,7 @@ function installSession(replay) {
   eventNodes = replay.events.filter(event => event.time >= replay.playbackStart).map(event => {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'tac-anim-btn';
+    button.className = 'tac-add-btn';
     const target = event.type === 'cipher' ? ciphers.get(event.target) ?? tr('cipher.unknownPoint')
       : event.type === 'gate' && event.door != null ? tr('event.gatePoint', { index: event.door + 1 }) : '';
     const moment = document.createElement('span');
@@ -567,12 +584,12 @@ export function bindReplay(onAdd) {
     const files = Array.from(input.files);
     input.value = '';
     if (!files.length) return;
-    // The picker exposes only paths relative to the chosen folder's parent.
+    // 浏览器目录选择器只暴露相对路径：未输入路径时回显文件夹名；已输入绝对路径且末段匹配时保留；不匹配的过期路径清空
     const folder = files[0].webkitRelativePath.split('/')[0];
     const direct = files.filter(file => file.webkitRelativePath.split('/').length === 2);
     const fullPath = enteredPath();
     const absolute = /^(?:[a-z]:[\\/]|\\\\|\/)/i.test(fullPath);
-    path.value = absolute && typedFolder() === folder ? fullPath : '';
+    path.value = !fullPath ? folder : (absolute && typedFolder() === folder ? fullPath : '');
     pending = { files: direct, folder };
     $('Status').textContent = '';
     syncImport();
