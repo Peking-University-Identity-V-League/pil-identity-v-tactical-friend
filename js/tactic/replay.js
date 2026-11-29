@@ -10,7 +10,13 @@ import { switchMap } from '../shell.js';
 import { tacLayer } from './board.js';
 import { tacUndoStack } from './selection.js';
 
-const darkwoods = { id: 8, sceneId: 75 };
+const replayMaps = [
+  { id: 0, sceneId: 6, scaleRange: [0.31, 0.46], rotateWorldAxes: true },
+  { id: 2, sceneId: 11, scaleRange: [0.26, 0.40] },
+  { id: 3, sceneId: 19, scaleRange: [0.44, 0.65] },
+  { id: 6, sceneId: 39, scaleRange: [0.37, 0.56] },
+  { id: 8, sceneId: 75, scaleRange: [0.5, 1.1] },
+];
 const $ = id => document.getElementById('tacReplay' + id);
 const tr = (key, params) => translate('ui.replay.' + key, params);
 const usable = xy => xy.every(v => Number.isFinite(v) && v >= 0 && v <= 1);
@@ -28,13 +34,15 @@ let markerNodes = [];
 let eventNodes = [];
 let pending = null;
 
-function mapProfile() {
-  const map = MAPS_DATA[darkwoods.id];
-  return {
-    ...darkwoods, size: map.mapSize, ciphers: map.ciphers,
-    combinations: map.cipherCombinations, doors: map.escapeDoors.slice(0, 2),
-    chairGroups: rocketChairGroups(map), basements: Object.values(map.basements ?? {}),
-  };
+function mapProfiles() {
+  return replayMaps.map(profile => {
+    const map = MAPS_DATA[profile.id];
+    return {
+      ...profile, size: map.mapSize, ciphers: map.ciphers,
+      combinations: map.cipherCombinations, doors: map.escapeDoors.slice(0, 2),
+      chairGroups: rocketChairGroups(map), basements: Object.values(map.basements ?? {}),
+    };
+  });
 }
 
 function workerUrl() {
@@ -105,7 +113,7 @@ async function importReplay(files) {
   syncImport();
   $('Status').textContent = tr('status.reading');
   try {
-    const map = mapProfile();
+    const map = mapProfiles();
     let result;
     try {
       result = await parseWithWorker(files, map, task);

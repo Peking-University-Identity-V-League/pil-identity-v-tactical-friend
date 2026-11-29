@@ -196,9 +196,12 @@ function* permutations(values, start = 0) {
 function matchCipherGroup(ciphers, map) {
   const n = ciphers.length;
   if (n !== 7) throw new ReplayError('calibration');
-  const meanX = ciphers.reduce((sum, { pos }) => sum + pos[0], 0) / n;
-  const meanZ = ciphers.reduce((sum, { pos }) => sum + pos[2], 0) / n;
-  const centered = ciphers.map(({ pos }) => [pos[0] - meanX, pos[2] - meanZ]);
+  // Arms Factory's map axes are rotated relative to the replay's X/Z axes.
+  const mapAxes = ([x, , z]) => map.rotateWorldAxes ? [-z, x] : [x, z];
+  const anchorAxes = ciphers.map(({ pos }) => mapAxes(pos));
+  const meanX = anchorAxes.reduce((sum, [x]) => sum + x, 0) / n;
+  const meanZ = anchorAxes.reduce((sum, [, z]) => sum + z, 0) / n;
+  const centered = anchorAxes.map(([x, z]) => [x - meanX, z - meanZ]);
   let xx = 0, xz = 0, zz = 0;
   for (const [x, z] of centered) { xx += x * x; xz += x * z; zz += z * z; }
   const det = xx * zz - xz * xz;
@@ -219,9 +222,11 @@ function matchCipherGroup(ciphers, map) {
       }
       const a = (zz * xu - xz * zu) / det, b = (xx * zu - xz * xu) / det;
       const c = (zz * xv - xz * zv) / det, d = (xx * zv - xz * xv) / det;
-      // Darkwoods v1 uses increasing world X for pixel X and decreasing world Z for pixel Y.
+      // Once oriented, the first axis increases with pixel X and the second decreases with pixel Y.
       // Reject reflected/swapped or degenerate fits, even if they align seven anchor points.
-      if (a < 0.5 || a > 1.1 || d > -0.5 || d < -1.1 || Math.abs(b) > 0.12 || Math.abs(c) > 0.12) continue;
+      const [min, maxScale] = map.scaleRange;
+      if (a < min || a > maxScale || -d < min || -d > maxScale
+          || Math.abs(b) > min * 0.24 || Math.abs(c) > min * 0.24) continue;
       let sum = 0, max = 0;
       for (let i = 0; i < n; i++) {
         const [x, z] = centered[i], [u, v] = order[i].location;
@@ -231,10 +236,13 @@ function matchCipherGroup(ciphers, map) {
       const rms = Math.sqrt(sum / n);
       if (!best || rms < best.rms) {
         second = best?.rms ?? Infinity;
-        best = { rms, max, group, targets: [...order], toMap: ([x, , z]) => [
-          (a * (x - meanX) + b * (z - meanZ) + meanU) / map.size[0],
-          (c * (x - meanX) + d * (z - meanZ) + meanV) / map.size[1],
-        ] };
+        best = { rms, max, group, targets: [...order], toMap: pos => {
+          const [x, z] = mapAxes(pos);
+          return [
+            (a * (x - meanX) + b * (z - meanZ) + meanU) / map.size[0],
+            (c * (x - meanX) + d * (z - meanZ) + meanV) / map.size[1],
+          ];
+        } };
       } else second = Math.min(second, rms);
     }
   });
@@ -243,12 +251,14 @@ function matchCipherGroup(ciphers, map) {
 }
 
 const supportedRoles = {
-  2: 'smileyFace', 14: 'doctor', 17: 'gardener', 21: 'magician', 23: 'explorer', 25: 'mercenary',
-  32: 'coordinator', 34: 'mechanic', 36: 'femaleDancer', 59: 'forward', 63: 'geisha', 64: 'theFeaster',
-  66: 'wuchang', 68: 'priestess', 72: 'perfumer', 87: 'prospector', 91: 'barmaid', 93: 'guard26',
-  96: 'graveKeeper', 104: 'painter', 106: 'batter', 107: 'toyMerchant', 110: 'psychologist',
+  2: 'smileyFace', 14: 'doctor', 15: 'lawyer', 17: 'gardener', 21: 'magician', 23: 'explorer', 25: 'mercenary',
+  32: 'coordinator', 34: 'mechanic', 36: 'femaleDancer', 59: 'forward', 62: 'theMindsEye', 63: 'geisha', 64: 'theFeaster',
+  66: 'wuchang', 68: 'priestess', 72: 'perfumer', 87: 'prospector', 89: 'acrobat', 91: 'barmaid', 93: 'guard26',
+  96: 'graveKeeper', 102: 'theBreakingWheel', 104: 'painter', 106: 'batter',
+  107: 'toyMerchant', 110: 'psychologist', 111: 'littleGirl',
+  127: 'hermit',
   131: 'cheerleader', 134: 'puppeteer', 135: 'faroLady', 136: 'theShadow', 140: 'goatman',
-  142: 'meteorologist', 144: 'archer', 147: 'cueist', 150: 'lanternist', 152: 'matador', 157: 'prodigy',
+  142: 'meteorologist', 144: 'archer', 147: 'cueist', 150: 'lanternist', 151: 'queenBee', 152: 'matador', 157: 'prodigy',
 };
 const roundTime = time => Math.round(time * 1000) / 1000;
 const isTime = time => Number.isFinite(time) && time >= 0 && time <= limit.seconds;
@@ -302,7 +312,7 @@ function identifyLayouts(points, map) {
   };
 }
 
-export async function parseReplay(files, map, { progress = () => {}, cancelled = () => false } = {}) {
+export async function parseReplay(files, maps, { progress = () => {}, cancelled = () => false } = {}) {
   const { game, total, frames } = collectReplayFiles(files);
   const gameInfo = await readFile(game);
   if (!gameInfo?.genius_data || typeof gameInfo.genius_data !== 'object') throw new ReplayError('invalid', { file: game.name });
@@ -313,7 +323,8 @@ export async function parseReplay(files, map, { progress = () => {}, cancelled =
     throw new ReplayError('version', { version: typeof meta.version === 'number' ? meta.version : '?' });
   }
   const t0 = meta.begin_battle_time_client, origin = meta.first_happen_time;
-  if (!Number.isFinite(t0) || !isTime(origin - t0) || !Array.isArray(meta.markers) || meta.markers.length > 1000) {
+  const markers = meta.markers ?? [];
+  if (!Number.isFinite(t0) || !isTime(origin - t0) || !Array.isArray(markers) || markers.length > 1000) {
     throw new ReplayError('invalid', { file: total.name });
   }
   for (const [index, span] of Object.entries(meta.video_frame ?? {})) {
@@ -327,8 +338,10 @@ export async function parseReplay(files, map, { progress = () => {}, cancelled =
     if (i >= frames.length) throw new ReplayError('missing', { file: snapshotName(i) });
   }
 
-  let players, ciphers, entities, calibration, count = 0, duration = 0;
+  let map, players, ciphers, entities, calibration, count = 0, duration = 0;
   const events = [];
+  const gateEvents = [];
+  const cipherEvents = new Map();
   const talentByUid = new Map(Object.values(gameInfo.genius_data).filter(p => uid(p?.uid)).map(p => [p.uid, p]));
   for (let index = 0; index < frames.length; index++) {
     if (cancelled()) throw new ReplayError('cancelled');
@@ -337,7 +350,8 @@ export async function parseReplay(files, map, { progress = () => {}, cancelled =
     if (index === 0) {
       const first = segment.data[0]?.snap_shot?.event_data;
       if (!first?.entities || !Number.isInteger(first.scene_id)) throw new ReplayError('invalid', { file: file.name });
-      if (first.scene_id !== map.sceneId) throw new ReplayError('map', { scene: first.scene_id });
+      map = maps.find(profile => profile.sceneId === first.scene_id);
+      if (!map) throw new ReplayError('map', { scene: first.scene_id });
       if (differentMatch(first.guuid, meta.room_guuid)
           || (meta.zone_select_info?.scene_id != null && meta.zone_select_info.scene_id !== first.scene_id)) {
         throw new ReplayError('mixed', { file: file.name });
@@ -389,13 +403,23 @@ export async function parseReplay(files, map, { progress = () => {}, cancelled =
         if (func === 'handle_rescure_event' && arg?.opt === 3 && players.has(arg.saved_uid)) {
           events.push({ time, type: 'rescue', players: [arg.saved_uid] });
         }
+        if (func === 'on_open_door_success' && args?.[1] === true && players.has(arg)) {
+          gateEvents.push({ time, type: 'gate', players: [arg] });
+        }
+        if (func === 'process_fix_compete' && uid(event.data.id) && Array.isArray(arg)
+            && Number.isInteger(args[1]) && args[1] >= 0 && args[1] <= 4) {
+          const fixers = [...new Set(arg.filter(id => players.has(id)))];
+          if (fixers.length && !cipherEvents.has(event.data.id)) {
+            cipherEvents.set(event.data.id, { time, type: 'cipher', players: fixers });
+          }
+        }
       }
     }
     progress(index + 1, frames.length);
     if (index < frames.length - 1) await new Promise(resolve => setTimeout(resolve, 0));
   }
   if (!count || [...players.values()].some(player => player.points.length < 2)) throw new ReplayError('empty');
-  for (const marker of meta.markers) {
+  for (const marker of markers) {
     if (!marker || !Number.isFinite(marker.time) || marker.time < 0) throw new ReplayError('invalid', { file: total.name });
     const time = roundTime(marker.time + origin - t0), extra = marker.extra ?? {};
     if (!isTime(time)) throw new ReplayError('invalid', { file: total.name });
@@ -410,6 +434,11 @@ export async function parseReplay(files, map, { progress = () => {}, cancelled =
       player.end = Math.min(time, player.end ?? Infinity);
       events.push({ time, type: 'eliminate', players: [extra.uid] });
     }
+  }
+  if (!events.some(event => event.type === 'cipher')) events.push(...cipherEvents.values());
+  for (const event of gateEvents) {
+    if (!events.some(other => other.type === 'gate' && Math.abs(other.time - event.time) < 1
+      && other.players[0] === event.players[0])) events.push(event);
   }
   events.sort((a, b) => a.time - b.time);
   const { toMap, group, rms, targets } = calibration;
