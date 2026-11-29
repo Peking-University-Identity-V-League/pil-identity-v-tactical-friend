@@ -8,6 +8,7 @@ import { TAC_ROLES } from '../data/roles.js';
 import { TAC_MANAGE_DEFAULT, TAC_SVG_NS } from '../data/tactic-data.js';
 import { switchMap } from '../shell.js';
 import { tacLayer } from './board.js';
+import { bindReplayTalentTree, closeReplayTalentTree, openReplayTalentTree } from './replay-talents.js';
 import { tacUndoStack } from './selection.js';
 
 const replayMaps = [
@@ -190,16 +191,22 @@ function makePlayerRow(player) {
   const title = document.createElement('span');
   title.textContent = labelPlayer(player);
   label.append(input, title);
-  row.append(label);
-  const details = document.createElement('small');
-  const keys = { 8: 'flywheel', 16: 'borrowedTime', 24: 'tideTurner', 32: 'kneeJerkReflex' };
-  const talents = player.talents.map(([id, level]) => tr('player.talentLevel', {
-    name: keys[id] ? tr('talent.' + keys[id]) : tr('player.talentId', { id }), level,
-  }));
-  const parts = [tr('player.talents', { list: talents.length ? talents.join(' · ') : tr('scene.unknown') })];
-  if (player.zone != null) parts.unshift(tr('player.zone', { zone: player.zone }));
-  details.textContent = parts.join(' · ');
-  row.append(details);
+  const talents = document.createElement('button');
+  talents.type = 'button';
+  talents.className = 'tac-anim-btn';
+  talents.textContent = tr('tree.open');
+  talents.setAttribute('aria-haspopup', 'dialog');
+  talents.setAttribute('aria-label', tr('tree.openFor', { player: title.textContent }));
+  talents.addEventListener('click', () => {
+    pause();
+    openReplayTalentTree(player, title.textContent, talents);
+  });
+  row.append(label, talents);
+  if (player.zone != null) {
+    const zone = document.createElement('small');
+    zone.textContent = tr('player.zone', { zone: player.zone });
+    row.append(zone);
+  }
   input.addEventListener('change', () => {
     if (input.checked) selected.add(player.uid);
     else selected.delete(player.uid);
@@ -245,6 +252,7 @@ function movePin(el, xy) {
 }
 
 function installSession(replay) {
+  closeReplayTalentTree();
   pause();
   session = replay;
   time = 0;
@@ -436,6 +444,7 @@ function tick(now) {
 }
 
 export function syncReplayView(enabled = active) {
+  if (!enabled) closeReplayTalentTree();
   if (!enabled || !session || S.currentMapId !== session.mapId) pause();
   const entering = enabled && !active;
   active = enabled;
@@ -448,6 +457,7 @@ export function syncReplayView(enabled = active) {
 }
 
 export function bindReplay(onAdd) {
+  bindReplayTalentTree();
   for (const id of ['Folder', 'Files']) {
     const input = $(id);
     $(id + 'Button').addEventListener('click', () => input.click());
@@ -491,10 +501,14 @@ export function bindReplay(onAdd) {
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
   if (typeof MutationObserver === 'function') {
     new MutationObserver(() => {
-      if (active && !tacticView.classList.contains('active')) pause();
+      if (active && !tacticView.classList.contains('active')) {
+        pause();
+        closeReplayTalentTree();
+      }
     }).observe(tacticView, { attributes: true, attributeFilter: ['class'] });
   }
   $('Close').addEventListener('click', () => {
+    closeReplayTalentTree();
     cancelImport();
     pause();
     session = null;

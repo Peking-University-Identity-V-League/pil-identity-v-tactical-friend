@@ -253,7 +253,7 @@ function matchCipherGroup(ciphers, map) {
 const supportedRoles = {
   2: 'smileyFace', 14: 'doctor', 15: 'lawyer', 17: 'gardener', 21: 'magician', 23: 'explorer', 25: 'mercenary',
   32: 'coordinator', 34: 'mechanic', 36: 'femaleDancer', 59: 'forward', 62: 'theMindsEye', 63: 'geisha', 64: 'theFeaster',
-  66: 'wuchang', 68: 'priestess', 72: 'perfumer', 87: 'prospector', 89: 'acrobat', 91: 'barmaid', 93: 'guard26',
+  66: 'wuchang', 68: 'priestess', 72: 'perfumer', 81: 'dreamwitch', 87: 'prospector', 89: 'acrobat', 91: 'barmaid', 93: 'guard26',
   96: 'graveKeeper', 102: 'theBreakingWheel', 104: 'painter', 106: 'batter',
   107: 'toyMerchant', 110: 'psychologist', 111: 'littleGirl',
   127: 'hermit',

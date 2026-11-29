@@ -1529,5 +1529,19 @@ try {
 
 <script type="module" src="js/bootstrap.js"></script>
 
+  <div id="tacReplayTalentMask" class="tac-modal-mask tac-replay-talent-mask" hidden></div>
+  <dialog id="tacReplayTalentDialog" class="tac-modal tac-replay-talent-dialog" role="dialog"
+    aria-modal="true" aria-labelledby="tacReplayTalentTitle" aria-describedby="tacReplayTalentPlayer">
+    <div class="tac-modal-head">
+      <span id="tacReplayTalentTitle" data-i18n="ui.replay.tree.title"></span>
+      <button type="button" id="tacReplayTalentClose" data-i18n-attributes='{"aria-label":"common.close"}'>×</button>
+    </div>
+    <div class="tac-modal-body">
+      <p id="tacReplayTalentPlayer" class="tac-manage-name"></p>
+      <div id="tacReplayTalentTree" class="tac-replay-tree"></div>
+      <p id="tacReplayTalentDetail" class="tac-display-text" aria-live="polite"></p>
+      <p id="tacReplayTalentNotice" class="tac-display-text"></p>
+    </div>
+  </dialog>
 </body>
 </html>

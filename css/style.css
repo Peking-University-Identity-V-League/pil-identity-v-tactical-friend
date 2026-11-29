@@ -5254,7 +5254,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
 #tacReplayScrub { width: 100%; }
 .tac-replay-scene { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0; }
 .tac-replay-scene dd { margin: 0; }
-.tac-replay-player-row { display: grid; gap: 3px; margin: 4px 0 8px; overflow-wrap: anywhere; }
+.tac-replay-player-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 3px 6px; margin: 4px 0 8px; overflow-wrap: anywhere; }
 .tac-replay-player-row small { padding-inline-start: 20px; }
 .tac-replay-events { display: grid; gap: 4px; max-height: 14rem; overflow: auto; }
 .tac-replay-events button { text-align: start; white-space: normal; overflow-wrap: anywhere; }
@@ -5294,3 +5294,81 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
   box-shadow: 0 1px 4px #0008;
 }
 .tac-replay-player .tac-replay-badge img { border-radius: 50%; }
+
+/* Replay talent viewer uses the same modal and theme tokens as the panel. */
+.tac-replay-talent-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(680px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  margin: auto;
+  padding: 0;
+  box-sizing: border-box;
+  color: var(--text);
+}
+.tac-replay-talent-dialog:not([open]) { display: none; }
+.tac-replay-talent-dialog::backdrop { background: rgba(0, 0, 0, 0.65); }
+.tac-replay-talent-mask { z-index: 999; }
+.tac-replay-talent-mask[hidden] { display: none; }
+.tac-replay-talent-dialog[data-fallback] { z-index: 1000; }
+.tac-replay-talent-dialog .tac-modal-body { max-height: none; min-height: 0; }
+.tac-replay-talent-dialog p { margin: 4px 0; overflow-wrap: anywhere; }
+.tac-replay-talent-dialog p:empty { display: none; }
+.tac-replay-tree {
+  --tree-selected: var(--accent-ui);
+  --tree-line: var(--border);
+  position: relative;
+  width: min(100%, 580px);
+  aspect-ratio: 1;
+  margin: 0 auto;
+}
+.tac-replay-tree[data-camp="hunter"] { --tree-selected: var(--focus-border); }
+.tac-replay-tree svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tac-replay-tree line { stroke: var(--tree-line); stroke-width: 2; }
+.tac-replay-tree line.is-learned { stroke: var(--tree-selected); stroke-width: 4; }
+.tac-replay-tree-node, .tac-replay-tree-center {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 7.5%;
+  aspect-ratio: 1;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--tree-line);
+  border-radius: 27%;
+  background: var(--menu-bg);
+  color: var(--text);
+}
+.tac-replay-tree-center {
+  width: 12%;
+  aspect-ratio: auto;
+  min-height: 7%;
+  padding: 2px;
+  font-size: clamp(8px, 2.1vw, 12px);
+  line-height: 1.1;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.tac-replay-tree-node { cursor: pointer; }
+.tac-replay-tree-node:focus-visible {
+  outline: 2px solid var(--focus-border);
+  outline-offset: 2px;
+  z-index: 1;
+}
+.tac-replay-tree-node img { width: 82%; aspect-ratio: 1; object-fit: contain; opacity: .42; }
+.tac-replay-tree-node.is-learned { border: 2px solid var(--tree-selected); }
+.tac-replay-tree-node.is-learned img { opacity: 1; }
+.tac-replay-tree-rank {
+  position: absolute;
+  inset: auto -3px -4px auto;
+  min-width: 1.2em;
+  border: 1px solid var(--tree-selected);
+  border-radius: 1em;
+  background: var(--menu-bg);
+  padding: 0 2px;
+  font-size: clamp(9px, 2vw, 12px);
+  line-height: 1.2;
+  font-weight: 700;
+}
