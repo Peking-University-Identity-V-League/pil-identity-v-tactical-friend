@@ -575,6 +575,39 @@ export function bindReplay(onAdd) {
   const help = $('HelpDialog');
   $('Help').addEventListener('click', () => help.showModal());
   help.addEventListener('click', event => { if (event.target === help) help.close(); });
+  $('Demo').addEventListener('click', async () => {
+    // 自带示例回放：抓取 replay_reference/01/ 下的文件，走与文件夹导入相同的解析流程
+    const base = 'replay_reference/01/';
+    const demo = $('Demo');
+    demo.disabled = true;
+    try {
+      const files = [];
+      const fetchFile = async name => {
+        const res = await fetch(base + name);
+        if (!res.ok) throw new Error(name);
+        files.push(new File([await res.arrayBuffer()], name));
+      };
+      await fetchFile('game_info.txt');
+      await fetchFile('total_info.txt');
+      for (let i = 0; ; i++) {
+        const name = 'battle_frames_snapshot_' + i + '.txt';
+        const res = await fetch(base + name);
+        if (!res.ok) break;
+        files.push(new File([await res.arrayBuffer()], name));
+      }
+      help.close();
+      pending = { files, folder: '01' };
+      $('Path').value = base.replace(/\/$/, '');
+      $('Status').textContent = '';
+      syncImport();
+      void importReplay(files);
+    } catch (error) {
+      $('Status').textContent = tr('error.invalid', { file: String(error.message || error) });
+      help.close();
+    } finally {
+      demo.disabled = false;
+    }
+  });
   const input = $('Folder');
   const path = $('Path');
   const enteredPath = () => path.value.trim().replace(/^"|"$/g, '');

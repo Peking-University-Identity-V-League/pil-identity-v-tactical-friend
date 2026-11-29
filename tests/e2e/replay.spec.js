@@ -131,6 +131,8 @@ test('replay folder import checks files, jumps to a cipher event and transfers s
   await expect(dialog).toContainText('2、通常，回放的前十秒为加载阶段，开局人物不动是正常现象。');
   await expect(dialog).toContainText('3、文件夹内需要有以下文件：');
   await expect(dialog).toContainText('battle_frames_snapshot_**.txt');
+  await expect(dialog).toContainText('4、没有回放文件？');
+  await expect(dialog.getByRole('button', { name: '点我体验' })).toBeVisible();
   await dialog.getByRole('button', { name: '关闭' }).click();
   await expect(dialog).toBeHidden();
   await expect(help).toBeFocused();
@@ -298,4 +300,13 @@ test('legacy cipher positions import without a group and show non-zone spawns', 
   await expect(page.locator('.tac-token:visible')).toHaveCount(0);
   await expect(page.locator('#tacCipherCard .tac-cipher-row-val')).toHaveText(['100%', '30%', '', '', '', '', '']);
   await expect(page.locator('#tacCipherCardText')).toHaveText('回放密码机布局');
+});
+
+test('demo button imports the bundled reference replay', async ({ page }) => {
+  await tool(page, 'replay');
+  await page.locator('#tacReplayHelp').click();
+  await page.getByRole('dialog', { name: '导入须知' }).getByRole('button', { name: '点我体验' }).click();
+  await expect(page.locator('#tacReplayPath')).toHaveValue('replay_reference/01');
+  await expect(page.locator('#tacReplayTimeline')).toBeVisible({ timeout: 60000 });
+  await expect(page.locator('#tacReplayCiphers li')).not.toHaveCount(0);
 });
