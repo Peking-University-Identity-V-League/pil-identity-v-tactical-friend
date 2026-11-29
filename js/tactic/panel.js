@@ -56,6 +56,7 @@ import {
   updateTacMeasureInfo,
 } from './measure.js';
 import { buildTacItems, setTacItemRole, tacItemRole } from './roles-items.js';
+import { bindReplay, syncReplayView } from './replay.js';
 import {
   setTacPlaceItem,
   setTacPlaceRole,
@@ -121,7 +122,7 @@ function updateTacPanel() {
 
   renderTacTextList();
   tacWidthVal.textContent = tacArrowWidth;
-  tacUndoBtn.disabled = tacUndoStack.length === 0;
+  tacUndoBtn.disabled = tacTool === 'replay' || tacUndoStack.length === 0;
   updateTacMeasureInfo();
 }
 
@@ -136,14 +137,12 @@ function enterTactic() {
   setTacSelMeasure(null);
   syncTacImage();
   renderTacBoard();
+  syncReplayView(tacTool === 'replay');
 }
 
 function syncTacSubCards() {
-  if (tacTimelineEl) {
-    const show = tacTool === 'anim';
-    tacTimelineEl.style.display = show ? '' : 'none';
-    document.body.classList.toggle('tac-timeline-open', show);
-  }
+  syncReplayView(tacTool === 'replay');
+  tacTimelineEl.hidden = tacTool !== 'anim';
   // 「删除」与「撤销」一样是即时动作，不影响下方卡片
   if (tacTool === 'delete') return;
   tacManageCard.style.display = (tacTool === 'select' || tacTool === 'anim') ? '' : 'none';
@@ -204,8 +203,13 @@ export function initializeAnalysisCards() {
 }
 
 export function bindToolbar() {
+  bindReplay(() => {
+    setTacTool('select');
+    renderTacBoard();
+  });
   document.querySelectorAll('.tac-tool[data-tool]').forEach((btn) =>
     btn.addEventListener('click', () => setTacTool(btn.dataset.tool)));
+  syncTacSubCards();
 }
 
 export function bindMap3dNavigation() {

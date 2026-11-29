@@ -2,8 +2,9 @@ import { test, expect, tool } from './helpers.js';
 
 test('top toolbar buttons are visible in the sticky header', async ({ page }) => {
   const tools = page.locator('#tacTopTools .tac-tool');
-  await expect(tools).toHaveCount(10);
+  await expect(tools).toHaveCount(11);
   await expect(page.locator('#tacTopTools .tac-tool[data-tool="select"]')).toBeVisible();
+  await expect(page.locator('#tacTopTools .tac-tool[data-tool="replay"]')).toBeVisible();
   await expect(page.locator('#tacTopTools #tacExportBtn')).toBeVisible();
   // 管理卡片仍是面板第一张卡片，可折叠展开
   const card = page.locator('#tacManageCard');

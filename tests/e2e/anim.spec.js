@@ -196,34 +196,45 @@ test('anim: global timeline plays all creations together and scrubs', async ({ p
   await setupAnim(page);
   await setTime(page, 1, '0.2');
   await setTime(page, 2, '0.4');
-  // 玩具商：(0.8,0.8) → (0.5,0.8)，时刻 [0, 0.8]
+  // 玩具商：(0.8,0.8) → (0.5,0.8)，时刻 [0, 1.8]
   await tool(page, 'roles');
   await pickRole(page, 'toyMerchant');
   await clickPoint(page, 0.8, 0.8);
   await tool(page, 'anim');
   await clickPoint(page, 0.8, 0.8);
   await clickPoint(page, 0.5, 0.8);
-  await setTime(page, 1, '0.8');
+  await setTime(page, 1, '1.8');
 
   // 时间轴在动画工具下可见，两条轨道
   await expect(page.locator('#tacTimeline')).toBeVisible();
   await expect(page.locator('.tac-timeline-track')).toHaveCount(2);
-  await expect(page.locator('#tacTimelineTime')).toHaveText('0.0s / 0.8s');
+  await expect(page.locator('#tacTimelineTime')).toHaveText('0:0 / 0:01');
 
   const lucky = page.locator('.tac-token[data-tid="1"]');
   const merchant = page.locator('.tac-token[data-tid="2"]');
-  // 全局播放：0.4s 后幸运儿到末点，0.8s 后玩具商到末点
-  await page.locator('#tacTimelinePlay').click();
+  const rate = page.getByRole('combobox', { name: '倍速' });
+  await expect(rate).toHaveValue('1');
+  await rate.selectOption('0.5');
+  const now = Date.now();
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(now + 1000);
+  await page.locator('#tacTimelinePlay').dispatchEvent('click');
+  await page.clock.runFor(250);
+  await expect(page.locator('#tacTimelinePlay')).toHaveText('⏸');
+  const scrub = page.locator('#tacTimelineScrub');
+  expect(Number(await scrub.inputValue())).toBeCloseTo(0.1, 1);
+  await rate.selectOption('4');
+  await page.clock.runFor(500);
   await expect.poll(async () => lucky.evaluate((el) => el.style.left)).toBe('60%');
   await expect.poll(async () => lucky.evaluate((el) => el.style.top)).toBe('60%');
   await expect.poll(async () => merchant.evaluate((el) => el.style.left)).toBe('50%');
   await expect.poll(async () => merchant.evaluate((el) => el.style.top)).toBe('80%');
   // 播完按钮回到 ▶，时刻停在总时长
   await expect(page.locator('#tacTimelinePlay')).toHaveText('▶');
-  await expect(page.locator('#tacTimelineTime')).toHaveText('0.8s / 0.8s');
+  await expect(page.locator('#tacTimelineTime')).toHaveText('0:01 / 0:01');
 
   // 拖动进度条回 0：两者瞬间回到各自起点
-  await page.locator('#tacTimelineScrub').evaluate((el) => {
+  await scrub.evaluate((el) => {
     el.value = '0';
     el.dispatchEvent(new Event('input'));
   });

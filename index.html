@@ -53,6 +53,7 @@ try {
       <button class="tac-tool" data-tool="measure" data-i18n="ui.tac.tool.measure"></button>
       <button class="tac-tool" data-tool="deduce" data-i18n="ui.tac.tool.calculation"></button>
       <button class="tac-tool" data-tool="anim" data-i18n="ui.tac.tool.anim"></button>
+      <button class="tac-tool" data-tool="replay" data-i18n="ui.tac.tool.replay"></button>
       <span class="tac-top-tools-sep"></span>
       <button class="tac-tool" data-tool="display" data-i18n="ui.tac.tool.setting"></button>
       <button class="tac-tool" data-tool="delete" data-i18n="ui.tac.tool.delete"></button>
@@ -60,11 +61,6 @@ try {
       <button class="tac-tool" id="tacExportBtn" data-i18n="ui.tac.tool.export"></button>
   </div>
   <button type="button" class="theme-toggle" id="themeToggle" aria-label="theme">🌙</button>
-  <div class="header-lang">
-    <button class="footer-lang-btn" id="footerLangBtn" type="button" aria-haspopup="true" aria-expanded="false"
-      title="" data-i18n-attributes="{&quot;title&quot;:&quot;ui.footer.language.message&quot;}"><span id="footerLangCurrent">简体中文</span><span class="footer-lang-arrow">▾</span></button>
-    <div class="footer-lang-menu" id="footerLangMenu" role="menu" hidden></div>
-  </div>
   </div>
   <div class="header-title">
     <h1 id="pageTitle" data-i18n="ui.title"></h1>
@@ -121,7 +117,6 @@ try {
     </div>
 
     <div class="ded-panel tac-panel" id="tacPanel">
-      
       <details class="ded-card" id="tacManageCard" open>
         <summary>
           <span class="ded-sec-title" style="margin-bottom:0">
@@ -131,6 +126,109 @@ try {
           <span class="arrow">▶</span>
         </summary>
         <div class="tac-manage-list" id="tacManageList" style="margin-top:12px"></div>
+      </details>
+
+      <details class="ded-card tac-replay-card" id="tacReplayImportCard" open hidden>
+        <summary>
+          <span class="ded-sec-title">
+            <span class="ded-sec-zh" data-i18n="ui.replay.card.import"></span>
+            <span class="ded-sec-en" data-i18n-en="ui.replay.card.import"></span>
+          </span>
+          <span class="arrow">▶</span>
+        </summary>
+        <div class="tac-replay-body">
+          <div class="tac-manage-entry">
+            <div class="tac-replay-folder-row">
+              <button type="button" class="tac-add-btn" id="tacReplayFolderButton" data-i18n="ui.replay.import.folder"></button>
+              <input type="text" class="tac-replay-path" id="tacReplayPath" autocomplete="off" spellcheck="false"
+                data-i18n-attributes='{"aria-label":"ui.replay.import.path","placeholder":"ui.replay.import.pathPlaceholder"}'>
+            </div>
+            <input type="file" id="tacReplayFolder" webkitdirectory hidden>
+            <p id="tacReplaySelection" class="tac-display-text"></p>
+            <div class="tac-replay-actions">
+              <button type="button" class="tac-add-btn tac-carry-big" id="tacReplayStart" data-i18n="ui.replay.import.start"></button>
+              <button type="button" class="tac-add-btn tac-carry-big" id="tacReplayClose" data-i18n="ui.replay.import.clear" disabled></button>
+              <button type="button" class="tac-add-btn" id="tacReplayCancel" data-i18n="ui.replay.import.cancel" hidden></button>
+            </div>
+            <p id="tacReplayStatus" class="tac-display-text" role="status" aria-live="polite"></p>
+            <hr class="tac-replay-import-divider">
+            <div class="tac-replay-actions tac-replay-tutorials">
+              <button type="button" class="tac-add-btn" id="tacReplayHelp" aria-haspopup="dialog"
+                aria-controls="tacReplayHelpDialog" data-i18n="ui.replay.import.guide"></button>
+              <span data-i18n="ui.replay.import.tutorialQuestion"></span>
+              <a class="law-btn" href="https://www.bilibili.com/video/BV1Wy4y1371k" target="_blank" rel="noopener noreferrer">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M7 3l2.5 3M17 3l-2.5 3"/>
+                  <rect x="2.5" y="6" width="19" height="14" rx="3"/>
+                  <path d="M8.5 11.5v3M15.5 11.5v3"/>
+                </svg><span data-i18n="ui.replay.import.tutorial1"></span>
+              </a>
+              <a class="law-btn" href="https://www.bilibili.com/video/BV1CQ4y1K7us" target="_blank" rel="noopener noreferrer">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M7 3l2.5 3M17 3l-2.5 3"/>
+                  <rect x="2.5" y="6" width="19" height="14" rx="3"/>
+                  <path d="M8.5 11.5v3M15.5 11.5v3"/>
+                </svg><span data-i18n="ui.replay.import.tutorial2"></span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <details class="ded-card tac-replay-card" id="tacReplayMatchCard" open hidden>
+        <summary>
+          <span class="ded-sec-title">
+            <span class="ded-sec-zh" data-i18n="ui.replay.card.match"></span>
+            <span class="ded-sec-en" data-i18n-en="ui.replay.card.match"></span>
+          </span>
+          <span class="arrow">▶</span>
+        </summary>
+        <div class="tac-replay-body">
+          <div class="tac-replay-actions">
+            <button type="button" class="tac-add-btn" id="tacReplayAdd" data-i18n="ui.replay.control.add"></button>
+          </div>
+          <details class="tac-replay-section" open>
+            <summary data-i18n="ui.replay.event.title"></summary>
+            <ul id="tacReplayEvents" class="tac-replay-events"></ul>
+          </details>
+        </div>
+      </details>
+
+      <details class="ded-card tac-replay-card" id="tacReplayCipherCard" open hidden>
+        <summary>
+          <span class="ded-sec-title">
+            <span class="ded-sec-zh" data-i18n="ui.replay.scene.ciphers"></span>
+            <span class="ded-sec-en" data-i18n-en="ui.replay.scene.ciphers"></span>
+          </span>
+          <span class="arrow">▶</span>
+        </summary>
+        <div class="tac-replay-body">
+          <ul id="tacReplayCiphers" class="tac-replay-ciphers"></ul>
+        </div>
+      </details>
+
+      <details class="ded-card tac-replay-card" id="tacReplayInfoCard" open hidden>
+        <summary>
+          <span class="ded-sec-title">
+            <span class="ded-sec-zh" data-i18n="ui.replay.card.info"></span>
+            <span class="ded-sec-en" data-i18n-en="ui.replay.card.info"></span>
+          </span>
+          <span class="arrow">▶</span>
+        </summary>
+        <div class="tac-replay-body">
+          <details class="tac-replay-section" open>
+            <summary id="tacReplayPlayersTitle" data-i18n="ui.replay.player.info"></summary>
+            <table class="tac-replay-player-table" aria-labelledby="tacReplayPlayersTitle">
+              <tbody id="tacReplayPlayers"></tbody>
+            </table>
+          </details>
+          <details class="tac-replay-section" open>
+            <summary data-i18n="ui.replay.scene.title"></summary>
+            <ul id="tacReplayScene" class="tac-replay-scene"></ul>
+          </details>
+        </div>
       </details>
 
       <details class="ded-card" id="tacCipherCard" style="display:none">
@@ -846,15 +944,44 @@ try {
       </details>
     </div>
   </div>
-  <div class="tac-timeline" id="tacTimeline" style="display:none">
+  <div class="tac-timeline" id="tacTimeline" hidden>
     <div class="tac-timeline-ctl">
       <button type="button" class="tac-anim-btn tac-timeline-play" id="tacTimelinePlay">▶</button>
       <input type="range" class="tac-timeline-scrub" id="tacTimelineScrub" min="0" max="0" step="0.1" value="0">
-      <span class="tac-timeline-time" id="tacTimelineTime">0.0s / 0.0s</span>
+      <span class="tac-timeline-time" id="tacTimelineTime">0:0 / 0:0</span>
+      <label class="tac-display-toggle tac-timeline-speed"><span data-i18n="ui.tac.anim.timeline.speed"></span>
+        <select class="tac-anim-btn tac-timeline-rate" id="tacTimelineSpeed">
+          <option value="0.5">0.5×</option>
+          <option value="1" selected>1×</option>
+          <option value="2">2×</option>
+          <option value="4">4×</option>
+        </select>
+      </label>
       <button type="button" class="tac-anim-btn tac-timeline-fold" id="tacTimelineFold"
         title="" data-i18n-attributes="{&quot;title&quot;:&quot;ui.tac.anim.timeline.fold&quot;}">▾</button>
     </div>
     <div class="tac-timeline-tracks" id="tacTimelineTracks"></div>
+  </div>
+  <div class="tac-timeline tac-replay-timeline" id="tacReplayTimeline" role="group"
+    data-i18n-attributes='{"aria-label":"ui.replay.control.title"}' hidden>
+    <div class="tac-timeline-ctl">
+      <button type="button" class="tac-anim-btn tac-timeline-play" id="tacReplayPlay"
+        aria-pressed="false" data-i18n-attributes='{"aria-label":"ui.replay.control.play","title":"ui.replay.control.play"}'>▶</button>
+      <input type="range" class="tac-timeline-scrub" id="tacReplayScrub" min="0" max="0" step="0.001" value="0"
+        data-i18n-attributes='{"aria-label":"ui.replay.control.timeline"}'>
+      <output class="tac-timeline-time" id="tacReplayTime" for="tacReplayScrub"></output>
+    </div>
+    <div class="tac-replay-actions">
+      <label class="tac-display-toggle"><span data-i18n="ui.replay.control.speed"></span>
+        <select class="tac-anim-btn tac-timeline-rate" id="tacReplaySpeed">
+          <option value="0.5">0.5×</option>
+          <option value="1" selected>1×</option>
+          <option value="2">2×</option>
+          <option value="4">4×</option>
+        </select>
+      </label>
+      <button type="button" class="tac-anim-btn" id="tacReplayGo" data-i18n="ui.replay.control.go" hidden></button>
+    </div>
   </div>
   </div>
 
@@ -1166,6 +1293,11 @@ try {
 
 <div class="footer">
   <div class="footer-lang">
+    <div class="footer-language">
+      <button class="footer-lang-btn" id="footerLangBtn" type="button" aria-haspopup="menu" aria-expanded="false"
+        aria-controls="footerLangMenu" data-i18n-attributes='{"title":"ui.footer.language.message"}'><span id="footerLangCurrent">简体中文</span><span class="footer-lang-arrow" aria-hidden="true">▴</span></button>
+      <div class="footer-lang-menu" id="footerLangMenu" role="menu" hidden></div>
+    </div>
     <button class="footer-lang-btn footer-updates-btn" id="footerUpdatesBtn" type="button"
       title="" aria-label="" data-i18n="ui.footer.updates.button.text" data-i18n-attributes="{&quot;title&quot;:&quot;ui.footer.updates.button.text&quot;,&quot;aria-label&quot;:&quot;ui.footer.updates.button.text&quot;}">
       <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
@@ -1441,5 +1573,36 @@ try {
 
 <script type="module" src="js/bootstrap.js"></script>
 
+  <div id="tacReplayTalentMask" class="tac-modal-mask tac-replay-talent-mask" hidden></div>
+  <dialog id="tacReplayHelpDialog" class="tac-modal tac-replay-dialog tac-replay-help-dialog" aria-labelledby="tacReplayHelpTitle">
+    <form method="dialog" class="tac-modal-head">
+      <span id="tacReplayHelpTitle" data-i18n="ui.replay.import.guide"></span>
+      <button data-i18n-attributes='{"aria-label":"common.close"}'>×</button>
+    </form>
+    <div class="tac-modal-body">
+      <div class="tac-replay-guide">
+        <p data-i18n="ui.replay.import.hint"></p>
+        <p data-i18n="ui.replay.import.loadingHint"></p>
+        <p data-i18n="ui.replay.import.requiredFiles"></p>
+        <p class="tac-replay-guide-files" data-i18n="ui.replay.import.requiredTree"></p>
+        <p class="tac-replay-guide-try"><span data-i18n="ui.replay.import.noFile"></span>
+          <button type="button" class="tac-add-btn" id="tacReplayDemo" data-i18n="ui.replay.import.tryDemo"></button>
+        </p>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="tacReplayTalentDialog" class="tac-modal tac-replay-dialog tac-replay-talent-dialog" role="dialog"
+    aria-modal="true" aria-labelledby="tacReplayTalentTitle" aria-describedby="tacReplayTalentPlayer">
+    <div class="tac-modal-head">
+      <span id="tacReplayTalentTitle" data-i18n="ui.replay.tree.title"></span>
+      <button type="button" id="tacReplayTalentClose" data-i18n-attributes='{"aria-label":"common.close"}'>×</button>
+    </div>
+    <div class="tac-modal-body">
+      <p id="tacReplayTalentPlayer" class="tac-manage-name"></p>
+      <div id="tacReplayTalentTree" class="tac-replay-tree"></div>
+      <p id="tacReplayTalentDetail" class="tac-display-text" aria-live="polite"></p>
+      <p id="tacReplayTalentNotice" class="tac-display-text"></p>
+    </div>
+  </dialog>
 </body>
 </html>

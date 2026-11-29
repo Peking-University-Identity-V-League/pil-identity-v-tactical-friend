@@ -314,6 +314,7 @@ export const tacTimelineFold = $('tacTimelineFold');
 export const tacTimelinePlay = $('tacTimelinePlay');
 
 export const tacTimelineScrub = $('tacTimelineScrub');
+export const tacTimelineSpeed = $('tacTimelineSpeed');
 
 export const tacTimelineTime = $('tacTimelineTime');
 

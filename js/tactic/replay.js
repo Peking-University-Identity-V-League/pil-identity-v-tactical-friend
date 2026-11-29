@@ -1,0 +1,685 @@
+import { formatTimelineTime } from '../core/anim.js';
+import { showToast, tacMapWrap, tacticView } from '../core/dom.js';
+import { translate } from '../core/i18n.js';
+import { tacBoard, tacDisplay } from '../core/persist.js';
+import { S } from '../core/state.js';
+import { COMMON_ICON_URL } from '../data/items_common.js';
+import { MAPS_DATA, rocketChairGroups, spawnPointGroups } from '../data/maps.js';
+import { TAC_ROLES } from '../data/roles.js';
+import { TAC_MANAGE_DEFAULT, TAC_SVG_NS } from '../data/tactic-data.js';
+import { switchMap } from '../shell.js';
+import { renderTacCiphers, syncTacCipherCard, tacCipherIconFor, tacCipherPctOf, tacCipherSetProgress, tacLayer } from './board.js';
+import { bindReplayTalentTree, closeReplayTalentTree, openReplayTalentTree } from './replay-talents.js';
+import { tacUndoStack } from './selection.js';
+
+const $ = id => document.getElementById('tacReplay' + id);
+const tr = (key, params) => translate('ui.replay.' + key, params);
+const usable = xy => xy.every(v => Number.isFinite(v) && v >= 0 && v <= 1);
+// Send only role keys and game IDs, keeping the replay worker self-contained.
+const roleIds = { survivor: {}, hunter: {} };
+for (const [key, { camp, game_id }] of Object.entries(TAC_ROLES)) {
+  if (Number.isSafeInteger(game_id) && roleIds[camp]) roleIds[camp][game_id] = key;
+}
+
+let session = null;
+let job = null;
+let active = false;
+let time = 0;
+let frame = 0;
+let previousTick = 0;
+let selected = new Set();
+let layer;
+let rosterNodes = [];
+let markerNodes = [];
+let eventNodes = [];
+let cipherRows = [];
+let pending = null;
+
+function mapProfiles() {
+  return MAPS_DATA.map(map => ({
+    id: map.mapId, sceneId: map.game_id, scaleRange: map.scaleRange, rotateWorldAxes: map.rotateWorldAxes,
+    size: map.mapSize, ciphers: map.ciphers,
+    combinations: map.cipherCombinations, doors: map.escapeDoors.slice(0, 2),
+    chairGroups: rocketChairGroups(map), basements: Object.values(map.basements ?? {}),
+    dungeons: map.dungeons, spawnGroups: spawnPointGroups(map),
+  }));
+}
+
+function workerUrl() {
+  const path = 'js/tactic/replay-data.js';
+  const assets = document.getElementById('pil-assets');
+  const entry = assets ? JSON.parse(assets.textContent)[path] : './' + path;
+  const url = new URL(entry || './' + path, document.baseURI);
+  if (url.origin !== location.origin) throw new Error('Replay worker must be same origin');
+  return url;
+}
+
+async function parseLocally(files, map, task) {
+  const { parseReplay } = await import('./replay-data.js');
+  return parseReplay(files, map, {
+    roleIds,
+    cancelled: () => task.cancelled,
+    progress: (done, total) => progress(task, done, total),
+  });
+}
+
+function parseWithWorker(files, map, task) {
+  return new Promise((resolve, reject) => {
+    let worker, startupTimeout;
+    const finish = (callback, value) => {
+      clearTimeout(startupTimeout);
+      worker?.terminate();
+      task.stop = null;
+      callback(value);
+    };
+    try {
+      worker = new Worker(workerUrl(), { type: 'module' });
+      task.stop = () => finish(reject, { code: 'cancelled' });
+      worker.onerror = event => { event.preventDefault(); finish(reject, { fallback: true }); };
+      worker.onmessageerror = () => finish(reject, { fallback: true });
+      worker.onmessage = ({ data }) => {
+        clearTimeout(startupTimeout);
+        if (data.error) finish(reject, data.error);
+        else if (data.replay) finish(resolve, data.replay);
+        else progress(task, data.done, data.total);
+      };
+      startupTimeout = setTimeout(() => finish(reject, { fallback: true }), 15000);
+      worker.postMessage({ files, map, roleIds });
+    } catch {
+      finish(reject, { fallback: true });
+    }
+  });
+}
+
+function progress(task, done, total) {
+  if (job === task) $('Status').textContent = tr('status.progress', { done, total });
+}
+
+function syncImport() {
+  $('Start').disabled = !!job;
+  $('FolderButton').disabled = !!job;
+  const path = $('Path');
+  path.disabled = !!job;
+  path.title = path.value;
+  $('Start').textContent = tr(job ? 'import.running' : 'import.start');
+  $('Cancel').hidden = !job;
+  $('Close').disabled = !session && !pending && !job && !path.value;
+  $('Selection').textContent = pending ? tr('import.selected', { folder: pending.folder, count: pending.files.length }) : '';
+}
+
+async function importReplay(files) {
+  cancelImport();
+  pause();
+  const task = { cancelled: false, stop: null };
+  job = task;
+  syncImport();
+  $('Status').textContent = tr('status.reading');
+  try {
+    const map = mapProfiles();
+    let result;
+    try {
+      result = await parseWithWorker(files, map, task);
+    } catch (error) {
+      if (!error.fallback || task.cancelled) throw error;
+      result = await parseLocally(files, map, task);
+    }
+    if (job !== task) return;
+    installSession(result);
+    $('Status').textContent = '';
+    if (active && tacticView.classList.contains('active')) goToReplayMap();
+  } catch (error) {
+    if (job === task) {
+      const message = tr('error.' + (error.code || 'invalid'), error.params || { file: '' });
+      $('Status').textContent = message;
+      if (active && tacticView.classList.contains('active')) showToast(message);
+    }
+  } finally {
+    if (job === task) {
+      job = null;
+      syncImport();
+    }
+  }
+}
+
+function cancelImport() {
+  if (!job) return;
+  const task = job;
+  job = null;
+  task.cancelled = true;
+  task.stop?.();
+  $('Status').textContent = tr('status.cancelled');
+  syncImport();
+}
+
+function clock(value) {
+  const centiseconds = Math.round(value * 100);
+  return Math.floor(centiseconds / 6000) + ':' + String(Math.floor(centiseconds / 100) % 60).padStart(2, '0')
+    + '.' + String(centiseconds % 100).padStart(2, '0');
+}
+
+function elapsedTime(replay, at) {
+  return Math.round((at - replay.playbackStart) * 1000) / 1000;
+}
+
+function floorIndex(points, target, timestamp = point => point[0]) {
+  let lo = 0, hi = points.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    if (timestamp(points[mid]) <= target) lo = mid + 1;
+    else hi = mid;
+  }
+  return Math.max(0, lo - 1);
+}
+
+function positionAt(player, at) {
+  if (player.end !== null && at >= player.end) return null;
+  const i = floorIndex(player.track, at);
+  const [t, x, y] = player.track[i], next = player.track[i + 1];
+  if (!next || next[3] || next[0] <= t) return [x, y];
+  const f = Math.max(0, (at - t) / (next[0] - t));
+  return [x + (next[1] - x) * f, y + (next[2] - y) * f];
+}
+
+function playerRoleName(player) {
+  return TAC_ROLES[player.role]?.name ?? tr('player.unknown', { id: player.pid ?? '?' });
+}
+
+function labelPlayer(player, role = playerRoleName(player)) {
+  return player.name ? tr('player.label', { role, name: player.name }) : role;
+}
+
+function makePlayerRow(player, zones) {
+  const row = document.createElement('tr');
+  const roleName = playerRoleName(player);
+  const playerLabel = labelPlayer(player, roleName);
+  const label = document.createElement('label');
+  label.className = 'tac-display-toggle';
+  const input = document.createElement('input');
+  input.type = 'checkbox';
+  input.checked = true;
+  input.setAttribute('aria-label', playerLabel);
+  const role = document.createElement('span');
+  role.textContent = roleName;
+  label.append(input, role);
+  row.insertCell().append(label);
+  const name = row.insertCell();
+  name.className = 'tac-replay-player-name';
+  name.textContent = player.name;
+  const zone = row.insertCell();
+  zone.className = 'tac-replay-player-zone';
+  if (player.zone != null) {
+    const zoneName = zones.find(entry => String(entry.game_id) === String(player.zone))?.name;
+    zone.textContent = zoneName ?? '#' + player.zone;
+  }
+  const talents = document.createElement('button');
+  talents.type = 'button';
+  talents.className = 'tac-add-btn';
+  talents.textContent = tr('tree.open');
+  talents.setAttribute('aria-haspopup', 'dialog');
+  talents.setAttribute('aria-label', tr('tree.openFor', { player: playerLabel }));
+  talents.addEventListener('click', () => {
+    pause();
+    openReplayTalentTree(player, playerLabel, talents);
+  });
+  row.insertCell().append(talents);
+  input.addEventListener('change', () => {
+    if (input.checked) selected.add(player.uid);
+    else selected.delete(player.uid);
+    render();
+  });
+  return row;
+}
+
+function renderScene(replay) {
+  const layouts = replay.layouts;
+  const rows = [
+    [tr('scene.ciphers'), replay.group],
+    [translate('common.dungeon'), layouts.dungeonGroup],
+    [tr('object.chair'), layouts.chairGroup],
+    [tr('scene.basement'), layouts.basementGroup],
+  ];
+  if (!replay.hasZoneSelection) rows.push([translate('common.spawnPoint'), layouts.spawnGroup]);
+  $('Scene').replaceChildren(...rows.map(([object, index]) => {
+    const row = document.createElement('li');
+    row.textContent = index == null ? tr('scene.unknown', { object }) : tr('scene.group', { group: index + 1, object });
+    return row;
+  }));
+}
+
+function buildCipherRows(ciphers, roles) {
+  const list = $('Ciphers');
+  list.replaceChildren();
+  return ciphers.map(cipher => {
+    const row = document.createElement('li');
+    const icon = document.createElement('img');
+    icon.className = 'tac-cipher-row-icon';
+    icon.src = COMMON_ICON_URL.cipherMachine;
+    icon.alt = cipher.name;
+    icon.draggable = false;
+    const name = document.createElement('span');
+    name.className = 'tac-cipher-row-name';
+    name.textContent = cipher.name;
+    // 只读滑动条：外观与密码机卡片的进度滑块一致
+    const bar = document.createElement('input');
+    bar.type = 'range';
+    bar.min = '0';
+    bar.max = '100';
+    bar.step = '0.1';
+    bar.value = '0';
+    bar.tabIndex = -1;
+    bar.className = 'tac-cipher-row-slider tac-replay-cipher-slider';
+    bar.setAttribute('aria-label', cipher.name);
+    const percent = document.createElement('span');
+    percent.className = 'tac-cipher-row-val';
+    const fixers = document.createElement('span');
+    fixers.className = 'tac-replay-cipher-fixers';
+    const samples = cipher.samples.map(sample => ({
+      ...sample,
+      fixers: [...new Set(sample.players.map(id => roles.get(id)))].concat(
+        sample.unknownFixer ? [tr('cipher.unknownRole')] : []).join(' · '),
+    }));
+    row.append(icon, name, bar, percent, fixers);
+    list.append(row);
+    return { cipher, samples, icon, bar, percent, fixers };
+  });
+}
+
+function cipherStateAt(cipher, at) {
+  const done = cipher.doneAt != null && at >= cipher.doneAt;
+  const forced = !done && cipher.forcedAt != null && at >= cipher.forcedAt;
+  const lookupTime = forced ? cipher.forcedAt : at;
+  const { samples } = cipher;
+  const index = samples.length && lookupTime >= samples[0].time
+    ? floorIndex(samples, lookupTime, point => point.time) : -1;
+  const sample = samples[index];
+  const estimated = sample && lookupTime > sample.time && sample.rate !== 0;
+  const value = done ? 100 : !sample ? null : estimated
+    ? Math.max(0, Math.min(99.9, sample.value + (lookupTime - sample.time) * sample.rate)) : sample.value;
+  const pct = value == null ? null : done ? 100 : Math.min(99, Math.round(value));
+  return { done, forced, index, estimated, value, pct };
+}
+
+function renderCipherRows(at) {
+  for (const { cipher, samples, icon, bar, percent, fixers } of cipherRows) {
+    const { done, forced, index, value, pct } = cipherStateAt(cipher, at);
+    const shown = value == null ? tr('cipher.unknown') : Math.round(value * 10) / 10 + '%';
+    const actors = done ? tr('event.cipher') : forced ? tr('cipher.forced') : samples[index]?.fixers || '—';
+    if (percent.textContent !== shown) {
+      percent.textContent = shown;
+      // 用 visibility 而非 hidden：保留滑块占位，「未知」行与有进度行按列对齐
+      bar.style.visibility = value == null ? 'hidden' : 'visible';
+      if (value != null) bar.value = Math.round(value * 10) / 10;
+      const src = tacCipherIconFor(pct);
+      if (icon.getAttribute('src') !== src) icon.src = src;
+    }
+    if (fixers.textContent !== actors) fixers.textContent = actors;
+  }
+}
+
+function makePin(className, url, label) {
+  const el = document.createElement('span');
+  el.className = 'tac-replay-pin ' + className;
+  el.title = label;
+  const badge = document.createElement('span');
+  badge.className = 'tac-replay-badge';
+  const img = document.createElement('img');
+  img.src = url;
+  img.alt = '';
+  img.draggable = false;
+  badge.append(img);
+  el.append(badge);
+  return { el, img };
+}
+
+function movePin(el, xy) {
+  el.style.left = xy[0] * 100 + '%';
+  el.style.top = xy[1] * 100 + '%';
+}
+
+function installSession(replay) {
+  closeReplayTalentTree();
+  pause();
+  session = replay;
+  time = replay.playbackStart;
+  selected = new Set(replay.players.map(p => p.uid));
+  const roster = $('Players'), events = $('Events');
+  roster.replaceChildren();
+  events.replaceChildren();
+  layer?.remove();
+  layer = document.createElement('div');
+  layer.className = 'tac-replay-layer';
+  layer.hidden = true;
+  layer.setAttribute('aria-hidden', 'true');
+  const svg = document.createElementNS(TAC_SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 1000 1000');
+  svg.setAttribute('preserveAspectRatio', 'none');
+  layer.append(svg);
+  tacLayer().append(layer);
+
+  const zones = MAPS_DATA[replay.mapId].zones;
+  const playersByCamp = ['survivor', 'hunter'].flatMap(camp => replay.players.filter(player => player.camp === camp));
+  roster.append(...playersByCamp.map(player => makePlayerRow(player, zones)));
+  rosterNodes = replay.players.map((player, index) => {
+    const pin = makePin('tac-replay-player', TAC_ROLES[player.role]?.icon ?? COMMON_ICON_URL[player.camp], labelPlayer(player));
+    const path = document.createElementNS(TAC_SVG_NS, 'path');
+    const color = ['#f7586c', '#38bdf8', '#f3c153', '#6de8aa', '#c597ff'][index];
+    path.setAttribute('stroke', color);
+    pin.el.style.setProperty('--replay-player', color);
+    svg.append(path);
+    layer.append(pin.el);
+    return { player, path, ...pin };
+  });
+  markerNodes = replay.ciphers.map(cipher => {
+    const pin = makePin('tac-replay-cipher', COMMON_ICON_URL.cipherMachine, cipher.name);
+    movePin(pin.el, cipher.xy);
+    const pctLabel = document.createElement('span');
+    pctLabel.className = 'tac-cipher-pct tac-replay-cipher-pct';
+    pctLabel.hidden = true;
+    movePin(pctLabel, cipher.xy);
+    layer.append(pin.el, pctLabel);
+    return { ...pin, type: 'cipher', cipher, pctLabel };
+  });
+  replay.doors.forEach((xy, index) => {
+    const pin = makePin('tac-replay-door', COMMON_ICON_URL.escapeDoor, tr('event.gatePoint', { index: index + 1 }));
+    movePin(pin.el, xy);
+    layer.append(pin.el);
+    markerNodes.push({ ...pin, type: 'gate' });
+  });
+  for (const point of replay.staticPoints) {
+    if (point.type === 'gate' || !usable(point.xy)) continue;
+    const pin = makePin('tac-replay-object', COMMON_ICON_URL[point.type === 'chair' ? 'rocketChair' : 'box'], tr('object.' + point.type));
+    movePin(pin.el, point.xy);
+    layer.append(pin.el);
+    markerNodes.push({ ...pin, type: point.type, basement: point.basement });
+  }
+  const roles = new Map(replay.players.map(p => [p.uid, playerRoleName(p)]));
+  cipherRows = buildCipherRows(replay.ciphers, roles);
+  const ciphers = new Map(replay.ciphers.map(p => [p.uid, p.name]));
+  eventNodes = replay.events.filter(event => event.time >= replay.playbackStart).map(event => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'tac-add-btn';
+    const target = event.type === 'cipher' ? ciphers.get(event.target) ?? tr('cipher.unknownPoint')
+      : event.type === 'gate' && event.door != null ? tr('event.gatePoint', { index: event.door + 1 }) : '';
+    const moment = document.createElement('span');
+    moment.className = 'tac-timeline-time';
+    moment.textContent = clock(elapsedTime(replay, event.time));
+    const action = document.createElement('span');
+    action.className = 'tac-replay-event-action';
+    const label = tr('event.' + event.type);
+    action.textContent = target ? tr('event.withTarget', { event: label, target }) : label;
+    action.title = action.textContent;
+    const participants = document.createElement('span');
+    participants.textContent = event.players.map(id => roles.get(id)).filter(Boolean).join(' · ');
+    button.textContent = '↪';
+    button.title = tr('event.seek', { time: moment.textContent });
+    button.setAttribute('aria-label', button.title);
+    button.addEventListener('click', () => {
+      if (S.currentMapId !== replay.mapId) goToReplayMap();
+      pause();
+      seek(event.time);
+    });
+    const row = document.createElement('li');
+    row.append(button, moment, action, participants);
+    events.append(row);
+    return { event, row };
+  });
+  $('Scrub').max = String(elapsedTime(replay, replay.duration));
+  renderScene(replay);
+  $('InfoCard').open = true;
+  $('MatchCard').open = true;
+  $('CipherCard').open = true;
+  syncReplayView();
+}
+
+function goToReplayMap() {
+  if (session && S.currentMapId !== session.mapId) switchMap(session.mapId);
+  syncReplayView();
+}
+
+function snapshotTokens() {
+  if (!session || S.currentMapId !== session.mapId) return [];
+  const tokens = [];
+  for (const player of session.players) {
+    if (!selected.has(player.uid)) continue;
+    const xy = positionAt(player, time);
+    if (!xy || !usable(xy)) continue;
+    tokens.push({ role: TAC_ROLES[player.role] ? player.role : 'custom', x: xy[0], y: xy[1], size: TAC_MANAGE_DEFAULT.roleSize });
+  }
+  return tokens;
+}
+
+function addSnapshot(onAdd) {
+  if (!session || S.currentMapId !== session.mapId) return;
+  const tokens = snapshotTokens();
+  pause();
+  const board = tacBoard();
+  const ids = tokens.map(token => {
+    token.tid = ++board.tokenSeq;
+    board.tokens.push(token);
+    return token.tid;
+  });
+  const mapId = session.mapId;
+  const previousLayout = board.cipherSnapshotIds;
+  const previousCiphers = session.ciphers.map(cipher => [cipher.id, tacCipherPctOf(mapId, cipher.id)]);
+  board.cipherSnapshotIds = session.ciphers.map(cipher => cipher.id);
+  tacCipherSetProgress(mapId, session.ciphers.map(cipher => [cipher.id, cipherStateAt(cipher, time).pct]));
+  tacUndoStack.push({ type: 'replaySnapshot', ids, previousCiphers, previousLayout });
+  onAdd();
+  renderTacCiphers();
+  syncTacCipherCard();
+  showToast(tr('status.added', { count: ids.length }));
+}
+
+function render() {
+  if (!session) return;
+  const here = S.currentMapId === session.mapId;
+  const show = active && here;
+  layer.hidden = !show;
+  tacMapWrap.classList.toggle('tac-show-replay', show);
+  $('Go').hidden = here;
+  $('Play').disabled = !here;
+  $('Scrub').disabled = !here;
+  $('Add').disabled = !here;
+  $('Scrub').value = String(elapsedTime(session, time));
+  $('Time').textContent = formatTimelineTime(elapsedTime(session, time), elapsedTime(session, session.duration));
+  if (active) renderCipherRows(time);
+
+  for (const { event, row } of eventNodes) row.classList.toggle('is-past', event.time <= time);
+  if (!show) return;
+  for (const { el, img, type, basement, cipher, pctLabel } of markerNodes) {
+    const [visible, width] = type === 'cipher' ? [tacDisplay.ciphers, tacDisplay.cipherSize]
+      : type === 'gate' ? [tacDisplay.escapeDoors, tacDisplay.escapeDoorSize]
+        : type === 'chair' ? [basement ? tacDisplay.rocketChairsBasement : tacDisplay.rocketChairs, tacDisplay.rocketChairSize]
+          : [basement ? tacDisplay.boxesBasement : tacDisplay.boxes, tacDisplay.boxSize];
+    el.hidden = !visible;
+    el.style.width = width + '%';
+    if (type === 'cipher') {
+      const { pct } = cipherStateAt(cipher, time);
+      const src = tacCipherIconFor(pct);
+      if (img.getAttribute('src') !== src) img.src = src;
+      pctLabel.hidden = !visible || pct == null;
+      if (!pctLabel.hidden) {
+        const text = pct + '%';
+        if (pctLabel.textContent !== text) pctLabel.textContent = text;
+        pctLabel.style.setProperty('--cipher-offset', (width / 2 + 0.05) + 'cqw');
+      }
+    }
+  }
+  for (const { player, el, path } of rosterNodes) {
+    const xy = selected.has(player.uid) ? positionAt(player, time) : null;
+    el.hidden = !xy || !usable(xy);
+    if (el.hidden) { path.removeAttribute('d'); continue; }
+    movePin(el, xy);
+    const start = Math.max(0, time - 8);
+    let d = '';
+    for (let i = floorIndex(player.track, start); i < player.track.length; i++) {
+      const [t, x, y, gap] = player.track[i];
+      if (t > time) break;
+      if (!usable([x, y])) continue;
+      d += (gap || !d ? 'M' : 'L') + (x * 1000).toFixed(2) + ',' + (y * 1000).toFixed(2);
+    }
+    if (d) {
+      const next = player.track[floorIndex(player.track, time) + 1];
+      if (!next?.[3]) d += 'L' + (xy[0] * 1000).toFixed(2) + ',' + (xy[1] * 1000).toFixed(2);
+    }
+    path.setAttribute('d', d);
+  }
+}
+
+function seek(at) {
+  time = Math.min(session.duration, Math.max(session.playbackStart, at));
+  render();
+}
+
+function setPlayLabel(playing) {
+  const play = $('Play');
+  play.textContent = playing ? '⏸' : '▶';
+  play.title = tr(playing ? 'control.pause' : 'control.play');
+  play.setAttribute('aria-label', play.title);
+  play.setAttribute('aria-pressed', String(playing));
+}
+
+function pause() {
+  if (frame) cancelAnimationFrame(frame);
+  frame = 0;
+  previousTick = 0;
+  if ($('Play')) setPlayLabel(false);
+}
+
+function tick(now) {
+  if (!active || S.currentMapId !== session.mapId || !tacticView.classList.contains('active')) { pause(); return; }
+  if (previousTick) seek(time + (now - previousTick) / 1000 * Number($('Speed').value));
+  if (time >= session.duration) { pause(); return; }
+  previousTick = now;
+  frame = requestAnimationFrame(tick);
+}
+
+export function syncReplayView(enabled = active) {
+  if (!enabled) closeReplayTalentTree();
+  if (!enabled || !session || S.currentMapId !== session.mapId) pause();
+  const entering = enabled && !active;
+  active = enabled;
+  $('ImportCard').hidden = !enabled;
+  $('InfoCard').hidden = !enabled || !session;
+  $('MatchCard').hidden = !enabled || !session;
+  $('CipherCard').hidden = !enabled || !session;
+  $('Timeline').hidden = !enabled || !session;
+  if (entering) $('ImportCard').open = true;
+  syncImport();
+  render();
+}
+
+export function bindReplay(onAdd) {
+  bindReplayTalentTree();
+  const help = $('HelpDialog');
+  $('Help').addEventListener('click', () => help.showModal());
+  help.addEventListener('click', event => { if (event.target === help) help.close(); });
+  $('Demo').addEventListener('click', async () => {
+    // 自带示例回放：抓取 replay_reference/01/ 下的文件，走与文件夹导入相同的解析流程
+    const base = 'replay_reference/01/';
+    const demo = $('Demo');
+    demo.disabled = true;
+    try {
+      const files = [];
+      const fetchFile = async name => {
+        const res = await fetch(base + name);
+        if (!res.ok) throw new Error(name);
+        files.push(new File([await res.arrayBuffer()], name));
+      };
+      await fetchFile('game_info.txt');
+      await fetchFile('total_info.txt');
+      for (let i = 0; ; i++) {
+        const name = 'battle_frames_snapshot_' + i + '.txt';
+        const res = await fetch(base + name);
+        if (!res.ok) break;
+        files.push(new File([await res.arrayBuffer()], name));
+      }
+      help.close();
+      pending = { files, folder: '01' };
+      $('Path').value = base.replace(/\/$/, '');
+      $('Status').textContent = '';
+      syncImport();
+      void importReplay(files);
+    } catch (error) {
+      $('Status').textContent = tr('error.invalid', { file: String(error.message || error) });
+      help.close();
+    } finally {
+      demo.disabled = false;
+    }
+  });
+  const input = $('Folder');
+  const path = $('Path');
+  const enteredPath = () => path.value.trim().replace(/^"|"$/g, '');
+  const typedFolder = () => enteredPath().replace(/[\\/]+$/, '').split(/[\\/]/).pop();
+  $('FolderButton').addEventListener('click', () => input.click());
+  input.addEventListener('change', () => {
+    const files = Array.from(input.files);
+    input.value = '';
+    if (!files.length) return;
+    // 浏览器目录选择器只暴露相对路径：未输入路径时回显文件夹名；已输入绝对路径且末段匹配时保留；不匹配的过期路径清空
+    const folder = files[0].webkitRelativePath.split('/')[0];
+    const direct = files.filter(file => file.webkitRelativePath.split('/').length === 2);
+    const fullPath = enteredPath();
+    const absolute = /^(?:[a-z]:[\\/]|\\\\|\/)/i.test(fullPath);
+    path.value = !fullPath ? folder : (absolute && typedFolder() === folder ? fullPath : '');
+    pending = { files: direct, folder };
+    $('Status').textContent = '';
+    syncImport();
+  });
+  path.addEventListener('input', syncImport);
+  $('Start').addEventListener('click', () => {
+    const folder = typedFolder();
+    if (!pending || (folder && pending.folder !== folder)) {
+      $('Status').textContent = tr('import.chooseFirst');
+      input.click();
+      return;
+    }
+    void importReplay(pending.files);
+  });
+  $('Cancel').addEventListener('click', cancelImport);
+  $('Go').addEventListener('click', goToReplayMap);
+  $('Scrub').addEventListener('input', () => {
+    if (!session) return;
+    pause();
+    seek(Math.round((session.playbackStart + Number($('Scrub').value)) * 1000) / 1000);
+  });
+  $('Play').addEventListener('click', () => {
+    if (!session || frame) { pause(); return; }
+    if (time >= session.duration) seek(session.playbackStart);
+    setPlayLabel(true);
+    frame = requestAnimationFrame(tick);
+  });
+  $('Add').addEventListener('click', () => addSnapshot(onAdd));
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+  if (typeof MutationObserver === 'function') {
+    new MutationObserver(() => {
+      if (active && !tacticView.classList.contains('active')) {
+        pause();
+        closeReplayTalentTree();
+      }
+    }).observe(tacticView, { attributes: true, attributeFilter: ['class'] });
+  }
+  $('Close').addEventListener('click', () => {
+    closeReplayTalentTree();
+    cancelImport();
+    pause();
+    session = null;
+    pending = null;
+    selected.clear();
+    $('Path').value = '';
+    rosterNodes = [];
+    markerNodes = [];
+    eventNodes = [];
+    cipherRows = [];
+    $('Players').replaceChildren();
+    $('Events').replaceChildren();
+    $('Ciphers').replaceChildren();
+    $('Scene').replaceChildren();
+    $('Status').textContent = '';
+    tacMapWrap.classList.remove('tac-show-replay');
+    layer?.remove();
+    layer = null;
+    syncReplayView();
+  });
+}

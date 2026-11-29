@@ -296,7 +296,7 @@ body.tab-tactic .tac-top-tools { display: flex; }
   background: var(--border);
 }
 
-/* 冻结顶栏右侧：工具按钮组与语言切换挨着右对齐 */
+/* 冻结顶栏右侧：工具按钮组与主题切换靠右对齐 */
 .header-right {
   display: flex;
   align-items: center;
@@ -307,7 +307,7 @@ body.tab-tactic .tac-top-tools { display: flex; }
   flex: 0 1 auto;
 }
 
-/* 深浅主题切换按钮：与语言按钮一样仅冻结栏显示 */
+/* 深浅主题切换按钮仅在进入地图后显示 */
 .theme-toggle {
   flex: none;
   width: 34px;
@@ -322,23 +322,6 @@ body.tab-tactic .tac-top-tools { display: flex; }
 }
 .theme-toggle:hover { border-color: var(--primary); box-shadow: 0 0 10px var(--primary-glow); }
 body:not(.has-tabs) .theme-toggle { display: none; }
-
-/* 冻结顶栏最右侧的语言切换（仅进入地图后的冻结栏显示，主界面不显示） */
-.header-lang {
-  position: relative;
-  display: flex;
-  align-items: center;
-  flex: none;
-}
-body:not(.has-tabs) .header-lang { display: none; }
-/* 语言菜单在顶栏中改为向下弹出、右对齐 */
-.header-lang .footer-lang-menu {
-  top: calc(100% + 8px);
-  bottom: auto;
-  left: auto;
-  right: 0;
-  box-shadow: 0 8px 21px rgba(0, 0, 0, 0.5);
-}
 
 :root {
   
@@ -1399,6 +1382,7 @@ html[lang="vi-VN"] .coord-pair .coord-value {
   align-items: center;
   gap: 8px;
 }
+.footer-language { position: relative; }
 .footer-lang-btn {
   padding: 6px 14px;
   border-radius: 12px;
@@ -1550,7 +1534,6 @@ html[lang="vi-VN"] .coord-pair .coord-value {
   .footer-lang {
     position: static;
     transform: none;
-    justify-content: center;
     margin-bottom: 10px;
   }
   .footer-contact {
@@ -2885,7 +2868,7 @@ details.ded-card[open] > summary .arrow { transform: rotate(90deg); }
   filter: drop-shadow(0 0 4px rgba(0, 0, 0, 0.55));
 }
 
-/* 密码机卡片：地图上密码机上方的破译百分比数字 */
+/* 密码机卡片：地图上密码机下方的破译百分比数字 */
 .tac-cipher-pct {
   position: absolute;
   z-index: 3;
@@ -2895,6 +2878,7 @@ details.ded-card[open] > summary .arrow { transform: rotate(90deg); }
   color: #f8fafc;
   text-shadow: 0 0 3px rgba(0, 0, 0, 0.95), 0 1px 2px rgba(0, 0, 0, 0.8);
   white-space: nowrap;
+  transform: translate(-50%, -50%) rotate(calc(var(--k, 0) * 90deg)) translateY(var(--cipher-offset, 0cqw));
   pointer-events: none;
   user-select: none;
 }
@@ -3069,7 +3053,7 @@ details.ded-card[open] > summary .arrow { transform: rotate(90deg); }
   cursor: pointer;
 }
 
-/* 全局时间轴：冻结底栏，仅动画工具下显示 */
+/* 动画与回放共用冻结底栏样式。 */
 .tac-timeline {
   position: fixed;
   left: 0;
@@ -3082,9 +3066,10 @@ details.ded-card[open] > summary .arrow { transform: rotate(90deg); }
   backdrop-filter: blur(14px);
   border-top: 1px solid rgba(148, 163, 184, 0.25);
 }
+.tac-timeline[hidden] { display: none; }
 /* 底栏显示时为内容让出空间，避免遮挡；页脚整行隐藏 */
-body.tac-timeline-open .main-container { padding-bottom: 110px; }
-body.tac-timeline-open .footer { display: none; }
+body:has(.tactic-view.active .tac-timeline:not([hidden])) .main-container { padding-bottom: 110px; }
+body:has(.tactic-view.active .tac-timeline:not([hidden])) .footer { display: none; }
 .tac-timeline-ctl {
   display: flex;
   align-items: center;
@@ -3092,6 +3077,8 @@ body.tac-timeline-open .footer { display: none; }
 }
 .tac-timeline-play { min-width: 34px; }
 .tac-timeline-fold { min-width: 30px; }
+.tac-timeline-speed { flex: none; white-space: nowrap; }
+.tac-timeline-rate option { color: #000; background: #fff; }
 .tac-timeline.collapsed .tac-timeline-tracks { display: none; }
 .tac-timeline-scrub { flex: 1; min-width: 0; accent-color: var(--scrub-accent); }
 .tac-timeline-time {
@@ -5011,7 +4998,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
   margin-top: 12px;
 }
 #tacCarryCard .tac-carry-big,
-#tacPathCard .tac-carry-big {
+#tacPathCard .tac-carry-big,
+#tacReplayImportCard .tac-carry-big {
   flex: 1 1 0;
   padding: 7px 4px;
   font-size: 12px;
@@ -5225,3 +5213,212 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
 #tacTideBuffBody .tac-cb-value { width: 26%; }
 #tacTideBaseDetailBody .tac-detail-tbl th:nth-child(1) { width: 32%; }
 #tacTideBaseDetailBody .tac-detail-tbl th:nth-child(2) { width: 26%; }
+
+/* Local match replays share the map's transform and keep their own markers. */
+.tac-replay-card[hidden],
+.tac-replay-body [hidden],
+.tac-replay-layer[hidden],
+.tac-replay-pin[hidden] { display: none; }
+.tac-replay-card .ded-sec-title { margin-bottom: 0; }
+.tac-replay-body { display: grid; gap: 8px; margin-top: 12px; font-size: 12px; }
+.tac-replay-body .tac-manage-entry { display: grid; gap: 8px; }
+.tac-replay-body .tac-manage-head { margin: 0; }
+.tac-replay-body p { margin: 0; overflow-wrap: anywhere; }
+.tac-replay-body p:empty { display: none; }
+.tac-replay-body small { color: var(--text-secondary); }
+.tac-replay-import-divider { width: 100%; margin: 0; border: 0; border-top: 1px solid var(--border); }
+.tac-replay-tutorials { font-size: 12px; }
+.tac-replay-tutorials .law-btn { text-decoration: none; }
+.tac-replay-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.tac-replay-actions label { display: flex; align-items: center; gap: 4px; }
+.tac-replay-folder-row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: stretch; gap: 8px; }
+.tac-replay-folder-row .tac-add-btn { display: inline-flex; align-items: center; justify-content: center; }
+.tac-replay-path {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 9px 12px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.tac-replay-path:focus { border-color: var(--primary-light); }
+.tac-replay-timeline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.tac-replay-timeline .tac-timeline-ctl { flex: 1 1 270px; min-width: 0; }
+.tac-replay-timeline .tac-timeline-play { white-space: nowrap; }
+.tac-replay-scene { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; padding: 0; list-style: none; font-size: 12px; }
+.tac-replay-scene li { white-space: nowrap; }
+.tac-replay-player-table { width: 100%; border-collapse: collapse; overflow-wrap: anywhere; }
+.tac-replay-player-table td { padding: 4px 2px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.tac-replay-player-table tr:last-child td { border-bottom: none; }
+.tac-replay-player-table td:last-child { width: 1%; }
+.tac-replay-player-table .tac-display-toggle { color: var(--text); }
+.tac-replay-player-table .tac-add-btn { white-space: nowrap; }
+.tac-replay-player-name { font-size: 12px; }
+.tac-replay-player-zone { font-size: 11px; color: var(--text-secondary); }
+.tac-replay-ciphers { list-style: none; padding: 0; margin: 0; font-size: 12px; }
+.tac-replay-ciphers li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) minmax(80px, 1fr) 44px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 5px 0;
+}
+.tac-replay-ciphers li + li { border-top: 1px solid rgba(148, 163, 184, 0.15); }
+.tac-replay-cipher-slider { pointer-events: none; accent-color: var(--accent-ui); }
+.tac-replay-cipher-fixers { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); }
+.tac-replay-events {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  max-height: 14rem;
+  overflow: auto;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.tac-replay-section > summary {
+  display: list-item; width: auto; cursor: pointer; list-style: none;
+  background: none; padding: 6px 0 2px;
+  color: var(--text); font-size: 13px; font-weight: 700; letter-spacing: 2px;
+}
+.tac-replay-section > summary::before { content: '▾ '; }
+.tac-replay-section:not([open]) > summary::before { content: '▸ '; }
+.tac-replay-section > summary:hover { color: var(--hover-text); }
+.tac-replay-section[open] > summary { margin-bottom: 8px; }
+.tac-replay-help-dialog .tac-modal-body { font-size: 13px; line-height: 1.7; }
+.tac-replay-guide p { margin: 4px 0; overflow-wrap: anywhere; }
+.tac-replay-guide-files { white-space: pre-line; font-family: Consolas, 'Courier New', monospace; font-size: 12px; margin-left: 1em; }
+.tac-replay-guide-try { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.tac-replay-guide-try .tac-add-btn { width: auto; min-width: 0; padding: 0 10px; }
+.tac-replay-talent-dialog .tac-manage-name { font-size: 13px; }
+.tac-replay-events li {
+  display: grid;
+  grid-template-columns: 48px 8ch minmax(0, 1.6fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  padding: 3px 4px;
+  border-radius: 6px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.tac-replay-event-action { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tac-replay-events li.is-past { color: var(--hover-text); background: var(--hover-bg); }
+.tac-show-replay :is(.tac-token, .tac-item-pin, .tac-item-circle, .tac-role-circle,
+    .tac-text, .tac-arrow-svg, .tac-measure-dot, .tac-anim-dot,
+    .tac-cipher, .tac-cipher-pct:not(.tac-replay-cipher-pct), .tac-door, .tac-chair, .tac-box) { visibility: hidden; }
+.tac-replay-layer { position: absolute; inset: 0; z-index: 300; pointer-events: none; }
+.tac-replay-layer svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tac-replay-layer path {
+  fill: none;
+  stroke-width: 2px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.78;
+  vector-effect: non-scaling-stroke;
+}
+.tac-replay-pin {
+  position: absolute;
+  width: 4.5%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+}
+.tac-replay-player { width: 6%; z-index: 2; }
+.tac-replay-badge {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  transform: rotate(calc(var(--k, 0) * 90deg));
+}
+.tac-replay-badge img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.tac-replay-player .tac-replay-badge {
+  border: 2px solid var(--replay-player, #8bfa78);
+  border-radius: 50%;
+  background: #1a2029;
+  box-shadow: 0 1px 4px #0008;
+}
+.tac-replay-player .tac-replay-badge img { border-radius: 50%; }
+
+/* Replay talent viewer uses the same modal and theme tokens as the panel. */
+.tac-replay-dialog {
+  position: fixed;
+  inset: 0;
+  max-height: calc(100% - 24px);
+  margin: auto;
+  padding: 0;
+  box-sizing: border-box;
+  color: var(--text);
+}
+.tac-replay-dialog:not([open]) { display: none; }
+.tac-replay-dialog::backdrop { background: rgba(0, 0, 0, 0.65); }
+.tac-replay-talent-dialog { width: min(680px, calc(100% - 24px)); }
+.tac-replay-talent-mask { z-index: 999; }
+.tac-replay-talent-mask[hidden] { display: none; }
+.tac-replay-talent-dialog[data-fallback] { z-index: 1000; }
+.tac-replay-talent-dialog .tac-modal-body { max-height: none; min-height: 0; }
+.tac-replay-talent-dialog p { margin: 4px 0; overflow-wrap: anywhere; }
+.tac-replay-talent-dialog p:empty { display: none; }
+.tac-replay-tree {
+  --tree-selected: var(--accent-ui);
+  --tree-line: var(--border);
+  position: relative;
+  width: min(100%, 580px);
+  aspect-ratio: 1;
+  margin: 0 auto;
+}
+.tac-replay-tree[data-camp="hunter"] { --tree-selected: var(--focus-border); }
+.tac-replay-tree svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tac-replay-tree line { stroke: var(--tree-line); stroke-width: 2; }
+.tac-replay-tree line.is-learned { stroke: var(--tree-selected); stroke-width: 4; }
+.tac-replay-tree-node, .tac-replay-tree-center {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 7.5%;
+  aspect-ratio: 1;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--tree-line);
+  border-radius: 27%;
+  background: var(--menu-bg);
+  color: var(--text);
+}
+.tac-replay-tree-center {
+  width: 12%;
+  aspect-ratio: auto;
+  min-height: 7%;
+  padding: 2px;
+  font-size: clamp(8px, 2.1vw, 12px);
+  line-height: 1.1;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.tac-replay-tree-node { cursor: pointer; }
+.tac-replay-tree-node:focus-visible {
+  outline: 2px solid var(--focus-border);
+  outline-offset: 2px;
+  z-index: 1;
+}
+.tac-replay-tree-node img { width: 82%; aspect-ratio: 1; object-fit: contain; opacity: .42; }
+.tac-replay-tree-node.is-learned { border: 2px solid var(--tree-selected); }
+.tac-replay-tree-node.is-learned img { opacity: 1; }
+.tac-replay-tree-rank {
+  position: absolute;
+  inset: auto -3px -4px auto;
+  min-width: 1.2em;
+  border: 1px solid var(--tree-selected);
+  border-radius: 1em;
+  background: var(--menu-bg);
+  padding: 0 2px;
+  font-size: clamp(9px, 2vw, 12px);
+  line-height: 1.2;
+  font-weight: 700;
+}

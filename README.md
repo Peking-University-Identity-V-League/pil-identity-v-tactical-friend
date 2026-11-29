@@ -245,7 +245,7 @@ app/
 | 页签标题和切换行为 | `js/shell.js` | `TAB_TITLES`、`switchTab` |
 | 点击地图名后的换图菜单 | `js/shell.js` | `toggleMapSwitch`、`switchMap` |
 | 换地图、换底图、改地图英文名 | `js/data/maps.js` | `MAPS_DATA`、目标地图的 `mapNameEn`、`mapImage` |
-| 改区域名称或区域网格 | `js/data/maps.js` | `zoneNames`、`zonesInfo` |
+| 改区域名称或区域网格 | `js/data/maps.js` | `zones`、`zonesInfo` |
 | 改密码机名称或坐标 | `js/data/maps.js` | 目标地图的 `ciphers` |
 | 改七台密码机组合 | `js/data/maps.js` | `cipherCombinations` |
 | 改地窖或逃生门位置 | `js/data/maps.js` | `dungeons`、`escapeDoors` |
@@ -367,12 +367,12 @@ node scripts/dev-server.js
 
 | 区域 | 关键 ID | 用途 |
 |---|---|---|
-| 页头 | `appHeader` | 冻结顶栏：返回键、页签、战术工具按钮组（`tacTopTools`）、深浅主题切换（`themeToggle`）与语言切换；子页面隐藏居中大标题 |
+| 页头 | `appHeader` | 冻结顶栏：返回键、页签、战术工具按钮组（`tacTopTools`）和深浅主题切换（`themeToggle`）；子页面隐藏居中大标题 |
 | 首页 | `homeView` | 放置由 `main.js` 生成的地图卡片 |
 | 战术面板 | `tacticView` | 地图、角色、绘制、测算、设置等卡片；动画工具下底部显示冻结时间轴（`tacTimeline`） |
 | 区域选择 | `selectView` | 区域地图、密码机组切换、阵营切换、分析面板 |
 | 密码机推演 | `deduceView` | 推演地图、进度、结论、依据、布局和规律 |
-| 页脚 | `footer` | 赛事链接、英文名称、版本和联系方式 |
+| 页脚 | `footer` | 左侧放置语言切换和更新公告，另有赛事链接、英文名称、版本和联系方式 |
 | 轻提示 | `toastMessage` | 由 `showToast()` 显示短暂消息 |
 | 各类弹窗 | `tacTalentModal` 等 | 天赋、特质、其它加成、自定义加成和帮助 |
 
@@ -443,6 +443,18 @@ node scripts/dev-server.js
 - 新增样式时，把选择器放在对应业务区域附近。
 - 修改地图标记尺寸后，要同时检查桌面和手机效果。
 - 有些尺寸由 JS 内联计算，例如相对地图宽度的角色图标大小；CSS 找不到时应去 `tactic.js` 或默认常量中查找。
+
+### 卡片格式规范（含回放卡片）
+
+新卡片或改造旧卡片时遵循以下既有约定，不要另起风格：
+
+- **大按钮**：主要操作按钮（如「计算挂椅范围」「开始导入」「清空回放」）使用 `.tac-carry-big`（参考「牵气球/上椅」按钮），占满卡片宽度、字号与圆角统一。
+- **折叠区**：「对局事件 / 角色事件 / 场景信息」等可折叠区域使用 `.tac-section` + `<summary>` 结构，样式与「绘制设置区 / 速度设置区」一致（13px、`--text`、2px 圆角指示条）。
+- **密码机进度行**：回放密码机卡片与「选择的密码机」卡片共用五列结构——图标 + 名称 + 蓝色滑动条 + 进度百分比 + 破译角色，按列对齐；无数据时显示「未知 —」并与百分比列、角色列对齐，不写「约等于」。
+- **字号约定**：弹窗正文 13px / 行高 1.7（参考更新公告弹窗）；卡片正文 13px；场景信息等键值文字写在一行内，不放大。
+- **文件树/代码**：导入须知中的目录树用等宽字体（`.tac-replay-guide-files`，`white-space: pre-line`），换行在语言包值里用 `\n` 转义。
+- **表格/列表**：事件列表首列（跳转按钮列）宽 48px，按钮用 `.tac-add-btn`。
+- **路径输入行**：`.tac-replay-folder-row` 中按钮与输入框用 `align-items: stretch` 等高，按钮 `inline-flex` 居中。
 
 ---
 
@@ -699,7 +711,11 @@ deduce(map, marks)
 | `tacTimeline` / `renderTacTimeline()` | 全局时间轴：统一时钟下所有动画造物协同播放、拖动寻址 |
 | `renderTacManage()` | 管理卡片随工具切换双形态：选择工具显示「🧩 造物管理」（范围、图标等设置，隐藏动画卡片）；动画工具变为「🧩 造物动画」，只显示动画卡片。顶栏的恢复默认顺序 / 取消选中 / 数量统计两种形态下都保留；「取消选中」同时清除地图上的选中高亮（不影响造物本身的「高亮」属性）并退出加点状态 |
 
-全局时间轴（`tacTimeline`）是页面底部的冻结底栏，仅在动画工具下显示（`body.tac-timeline-open` 为内容让出底部空间）。动画数据存放在角色 / 道具的 `anim` 字段，随战术板自动存档；`anim.paths` 存各段的栅格最优路径（相对坐标折线），没有路径的段回退为端点直线。播放只改 DOM 位置、不写回造物坐标；切工具、切图、拖动、删除、撤销都会停止播放并还原。段时长、时刻插值、路径长度等纯计算在 `js/core/anim.js`（`animSegPath()` / `animPathLenM()` / `animPointAlongPath()`），可直接单元测试；移速模式的每段可挂加成 buff（特质 / 天赋 / 其它，按角色、姿态、形态过滤），段时长用与测算卡片同款的 `simulateMovement()` 计算。
+全局时间轴（`tacTimeline`）是页面底部的冻结底栏，仅在动画工具下显示。动画和回放的冻结底栏显示时会隐藏品牌栏并为内容留出底部空间。动画数据存放在角色 / 道具的 `anim` 字段，随战术板自动存档；`anim.paths` 存各段的栅格最优路径（相对坐标折线），没有路径的段回退为端点直线。播放只改 DOM 位置、不写回造物坐标；切工具、切图、拖动、删除、撤销都会停止播放并还原。段时长、时刻插值、路径长度等纯计算在 `js/core/anim.js`（`animSegPath()` / `animPathLenM()` / `animPointAlongPath()`），可直接单元测试；移速模式的每段可挂加成 buff（特质 / 天赋 / 其它，按角色、姿态、形态过滤），段时长用与测算卡片同款的 `simulateMovement()` 计算。
+
+### H. 对局回放
+
+回放代码在 `js/tactic/replay.js`。导入走「选择文件夹」（`webkitdirectory`，只读本地解析，不上传）。路径框（`tacReplayPath`）的回显规则：浏览器的目录选择器只暴露 `webkitRelativePath`，拿不到绝对路径——未输入路径时回显所选文件夹名；事先粘贴过绝对路径且末段与所选文件夹同名时保留完整路径；已输入的路径与所选文件夹不匹配时清空，避免显示过期路径。文件夹必须直接包含 `game_info.txt`、`total_info.txt`、`battle_frames_snapshot_**.txt`（见导入须知弹窗）。导入须知第 4 条的「点我体验」按钮会抓取项目自带示例回放 `replay_reference/01/`（一局真实唐人街回放，约 5 MB），按快照编号递增抓取直到 404，再走向文件夹导入相同的解析流程；部署时该目录必须随站点一起发布。卡片与弹窗的样式约定见 6.2 节「卡片格式规范」。
 
 ---
 
@@ -831,7 +847,7 @@ MAPS_DATA
 | `mapImage` | 底图 URL |
 | `mapSize` | 底图原始像素尺寸 `[width, height]` |
 | `zonesInfo` | 区域网格定义 |
-| `zoneNames` | 区域名称，顺序必须与网格换算后的顺序一致 |
+| `zones` | 区域列表，顺序与网格换算一致，每项包含回放区域编号 `game_id` 和名称 `name` |
 | `ciphers` | 所有密码机点位 |
 | `cipherCombinations` | 每组实际出现的七个密码机 ID |
 | `cipherAll` | 全部密码机 ID（由 `ciphers` 推导，显示设置「全部」使用） |
@@ -1412,7 +1428,7 @@ window.addEventListener('keydown'
 - 坐标是否基于原始 `mapSize`；
 - 是否把屏幕坐标当成图片坐标；
 - 新图片尺寸是否和 `mapSize` 一致；
-- 区域顺序是否与 `zoneNames` 一致。
+- 区域顺序是否与 `zones` 一致。
 
 ### 15.5 修改后看起来没有生效
 

@@ -10,28 +10,38 @@ export const MAPS_DATA = [
     const mapImage = 'https://patchwiki.biligame.com/images/dwrg/thumb/4/44/bk8sfefxhz54qr2uxqq6grugfshrczs.png/750px-%E5%86%9B%E5%B7%A5%E5%8E%82_%E4%BF%AF%E8%A7%86%E5%9B%BE_%E5%85%A8.png';
     const mapSize = [750, 644];
 
+    const game_id = 6;
+    const scaleRange = [0.31, 0.46];
+    const rotateWorldAxes = true;
+
     const widthM = 166.2;
     const zonesInfo = [27, 30, 226.1, 197, 3, 3];
-    const zoneNames = [
-      translate("maps.armsFactory.zoneNames.zoneNames0"), translate("maps.armsFactory.zoneNames.zoneNames1"), translate("maps.armsFactory.zoneNames.zoneNames2"),
-      translate("maps.armsFactory.zoneNames.zoneNames3"), translate("maps.armsFactory.zoneNames.zoneNames4"), translate("maps.armsFactory.zoneNames.zoneNames5"),
-      translate("maps.armsFactory.zoneNames.zoneNames6"), translate("maps.armsFactory.zoneNames.zoneNames7"), translate("maps.armsFactory.zoneNames.zoneNames8")
+    const zones = [
+      { game_id: '1', name: translate("maps.armsFactory.zoneNames.zoneNames0") },
+      { game_id: '4', name: translate("maps.armsFactory.zoneNames.zoneNames1") },
+      { game_id: '7', name: translate("maps.armsFactory.zoneNames.zoneNames2") },
+      { game_id: '2', name: translate("maps.armsFactory.zoneNames.zoneNames3") },
+      { game_id: '5', name: translate("maps.armsFactory.zoneNames.zoneNames4") },
+      { game_id: '8', name: translate("maps.armsFactory.zoneNames.zoneNames5") },
+      { game_id: '3', name: translate("maps.armsFactory.zoneNames.zoneNames6") },
+      { game_id: '6', name: translate("maps.armsFactory.zoneNames.zoneNames7") },
+      { game_id: '9', name: translate("maps.armsFactory.zoneNames.zoneNames8") },
     ];
     const law_urls = ['https://www.bilibili.com/video/BV1oauC6kEy9', 'https://v.douyin.com/b_OabxYks7k/'];
 
     const ciphers = [
-      { id: 'M_4', name: translate("maps.armsFactory.cipher.m4.name"), location: [284, 529], feature: translate("maps.armsFactory.cipher.m4.feature"), locked: true },
-      { id: 'M_1', name: translate("maps.armsFactory.cipher.m1.name"), location: [444, 103], feature: translate("maps.armsFactory.cipher.m1.feature") },
-      { id: 'M_2', name: translate("maps.armsFactory.cipher.m2.name"), location: [459, 296], feature: translate("maps.armsFactory.cipher.m2.feature") },
-      { id: 'M_3', name: translate("maps.armsFactory.cipher.m3.name"), location: [399, 378], feature: translate("maps.armsFactory.cipher.m3.feature") },
-      { id: 'E_1', name: translate("maps.armsFactory.cipher.e1.name"), location: [576, 174], feature: translate("maps.armsFactory.cipher.e1.feature") },
-      { id: 'E_2', name: translate("maps.armsFactory.cipher.e2.name"), location: [606, 260], feature: translate("maps.armsFactory.cipher.e2.feature") },
-      { id: 'E_3', name: translate("maps.armsFactory.cipher.e3.name"), location: [543, 523], feature: translate("maps.armsFactory.cipher.e3.feature") },
-      { id: 'E_4', name: translate("maps.armsFactory.cipher.e4.name"), location: [503, 569], feature: translate("maps.armsFactory.cipher.e4.feature") },
-      { id: 'W_1', name: translate("maps.armsFactory.cipher.w1.name"), location: [241, 85], feature: translate("maps.armsFactory.cipher.w1.feature") },
-      { id: 'W_2', name: translate("maps.armsFactory.cipher.w2.name"), location: [251, 193], feature: translate("maps.armsFactory.cipher.w2.feature") },
-      { id: 'W_3', name: translate("maps.armsFactory.cipher.w3.name"), location: [182, 249], feature: translate("maps.armsFactory.cipher.w3.feature") },
-      { id: 'W_4', name: translate("maps.armsFactory.cipher.w4.name"), location: [107, 486], feature: translate("maps.armsFactory.cipher.w4.feature") },
+      { id: 'M_4', pos_id: 61408, name: translate("maps.armsFactory.cipher.m4.name"), location: [284, 529], feature: translate("maps.armsFactory.cipher.m4.feature"), locked: true },
+      { id: 'M_1', pos_id: 61413, name: translate("maps.armsFactory.cipher.m1.name"), location: [444, 103], feature: translate("maps.armsFactory.cipher.m1.feature") },
+      { id: 'M_2', pos_id: 61407, name: translate("maps.armsFactory.cipher.m2.name"), location: [459, 296], feature: translate("maps.armsFactory.cipher.m2.feature") },
+      { id: 'M_3', pos_id: 61404, name: translate("maps.armsFactory.cipher.m3.name"), location: [399, 378], feature: translate("maps.armsFactory.cipher.m3.feature") },
+      { id: 'E_1', pos_id: 61402, name: translate("maps.armsFactory.cipher.e1.name"), location: [576, 174], feature: translate("maps.armsFactory.cipher.e1.feature") },
+      { id: 'E_2', pos_id: 61411, name: translate("maps.armsFactory.cipher.e2.name"), location: [606, 260], feature: translate("maps.armsFactory.cipher.e2.feature") },
+      { id: 'E_3', pos_id: 61405, name: translate("maps.armsFactory.cipher.e3.name"), location: [543, 523], feature: translate("maps.armsFactory.cipher.e3.feature") },
+      { id: 'E_4', pos_id: 61412, name: translate("maps.armsFactory.cipher.e4.name"), location: [503, 569], feature: translate("maps.armsFactory.cipher.e4.feature") },
+      { id: 'W_1', pos_id: 61409, name: translate("maps.armsFactory.cipher.w1.name"), location: [241, 85], feature: translate("maps.armsFactory.cipher.w1.feature") },
+      { id: 'W_2', pos_id: 61406, name: translate("maps.armsFactory.cipher.w2.name"), location: [251, 193], feature: translate("maps.armsFactory.cipher.w2.feature") },
+      { id: 'W_3', pos_id: 61401, name: translate("maps.armsFactory.cipher.w3.name"), location: [182, 249], feature: translate("maps.armsFactory.cipher.w3.feature") },
+      { id: 'W_4', pos_id: 61410, name: translate("maps.armsFactory.cipher.w4.name"), location: [107, 486], feature: translate("maps.armsFactory.cipher.w4.feature") },
     ];
 
     const cipherCombinations = [
@@ -248,7 +258,8 @@ export const MAPS_DATA = [
 
     return {
       mapId, mapName, mapNameEn,
-      mapImage, mapSize, widthM, zonesInfo, zoneNames,
+      game_id, scaleRange, rotateWorldAxes,
+      mapImage, mapSize, widthM, zonesInfo, zones,
       law_urls, ciphers, cipherCombinations, cipherAll, fixedHint, hints,
       escapeDoors, dungeons, rocketChairs, rocketChairCombinations, rocketChairAll, lockers, chests,
       basements, spawnPoints, spawnPointCombinations, fixedSpawns,
@@ -281,27 +292,37 @@ export const MAPS_DATA = [
     const mapImage = 'https://patchwiki.biligame.com/images/dwrg/6/64/1znuvz3676hq8xyjdd26vxz99l3n3ds.png';
     const mapSize = [644, 604];
 
+    const game_id = 18;
+    const scaleRange = [0.29, 0.44];
+    const rotateWorldAxes = true;
+
     const widthM = 151.5;
     const zonesInfo = [65.5, 19.5, 188, 174.5, 3, 3];
-    const zoneNames = [
-      translate("maps.sacredHeartHospital.zoneNames.zoneNames0"), translate("maps.sacredHeartHospital.zoneNames.zoneNames1"), translate("maps.sacredHeartHospital.zoneNames.zoneNames2"),
-      translate("maps.sacredHeartHospital.zoneNames.zoneNames3"), translate("maps.sacredHeartHospital.zoneNames.zoneNames4"), translate("maps.sacredHeartHospital.zoneNames.zoneNames5"),
-      translate("maps.sacredHeartHospital.zoneNames.zoneNames6"), translate("maps.sacredHeartHospital.zoneNames.zoneNames7"), translate("maps.sacredHeartHospital.zoneNames.zoneNames8")
+    const zones = [
+      { game_id: '19', name: translate("maps.sacredHeartHospital.zoneNames.zoneNames0") },
+      { game_id: '22', name: translate("maps.sacredHeartHospital.zoneNames.zoneNames1") },
+      { game_id: '25', name: translate("maps.sacredHeartHospital.zoneNames.zoneNames2") },
+      { game_id: '20', name: translate("maps.sacredHeartHospital.zoneNames.zoneNames3") },
+      { game_id: '23', name: translate("maps.sacredHeartHospital.zoneNames.zoneNames4") },
+      { game_id: '26', name: translate("maps.sacredHeartHospital.zoneNames.zoneNames5") },
+      { game_id: '21', name: translate("maps.sacredHeartHospital.zoneNames.zoneNames6") },
+      { game_id: '24', name: translate("maps.sacredHeartHospital.zoneNames.zoneNames7") },
+      { game_id: '27', name: translate("maps.sacredHeartHospital.zoneNames.zoneNames8") },
     ];
     const law_urls = ['https://www.bilibili.com/video/BV117tB6pE5R', 'https://v.douyin.com/WLJ-VhInJbE'];
 
     const ciphers = [
-      { id: 'A_1', name: translate("maps.sacredHeartHospital.cipher.a1.name"), location: [356, 297], feature: translate("maps.sacredHeartHospital.cipher.a1.feature") },
-      { id: 'A_2', name: translate("maps.sacredHeartHospital.cipher.a2.name"), location: [324, 396], feature: translate("maps.sacredHeartHospital.cipher.a2.feature") },
-      { id: 'B_1', name: translate("maps.sacredHeartHospital.cipher.b1.name"), location: [510, 147], feature: translate("maps.sacredHeartHospital.cipher.b1.feature") },
-      { id: 'B_2', name: translate("maps.sacredHeartHospital.cipher.b2.name"), location: [377, 77], feature: translate("maps.sacredHeartHospital.cipher.b2.feature") },
-      { id: 'B_3', name: translate("maps.sacredHeartHospital.cipher.b3.name"), location: [248, 96], feature: translate("maps.sacredHeartHospital.cipher.b3.feature") },
-      { id: 'C_1', name: translate("maps.sacredHeartHospital.cipher.c1.name"), location: [149, 202], feature: translate("maps.sacredHeartHospital.cipher.c1.feature") },
-      { id: 'C_2', name: translate("maps.sacredHeartHospital.cipher.c2.name"), location: [129, 415], feature: translate("maps.sacredHeartHospital.cipher.c2.feature") },
-      { id: 'C_3', name: translate("maps.sacredHeartHospital.cipher.c3.name"), location: [226, 480], feature: translate("maps.sacredHeartHospital.cipher.c3.feature") },
-      { id: 'D_1', name: translate("maps.sacredHeartHospital.cipher.d1.name"), location: [422, 470], feature: translate("maps.sacredHeartHospital.cipher.d1.feature") },
-      { id: 'D_2', name: translate("maps.sacredHeartHospital.cipher.d2.name"), location: [520, 506], feature: translate("maps.sacredHeartHospital.cipher.d2.feature") },
-      { id: 'D_3', name: translate("maps.sacredHeartHospital.cipher.d3.name"), location: [527, 346], feature: translate("maps.sacredHeartHospital.cipher.d3.feature") },
+      { id: 'A_1', pos_id: 82010, name: translate("maps.sacredHeartHospital.cipher.a1.name"), location: [356, 297], feature: translate("maps.sacredHeartHospital.cipher.a1.feature") },
+      { id: 'A_2', pos_id: 82004, name: translate("maps.sacredHeartHospital.cipher.a2.name"), location: [324, 396], feature: translate("maps.sacredHeartHospital.cipher.a2.feature") },
+      { id: 'B_1', pos_id: 82006, name: translate("maps.sacredHeartHospital.cipher.b1.name"), location: [510, 147], feature: translate("maps.sacredHeartHospital.cipher.b1.feature") },
+      { id: 'B_2', pos_id: 82005, name: translate("maps.sacredHeartHospital.cipher.b2.name"), location: [377, 77], feature: translate("maps.sacredHeartHospital.cipher.b2.feature") },
+      { id: 'B_3', pos_id: 82008, name: translate("maps.sacredHeartHospital.cipher.b3.name"), location: [248, 96], feature: translate("maps.sacredHeartHospital.cipher.b3.feature") },
+      { id: 'C_1', pos_id: 82011, name: translate("maps.sacredHeartHospital.cipher.c1.name"), location: [149, 202], feature: translate("maps.sacredHeartHospital.cipher.c1.feature") },
+      { id: 'C_2', pos_id: 82003, name: translate("maps.sacredHeartHospital.cipher.c2.name"), location: [129, 415], feature: translate("maps.sacredHeartHospital.cipher.c2.feature") },
+      { id: 'C_3', pos_id: 82002, name: translate("maps.sacredHeartHospital.cipher.c3.name"), location: [226, 480], feature: translate("maps.sacredHeartHospital.cipher.c3.feature") },
+      { id: 'D_1', pos_id: 82007, name: translate("maps.sacredHeartHospital.cipher.d1.name"), location: [422, 470], feature: translate("maps.sacredHeartHospital.cipher.d1.feature") },
+      { id: 'D_2', pos_id: 82009, name: translate("maps.sacredHeartHospital.cipher.d2.name"), location: [520, 506], feature: translate("maps.sacredHeartHospital.cipher.d2.feature") },
+      { id: 'D_3', pos_id: 82001, name: translate("maps.sacredHeartHospital.cipher.d3.name"), location: [527, 346], feature: translate("maps.sacredHeartHospital.cipher.d3.feature") },
     ];
 
     const cipherCombinations = [
@@ -512,7 +533,8 @@ export const MAPS_DATA = [
 
     return {
       mapId, mapName, mapNameEn,
-      mapImage, mapSize, widthM, zonesInfo, zoneNames,
+      game_id, scaleRange, rotateWorldAxes,
+      mapImage, mapSize, widthM, zonesInfo, zones,
       law_urls, ciphers, cipherCombinations, cipherAll, fixedHint, hints,
       escapeDoors, dungeons, rocketChairs, rocketChairCombinations, rocketChairAll, lockers, chests,
       basements, spawnPoints, spawnPointCombinations, fixedSpawns,
@@ -549,27 +571,37 @@ export const MAPS_DATA = [
     const mapImage = 'https://patchwiki.biligame.com/images/dwrg/2/21/tqsaom4k0h9tijgczzutlq6tyatxtty.png';
     const mapSize = [596, 599];
 
+    const game_id = 11;
+    const scaleRange = [0.26, 0.40];
+    const rotateWorldAxes = false;
+
     const widthM = 153.5;
     const zonesInfo = [72.5, 104.3, 163.7, 141.7, 3, 3];
-    const zoneNames = [
-      translate("maps.theRedChurch.zoneNames.zoneNames0"), translate("maps.theRedChurch.zoneNames.zoneNames1"), translate("maps.theRedChurch.zoneNames.zoneNames2"),
-      translate("maps.theRedChurch.zoneNames.zoneNames3"), translate("maps.theRedChurch.zoneNames.zoneNames4"), translate("maps.theRedChurch.zoneNames.zoneNames5"),
-      translate("maps.theRedChurch.zoneNames.zoneNames6"), translate("maps.theRedChurch.zoneNames.zoneNames7"), translate("maps.theRedChurch.zoneNames.zoneNames8")
+    const zones = [
+      { game_id: '10', name: translate("maps.theRedChurch.zoneNames.zoneNames0") },
+      { game_id: '13', name: translate("maps.theRedChurch.zoneNames.zoneNames1") },
+      { game_id: '16', name: translate("maps.theRedChurch.zoneNames.zoneNames2") },
+      { game_id: '11', name: translate("maps.theRedChurch.zoneNames.zoneNames3") },
+      { game_id: '14', name: translate("maps.theRedChurch.zoneNames.zoneNames4") },
+      { game_id: '17', name: translate("maps.theRedChurch.zoneNames.zoneNames5") },
+      { game_id: '12', name: translate("maps.theRedChurch.zoneNames.zoneNames6") },
+      { game_id: '15', name: translate("maps.theRedChurch.zoneNames.zoneNames7") },
+      { game_id: '18', name: translate("maps.theRedChurch.zoneNames.zoneNames8") },
     ];
     const law_urls = ['https://www.bilibili.com/video/BV169Y66PEiS', 'https://v.douyin.com/t7aa5IHJh9M'];
 
     const ciphers = [
-      { id: 'E_4', name: translate("maps.theRedChurch.cipher.e4.name"), location: [527, 435], feature: translate("maps.theRedChurch.cipher.e4.feature"), locked: true },
-      { id: 'E_1', name: translate("maps.theRedChurch.cipher.e1.name"), location: [444, 160], feature: translate("maps.theRedChurch.cipher.e1.feature") },
-      { id: 'E_2', name: translate("maps.theRedChurch.cipher.e2.name"), location: [511, 242], feature: translate("maps.theRedChurch.cipher.e2.feature") },
-      { id: 'E_3', name: translate("maps.theRedChurch.cipher.e3.name"), location: [401, 272], feature: translate("maps.theRedChurch.cipher.e3.feature") },
-      { id: 'M_1', name: translate("maps.theRedChurch.cipher.m1.name"), location: [287, 143], feature: translate("maps.theRedChurch.cipher.m1.feature") },
-      { id: 'M_2', name: translate("maps.theRedChurch.cipher.m2.name"), location: [296, 313], feature: translate("maps.theRedChurch.cipher.m2.feature") },
-      { id: 'M_3', name: translate("maps.theRedChurch.cipher.m3.name"), location: [342, 499], feature: translate("maps.theRedChurch.cipher.m3.feature") },
-      { id: 'W_1', name: translate("maps.theRedChurch.cipher.w1.name"), location: [121, 177], feature: translate("maps.theRedChurch.cipher.w1.feature") },
-      { id: 'W_2', name: translate("maps.theRedChurch.cipher.w2.name"), location: [168, 240], feature: translate("maps.theRedChurch.cipher.w2.feature") },
-      { id: 'W_3', name: translate("maps.theRedChurch.cipher.w3.name"), location: [131, 356], feature: translate("maps.theRedChurch.cipher.w3.feature") },
-      { id: 'W_4', name: translate("maps.theRedChurch.cipher.w4.name"), location: [128, 475], feature: translate("maps.theRedChurch.cipher.w4.feature") },
+      { id: 'E_4', pos_id: 11011, name: translate("maps.theRedChurch.cipher.e4.name"), location: [527, 435], feature: translate("maps.theRedChurch.cipher.e4.feature"), locked: true },
+      { id: 'E_1', pos_id: 11008, name: translate("maps.theRedChurch.cipher.e1.name"), location: [444, 160], feature: translate("maps.theRedChurch.cipher.e1.feature") },
+      { id: 'E_2', pos_id: 11010, name: translate("maps.theRedChurch.cipher.e2.name"), location: [511, 242], feature: translate("maps.theRedChurch.cipher.e2.feature") },
+      { id: 'E_3', pos_id: 11002, name: translate("maps.theRedChurch.cipher.e3.name"), location: [401, 272], feature: translate("maps.theRedChurch.cipher.e3.feature") },
+      { id: 'M_1', pos_id: 11007, name: translate("maps.theRedChurch.cipher.m1.name"), location: [287, 143], feature: translate("maps.theRedChurch.cipher.m1.feature") },
+      { id: 'M_2', pos_id: 11009, name: translate("maps.theRedChurch.cipher.m2.name"), location: [296, 313], feature: translate("maps.theRedChurch.cipher.m2.feature") },
+      { id: 'M_3', pos_id: 11004, name: translate("maps.theRedChurch.cipher.m3.name"), location: [342, 499], feature: translate("maps.theRedChurch.cipher.m3.feature") },
+      { id: 'W_1', pos_id: 11006, name: translate("maps.theRedChurch.cipher.w1.name"), location: [121, 177], feature: translate("maps.theRedChurch.cipher.w1.feature") },
+      { id: 'W_2', pos_id: 11005, name: translate("maps.theRedChurch.cipher.w2.name"), location: [168, 240], feature: translate("maps.theRedChurch.cipher.w2.feature") },
+      { id: 'W_3', pos_id: 11001, name: translate("maps.theRedChurch.cipher.w3.name"), location: [131, 356], feature: translate("maps.theRedChurch.cipher.w3.feature") },
+      { id: 'W_4', pos_id: 11003, name: translate("maps.theRedChurch.cipher.w4.name"), location: [128, 475], feature: translate("maps.theRedChurch.cipher.w4.feature") },
     ];
 
     const cipherCombinations = [
@@ -786,7 +818,8 @@ export const MAPS_DATA = [
 
     return {
       mapId, mapName, mapNameEn,
-      mapImage, mapSize, widthM, zonesInfo, zoneNames,
+      game_id, scaleRange, rotateWorldAxes,
+      mapImage, mapSize, widthM, zonesInfo, zones,
       law_urls, ciphers, cipherCombinations, cipherAll, fixedHint, hints,
       escapeDoors, dungeons, rocketChairs, rocketChairCombinations, rocketChairAll, lockers, chests,
       basements, spawnPoints, spawnPointCombinations, fixedSpawns,
@@ -829,33 +862,45 @@ export const MAPS_DATA = [
     const mapImage = 'https://patchwiki.biligame.com/images/dwrg/0/0e/h7t6n6gum5qpc0h8mhhk5fissh04xbq.png';
     const mapSize = [1280, 1208];
 
+    const game_id = 19;
+    const scaleRange = [0.44, 0.65];
+    const rotateWorldAxes = false;
+
     const widthM = 199.1;
     const zonesInfo = [154, 202, 244, 281, 4, 3];
-    const zoneNames = [
-      translate("maps.lakesideVillage.zoneNames.zoneNames0"), translate("maps.lakesideVillage.zoneNames.zoneNames1"), translate("maps.lakesideVillage.zoneNames.zoneNames2"),
-      translate("maps.lakesideVillage.zoneNames.zoneNames3"), translate("maps.lakesideVillage.zoneNames.zoneNames4"), translate("maps.lakesideVillage.zoneNames.zoneNames5"),
-      translate("maps.lakesideVillage.zoneNames.zoneNames6"), translate("maps.lakesideVillage.zoneNames.zoneNames7"), translate("maps.lakesideVillage.zoneNames.zoneNames8"),
-      translate("maps.lakesideVillage.zoneNames.zoneNames9"), translate("maps.lakesideVillage.zoneNames.zoneNames10"), translate("maps.lakesideVillage.zoneNames.zoneNames11")
+    const zones = [
+      { game_id: '28', name: translate("maps.lakesideVillage.zoneNames.zoneNames0") },
+      { game_id: '32', name: translate("maps.lakesideVillage.zoneNames.zoneNames1") },
+      { game_id: '36', name: translate("maps.lakesideVillage.zoneNames.zoneNames2") },
+      { game_id: '29', name: translate("maps.lakesideVillage.zoneNames.zoneNames3") },
+      { game_id: '33', name: translate("maps.lakesideVillage.zoneNames.zoneNames4") },
+      { game_id: '37', name: translate("maps.lakesideVillage.zoneNames.zoneNames5") },
+      { game_id: '30', name: translate("maps.lakesideVillage.zoneNames.zoneNames6") },
+      { game_id: '34', name: translate("maps.lakesideVillage.zoneNames.zoneNames7") },
+      { game_id: '38', name: translate("maps.lakesideVillage.zoneNames.zoneNames8") },
+      { game_id: '31', name: translate("maps.lakesideVillage.zoneNames.zoneNames9") },
+      { game_id: '35', name: translate("maps.lakesideVillage.zoneNames.zoneNames10") },
+      { game_id: '39', name: translate("maps.lakesideVillage.zoneNames.zoneNames11") },
     ];
     const law_urls = ['https://www.bilibili.com/video/BV1HvbD6pE9k', 'https://v.douyin.com/JM1zFSML9hw'];
 
     const ciphers = [
-      { id: 'E_1', name: translate("maps.lakesideVillage.cipher.e1.name"), location: [1132, 680], feature: translate("maps.lakesideVillage.cipher.e1.feature"), locked: true },
-      { id: 'E_2', name: translate("maps.lakesideVillage.cipher.e2.name"), location: [993, 364], feature: translate("maps.lakesideVillage.cipher.e2.feature") },
-      { id: 'E_3', name: translate("maps.lakesideVillage.cipher.e3.name"), location: [976, 857], feature: translate("maps.lakesideVillage.cipher.e3.feature") },
-      { id: 'M_1', name: translate("maps.lakesideVillage.cipher.m1.name"), location: [709, 325], feature: translate("maps.lakesideVillage.cipher.m1.feature") },
-      { id: 'M_2', name: translate("maps.lakesideVillage.cipher.m2.name"), location: [651, 719], feature: translate("maps.lakesideVillage.cipher.m2.feature") },
-      { id: 'M_3', name: translate("maps.lakesideVillage.cipher.m3.name"), location: [719, 994], feature: translate("maps.lakesideVillage.cipher.m3.feature") },
-      { id: 'M_4', name: translate("maps.lakesideVillage.cipher.m4.name"), location: [782, 392], feature: translate("maps.default.cipher.feature") },
-      { id: 'M_5', name: translate("maps.lakesideVillage.cipher.m5.name"), location: [792, 636], feature: translate("maps.default.cipher.feature") },
-      { id: 'M_6', name: translate("maps.lakesideVillage.cipher.m6.name"), location: [798, 986], feature: translate("maps.default.cipher.feature") },
-      { id: 'W_1', name: translate("maps.lakesideVillage.cipher.w1.name"), location: [387, 245], feature: translate("maps.lakesideVillage.cipher.w1.feature") },
-      { id: 'W_2', name: translate("maps.lakesideVillage.cipher.w2.name"), location: [467, 352], feature: translate("maps.lakesideVillage.cipher.w2.feature") },
-      { id: 'W_3', name: translate("maps.lakesideVillage.cipher.w3.name"), location: [370, 656], feature: translate("maps.lakesideVillage.cipher.w3.feature") },
-      { id: 'W_4', name: translate("maps.lakesideVillage.cipher.w4.name"), location: [393, 830], feature: translate("maps.lakesideVillage.cipher.w4.feature") },
-      { id: 'W_5', name: translate("maps.lakesideVillage.cipher.w5.name"), location: [307, 963], feature: translate("maps.lakesideVillage.cipher.w5.feature") },
-      { id: 'W_6', name: translate("maps.lakesideVillage.cipher.w6.name"), location: [342, 896], feature: translate("maps.default.cipher.feature") },
-      { id: 'W_7', name: translate("maps.lakesideVillage.cipher.w7.name"), location: [248, 1034], feature: translate("maps.default.cipher.feature") },
+      { id: 'E_1', pos_id: 19010, name: translate("maps.lakesideVillage.cipher.e1.name"), location: [1132, 680], feature: translate("maps.lakesideVillage.cipher.e1.feature"), locked: true },
+      { id: 'E_2', pos_id: 19007, name: translate("maps.lakesideVillage.cipher.e2.name"), location: [993, 364], feature: translate("maps.lakesideVillage.cipher.e2.feature") },
+      { id: 'E_3', pos_id: 19008, name: translate("maps.lakesideVillage.cipher.e3.name"), location: [976, 857], feature: translate("maps.lakesideVillage.cipher.e3.feature") },
+      { id: 'M_1', pos_id: 19006, name: translate("maps.lakesideVillage.cipher.m1.name"), location: [709, 325], feature: translate("maps.lakesideVillage.cipher.m1.feature") },
+      { id: 'M_2', pos_id: 19011, name: translate("maps.lakesideVillage.cipher.m2.name"), location: [651, 719], feature: translate("maps.lakesideVillage.cipher.m2.feature") },
+      { id: 'M_3', pos_id: 19009, name: translate("maps.lakesideVillage.cipher.m3.name"), location: [719, 994], feature: translate("maps.lakesideVillage.cipher.m3.feature") },
+      { id: 'M_4', pos_id: null, name: translate("maps.lakesideVillage.cipher.m4.name"), location: [782, 392], feature: translate("maps.default.cipher.feature") },
+      { id: 'M_5', pos_id: null, name: translate("maps.lakesideVillage.cipher.m5.name"), location: [792, 636], feature: translate("maps.default.cipher.feature") },
+      { id: 'M_6', pos_id: null, name: translate("maps.lakesideVillage.cipher.m6.name"), location: [798, 986], feature: translate("maps.default.cipher.feature") },
+      { id: 'W_1', pos_id: 19005, name: translate("maps.lakesideVillage.cipher.w1.name"), location: [387, 245], feature: translate("maps.lakesideVillage.cipher.w1.feature") },
+      { id: 'W_2', pos_id: 19004, name: translate("maps.lakesideVillage.cipher.w2.name"), location: [467, 352], feature: translate("maps.lakesideVillage.cipher.w2.feature") },
+      { id: 'W_3', pos_id: 19003, name: translate("maps.lakesideVillage.cipher.w3.name"), location: [370, 656], feature: translate("maps.lakesideVillage.cipher.w3.feature") },
+      { id: 'W_4', pos_id: 19002, name: translate("maps.lakesideVillage.cipher.w4.name"), location: [393, 830], feature: translate("maps.lakesideVillage.cipher.w4.feature") },
+      { id: 'W_5', pos_id: 19001, name: translate("maps.lakesideVillage.cipher.w5.name"), location: [307, 963], feature: translate("maps.lakesideVillage.cipher.w5.feature") },
+      { id: 'W_6', pos_id: null, name: translate("maps.lakesideVillage.cipher.w6.name"), location: [342, 896], feature: translate("maps.default.cipher.feature") },
+      { id: 'W_7', pos_id: null, name: translate("maps.lakesideVillage.cipher.w7.name"), location: [248, 1034], feature: translate("maps.default.cipher.feature") },
     ];
 
     const cipherCombinations = [
@@ -1113,7 +1158,8 @@ export const MAPS_DATA = [
 
     return {
       mapId, mapName, mapNameEn,
-      mapImage, mapSize, widthM, zonesInfo, zoneNames,
+      game_id, scaleRange, rotateWorldAxes,
+      mapImage, mapSize, widthM, zonesInfo, zones,
       law_urls, ciphers, cipherCombinations, cipherAll, cipherCombinationsDuoHunters, cipherAllDuoHunters, fixedHint, hints,
       escapeDoors, dungeons, rocketChairs, rocketChairCombinations, rocketChairAll, lockers, chests, phoneBooths,
       basements, spawnPoints, spawnPointCombinations, spawnPointsHunterDuoHunters, fixedSpawns,
@@ -1158,30 +1204,44 @@ export const MAPS_DATA = [
     const mapImage = 'https://patchwiki.biligame.com/images/dwrg/1/10/3qp1mkiy5mhg421bfbytquibtwyh5j8.png';
     const mapSize = [1492, 1028];
 
+    const game_id = 30;
+    const scaleRange = [0.55, 0.82];
+    const rotateWorldAxes = false;
+
     const widthM = 184.4;
     const zonesInfo = [14, 89.8, 364.6, 281.2, 4, 3];
-    const zoneNames = [
-      translate("maps.moonlitRiverPark.zoneNames.zoneNames0"), translate("maps.moonlitRiverPark.zoneNames.zoneNames1"), translate("maps.moonlitRiverPark.zoneNames.zoneNames2"),
-      translate("maps.moonlitRiverPark.zoneNames.zoneNames3"), translate("maps.moonlitRiverPark.zoneNames.zoneNames4"), translate("maps.moonlitRiverPark.zoneNames.zoneNames5"),
-      translate("maps.moonlitRiverPark.zoneNames.zoneNames6"), translate("maps.moonlitRiverPark.zoneNames.zoneNames7"), translate("maps.moonlitRiverPark.zoneNames.zoneNames8"),
-      translate("maps.moonlitRiverPark.zoneNames.zoneNames9"), translate("maps.moonlitRiverPark.zoneNames.zoneNames10"), translate("maps.moonlitRiverPark.zoneNames.zoneNames11")
+    const zones = [
+      { game_id: '40', name: translate("maps.moonlitRiverPark.zoneNames.zoneNames0") },
+      { game_id: '44', name: translate("maps.moonlitRiverPark.zoneNames.zoneNames1") },
+      { game_id: '48', name: translate("maps.moonlitRiverPark.zoneNames.zoneNames2") },
+      { game_id: '41', name: translate("maps.moonlitRiverPark.zoneNames.zoneNames3") },
+      { game_id: '45', name: translate("maps.moonlitRiverPark.zoneNames.zoneNames4") },
+      { game_id: '49', name: translate("maps.moonlitRiverPark.zoneNames.zoneNames5") },
+      { game_id: '42', name: translate("maps.moonlitRiverPark.zoneNames.zoneNames6") },
+      { game_id: '46', name: translate("maps.moonlitRiverPark.zoneNames.zoneNames7") },
+      { game_id: '50', name: translate("maps.moonlitRiverPark.zoneNames.zoneNames8") },
+      { game_id: '43', name: translate("maps.moonlitRiverPark.zoneNames.zoneNames9") },
+      { game_id: '47', name: translate("maps.moonlitRiverPark.zoneNames.zoneNames10") },
+      { game_id: '51', name: translate("maps.moonlitRiverPark.zoneNames.zoneNames11") },
     ];
     const law_urls = ['https://www.bilibili.com/video/BV1gN8t6BEJp', 'https://v.douyin.com/W5bCLGlPRYg'];
     
     const ciphers = [
-      { id: 'M_1', name: translate("maps.moonlitRiverPark.cipher.m1.name"), location: [711, 261], feature: translate("maps.moonlitRiverPark.cipher.m1.feature"), locked: true },
-      { id: 'E_1', name: translate("maps.moonlitRiverPark.cipher.e1.name"), location: [967, 757], feature: translate("maps.moonlitRiverPark.cipher.e1.feature"), locked: true },
-      { id: 'E_2', name: translate("maps.moonlitRiverPark.cipher.e2.name"), location: [1371, 311], feature: translate("maps.moonlitRiverPark.cipher.e2.feature") },
-      { id: 'E_3', name: translate("maps.moonlitRiverPark.cipher.e3.name"), location: [1036, 289], feature: translate("maps.moonlitRiverPark.cipher.e3.feature") },
-      { id: 'E_4', name: translate("maps.moonlitRiverPark.cipher.e4.name"), location: [1174, 517], feature: translate("maps.moonlitRiverPark.cipher.e4.feature") },
-      { id: 'E_5', name: translate("maps.moonlitRiverPark.cipher.e5.name"), location: [1323, 769], feature: translate("maps.moonlitRiverPark.cipher.e5.feature") },
-      { id: 'E_6', name: translate("maps.moonlitRiverPark.cipher.e6.name"), location: [768, 550], feature: translate("maps.default.cipher.feature") },
-      { id: 'W_1', name: translate("maps.moonlitRiverPark.cipher.w1.name"), location: [257, 301], feature: translate("maps.moonlitRiverPark.cipher.w1.feature") },
-      { id: 'W_2', name: translate("maps.moonlitRiverPark.cipher.w2.name"), location: [72, 464], feature: translate("maps.moonlitRiverPark.cipher.w2.feature") },
-      { id: 'W_3', name: translate("maps.moonlitRiverPark.cipher.w3.name"), location: [165, 753], feature: translate("maps.moonlitRiverPark.cipher.w3.feature") },
-      { id: 'W_4', name: translate("maps.moonlitRiverPark.cipher.w4.name"), location: [444, 873], feature: translate("maps.moonlitRiverPark.cipher.w4.feature") },
-      { id: 'W_5', name: translate("maps.moonlitRiverPark.cipher.w5.name"), location: [517, 607], feature: translate("maps.moonlitRiverPark.cipher.w5.feature") },
-      { id: 'W_6', name: translate("maps.moonlitRiverPark.cipher.w6.name"), location: [482, 148], feature: translate("maps.default.cipher.feature") },
+      { id: 'M_1', pos_id: 12011, name: translate("maps.moonlitRiverPark.cipher.m1.name"), location: [711, 261], feature: translate("maps.moonlitRiverPark.cipher.m1.feature"), locked: true },
+      { id: 'E_1', pos_id: 12004, name: translate("maps.moonlitRiverPark.cipher.e1.name"), location: [967, 757], feature: translate("maps.moonlitRiverPark.cipher.e1.feature"), locked: true },
+      { id: 'E_2', pos_id: 12009, name: translate("maps.moonlitRiverPark.cipher.e2.name"), location: [1371, 311], feature: translate("maps.moonlitRiverPark.cipher.e2.feature") },
+      { id: 'E_3', pos_id: 12001, name: translate("maps.moonlitRiverPark.cipher.e3.name"), location: [1036, 289], feature: translate("maps.moonlitRiverPark.cipher.e3.feature") },
+      { id: 'E_4', pos_id: 12002, name: translate("maps.moonlitRiverPark.cipher.e4.name"), location: [1174, 517], feature: translate("maps.moonlitRiverPark.cipher.e4.feature") },
+      { id: 'E_5', pos_id: 12003, name: translate("maps.moonlitRiverPark.cipher.e5.name"), location: [1323, 769], feature: translate("maps.moonlitRiverPark.cipher.e5.feature") },
+      { id: 'E_6', pos_id: 12010, name: translate("maps.moonlitRiverPark.cipher.e6.name"), location: [768, 550], feature: translate("maps.default.cipher.feature") },
+      { id: 'W_1', pos_id: 12008, name: translate("maps.moonlitRiverPark.cipher.w1.name"), location: [257, 301], feature: translate("maps.moonlitRiverPark.cipher.w1.feature") },
+      { id: 'W_2', pos_id: 12007, name: translate("maps.moonlitRiverPark.cipher.w2.name"), location: [72, 464], feature: translate("maps.moonlitRiverPark.cipher.w2.feature") },
+      { id: 'W_3', pos_id: 12006, name: translate("maps.moonlitRiverPark.cipher.w3.name"), location: [165, 753], feature: translate("maps.moonlitRiverPark.cipher.w3.feature") },
+      { id: 'W_4', pos_id: 12005, name: translate("maps.moonlitRiverPark.cipher.w4.name"), location: [444, 873], feature: translate("maps.moonlitRiverPark.cipher.w4.feature") },
+      { id: 'W_5', pos_id: 120120, name: translate("maps.moonlitRiverPark.cipher.w5.name"), location: [517, 607], feature: translate("maps.moonlitRiverPark.cipher.w5.feature") },
+      { id: 'W_6', pos_id: null, name: translate("maps.moonlitRiverPark.cipher.w6.name"), location: [482, 148], feature: translate("maps.default.cipher.feature") },
+      // Older replays use the same pos_id as M_1 at this different location.
+      { id: 'M_2', pos_id: 12011, name: translate("maps.moonlitRiverPark.cipher.m2.name"), location: [618, 291], legacy: true },
     ];
 
     const cipherCombinations = [
@@ -1202,7 +1262,7 @@ export const MAPS_DATA = [
 
     const cipherAll = ['E_1', 'E_2', 'E_3', 'E_4', 'E_5', 'M_1', 'W_1', 'W_2', 'W_3', 'W_4', 'W_5']
 
-    const cipherAllDuoHunters = ciphers.map((c) => c.id);
+    const cipherAllDuoHunters = ciphers.filter(c => !c.legacy).map(c => c.id);
 
     const fixedHint = translate("maps.moonlitRiverPark.fixedHint");
     const hints = [
@@ -1431,12 +1491,14 @@ export const MAPS_DATA = [
 
     return {
       mapId, mapName, mapNameEn,
-      mapImage, mapSize, widthM, zonesInfo, zoneNames,
+      game_id, scaleRange, rotateWorldAxes,
+      mapImage, mapSize, widthM, zonesInfo, zones,
       law_urls, ciphers, cipherCombinations, cipherAll, cipherCombinationsDuoHunters, cipherAllDuoHunters, fixedHint, hints,
       escapeDoors, dungeons, rocketChairs, rocketChairCombinations, rocketChairAll, lockers, chests, phoneBooths, springBox,
       basements, spawnPoints, spawnPointCombinations, spawnPointsHunterDuoHunters, fixedSpawns,
       deduction: (() => {
-        const { fixed, region, exactly, either, chain } = dedHelpers(ciphers);
+        const currentCiphers = ciphers.filter(c => !c.legacy);
+        const { fixed, region, exactly, either, chain } = dedHelpers(currentCiphers);
         const CIPHERS_EAST = [translate("maps.moonlitRiverPark.cipher.e2.name"), translate("maps.moonlitRiverPark.cipher.e3.name"), translate("maps.moonlitRiverPark.cipher.e4.name"), translate("maps.moonlitRiverPark.cipher.e1.name"), translate("maps.moonlitRiverPark.cipher.e5.name")];
         const CIPHERS_WEST = [translate("maps.moonlitRiverPark.cipher.w1.name"), translate("maps.moonlitRiverPark.cipher.w2.name"), translate("maps.moonlitRiverPark.cipher.w3.name"), translate("maps.moonlitRiverPark.cipher.w4.name"), translate("maps.moonlitRiverPark.cipher.w5.name")];
         const rules = [
@@ -1454,7 +1516,7 @@ export const MAPS_DATA = [
           exactly({ n: 2, cipherNames: [translate("maps.moonlitRiverPark.cipher.w5.name"), translate("maps.moonlitRiverPark.cipher.w4.name"), translate("maps.moonlitRiverPark.cipher.e5.name")] }),
         ];
         return makeDeduction({
-          mapImage, mapSize, ciphers, cipherCombinations, rules,
+          mapImage, mapSize, ciphers: currentCiphers, cipherCombinations, rules,
         });
       })(),
     };
@@ -1466,29 +1528,39 @@ export const MAPS_DATA = [
     const mapImage = 'https://patchwiki.biligame.com/images/dwrg/thumb/5/53/t9v9ezb7qvnlatez60eex59ab1f7w8p.png/750px-%E9%87%8C%E5%A5%A5%E7%9A%84%E5%9B%9E%E5%BF%86_%E4%BF%AF%E8%A7%86%E5%9B%BE_%E5%85%A8.png';
     const mapSize = [750, 635];
 
+    const game_id = 33;
+    const scaleRange = [0.30, 0.46];
+    const rotateWorldAxes = true;
+
     const widthM = 168.6;
     const zonesInfo = [38.5, 28.5, 222.3, 194.7, 3, 3];
-    const zoneNames = [
-      translate("maps.leosMemory.zoneNames.zoneNames0"), translate("maps.leosMemory.zoneNames.zoneNames1"), translate("maps.leosMemory.zoneNames.zoneNames2"),
-      translate("maps.leosMemory.zoneNames.zoneNames3"), translate("maps.leosMemory.zoneNames.zoneNames4"), translate("maps.leosMemory.zoneNames.zoneNames5"),
-      translate("maps.leosMemory.zoneNames.zoneNames6"), translate("maps.leosMemory.zoneNames.zoneNames7"), translate("maps.leosMemory.zoneNames.zoneNames8")
+    const zones = [
+      { game_id: '52', name: translate("maps.leosMemory.zoneNames.zoneNames0") },
+      { game_id: '55', name: translate("maps.leosMemory.zoneNames.zoneNames1") },
+      { game_id: '58', name: translate("maps.leosMemory.zoneNames.zoneNames2") },
+      { game_id: '53', name: translate("maps.leosMemory.zoneNames.zoneNames3") },
+      { game_id: '56', name: translate("maps.leosMemory.zoneNames.zoneNames4") },
+      { game_id: '59', name: translate("maps.leosMemory.zoneNames.zoneNames5") },
+      { game_id: '54', name: translate("maps.leosMemory.zoneNames.zoneNames6") },
+      { game_id: '57', name: translate("maps.leosMemory.zoneNames.zoneNames7") },
+      { game_id: '60', name: translate("maps.leosMemory.zoneNames.zoneNames8") },
     ];
     const law_urls = ['https://www.bilibili.com/video/BV1zFgW6oEfS', 'https://v.douyin.com/FxKkE1nBno4'];
 
     const ciphers = [
-      { id: 'E_1', name: translate("maps.leosMemory.cipher.e1.name"), location: [508, 113], feature: translate("maps.leosMemory.cipher.e1.feature") },
-      { id: 'E_2', name: translate("maps.leosMemory.cipher.e2.name"), location: [647, 198], feature: translate("maps.leosMemory.cipher.e2.feature") },
-      { id: 'E_3', name: translate("maps.leosMemory.cipher.e3.name"), location: [550, 318], feature: translate("maps.leosMemory.cipher.e3.feature") },
-      { id: 'E_4', name: translate("maps.leosMemory.cipher.e4.name"), location: [643, 462], feature: translate("maps.leosMemory.cipher.e4.feature") },
-      { id: 'M_1', name: translate("maps.leosMemory.cipher.m1.name"), location: [346, 177], feature: translate("maps.leosMemory.cipher.m1.feature") },
-      { id: 'M_2', name: translate("maps.leosMemory.cipher.m2.name"), location: [344, 281], feature: translate("maps.leosMemory.cipher.m2.feature") },
-      { id: 'M_3', name: translate("maps.leosMemory.cipher.m3.name"), location: [351, 526], feature: translate("maps.leosMemory.cipher.m3.feature") },
-      { id: 'M_4', name: translate("maps.leosMemory.cipher.m4.name"), location: [457, 516], feature: translate("maps.leosMemory.cipher.m4.feature") },
-      { id: 'M_5', name: translate("maps.leosMemory.cipher.m5.name"), location: [446, 360], feature: translate("maps.default.cipher.feature") },
-      { id: 'W_1', name: translate("maps.leosMemory.cipher.w1.name"), location: [135, 126], feature: translate("maps.leosMemory.cipher.w1.feature") },
-      { id: 'W_2', name: translate("maps.leosMemory.cipher.w2.name"), location: [133, 340], feature: translate("maps.leosMemory.cipher.w2.feature") },
-      { id: 'W_3', name: translate("maps.leosMemory.cipher.w3.name"), location: [206, 308], feature: translate("maps.leosMemory.cipher.w3.feature") },
-      { id: 'W_4', name: translate("maps.leosMemory.cipher.w4.name"), location: [88, 533], feature: translate("maps.leosMemory.cipher.w4.feature") },
+      { id: 'E_1', pos_id: 13009, name: translate("maps.leosMemory.cipher.e1.name"), location: [508, 113], feature: translate("maps.leosMemory.cipher.e1.feature") },
+      { id: 'E_2', pos_id: 13012, name: translate("maps.leosMemory.cipher.e2.name"), location: [647, 198], feature: translate("maps.leosMemory.cipher.e2.feature") },
+      { id: 'E_3', pos_id: 13010, name: translate("maps.leosMemory.cipher.e3.name"), location: [550, 318], feature: translate("maps.leosMemory.cipher.e3.feature") },
+      { id: 'E_4', pos_id: 13011, name: translate("maps.leosMemory.cipher.e4.name"), location: [643, 462], feature: translate("maps.leosMemory.cipher.e4.feature") },
+      { id: 'M_1', pos_id: 13007, name: translate("maps.leosMemory.cipher.m1.name"), location: [346, 177], feature: translate("maps.leosMemory.cipher.m1.feature") },
+      { id: 'M_2', pos_id: 13006, name: translate("maps.leosMemory.cipher.m2.name"), location: [344, 281], feature: translate("maps.leosMemory.cipher.m2.feature") },
+      { id: 'M_3', pos_id: 13005, name: translate("maps.leosMemory.cipher.m3.name"), location: [351, 526], feature: translate("maps.leosMemory.cipher.m3.feature") },
+      { id: 'M_4', pos_id: 13008, name: translate("maps.leosMemory.cipher.m4.name"), location: [457, 516], feature: translate("maps.leosMemory.cipher.m4.feature") },
+      { id: 'M_5', pos_id: null, name: translate("maps.leosMemory.cipher.m5.name"), location: [446, 360], feature: translate("maps.default.cipher.feature") },
+      { id: 'W_1', pos_id: 13002, name: translate("maps.leosMemory.cipher.w1.name"), location: [135, 126], feature: translate("maps.leosMemory.cipher.w1.feature") },
+      { id: 'W_2', pos_id: 13003, name: translate("maps.leosMemory.cipher.w2.name"), location: [133, 340], feature: translate("maps.leosMemory.cipher.w2.feature") },
+      { id: 'W_3', pos_id: 13004, name: translate("maps.leosMemory.cipher.w3.name"), location: [206, 308], feature: translate("maps.leosMemory.cipher.w3.feature") },
+      { id: 'W_4', pos_id: 13001, name: translate("maps.leosMemory.cipher.w4.name"), location: [88, 533], feature: translate("maps.leosMemory.cipher.w4.feature") },
     ];
 
     const cipherCombinations = [
@@ -1744,7 +1816,8 @@ export const MAPS_DATA = [
 
     return {
       mapId, mapName, mapNameEn,
-      mapImage, mapSize, widthM, zonesInfo, zoneNames,
+      game_id, scaleRange, rotateWorldAxes,
+      mapImage, mapSize, widthM, zonesInfo, zones,
       law_urls, ciphers, cipherCombinations, cipherAll, cipherCombinationsDuoHunters, cipherAllDuoHunters, fixedHint, hints,
       escapeDoors, dungeons, rocketChairs, rocketChairCombinations, rocketChairAll, lockers, chests, phoneBooths,
       basements, spawnPoints, spawnPointCombinations, spawnPointsHunterDuoHunters, fixedSpawns,
@@ -1794,33 +1867,43 @@ export const MAPS_DATA = [
     const mapImage = 'https://patchwiki.biligame.com/images/dwrg/thumb/2/2f/cdwrcy0q4j8t8wqmo6gv50xbe0mptak.png/750px-%E6%B0%B8%E7%9C%A0%E9%95%87_%E4%BF%AF%E8%A7%86%E5%9B%BE_%E5%85%A8.png';
     const mapSize = [750, 874];
 
+    const game_id = 39;
+    const scaleRange = [0.37, 0.56];
+    const rotateWorldAxes = false;
+
     const widthM = 137;
     const zonesInfo = [89.4, 30.2, 206.1, 196.3, 3, 3];
-    const zoneNames = [
-      translate("maps.eversleepingTown.zoneNames.zoneNames0"), translate("maps.eversleepingTown.zoneNames.zoneNames1"), translate("maps.eversleepingTown.zoneNames.zoneNames2"),
-      translate("maps.eversleepingTown.zoneNames.zoneNames3"), translate("maps.eversleepingTown.zoneNames.zoneNames4"), translate("maps.eversleepingTown.zoneNames.zoneNames5"),
-      translate("maps.eversleepingTown.zoneNames.zoneNames6"), translate("maps.eversleepingTown.zoneNames.zoneNames7"), translate("maps.eversleepingTown.zoneNames.zoneNames8"),
-      translate("maps.eversleepingTown.zoneNames.zoneNames9")
+    const zones = [
+      { game_id: '70', name: translate("maps.eversleepingTown.zoneNames.zoneNames0") },
+      { game_id: '63', name: translate("maps.eversleepingTown.zoneNames.zoneNames1") },
+      { game_id: '62', name: translate("maps.eversleepingTown.zoneNames.zoneNames2") },
+      { game_id: '61', name: translate("maps.eversleepingTown.zoneNames.zoneNames3") },
+      { game_id: '66', name: translate("maps.eversleepingTown.zoneNames.zoneNames4") },
+      { game_id: '65', name: translate("maps.eversleepingTown.zoneNames.zoneNames5") },
+      { game_id: '64', name: translate("maps.eversleepingTown.zoneNames.zoneNames6") },
+      { game_id: '69', name: translate("maps.eversleepingTown.zoneNames.zoneNames7") },
+      { game_id: '68', name: translate("maps.eversleepingTown.zoneNames.zoneNames8") },
+      { game_id: '67', name: translate("maps.eversleepingTown.zoneNames.zoneNames9") },
     ];
     const law_urls = [];
 
     const ciphers = [
-      { id: 'W_1', name: translate("maps.eversleepingTown.cipher.w1.name"), location: [101, 462], feature: translate("maps.eversleepingTown.cipher.w1.feature"), locked: true },
-      { id: 'W_2', name: translate("maps.eversleepingTown.cipher.w2.name"), location: [161, 234], feature: translate("maps.eversleepingTown.cipher.w2.feature") },
-      { id: 'W_3', name: translate("maps.eversleepingTown.cipher.w3.name"), location: [258, 206], feature: translate("maps.eversleepingTown.cipher.w3.feature") },
-      { id: 'E_1', name: translate("maps.eversleepingTown.cipher.e1.name"), location: [520, 174], feature: translate("maps.eversleepingTown.cipher.e1.feature") },
-      { id: 'E_2', name: translate("maps.eversleepingTown.cipher.e2.name"), location: [662, 196], feature: translate("maps.eversleepingTown.cipher.e2.feature") },
-      { id: 'E_3', name: translate("maps.eversleepingTown.cipher.e3.name"), location: [552, 412], feature: translate("maps.eversleepingTown.cipher.e3.feature") },
-      { id: 'E_4', name: translate("maps.eversleepingTown.cipher.e4.name"), location: [656, 496], feature: translate("maps.eversleepingTown.cipher.e4.feature") },
-      { id: 'E_5', name: translate("maps.eversleepingTown.cipher.e5.name"), location: [546, 711], feature: translate("maps.eversleepingTown.cipher.e5.feature") },
-      { id: 'E_6', name: translate("maps.eversleepingTown.cipher.e6.name"), location: [470, 623], feature: translate("maps.eversleepingTown.cipher.e6.feature") },
-      { id: 'E_7', name: translate("maps.eversleepingTown.cipher.e7.name"), location: [496, 270], feature: translate("maps.default.cipher.feature") },
-      { id: 'E_8', name: translate("maps.eversleepingTown.cipher.e8.name"), location: [722, 328], feature: translate("maps.default.cipher.feature") },
-      { id: 'M_1', name: translate("maps.eversleepingTown.cipher.m1.name"), location: [454, 144], feature: translate("maps.eversleepingTown.cipher.m1.feature") },
-      { id: 'M_2', name: translate("maps.eversleepingTown.cipher.m2.name"), location: [388, 359], feature: translate("maps.eversleepingTown.cipher.m2.feature") },
-      { id: 'M_3', name: translate("maps.eversleepingTown.cipher.m3.name"), location: [374, 500], feature: translate("maps.eversleepingTown.cipher.m3.feature") },
-      { id: 'M_4', name: translate("maps.eversleepingTown.cipher.m4.name"), location: [318, 559], feature: translate("maps.eversleepingTown.cipher.m4.feature") },
-      { id: 'M_5', name: translate("maps.eversleepingTown.cipher.m5.name"), location: [256, 360], feature: translate("maps.default.cipher.feature") },
+      { id: 'W_1', pos_id: 20008, name: translate("maps.eversleepingTown.cipher.w1.name"), location: [101, 462], feature: translate("maps.eversleepingTown.cipher.w1.feature"), locked: true },
+      { id: 'W_2', pos_id: 20012, name: translate("maps.eversleepingTown.cipher.w2.name"), location: [161, 234], feature: translate("maps.eversleepingTown.cipher.w2.feature") },
+      { id: 'W_3', pos_id: 20001, name: translate("maps.eversleepingTown.cipher.w3.name"), location: [258, 206], feature: translate("maps.eversleepingTown.cipher.w3.feature") },
+      { id: 'E_1', pos_id: 20013, name: translate("maps.eversleepingTown.cipher.e1.name"), location: [520, 174], feature: translate("maps.eversleepingTown.cipher.e1.feature") },
+      { id: 'E_2', pos_id: 20003, name: translate("maps.eversleepingTown.cipher.e2.name"), location: [662, 196], feature: translate("maps.eversleepingTown.cipher.e2.feature") },
+      { id: 'E_3', pos_id: 20005, name: translate("maps.eversleepingTown.cipher.e3.name"), location: [552, 412], feature: translate("maps.eversleepingTown.cipher.e3.feature") },
+      { id: 'E_4', pos_id: 20004, name: translate("maps.eversleepingTown.cipher.e4.name"), location: [656, 496], feature: translate("maps.eversleepingTown.cipher.e4.feature") },
+      { id: 'E_5', pos_id: 20006, name: translate("maps.eversleepingTown.cipher.e5.name"), location: [546, 711], feature: translate("maps.eversleepingTown.cipher.e5.feature") },
+      { id: 'E_6', pos_id: 20011, name: translate("maps.eversleepingTown.cipher.e6.name"), location: [470, 623], feature: translate("maps.eversleepingTown.cipher.e6.feature") },
+      { id: 'E_7', pos_id: null, name: translate("maps.eversleepingTown.cipher.e7.name"), location: [496, 270], feature: translate("maps.default.cipher.feature") },
+      { id: 'E_8', pos_id: null, name: translate("maps.eversleepingTown.cipher.e8.name"), location: [722, 328], feature: translate("maps.default.cipher.feature") },
+      { id: 'M_1', pos_id: 20002, name: translate("maps.eversleepingTown.cipher.m1.name"), location: [454, 144], feature: translate("maps.eversleepingTown.cipher.m1.feature") },
+      { id: 'M_2', pos_id: 20010, name: translate("maps.eversleepingTown.cipher.m2.name"), location: [388, 359], feature: translate("maps.eversleepingTown.cipher.m2.feature") },
+      { id: 'M_3', pos_id: 20007, name: translate("maps.eversleepingTown.cipher.m3.name"), location: [374, 500], feature: translate("maps.eversleepingTown.cipher.m3.feature") },
+      { id: 'M_4', pos_id: 20009, name: translate("maps.eversleepingTown.cipher.m4.name"), location: [318, 559], feature: translate("maps.eversleepingTown.cipher.m4.feature") },
+      { id: 'M_5', pos_id: null, name: translate("maps.eversleepingTown.cipher.m5.name"), location: [256, 360], feature: translate("maps.default.cipher.feature") },
     ];
 
     const cipherCombinations = [
@@ -2064,7 +2147,8 @@ export const MAPS_DATA = [
 
     return {
       mapId, mapName, mapNameEn,
-      mapImage, mapSize, widthM, zonesInfo, zoneNames,
+      game_id, scaleRange, rotateWorldAxes,
+      mapImage, mapSize, widthM, zonesInfo, zones,
       law_urls, ciphers, cipherCombinations, cipherAll, cipherCombinationsDuoHunters, cipherAllDuoHunters, fixedHint, hints,
       escapeDoors, dungeons, rocketChairs, rocketChairCombinations, rocketChairAll, lockers, chests, phoneBooths,
       basements, spawnPoints, spawnPointCombinations, spawnPointsHunterDuoHunters, fixedSpawns,
@@ -2098,28 +2182,38 @@ export const MAPS_DATA = [
     const mapImage = 'https://patchwiki.biligame.com/images/dwrg/c/cb/4g9knengpuuk8uyssm4zvpf1evw3d80.png';
     const mapSize = [1345, 1152];
 
+    const game_id = 40;
+    const scaleRange = [0.64, 0.97];
+    const rotateWorldAxes = false;
+
     const widthM = 144.1;
     const zonesInfo = [83, 39, 406.5, 355.1, 3, 3];
-    const zoneNames = [
-      translate("maps.chinaTown.zoneNames.zoneNames0"), translate("maps.chinaTown.zoneNames.zoneNames1"), translate("maps.chinaTown.zoneNames.zoneNames2"),
-      translate("maps.chinaTown.zoneNames.zoneNames3"), translate("maps.chinaTown.zoneNames.zoneNames4"), translate("maps.chinaTown.zoneNames.zoneNames5"),
-      translate("maps.chinaTown.zoneNames.zoneNames6"), translate("maps.chinaTown.zoneNames.zoneNames7"), translate("maps.chinaTown.zoneNames.zoneNames8")
+    const zones = [
+      { game_id: '71', name: translate("maps.chinaTown.zoneNames.zoneNames0") },
+      { game_id: '74', name: translate("maps.chinaTown.zoneNames.zoneNames1") },
+      { game_id: '77', name: translate("maps.chinaTown.zoneNames.zoneNames2") },
+      { game_id: '72', name: translate("maps.chinaTown.zoneNames.zoneNames3") },
+      { game_id: '75', name: translate("maps.chinaTown.zoneNames.zoneNames4") },
+      { game_id: '78', name: translate("maps.chinaTown.zoneNames.zoneNames5") },
+      { game_id: '73', name: translate("maps.chinaTown.zoneNames.zoneNames6") },
+      { game_id: '76', name: translate("maps.chinaTown.zoneNames.zoneNames7") },
+      { game_id: '79', name: translate("maps.chinaTown.zoneNames.zoneNames8") },
     ];
     const law_urls = ['https://www.bilibili.com/video/BV1QGpF6CEos', ''];
 
     const ciphers = [
-      { id: 'E_2', name: translate("maps.chinaTown.cipher.e2.name"), location: [1094, 563], feature: translate("maps.chinaTown.cipher.e2.feature"), locked: true },
-      { id: 'E_1', name: translate("maps.chinaTown.cipher.e1.name"), location: [1042, 249], feature: translate("maps.chinaTown.cipher.e1.feature") },
-      { id: 'E_3', name: translate("maps.chinaTown.cipher.e3.name"), location: [1103, 841], feature: translate("maps.chinaTown.cipher.e3.feature") },
-      { id: 'M_1', name: translate("maps.chinaTown.cipher.m1.name"), location: [760, 332], feature: translate("maps.chinaTown.cipher.m1.feature") },
-      { id: 'M_2', name: translate("maps.chinaTown.cipher.m2.name"), location: [705, 630], feature: translate("maps.chinaTown.cipher.m2.feature") },
-      { id: 'M_3', name: translate("maps.chinaTown.cipher.m3.name"), location: [500, 694], feature: translate("maps.chinaTown.cipher.m3.feature") },
-      { id: 'M_4', name: translate("maps.chinaTown.cipher.m4.name"), location: [454, 818], feature: translate("maps.chinaTown.cipher.m4.feature") },
-      { id: 'M_5', name: translate("maps.chinaTown.cipher.m5.name"), location: [881, 976], feature: translate("maps.chinaTown.cipher.m5.feature") },
-      { id: 'W_1', name: translate("maps.chinaTown.cipher.w1.name"), location: [344, 220], feature: translate("maps.chinaTown.cipher.w1.feature") },
-      { id: 'W_2', name: translate("maps.chinaTown.cipher.w2.name"), location: [407, 341], feature: translate("maps.chinaTown.cipher.w2.feature") },
-      { id: 'W_3', name: translate("maps.chinaTown.cipher.w3.name"), location: [118, 534], feature: translate("maps.chinaTown.cipher.w3.feature") },
-      { id: 'W_4', name: translate("maps.chinaTown.cipher.w4.name"), location: [176, 792], feature: translate("maps.chinaTown.cipher.w4.feature") },
+      { id: 'E_2', pos_id: 22104, name: translate("maps.chinaTown.cipher.e2.name"), location: [1094, 563], feature: translate("maps.chinaTown.cipher.e2.feature"), locked: true },
+      { id: 'E_1', pos_id: 22105, name: translate("maps.chinaTown.cipher.e1.name"), location: [1042, 249], feature: translate("maps.chinaTown.cipher.e1.feature") },
+      { id: 'E_3', pos_id: 22106, name: translate("maps.chinaTown.cipher.e3.name"), location: [1103, 841], feature: translate("maps.chinaTown.cipher.e3.feature") },
+      { id: 'M_1', pos_id: 22109, name: translate("maps.chinaTown.cipher.m1.name"), location: [760, 332], feature: translate("maps.chinaTown.cipher.m1.feature") },
+      { id: 'M_2', pos_id: 22114, name: translate("maps.chinaTown.cipher.m2.name"), location: [705, 630], feature: translate("maps.chinaTown.cipher.m2.feature") },
+      { id: 'M_3', pos_id: 22108, name: translate("maps.chinaTown.cipher.m3.name"), location: [500, 694], feature: translate("maps.chinaTown.cipher.m3.feature") },
+      { id: 'M_4', pos_id: 22102, name: translate("maps.chinaTown.cipher.m4.name"), location: [454, 818], feature: translate("maps.chinaTown.cipher.m4.feature") },
+      { id: 'M_5', pos_id: 22103, name: translate("maps.chinaTown.cipher.m5.name"), location: [881, 976], feature: translate("maps.chinaTown.cipher.m5.feature") },
+      { id: 'W_1', pos_id: 22110, name: translate("maps.chinaTown.cipher.w1.name"), location: [344, 220], feature: translate("maps.chinaTown.cipher.w1.feature") },
+      { id: 'W_2', pos_id: 22101, name: translate("maps.chinaTown.cipher.w2.name"), location: [407, 341], feature: translate("maps.chinaTown.cipher.w2.feature") },
+      { id: 'W_3', pos_id: 22112, name: translate("maps.chinaTown.cipher.w3.name"), location: [118, 534], feature: translate("maps.chinaTown.cipher.w3.feature") },
+      { id: 'W_4', pos_id: 22107, name: translate("maps.chinaTown.cipher.w4.name"), location: [176, 792], feature: translate("maps.chinaTown.cipher.w4.feature") },
     ];
 
     const cipherCombinations = [
@@ -2341,7 +2435,8 @@ export const MAPS_DATA = [
 
     return {
       mapId, mapName, mapNameEn,
-      mapImage, mapSize, widthM, zonesInfo, zoneNames,
+      game_id, scaleRange, rotateWorldAxes,
+      mapImage, mapSize, widthM, zonesInfo, zones,
       law_urls, ciphers, cipherCombinations, cipherAll, fixedHint, hints,
       escapeDoors, dungeons, rocketChairs, rocketChairCombinations, rocketChairAll, lockers, chests,
       basements, spawnPoints, spawnPointCombinations, fixedSpawns,
@@ -2391,31 +2486,41 @@ export const MAPS_DATA = [
     const mapImage = 'https://patchwiki.biligame.com/images/dwrg/f/f7/40wez8dwwtlpyuljfmydkle6lpp0gdv.png';
     const mapSize = [1247, 1265];
 
+    const game_id = 75;
+    const scaleRange = [0.5, 1.1];
+    const rotateWorldAxes = false;
+
     const widthM = 133.8;
     const zonesInfo = [41.5, 40.5, 393.2, 381.5, 3, 3];
-    const zoneNames = [
-      translate("maps.darkwoods.zoneNames.zoneNames0"), translate("maps.darkwoods.zoneNames.zoneNames1"), translate("maps.darkwoods.zoneNames.zoneNames2"),
-      translate("maps.darkwoods.zoneNames.zoneNames3"), translate("maps.darkwoods.zoneNames.zoneNames4"), translate("maps.darkwoods.zoneNames.zoneNames5"),
-      translate("maps.darkwoods.zoneNames.zoneNames6"), translate("maps.darkwoods.zoneNames.zoneNames7"), translate("maps.darkwoods.zoneNames.zoneNames8")
+    const zones = [
+      { game_id: '80', name: translate("maps.darkwoods.zoneNames.zoneNames0") },
+      { game_id: '83', name: translate("maps.darkwoods.zoneNames.zoneNames1") },
+      { game_id: '86', name: translate("maps.darkwoods.zoneNames.zoneNames2") },
+      { game_id: '81', name: translate("maps.darkwoods.zoneNames.zoneNames3") },
+      { game_id: '84', name: translate("maps.darkwoods.zoneNames.zoneNames4") },
+      { game_id: '87', name: translate("maps.darkwoods.zoneNames.zoneNames5") },
+      { game_id: '82', name: translate("maps.darkwoods.zoneNames.zoneNames6") },
+      { game_id: '85', name: translate("maps.darkwoods.zoneNames.zoneNames7") },
+      { game_id: '88', name: translate("maps.darkwoods.zoneNames.zoneNames8") },
     ];
     const law_urls = [];
 
     const ciphers = [
-      { id: 'W_1', name: translate("maps.darkwoods.cipher.w1.name"), location: [379, 265], feature: translate("maps.darkwoods.cipher.w1.feature") },
-      { id: 'W_2', name: translate("maps.darkwoods.cipher.w2.name"), location: [261, 442], feature: translate("maps.darkwoods.cipher.w2.feature") },
-      { id: 'W_3', name: translate("maps.darkwoods.cipher.w3.name"), location: [412, 728], feature: translate("maps.darkwoods.cipher.w3.feature") },
-      { id: 'W_4', name: translate("maps.darkwoods.cipher.w4.name"), location: [412, 952], feature: translate("maps.darkwoods.cipher.w4.feature") },
-      { id: 'M_1', name: translate("maps.darkwoods.cipher.m1.name"), location: [534, 278], feature: translate("maps.darkwoods.cipher.m1.feature") },
-      { id: 'M_2', name: translate("maps.darkwoods.cipher.m2.name"), location: [648, 406], feature: translate("maps.darkwoods.cipher.m2.feature") },
-      { id: 'E_3', name: translate("maps.darkwoods.cipher.e3.name"), location: [1059, 548], feature: translate("maps.darkwoods.cipher.e3.feature") },
-      { id: 'M_3', name: translate("maps.darkwoods.cipher.m3.name"), location: [788, 651], feature: translate("maps.darkwoods.cipher.m3.feature") },
-      { id: 'E_1', name: translate("maps.darkwoods.cipher.e1.name"), location: [1097, 213], feature: translate("maps.darkwoods.cipher.e1.feature") },
-      { id: 'E_2', name: translate("maps.darkwoods.cipher.e2.name"), location: [896, 399], feature: translate("maps.darkwoods.cipher.e2.feature") },
-      { id: 'E_4', name: translate("maps.darkwoods.cipher.e4.name"), location: [881, 915], feature: translate("maps.darkwoods.cipher.e4.feature") },
-      { id: 'E_5', name: translate("maps.darkwoods.cipher.e5.name"), location: [1074, 880], feature: translate("maps.darkwoods.cipher.e5.feature") },
-      { id: 'M_4', name: translate("maps.darkwoods.cipher.m4.name"), location: [673, 733], feature: translate("maps.darkwoods.cipher.m4.feature") },
-      { id: 'M_5', name: translate("maps.darkwoods.cipher.m5.name"), location: [778, 988], feature: translate("maps.darkwoods.cipher.m5.feature") },
-      { id: 'M_6', name: translate("maps.darkwoods.cipher.m6.name"), location: [633, 1098], feature: translate("maps.darkwoods.cipher.m6.feature") },
+      { id: 'W_1', pos_id: null, name: translate("maps.darkwoods.cipher.w1.name"), location: [379, 265], feature: translate("maps.darkwoods.cipher.w1.feature") },
+      { id: 'W_2', pos_id: 93024, name: translate("maps.darkwoods.cipher.w2.name"), location: [261, 442], feature: translate("maps.darkwoods.cipher.w2.feature") },
+      { id: 'W_3', pos_id: null, name: translate("maps.darkwoods.cipher.w3.name"), location: [412, 728], feature: translate("maps.darkwoods.cipher.w3.feature") },
+      { id: 'W_4', pos_id: 93023, name: translate("maps.darkwoods.cipher.w4.name"), location: [412, 952], feature: translate("maps.darkwoods.cipher.w4.feature") },
+      { id: 'M_1', pos_id: 93036, name: translate("maps.darkwoods.cipher.m1.name"), location: [534, 278], feature: translate("maps.darkwoods.cipher.m1.feature") },
+      { id: 'M_2', pos_id: 93025, name: translate("maps.darkwoods.cipher.m2.name"), location: [648, 406], feature: translate("maps.darkwoods.cipher.m2.feature") },
+      { id: 'E_3', pos_id: 93021, name: translate("maps.darkwoods.cipher.e3.name"), location: [1059, 548], feature: translate("maps.darkwoods.cipher.e3.feature") },
+      { id: 'M_3', pos_id: 93026, name: translate("maps.darkwoods.cipher.m3.name"), location: [788, 651], feature: translate("maps.darkwoods.cipher.m3.feature") },
+      { id: 'E_1', pos_id: 93027, name: translate("maps.darkwoods.cipher.e1.name"), location: [1097, 213], feature: translate("maps.darkwoods.cipher.e1.feature") },
+      { id: 'E_2', pos_id: 93029, name: translate("maps.darkwoods.cipher.e2.name"), location: [896, 399], feature: translate("maps.darkwoods.cipher.e2.feature") },
+      { id: 'E_4', pos_id: null, name: translate("maps.darkwoods.cipher.e4.name"), location: [881, 915], feature: translate("maps.darkwoods.cipher.e4.feature") },
+      { id: 'E_5', pos_id: 93031, name: translate("maps.darkwoods.cipher.e5.name"), location: [1074, 880], feature: translate("maps.darkwoods.cipher.e5.feature") },
+      { id: 'M_4', pos_id: 93034, name: translate("maps.darkwoods.cipher.m4.name"), location: [673, 733], feature: translate("maps.darkwoods.cipher.m4.feature") },
+      { id: 'M_5', pos_id: 93030, name: translate("maps.darkwoods.cipher.m5.name"), location: [778, 988], feature: translate("maps.darkwoods.cipher.m5.feature") },
+      { id: 'M_6', pos_id: 93035, name: translate("maps.darkwoods.cipher.m6.name"), location: [633, 1098], feature: translate("maps.darkwoods.cipher.m6.feature") },
     ];
 
     const cipherCombinations = [
@@ -2626,7 +2731,8 @@ export const MAPS_DATA = [
 
     return {
       mapId, mapName, mapNameEn,
-      mapImage, mapSize, widthM, zonesInfo, zoneNames,
+      game_id, scaleRange, rotateWorldAxes,
+      mapImage, mapSize, widthM, zonesInfo, zones,
       law_urls, ciphers, cipherCombinations, cipherAll, fixedHint, hints,
       escapeDoors, dungeons, rocketChairs, rocketChairCombinations, rocketChairAll, lockers, chests,
       basements, spawnPoints, spawnPointCombinations, fixedSpawns,

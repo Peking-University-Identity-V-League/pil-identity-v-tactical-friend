@@ -1,0 +1,677 @@
+// The worker and its main-thread fallback use the same bounded, data-only decoder.
+const MiB = 1024 * 1024;
+const limit = { file: 8 * MiB, total: 64 * MiB, segments: 256, events: 300_000, seconds: 3600 };
+const snapshotName = index => 'battle_frames_snapshot_' + index + '.txt';
+const uid = value => Number.isSafeInteger(value) && value >= 0;
+const position = value => Array.isArray(value) && value.length === 3
+  && value.every(v => Number.isFinite(v) && Math.abs(v) < 1e6);
+const differentMatch = (a, b) => typeof a === 'string' && typeof b === 'string' && a !== b;
+
+export class ReplayError extends Error {
+  constructor(code, params = {}) {
+    super(code);
+    this.code = code;
+    this.params = params;
+  }
+}
+
+export function collectReplayFiles(files) {
+  const byName = new Map(), snapshots = new Map();
+  let bytes = 0;
+  for (const file of files) {
+    if (file.webkitRelativePath && file.webkitRelativePath.split('/').length !== 2) continue;
+    const match = /^battle_frames_snapshot_(\d+)\.txt$/.exec(file.name);
+    if (!match && file.name !== 'game_info.txt' && file.name !== 'total_info.txt') continue;
+    const index = match ? Number(match[1]) : null;
+    if (byName.has(file.name) || snapshots.has(index)) throw new ReplayError('duplicate', { file: file.name });
+    if (file.size <= 0) throw new ReplayError('invalid', { file: file.name });
+    bytes += file.size;
+    if (file.size > limit.file || bytes > limit.total || index >= limit.segments) throw new ReplayError('limit');
+    byName.set(file.name, file);
+    if (match) snapshots.set(index, file);
+  }
+  const requireFile = (file, name) => {
+    if (!file) throw new ReplayError('missing', { file: name });
+    return file;
+  };
+  const game = requireFile(byName.get('game_info.txt'), 'game_info.txt');
+  const total = requireFile(byName.get('total_info.txt'), 'total_info.txt');
+  const last = Math.max(0, ...snapshots.keys());
+  const frames = Array.from({ length: last + 1 }, (_, i) => requireFile(snapshots.get(i), snapshotName(i)));
+  return { game, total, frames };
+}
+
+const utf8 = new TextDecoder('utf-8', { fatal: true });
+const dict = () => Object.create(null);
+const opaque = Symbol('ignored pickle object');
+
+// Only decode the pickle instructions supported by this format. Python classes,
+// callables, and BSON descriptors remain inert and are never loaded or invoked.
+function decodePickle(buffer) {
+  const data = new Uint8Array(buffer), view = new DataView(buffer);
+  const stack = [], marks = [], memo = new Map();
+  let cursor = 0, frameEnd = null, steps = 0;
+  const bad = () => { throw new Error('Invalid replay pickle'); };
+  const take = size => {
+    if (!Number.isSafeInteger(size) || size < 0 || cursor + size > (frameEnd ?? data.length)) bad();
+    const at = cursor;
+    cursor += size;
+    return at;
+  };
+  const byte = () => data[take(1)];
+  const uint = () => view.getUint32(take(4), true);
+  const string = size => utf8.decode(data.subarray(take(size), cursor));
+  const line = () => {
+    const end = data.indexOf(10, cursor);
+    if (end < 0 || end - cursor > 4096) bad();
+    const result = string(end - cursor);
+    take(1);
+    return result;
+  };
+  const pop = () => { if (!stack.length) bad(); return stack.pop(); };
+  const top = () => { if (!stack.length) bad(); return stack[stack.length - 1]; };
+  const group = () => {
+    const start = marks.pop();
+    if (start == null || start > stack.length) bad();
+    return stack.splice(start);
+  };
+  const put = (target, key, value) => {
+    if (!target || Object.getPrototypeOf(target) !== null) bad();
+    // Compound Python keys occur in fields outside the replay model.
+    if (typeof key === 'string' || typeof key === 'number' || typeof key === 'bigint') target[key] = value;
+  };
+  const pairs = (target, values) => {
+    if (values.length % 2) bad();
+    for (let i = 0; i < values.length; i += 2) put(target, values[i], values[i + 1]);
+  };
+  const append = (target, values) => {
+    if (!Array.isArray(target) || target.length + values.length > 400_000) bad();
+    for (const value of values) target.push(value);
+  };
+  const remember = key => {
+    if (!Number.isSafeInteger(key) || key < 0 || memo.size >= 350_000) bad();
+    memo.set(key, top());
+  };
+  const recall = key => { if (!memo.has(key)) bad(); stack.push(memo.get(key)); };
+  const long = size => {
+    if (size > 32) bad();
+    const at = take(size);
+    let n = 0n;
+    for (let i = size - 1; i >= 0; i--) n = (n << 8n) | BigInt(data[at + i]);
+    if (size && data[cursor - 1] & 128) n -= 1n << BigInt(8 * size);
+    return Number.isSafeInteger(Number(n)) ? Number(n) : n;
+  };
+  const inert = count => {
+    for (let i = 0; i < count; i++) pop();
+    stack.push(opaque);
+  };
+
+  while (cursor < data.length) {
+    if (frameEnd === cursor) frameEnd = null;
+    if (++steps > 5_000_000 || stack.length > 400_000 || marks.length > 128) bad();
+    switch (byte()) {
+      case 0x2e: // STOP
+        if (cursor !== data.length || stack.length !== 1 || marks.length) bad();
+        return pop();
+      case 0x80: if (byte() > 5) bad(); break;
+      case 0x95: {
+        if (frameEnd !== null) bad();
+        const size = Number(view.getBigUint64(take(8), true));
+        if (size > data.length - cursor) bad();
+        frameEnd = cursor + size;
+        break;
+      }
+      case 0x28: marks.push(stack.length); break;
+      case 0x30: pop(); break;
+      case 0x31: group(); break;
+      case 0x32: stack.push(top()); break;
+      case 0x4e: stack.push(null); break;
+      case 0x88: stack.push(true); break;
+      case 0x89: stack.push(false); break;
+      case 0x47: stack.push(view.getFloat64(take(8), false)); break;
+      case 0x4a: stack.push(view.getInt32(take(4), true)); break;
+      case 0x4b: stack.push(byte()); break;
+      case 0x4d: stack.push(view.getUint16(take(2), true)); break;
+      case 0x8a: stack.push(long(byte())); break;
+      case 0x8b: stack.push(long(uint())); break;
+      case 0x58: stack.push(string(uint())); break;
+      case 0x8c: stack.push(string(byte())); break;
+      case 0x8d: stack.push(string(Number(view.getBigUint64(take(8), true)))); break;
+      case 0x42: case 0x54: take(uint()); stack.push(opaque); break;
+      case 0x43: case 0x55: take(byte()); stack.push(opaque); break;
+      case 0x8e: case 0x96: take(Number(view.getBigUint64(take(8), true))); stack.push(opaque); break;
+      case 0x5d: case 0x29: case 0x8f: stack.push([]); break;
+      case 0x7d: stack.push(dict()); break;
+      case 0x6c: case 0x74: case 0x91: stack.push(group()); break;
+      case 0x64: { const target = dict(); pairs(target, group()); stack.push(target); break; }
+      case 0x85: stack.push([pop()]); break;
+      case 0x86: { const b = pop(), a = pop(); stack.push([a, b]); break; }
+      case 0x87: { const c = pop(), b = pop(), a = pop(); stack.push([a, b, c]); break; }
+      case 0x61: { const value = pop(); append(top(), [value]); break; }
+      case 0x65: case 0x90: { const values = group(); append(top(), values); break; }
+      case 0x73: { const value = pop(), key = pop(); put(top(), key, value); break; }
+      case 0x75: { const values = group(); pairs(top(), values); break; }
+      case 0x71: remember(byte()); break;
+      case 0x72: remember(uint()); break;
+      case 0x94: remember(memo.size); break;
+      case 0x68: recall(byte()); break;
+      case 0x6a: recall(uint()); break;
+      case 0x63: line(); line(); stack.push(opaque); break;
+      case 0x93: case 0x52: case 0x81: inert(2); break;
+      case 0x92: inert(3); break;
+      case 0x62: pop(); if (top() !== opaque) bad(); break;
+      case 0x82: take(1); stack.push(opaque); break;
+      case 0x83: take(2); stack.push(opaque); break;
+      case 0x84: take(4); stack.push(opaque); break;
+      default: bad();
+    }
+  }
+  return bad();
+}
+
+async function readFile(file) {
+  try {
+    const buffer = typeof file.arrayBuffer === 'function' ? await file.arrayBuffer() : await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsArrayBuffer(file);
+    });
+    if (buffer.byteLength !== file.size || buffer.byteLength > limit.file) throw new Error('Invalid file size');
+    return decodePickle(buffer);
+  } catch {
+    throw new ReplayError('invalid', { file: file.name });
+  }
+}
+
+function* permutations(values, start = 0) {
+  if (start === values.length) { yield values; return; }
+  for (let i = start; i < values.length; i++) {
+    [values[start], values[i]] = [values[i], values[start]];
+    yield* permutations(values, start + 1);
+    [values[start], values[i]] = [values[i], values[start]];
+  }
+}
+
+function legacyCipherOrders(axes, pool, evaluate) {
+  // Use the widest triangle so the provisional transform stays stable over the other anchors.
+  let triangle, area = 0;
+  for (let i = 0; i < axes.length - 2; i++) {
+    for (let j = i + 1; j < axes.length - 1; j++) {
+      for (let k = j + 1; k < axes.length; k++) {
+        const [[x, z], [u, v], [s, t]] = [axes[i], axes[j], axes[k]];
+        const cross = (u - x) * (t - z) - (s - x) * (v - z);
+        if (Math.abs(cross) > Math.abs(area)) {
+          area = cross;
+          triangle = [i, j, k];
+        }
+      }
+    }
+  }
+  if (!triangle) return;
+  const [i, j, k] = triangle;
+  const [[x, z], [u, v], [s, t]] = triangle.map(index => axes[index]);
+  const remaining = axes.flatMap(([px, pz], index) => {
+    if (triangle.includes(index)) return [];
+    const b = ((px - x) * (t - z) - (s - x) * (pz - z)) / area;
+    const c = ((u - x) * (pz - z) - (px - x) * (v - z)) / area;
+    return [{ index, a: 1 - b - c, b, c }];
+  });
+  const order = new Array(axes.length);
+  function assign(candidates, depth, used) {
+    if (depth === candidates.length) {
+      evaluate(order);
+      return;
+    }
+    const { index, targets } = candidates[depth];
+    for (const target of targets) {
+      if (used.has(target)) continue;
+      order[index] = target;
+      used.add(target);
+      assign(candidates, depth + 1, used);
+      used.delete(target);
+    }
+  }
+  for (const first of pool) {
+    for (const second of pool) {
+      if (second === first) continue;
+      for (const third of pool) {
+        if (third === first || third === second) continue;
+        const candidates = remaining.map(({ index, a, b, c }) => {
+          const px = a * first.location[0] + b * second.location[0] + c * third.location[0];
+          const py = a * first.location[1] + b * second.location[1] + c * third.location[1];
+          // Each of the three triangle points and the candidate may deviate up to 6 px.
+          return { index, targets: pool.filter(p => Math.hypot(px - p.location[0], py - p.location[1]) <= 24) };
+        });
+        if (candidates.some(({ targets }) => !targets.length)) continue;
+        order[i] = first;
+        order[j] = second;
+        order[k] = third;
+        assign(candidates, 0, new Set([first, second, third]));
+      }
+    }
+  }
+}
+
+function matchCipherGroup(ciphers, map) {
+  const n = ciphers.length;
+  if (n !== 7) throw new ReplayError('calibration');
+  // Some maps use rotated board axes relative to replay X/Z.
+  const mapAxes = ([x, , z]) => map.rotateWorldAxes ? [-z, x] : [x, z];
+  const anchorAxes = ciphers.map(({ pos }) => mapAxes(pos));
+  const meanX = anchorAxes.reduce((sum, [x]) => sum + x, 0) / n;
+  const meanZ = anchorAxes.reduce((sum, [, z]) => sum + z, 0) / n;
+  const centered = anchorAxes.map(([x, z]) => [x - meanX, z - meanZ]);
+  let xx = 0, xz = 0, zz = 0;
+  for (const [x, z] of centered) { xx += x * x; xz += x * z; zz += z * z; }
+  const det = xx * zz - xz * xz;
+  if (!(det > 1)) throw new ReplayError('calibration');
+  const labels = new Map(map.ciphers.map(cipher => [cipher.id, cipher]));
+  const knownPositions = new Set(map.ciphers.map(cipher => cipher.pos_id).filter(Number.isInteger));
+  const [minScale, maxScale] = map.scaleRange;
+  let best = null, second = Infinity;
+  function evaluate(order, group, meanU, meanV) {
+    let xu = 0, zu = 0, xv = 0, zv = 0;
+    for (let i = 0; i < n; i++) {
+      const posId = ciphers[i].pos_id;
+      if (knownPositions.has(posId) && order[i].pos_id !== posId) return;
+      const [x, z] = centered[i], [u, v] = order[i].location;
+      xu += x * (u - meanU); zu += z * (u - meanU);
+      xv += x * (v - meanV); zv += z * (v - meanV);
+    }
+    const a = (zz * xu - xz * zu) / det, b = (xx * zu - xz * xu) / det;
+    const c = (zz * xv - xz * zv) / det, d = (xx * zv - xz * xv) / det;
+    // Once oriented, the first axis increases with pixel X and the second decreases with pixel Y.
+    // Reject reflected/swapped or degenerate fits, even if they align seven anchor points.
+    if (a < minScale || a > maxScale || -d < minScale || -d > maxScale
+        || Math.abs(b) > minScale * 0.24 || Math.abs(c) > minScale * 0.24) return;
+    let sum = 0, max = 0;
+    for (let i = 0; i < n; i++) {
+      const [x, z] = centered[i], [u, v] = order[i].location;
+      const error = Math.hypot(a * x + b * z + meanU - u, c * x + d * z + meanV - v);
+      sum += error ** 2; max = Math.max(max, error);
+    }
+    const rms = Math.sqrt(sum / n);
+    if (!best || rms < best.rms) {
+      second = best?.rms ?? Infinity;
+      best = { rms, max, group, targets: [...order], toMap: pos => {
+        const [x, z] = mapAxes(pos);
+        return [
+          (a * (x - meanX) + b * (z - meanZ) + meanU) / map.size[0],
+          (c * (x - meanX) + d * (z - meanZ) + meanV) / map.size[1],
+        ];
+      } };
+    } else second = Math.min(second, rms);
+  }
+  const center = points => [
+    points.reduce((sum, p) => sum + p.location[0], 0) / n,
+    points.reduce((sum, p) => sum + p.location[1], 0) / n,
+  ];
+  const reliable = maxRms => best && best.rms <= maxRms && best.max <= 6 && second - best.rms >= 2;
+  map.combinations.forEach((ids, group) => {
+    if (ids.length !== n || ids.some(id => !labels.has(id))) return;
+    const targets = ids.map(id => labels.get(id));
+    const [meanU, meanV] = center(targets);
+    for (const order of permutations(targets)) evaluate(order, group, meanU, meanV);
+  });
+  if (reliable(3)) return best;
+  best = null;
+  second = Infinity;
+  legacyCipherOrders(anchorAxes, map.ciphers, order => evaluate(order, null, ...center(order)));
+  // Some hand-measured legacy points add a small amount of error across all seven anchors.
+  if (!reliable(4)) throw new ReplayError('calibration');
+  return best;
+}
+
+const roundTime = time => Math.round(time * 1000) / 1000;
+const isTime = time => Number.isFinite(time) && time >= 0 && time <= limit.seconds;
+
+function normalizeTrack(points, toMap) {
+  points.sort((a, b) => a.time - b.time || a.priority - b.priority);
+  const unique = [];
+  for (const point of points) {
+    const last = unique[unique.length - 1];
+    if (last?.time === point.time) unique[unique.length - 1] = point;
+    else unique.push(point);
+  }
+  const output = [];
+  for (let i = 0; i < unique.length; i++) {
+    const { time, pos } = unique[i], prev = unique[i - 1];
+    const broken = !!prev && (time - prev.time > 1.5 || Math.hypot(pos[0] - prev.pos[0], pos[2] - prev.pos[2]) > 80
+      || Math.abs(pos[1] - prev.pos[1]) > 35);
+    const last = output[output.length - 1];
+    if (i === unique.length - 1 || !last || broken || time - last[0] >= 0.15) {
+      if (broken && prev.time !== last?.[0]) output.push([prev.time, ...toMap(prev.pos), false, prev.pos[1]]);
+      output.push([time, ...toMap(pos), broken, pos[1]]);
+    }
+  }
+  return output;
+}
+
+function identifySpawnGroup(players, groups, toPixels) {
+  const hunter = players.find(p => p.camp === 'hunter');
+  const survivors = players.filter(p => p.camp === 'survivor').map(p => toPixels(p.points[0].pos));
+  const [hx, hy] = toPixels(hunter.points[0].pos);
+  const scores = groups.flatMap(({ hunter: [x, y], survivor }, index) => {
+    const hunterDistance = Math.hypot(hx - x, hy - y);
+    if (hunterDistance > 40 || survivor.length !== survivors.length) return [];
+    let best = Infinity;
+    for (const order of permutations([...survivor])) {
+      const distances = order.map(([px, py], i) => Math.hypot(px - survivors[i][0], py - survivors[i][1]));
+      // A first snapshot can already contain movement away from the spawn point.
+      if (distances.some(distance => distance > 100)) continue;
+      const rms = Math.sqrt((hunterDistance ** 2 + distances.reduce((sum, d) => sum + d ** 2, 0)) / players.length);
+      best = Math.min(best, rms);
+    }
+    return Number.isFinite(best) ? [{ index, rms: best }] : [];
+  }).sort((a, b) => a.rms - b.rms);
+  return scores.length && (scores[1]?.rms ?? Infinity) - scores[0].rms >= 15 ? scores[0].index : null;
+}
+
+function identifyLayouts(points, map, dungeon) {
+  const chairs = points.filter(point => point.type === 'chair');
+  const ground = chairs.filter(point => !point.basement);
+  const underground = chairs.filter(point => point.basement);
+  const matches = (anchors, recorded) => {
+    const available = new Set(recorded);
+    return anchors.length > 0 && anchors.every(point => {
+      const [x, , z] = point.length === 3 ? point : [point[0], 0, point[1]];
+      let nearest = null, distance = 14;
+      for (const candidate of available) {
+        const d = Math.hypot(x - candidate.xy[0] * map.size[0], z - candidate.xy[1] * map.size[1]);
+        if (d < distance) { distance = d; nearest = candidate; }
+      }
+      return nearest !== null && available.delete(nearest);
+    });
+  };
+  const groups = map.chairGroups;
+  const chairSets = groups?.sets.length === 0 ? [groups.fixed] : groups?.sets ?? [];
+  const chairMatches = chairSets.map((set, index) => matches(set, ground) ? index : -1).filter(index => index >= 0);
+  const basements = (map.basements ?? []).map((b, index) => matches(b.rocketChairs, underground) ? index : -1)
+    .filter(index => index >= 0);
+  const dungeons = dungeon ? map.dungeons.flatMap(([x, y], index) =>
+    Math.hypot(x - dungeon[0], y - dungeon[1]) <= 18 ? [index] : []) : [];
+  return {
+    dungeonGroup: dungeons.length === 1 ? dungeons[0] : null,
+    chairGroup: chairMatches.length === 1 ? chairMatches[0] : null,
+    basementGroup: basements.length === 1 ? basements[0] : null,
+  };
+}
+
+function createCipherRecorder() {
+  const streams = new Map();
+  const starts = new Map();
+  // Index starts by player and time so nearby broadcasts can be matched without scanning the whole replay.
+  const bucket = time => Math.floor(time / 0.05);
+  const nearby = (time, player) => {
+    const b = bucket(time);
+    return [b - 1, b, b + 1].flatMap(i => starts.get(player + ':' + i) ?? [])
+      .filter(start => Math.abs(start.time - time) <= 0.05);
+  };
+  return {
+    read(time, data, ciphers, players) {
+      const { func, id, args } = data ?? {};
+      if (func === 'broadcast_all') {
+        const start = args?.[0];
+        if (start?.opt !== 1 || !players.has(start.uid) || !ciphers.has(start.target_uid)) return;
+        const key = start.uid + ':' + bucket(time);
+        if (!starts.has(key)) starts.set(key, []);
+        starts.get(key).push({ time, target: start.target_uid });
+        return;
+      }
+      if (!uid(id) || !Array.isArray(args)) return;
+      const [value, rate, fixers] = args;
+      const isProgress = func === 'client_update_process' && fixers && typeof fixers === 'object'
+        && !Array.isArray(fixers) && Number.isFinite(value) && value >= 0 && value <= 100 && Number.isFinite(rate);
+      const isDone = func === 'process_fix_compete' && Array.isArray(value)
+        && Number.isInteger(rate) && rate >= 0 && rate <= 4;
+      const isForced = func === 'complete_fixed_by_door';
+      if (!isProgress && !isDone && !isForced) return;
+      if (!streams.has(id)) streams.set(id, { id, samples: [], done: null, forcedAt: null });
+      const stream = streams.get(id);
+      if (isProgress) {
+        const fixerIds = Object.keys(fixers).map(Number).filter(uid);
+        stream.samples.push({ time, value, rate, players: fixerIds.filter(player => players.has(player)),
+          unknownFixer: fixerIds.some(player => !players.has(player)) });
+      }
+      if (isDone && stream.done === null) {
+        const participants = [...value, ...(Array.isArray(fixers) ? fixers : [])];
+        stream.done = { time, order: rate, players: [...new Set(participants.filter(player => players.has(player)))] };
+      }
+      if (isForced && stream.forcedAt === null) stream.forcedAt = time;
+    },
+    resolve(ciphers, markers, events) {
+      const tracks = new Map([...ciphers].map(uid => [uid, { samples: [], doneAt: null, forcedAt: null }]));
+      for (const stream of streams.values()) {
+        const done = stream.done;
+        const sameTime = done ? markers.filter(mark => Math.abs(mark.time - done.time) <= 0.15) : [];
+        const sameOrder = sameTime.filter(mark => mark.order === done.order);
+        const candidates = sameOrder.length ? sameOrder : sameTime.filter(mark => mark.order == null);
+        stream.marker = candidates.length === 1 ? candidates[0] : null;
+        const strong = stream.marker?.target ?? (ciphers.has(stream.id) ? stream.id : null);
+        const related = new Set();
+        if (strong == null) {
+          for (const sample of stream.samples) {
+            for (const player of sample.players) {
+              const matches = new Set(nearby(sample.time, player).map(start => start.target));
+              if (matches.size === 1) related.add(matches.values().next().value);
+            }
+          }
+        }
+        stream.target = strong ?? (related.size === 1 ? related.values().next().value : null);
+      }
+      const byTarget = new Map();
+      for (const stream of streams.values()) {
+        if (stream.target == null) continue;
+        if (!byTarget.has(stream.target)) byTarget.set(stream.target, []);
+        byTarget.get(stream.target).push(stream);
+      }
+      for (const [target, sources] of byTarget) {
+        if (sources.length !== 1) continue;
+        const { samples, forcedAt } = sources[0];
+        const track = tracks.get(target);
+        track.samples = samples.filter(sample => forcedAt == null || sample.time < forcedAt - 0.05 || sample.value < 100)
+          .sort((a, b) => a.time - b.time);
+        track.forcedAt = forcedAt;
+      }
+      for (const marker of markers) {
+        const { target, time, players } = marker;
+        events.push({ type: 'cipher', target, time, players });
+        tracks.get(target).doneAt ??= time;
+      }
+      for (const { done, target, marker } of streams.values()) {
+        if (!done || marker) continue;
+        const track = tracks.get(target);
+        if (track?.doneAt != null && Math.abs(track.doneAt - done.time) <= 0.15) continue;
+        if (track && track.doneAt == null) track.doneAt = done.time;
+        events.push({ type: 'cipher', time: done.time, target, players: done.players });
+      }
+      return tracks;
+    },
+  };
+}
+
+export async function parseReplay(files, maps, { roleIds = {}, progress = () => {}, cancelled = () => false } = {}) {
+  const { game, total, frames } = collectReplayFiles(files);
+  const gameInfo = await readFile(game);
+  if (!gameInfo?.genius_data || typeof gameInfo.genius_data !== 'object') throw new ReplayError('invalid', { file: game.name });
+  const meta = await readFile(total);
+  if (!meta || typeof meta !== 'object') throw new ReplayError('invalid', { file: total.name });
+  if (differentMatch(gameInfo.room_guuid, meta.room_guuid)) throw new ReplayError('mixed', { file: game.name });
+  if (meta.version !== 1) {
+    throw new ReplayError('version', { version: typeof meta.version === 'number' ? meta.version : '?' });
+  }
+  const t0 = meta.begin_battle_time_client, origin = meta.first_happen_time;
+  const markers = meta.markers ?? [];
+  if (!Number.isFinite(t0) || !isTime(origin - t0) || !Array.isArray(markers) || markers.length > 1000) {
+    throw new ReplayError('invalid', { file: total.name });
+  }
+  for (const [index, span] of Object.entries(meta.video_frame ?? {})) {
+    const i = Number(index);
+    const emptyTail = span && span.t1 == null && span.t2 == null;
+    if (!Number.isInteger(i) || i < 0 || i >= limit.segments || !span || (!emptyTail
+        && (!Number.isFinite(span.t1) || !Number.isFinite(span.t2)
+          || !isTime(span.t1 - t0) || !isTime(span.t2 - t0) || span.t2 < span.t1))) {
+      throw new ReplayError('invalid', { file: total.name });
+    }
+    if (i >= frames.length) throw new ReplayError('missing', { file: snapshotName(i) });
+  }
+
+  let map, players, ciphers, entities, calibration, hasZoneSelection, count = 0, duration = 0;
+  let cameraEnd = Infinity, rotationEnd = Infinity;
+  const events = [];
+  const gateEvents = [];
+  const cipherRecorder = createCipherRecorder();
+  const cipherMarkers = [];
+  let cipherUids;
+  const talentByUid = new Map(Object.values(gameInfo.genius_data).filter(p => uid(p?.uid)).map(p => [p.uid, p]));
+  for (let index = 0; index < frames.length; index++) {
+    if (cancelled()) throw new ReplayError('cancelled');
+    const file = frames[index], segment = await readFile(file);
+    if (!Array.isArray(segment?.data)) throw new ReplayError('invalid', { file: file.name });
+    if (index === 0) {
+      const first = segment.data[0]?.snap_shot?.event_data;
+      if (!first?.entities || !Number.isInteger(first.scene_id)) throw new ReplayError('invalid', { file: file.name });
+      map = maps.find(profile => profile.sceneId === first.scene_id);
+      if (!map) throw new ReplayError('map', { scene: first.scene_id });
+      if (differentMatch(first.guuid, meta.room_guuid)
+          || (meta.zone_select_info?.scene_id != null && meta.zone_select_info.scene_id !== first.scene_id)) {
+        throw new ReplayError('mixed', { file: file.name });
+      }
+      hasZoneSelection = typeof first.has_select_zone_stage === 'boolean' ? first.has_select_zone_stage : !!meta.zone_select_info;
+      // Photo-world copies point to their real-world counterpart via out_photo_uid.
+      // Survivor puppets share the player unit type, but do not belong to the roster.
+      entities = Object.values(first.entities).filter(e => uid(e?.uid) && position(e.pos)
+        && !(uid(e.out_photo_uid) && e.out_photo_uid > 0) && e.is_civilian_puppet !== true);
+      const zonePlayers = Array.isArray(meta.zone_select_info?.player_info) ? meta.zone_select_info.player_info : [];
+      players = new Map(entities.filter(e => e.unit_type === 1 || e.unit_type === 2).map(e => {
+        const info = talentByUid.get(e.uid);
+        const pid = Number.isSafeInteger(e.pid) ? e.pid : null;
+        const talents = Object.values(info?.show_genius_dict ?? {}).flatMap(branch => Array.isArray(branch)
+          ? branch.filter(pair => Array.isArray(pair) && Number.isSafeInteger(pair[0]) && Number.isSafeInteger(pair[1]))
+            .map(([id, level]) => [id, level]) : []);
+        // Older recordings omit unit_type from the zone selection records.
+        const matches = pid == null ? [] : zonePlayers.filter(p =>
+          p?.role_id === pid && (p.unit_type == null || p.unit_type === e.unit_type));
+        const camp = e.unit_type === 1 ? 'hunter' : 'survivor';
+        return [e.uid, { uid: e.uid, pid, role: roleIds[camp]?.[pid] ?? null, camp,
+          name: typeof e.player_name === 'string' ? e.player_name.slice(0, 64) : '',
+          zone: matches.length === 1 && Number.isSafeInteger(matches[0].zone_id) ? matches[0].zone_id : null,
+          talents, points: [{ time: 0, pos: e.pos, priority: 0 }], end: null }];
+      }));
+      if (players.size !== 5 || [...players.values()].filter(p => p.camp === 'hunter').length !== 1) throw new ReplayError('roster');
+      ciphers = entities.filter(e => e.unit_type === 3);
+      cipherUids = new Set(ciphers.map(cipher => cipher.uid));
+      calibration = matchCipherGroup(ciphers, map);
+    }
+    const span = meta.video_frame?.[index];
+    if (span?.t2 > 0) duration = Math.max(duration, span.t2 - t0);
+    for (const frame of segment.data) {
+      if (!frame || !Array.isArray(frame.battle_event)) throw new ReplayError('invalid', { file: file.name });
+      const snapshot = frame.snap_shot?.event_data;
+      if (differentMatch(snapshot?.guuid, meta.room_guuid)
+          || (snapshot?.scene_id != null && snapshot.scene_id !== map.sceneId)) {
+        throw new ReplayError('mixed', { file: file.name });
+      }
+      for (const entry of frame.battle_event) {
+        if (++count > limit.events) throw new ReplayError('limit');
+        if (!Array.isArray(entry) || !entry[1] || !isTime(entry[0] - t0)) throw new ReplayError('invalid', { file: file.name });
+        const [stamp, event] = entry;
+        if (span && (span.t2 <= 0 || stamp < span.t1 - 1 || stamp > span.t2 + 1)) throw new ReplayError('mixed', { file: file.name });
+        const time = roundTime(stamp - t0);
+        duration = Math.max(duration, time);
+        if (stamp >= origin) {
+          if (event.et === 8 && event.opt === 'camera_rot_end') cameraEnd = Math.min(cameraEnd, time);
+          if (event.et === 10150 && event.key === 'rot_end') rotationEnd = Math.min(rotationEnd, time);
+        }
+        const { func, args } = event.data ?? {}, arg = args?.[0];
+        let who, pos, priority;
+        if (func === 'handle_joystick_move_self_event' || func === 'handle_joystick_move_all_event') {
+          who = arg?.uid; pos = arg?.pos; priority = 1;
+        } else if (event.key === 'sync_position_and_direction' && event.sync_position) {
+          who = event.uid; pos = event.position; priority = 2;
+        }
+        if (players.has(who) && position(pos)) players.get(who).points.push({ time, pos, priority });
+        if (func === 'handle_attack_event' && players.has(arg?.hit_uid)) events.push({ time, type: 'hit', players: [arg.hit_uid] });
+        if (func === 'broadcast_hang_param' && players.has(arg?.hang_uid)) events.push({ time, type: 'chair', players: [arg.hang_uid] });
+        if (func === 'handle_rescure_event' && arg?.opt === 3 && players.has(arg.saved_uid)) {
+          events.push({ time, type: 'rescue', players: [arg.saved_uid] });
+        }
+        if (func === 'on_open_door_success' && args?.[1] === true && players.has(arg)) {
+          gateEvents.push({ time, type: 'gate', players: [arg] });
+        }
+        cipherRecorder.read(time, event.data, cipherUids, players);
+      }
+    }
+    progress(index + 1, frames.length);
+    if (index < frames.length - 1) await new Promise(resolve => setTimeout(resolve, 0));
+  }
+  if (!count || [...players.values()].some(player => player.points.length < 2)) throw new ReplayError('empty');
+  for (const marker of markers) {
+    if (!marker || !Number.isFinite(marker.time) || marker.time < 0) throw new ReplayError('invalid', { file: total.name });
+    const time = roundTime(marker.time + origin - t0), extra = marker.extra ?? {};
+    if (!isTime(time)) throw new ReplayError('invalid', { file: total.name });
+    duration = Math.max(duration, time);
+    if (marker.type === 'cipher_done' && cipherUids.has(extra.uid)) {
+      cipherMarkers.push({ time, target: extra.uid, order: extra.generator_num,
+        players: Array.isArray(extra.fixers) ? extra.fixers.filter(id => players.has(id)) : [] });
+    } else if (marker.type === 'gate_open') {
+      events.push({ time, type: 'gate', target: uid(extra.door_uid) ? extra.door_uid : null,
+        players: players.has(extra.opener_uid) ? [extra.opener_uid] : [] });
+    } else if (marker.type === 'eliminate' && players.has(extra.uid)) {
+      const player = players.get(extra.uid);
+      player.end = Math.min(time, player.end ?? Infinity);
+      events.push({ time, type: 'eliminate', players: [extra.uid] });
+    }
+  }
+  const cipherTracks = cipherRecorder.resolve(cipherUids, cipherMarkers, events);
+  for (const event of gateEvents) {
+    if (!events.some(other => other.type === 'gate' && Math.abs(other.time - event.time) < 1
+      && other.players[0] === event.players[0])) events.push(event);
+  }
+  events.sort((a, b) => a.time - b.time);
+  const { toMap, group, rms, targets } = calibration;
+  const toPixels = pos => toMap(pos).map((coord, axis) => coord * map.size[axis]);
+  const spawnGroup = hasZoneSelection ? null : identifySpawnGroup([...players.values()], map.spawnGroups, toPixels);
+  const roster = [...players.values()].map(({ points, ...player }) => ({ ...player, track: normalizeTrack(points, toMap) }));
+  const doors = map.doors.map(([x, y]) => [x / map.size[0], y / map.size[1]]);
+  const staticPoints = entities.filter(e => [4, 5, 6].includes(e.unit_type))
+    .map(e => ({ uid: e.uid, type: e.unit_type === 4 ? 'chair' : e.unit_type === 5 ? 'box' : 'gate',
+      xy: toMap(e.pos), basement: e.pos[1] < -20 }));
+  for (const event of events) {
+    if (event.type !== 'gate') continue;
+    const entity = staticPoints.find(point => point.type === 'gate' && point.uid === event.target);
+    const opener = roster.find(player => player.uid === event.players[0]);
+    // A door's RPC UID is not always the UID of an entity in the first snapshot.
+    const nearestTrackPoint = opener?.track.reduce((nearest, point) =>
+      !nearest || Math.abs(point[0] - event.time) < Math.abs(nearest[0] - event.time) ? point : nearest, null);
+    const xy = entity?.xy ?? (nearestTrackPoint && Math.abs(nearestTrackPoint[0] - event.time) < 2
+      ? nearestTrackPoint.slice(1, 3) : null);
+    const distances = xy ? doors.map(([x, y], index) => ({ index, d: Math.hypot(x - xy[0], y - xy[1]) }))
+      .sort((a, b) => a.d - b.d) : [];
+    if (distances[0]?.d < 0.05 && (distances[1]?.d ?? Infinity) - distances[0].d > 0.03) event.door = distances[0].index;
+  }
+  const dungeons = entities.filter(e => e.unit_type === 10);
+  const dungeon = dungeons.length === 1 ? toPixels(dungeons[0].pos) : null;
+  const playbackStart = [cameraEnd, rotationEnd].find(time => time < roundTime(duration)) ?? 0;
+  return {
+    version: 1, mapId: map.id, group, rms, duration: roundTime(duration), playbackStart,
+    matchType: Number.isSafeInteger(meta.match_type) ? meta.match_type : null,
+    players: roster,
+    ciphers: ciphers.map((c, i) => ({ uid: c.uid, id: targets[i].id, name: targets[i].name,
+      xy: targets[i].location.map((coord, axis) => coord / map.size[axis]), ...cipherTracks.get(c.uid) })),
+    staticPoints, doors, events, hasZoneSelection,
+    layouts: { ...identifyLayouts(staticPoints, map, dungeon), spawnGroup },
+  };
+}
+
+if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) {
+  self.onmessage = async ({ data: { files, map, roleIds } }) => {
+    try {
+      const replay = await parseReplay(files, map, { roleIds, progress: (done, total) => self.postMessage({ done, total }) });
+      self.postMessage({ replay });
+    } catch (error) {
+      self.postMessage({ error: { code: error.code ?? 'invalid', params: error.params ?? { file: '' } } });
+    }
+  };
+}

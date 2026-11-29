@@ -60,7 +60,7 @@ import {
   tacSpringBoxSizeDefEl,
   tacSpringBoxSizeEl,
 } from '../core/dom.js';
-import { tacDisplay, tacDrawSettings, tacSave } from '../core/persist.js';
+import { tacBoard, tacDisplay, tacDrawSettings, tacSave } from '../core/persist.js';
 import { S } from '../core/state.js';
 import { $ } from '../core/utils.js';
 import { MAPS_DATA } from '../data/maps.js';
@@ -182,6 +182,7 @@ function tacSetCipherAll(v) {
 
 function tacSetCipherDuo(v) {
   tacDisplay.cipherDuo = v;
+  delete tacBoard().cipherSnapshotIds;
   // 联合狩猎组数更少，当前组下标取模收敛，避免越界
   S.currentCipherIndex %= tacCipherCombos(MAPS_DATA[S.currentMapId]).length;
   renderTacCiphers();
