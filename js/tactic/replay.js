@@ -588,20 +588,18 @@ export function bindReplay(onAdd) {
     demo.disabled = true;
     try {
       const files = [];
-      const fetchFile = async name => {
+      const fetchFile = async (name, optional = false) => {
         const res = await fetch(base + name.replace(/\.txt$/, '.json'));
+        if (optional && res.status === 404) return false;
         if (!res.ok) throw new Error(name);
         files.push(new File([await res.arrayBuffer()], name));
+        return true;
       };
       await fetchFile('game_info.txt');
       await fetchFile('total_info.txt');
       for (let i = 0; ; i++) {
         const name = 'battle_frames_snapshot_' + i + '.txt';
-        try {
-          await fetchFile(name);
-        } catch {
-          break;
-        }
+        if (!await fetchFile(name, i > 0)) break;
       }
       help.close();
       pending = { files, folder: '01' };
