@@ -432,7 +432,7 @@ export const TAC_TALENT_TYPES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/8/8b/3nhtqryf6cqg7z97yoofqtvx2mfxyb9.png',
   },
   famine: {
-    game_id: 37,
+    game_id: 38,
     name: translate("talent.hunter.famine"),
     camp: 'hunter',
     ranges: {
@@ -489,7 +489,7 @@ export const TAC_TALENT_TYPES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/8/8b/osr474mxzxdslgkv7liwbjwdqy4ihhy.png',
   },
   addiction: {
-    game_id: 34,
+    game_id: 36,
     name: translate("talent.hunter.addiction"),
     camp: 'hunter',
     ranges: {
@@ -501,7 +501,7 @@ export const TAC_TALENT_TYPES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/e/eb/flp1movyr3427678u7a854cde31icqk.png',
   },
   nostalgic: {
-    game_id: 38,
+    game_id: 40,
     name: translate("talent.hunter.nostalgic"),
     camp: 'hunter',
     buff: { speedBuff: { aim: 'hunter', mult: 1.1, duration: 14 } },
@@ -636,13 +636,13 @@ export const TAC_TALENT_TYPES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/3/3b/9vr6n98dn8ncs3ey2a2j7r0pre662qz.png',
   },
   claustrophobia: {
-    game_id: 36,
+    game_id: 34,
     name: translate("talent.hunter.claustrophobia"),
     camp: 'hunter',
     icon: 'https://patchwiki.biligame.com/images/dwrg/7/7f/0r543j4h6te5jkei0gkpq1u9bug339h.png',
   },
   lingeringMight: {
-    game_id: 40,
+    game_id: 37,
     name: translate("talent.hunter.lingeringMight"),
     camp: 'hunter',
     buff: { speedBuff: { aim: 'hunter', mult: 1.1, duration: 50 } },
