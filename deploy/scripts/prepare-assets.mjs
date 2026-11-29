@@ -27,6 +27,7 @@ export async function prepareAssets(sourceRoot, commit, configRevision = 'local'
   await rm(output, { recursive: true, force: true });
   await mkdir(output, { recursive: true });
   let bytes = 0;
+  let replayBytes = 0;
   let files = 0;
   const clientAssets = [];
 
@@ -35,17 +36,25 @@ export async function prepareAssets(sourceRoot, commit, configRevision = 'local'
     const info = await lstat(sourcePath);
     if (!info.isFile() || info.isSymbolicLink()) throw new Error('Non-regular asset: ' + relativePath);
     bytes += info.size;
+    if (relativePath.startsWith('replay_reference' + sep)) replayBytes += info.size;
     files += 1;
-    if (bytes > 10 * 1024 * 1024 || files > 2000) throw new Error('Static asset budget exceeded');
+    const budget = 10 * 1024 * 1024;
+    if (bytes - replayBytes > budget || replayBytes > budget || files > 2000) throw new Error('Static asset budget exceeded');
     const target = join(output, relativePath);
     await mkdir(dirname(target), { recursive: true });
     await copyFile(sourcePath, target);
     clientAssets.push(relativePath.split(sep).join('/'));
   }
 
-  async function copyDirectory(relativePath, extension) {
+  async function copyDirectory(relativePath, extension, optional = false) {
     const folder = join(source, relativePath);
-    const info = await lstat(folder);
+    let info;
+    try {
+      info = await lstat(folder);
+    } catch (error) {
+      if (optional && error.code === 'ENOENT') return;
+      throw error;
+    }
     if (!info.isDirectory() || info.isSymbolicLink()) throw new Error('Invalid asset directory: ' + relativePath);
     for (const entry of await readdir(folder, { withFileTypes: true })) {
       if (entry.name.startsWith('.')) continue;
@@ -58,6 +67,7 @@ export async function prepareAssets(sourceRoot, commit, configRevision = 'local'
 
   await copyAsset('index.html');
   for (const [folder, extension] of allowedExtensions) await copyDirectory(folder, extension);
+  await copyDirectory('replay_reference', '.json', true);
   const htmlPath = join(output, 'index.html');
   let html = await readFile(htmlPath, 'utf8');
   if (!/<\/head\s*>/i.test(html)) throw new Error('Application HTML has no closing head');
