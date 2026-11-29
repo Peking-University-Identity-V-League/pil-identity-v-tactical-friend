@@ -465,6 +465,7 @@ export function syncReplayView(enabled = active) {
   $('ImportCard').hidden = !enabled;
   $('InfoCard').hidden = !enabled || !session;
   $('MatchCard').hidden = !enabled || !session;
+  $('Timeline').hidden = !enabled || !session;
   if (entering) $('ImportCard').open = true;
   syncImport();
   render();

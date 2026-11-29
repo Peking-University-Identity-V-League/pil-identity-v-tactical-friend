@@ -142,11 +142,7 @@ function enterTactic() {
 
 function syncTacSubCards() {
   syncReplayView(tacTool === 'replay');
-  if (tacTimelineEl) {
-    const show = tacTool === 'anim';
-    tacTimelineEl.style.display = show ? '' : 'none';
-    document.body.classList.toggle('tac-timeline-open', show);
-  }
+  tacTimelineEl.hidden = tacTool !== 'anim';
   // 「删除」与「撤销」一样是即时动作，不影响下方卡片
   if (tacTool === 'delete') return;
   tacManageCard.style.display = (tacTool === 'select' || tacTool === 'anim') ? '' : 'none';

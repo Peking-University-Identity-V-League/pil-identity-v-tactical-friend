@@ -61,11 +61,6 @@ try {
       <button class="tac-tool" id="tacExportBtn" data-i18n="ui.tac.tool.export"></button>
   </div>
   <button type="button" class="theme-toggle" id="themeToggle" aria-label="theme">🌙</button>
-  <div class="header-lang">
-    <button class="footer-lang-btn" id="footerLangBtn" type="button" aria-haspopup="true" aria-expanded="false"
-      title="" data-i18n-attributes="{&quot;title&quot;:&quot;ui.footer.language.message&quot;}"><span id="footerLangCurrent">简体中文</span><span class="footer-lang-arrow">▾</span></button>
-    <div class="footer-lang-menu" id="footerLangMenu" role="menu" hidden></div>
-  </div>
   </div>
   <div class="header-title">
     <h1 id="pageTitle" data-i18n="ui.title"></h1>
@@ -170,24 +165,8 @@ try {
           </span>
           <span class="arrow">▶</span>
         </summary>
-        <div class="tac-replay-body" id="tacReplaySession">
-          <div class="tac-manage-entry">
-            <div class="tac-manage-head" data-i18n="ui.replay.control.title"></div>
-            <button type="button" class="tac-anim-btn" id="tacReplayGo" data-i18n="ui.replay.control.go" hidden></button>
-            <div class="tac-replay-actions">
-              <button type="button" class="tac-anim-btn" id="tacReplayPlay" aria-pressed="false" data-i18n="ui.replay.control.play"></button>
-              <label class="tac-display-toggle"><span data-i18n="ui.replay.control.speed"></span>
-                <select class="tac-anim-btn" id="tacReplaySpeed">
-                  <option value="0.5">0.5×</option>
-                  <option value="1" selected>1×</option>
-                  <option value="2">2×</option>
-                  <option value="4">4×</option>
-                </select>
-              </label>
-              <output class="tac-timeline-time" id="tacReplayTime" for="tacReplayScrub"></output>
-            </div>
-            <input type="range" class="tac-timeline-scrub" id="tacReplayScrub" min="0" max="0" step="0.001" value="0"
-              data-i18n-attributes='{"aria-label":"ui.replay.control.timeline"}'>
+        <div class="tac-replay-body">
+          <div class="tac-replay-actions">
             <button type="button" class="tac-anim-btn" id="tacReplayAdd" data-i18n="ui.replay.control.add"></button>
           </div>
           <div class="tac-manage-entry">
@@ -931,7 +910,7 @@ try {
       </details>
     </div>
   </div>
-  <div class="tac-timeline" id="tacTimeline" style="display:none">
+  <div class="tac-timeline" id="tacTimeline" hidden>
     <div class="tac-timeline-ctl">
       <button type="button" class="tac-anim-btn tac-timeline-play" id="tacTimelinePlay">▶</button>
       <input type="range" class="tac-timeline-scrub" id="tacTimelineScrub" min="0" max="0" step="0.1" value="0">
@@ -940,6 +919,27 @@ try {
         title="" data-i18n-attributes="{&quot;title&quot;:&quot;ui.tac.anim.timeline.fold&quot;}">▾</button>
     </div>
     <div class="tac-timeline-tracks" id="tacTimelineTracks"></div>
+  </div>
+  <div class="tac-timeline tac-replay-timeline" id="tacReplayTimeline" role="group"
+    data-i18n-attributes='{"aria-label":"ui.replay.control.title"}' hidden>
+    <div class="tac-timeline-ctl">
+      <button type="button" class="tac-anim-btn tac-timeline-play" id="tacReplayPlay"
+        aria-pressed="false" data-i18n="ui.replay.control.play"></button>
+      <input type="range" class="tac-timeline-scrub" id="tacReplayScrub" min="0" max="0" step="0.001" value="0"
+        data-i18n-attributes='{"aria-label":"ui.replay.control.timeline"}'>
+      <output class="tac-timeline-time" id="tacReplayTime" for="tacReplayScrub"></output>
+    </div>
+    <div class="tac-replay-actions">
+      <label class="tac-display-toggle"><span data-i18n="ui.replay.control.speed"></span>
+        <select class="tac-anim-btn" id="tacReplaySpeed">
+          <option value="0.5">0.5×</option>
+          <option value="1" selected>1×</option>
+          <option value="2">2×</option>
+          <option value="4">4×</option>
+        </select>
+      </label>
+      <button type="button" class="tac-anim-btn" id="tacReplayGo" data-i18n="ui.replay.control.go" hidden></button>
+    </div>
   </div>
   </div>
 
@@ -1251,6 +1251,11 @@ try {
 
 <div class="footer">
   <div class="footer-lang">
+    <div class="footer-language">
+      <button class="footer-lang-btn" id="footerLangBtn" type="button" aria-haspopup="menu" aria-expanded="false"
+        aria-controls="footerLangMenu" data-i18n-attributes='{"title":"ui.footer.language.message"}'><span id="footerLangCurrent">简体中文</span><span class="footer-lang-arrow" aria-hidden="true">▴</span></button>
+      <div class="footer-lang-menu" id="footerLangMenu" role="menu" hidden></div>
+    </div>
     <button class="footer-lang-btn footer-updates-btn" id="footerUpdatesBtn" type="button"
       title="" aria-label="" data-i18n="ui.footer.updates.button.text" data-i18n-attributes="{&quot;title&quot;:&quot;ui.footer.updates.button.text&quot;,&quot;aria-label&quot;:&quot;ui.footer.updates.button.text&quot;}">
       <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">

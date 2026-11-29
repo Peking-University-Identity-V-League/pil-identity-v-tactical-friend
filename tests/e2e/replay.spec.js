@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
-import { expect, read, test, tool } from './helpers.js';
+import { expect, read, tab, test, tool } from './helpers.js';
 
 // A small protocol 4 fixture with synthetic positions and no player identifiers
 // from a real match. The last empty segment is valid.
@@ -83,6 +83,10 @@ async function writeReplayFolder(testInfo, name, entries) {
 
 test('replay folder import checks files, jumps to a cipher event and transfers selected roles with undo', async ({ page }, testInfo) => {
   await tool(page, 'replay');
+  const timeline = page.locator('#tacReplayTimeline');
+  const footer = page.locator('.footer');
+  await expect(timeline).toBeHidden();
+  await expect(footer).toBeVisible();
   const input = page.locator('#tacReplayFolder');
   const pathInput = page.locator('#tacReplayPath');
   const selectFolder = async (name, entries) => {
@@ -99,6 +103,8 @@ test('replay folder import checks files, jumps to a cipher event and transfers s
   await expect(pathInput).toHaveValue(basename(incomplete));
   await page.locator('#tacReplayStart').click();
   await expect(page.locator('#tacReplayStatus')).toContainText('battle_frames_snapshot_1.txt');
+  await expect(timeline).toBeHidden();
+  await expect(footer).toBeVisible();
   const fullPath = testInfo.outputPath('complete');
   await pathInput.fill(fullPath);
   await selectFolder('complete', recording);
@@ -106,6 +112,12 @@ test('replay folder import checks files, jumps to a cipher event and transfers s
   await expect(pathInput).toHaveAttribute('title', fullPath);
   await expect(page.locator('#tacReplayInfoCard')).toBeHidden();
   await page.locator('#tacReplayStart').click();
+  await expect(timeline).toBeVisible();
+  await expect(timeline).toHaveCSS('position', 'fixed');
+  await expect(timeline).toHaveCSS('bottom', '0px');
+  await expect(footer).toBeHidden();
+  await expect(page.locator('#tacReplayMatchCard #tacReplayPlay')).toHaveCount(0);
+  await expect(timeline.locator('#tacReplayAdd')).toHaveCount(0);
   await expect(page.locator('#tacReplayMatchCard + #tacReplayInfoCard')).toBeVisible();
   await expect(page.locator('#tacReplayScene li')).toHaveText([
     '第3组密码机', '第1组地窖', '未知组别狂欢之椅', '第1组地下室',
@@ -129,6 +141,16 @@ test('replay folder import checks files, jumps to a cipher event and transfers s
   const event = page.locator('#tacReplayEvents button').filter({ hasText: '密码机点亮' });
   await expect(event).toContainText('玩具商');
   await expect(page.locator('#tacReplayEvents')).not.toContainText('ReplayPlayer');
+  const play = timeline.locator('#tacReplayPlay');
+  await play.click();
+  await expect(play).toHaveAttribute('aria-pressed', 'true');
+  await tab(page, 'region');
+  await expect(timeline).toBeHidden();
+  await expect(footer).toBeVisible();
+  await tab(page, 'tactic');
+  await expect(timeline).toBeVisible();
+  await expect(play).toHaveAttribute('aria-pressed', 'false');
+  await expect(footer).toBeHidden();
   await event.click();
   await expect(page.locator('#tacReplayTime')).toHaveText('0:08.00 / 0:09.00');
   await expect(page.locator('.tac-replay-cipher.is-complete')).toHaveCount(1);
@@ -139,10 +161,22 @@ test('replay folder import checks files, jumps to a cipher event and transfers s
   await page.locator('#tacReplayStart').click();
   await expect(page.locator('#tacReplayStatus')).toContainText('game_info.txt');
   await expect(page.locator('.tac-replay-player:visible')).toHaveCount(4);
-  await page.locator('#tacReplayAdd').click();
+  await page.locator('#tacReplayMatchCard').getByRole('button', { name: '将此刻置入战术面板' }).click();
+  await expect(timeline).toBeHidden();
+  await expect(footer).toBeVisible();
   await expect(page.locator('.tac-token:visible')).toHaveCount(4);
   await page.locator('#tacUndoBtn').click();
   await expect(page.locator('.tac-token:visible')).toHaveCount(0);
+  await tool(page, 'replay');
+  await expect(timeline).toBeVisible();
+  await tool(page, 'anim');
+  await expect(timeline).toBeHidden();
+  await expect(page.locator('#tacTimeline')).toBeVisible();
+  await expect(footer).toBeHidden();
+  await tool(page, 'replay');
+  await page.locator('#tacReplayClose').click();
+  await expect(timeline).toBeHidden();
+  await expect(footer).toBeVisible();
 });
 
 test('legacy cipher positions import without a group and show non-zone spawns', async ({ page }, testInfo) => {

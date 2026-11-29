@@ -72,7 +72,7 @@ async function startApplication() {
           }
           changeLocale(locale);
         }
-        else langMenu.hidden = true;
+        else closeMenu();
       });
       langMenu.appendChild(option);
     });
@@ -95,10 +95,9 @@ async function startApplication() {
   });
 
   document.addEventListener('click', (event) => {
-    if (langMenu.hidden) return;
-    if (event.target.closest('.footer-lang') || event.target.closest('.header-lang')) return;
+    if (langMenu.hidden || langBtn.contains(event.target) || langMenu.contains(event.target)) return;
     closeMenu();
-  });
+  }, { capture: true });
 }
 
 // 深浅主题切换：localStorage 优先，默认暗色

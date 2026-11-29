@@ -296,7 +296,7 @@ body.tab-tactic .tac-top-tools { display: flex; }
   background: var(--border);
 }
 
-/* 冻结顶栏右侧：工具按钮组与语言切换挨着右对齐 */
+/* 冻结顶栏右侧：工具按钮组与主题切换靠右对齐 */
 .header-right {
   display: flex;
   align-items: center;
@@ -307,7 +307,7 @@ body.tab-tactic .tac-top-tools { display: flex; }
   flex: 0 1 auto;
 }
 
-/* 深浅主题切换按钮：与语言按钮一样仅冻结栏显示 */
+/* 深浅主题切换按钮仅在进入地图后显示 */
 .theme-toggle {
   flex: none;
   width: 34px;
@@ -322,23 +322,6 @@ body.tab-tactic .tac-top-tools { display: flex; }
 }
 .theme-toggle:hover { border-color: var(--primary); box-shadow: 0 0 10px var(--primary-glow); }
 body:not(.has-tabs) .theme-toggle { display: none; }
-
-/* 冻结顶栏最右侧的语言切换（仅进入地图后的冻结栏显示，主界面不显示） */
-.header-lang {
-  position: relative;
-  display: flex;
-  align-items: center;
-  flex: none;
-}
-body:not(.has-tabs) .header-lang { display: none; }
-/* 语言菜单在顶栏中改为向下弹出、右对齐 */
-.header-lang .footer-lang-menu {
-  top: calc(100% + 8px);
-  bottom: auto;
-  left: auto;
-  right: 0;
-  box-shadow: 0 8px 21px rgba(0, 0, 0, 0.5);
-}
 
 :root {
   
@@ -1399,6 +1382,7 @@ html[lang="vi-VN"] .coord-pair .coord-value {
   align-items: center;
   gap: 8px;
 }
+.footer-language { position: relative; }
 .footer-lang-btn {
   padding: 6px 14px;
   border-radius: 12px;
@@ -1550,7 +1534,6 @@ html[lang="vi-VN"] .coord-pair .coord-value {
   .footer-lang {
     position: static;
     transform: none;
-    justify-content: center;
     margin-bottom: 10px;
   }
   .footer-contact {
@@ -3069,7 +3052,7 @@ details.ded-card[open] > summary .arrow { transform: rotate(90deg); }
   cursor: pointer;
 }
 
-/* 全局时间轴：冻结底栏，仅动画工具下显示 */
+/* 动画与回放共用冻结底栏样式。 */
 .tac-timeline {
   position: fixed;
   left: 0;
@@ -3082,9 +3065,10 @@ details.ded-card[open] > summary .arrow { transform: rotate(90deg); }
   backdrop-filter: blur(14px);
   border-top: 1px solid rgba(148, 163, 184, 0.25);
 }
+.tac-timeline[hidden] { display: none; }
 /* 底栏显示时为内容让出空间，避免遮挡；页脚整行隐藏 */
-body.tac-timeline-open .main-container { padding-bottom: 110px; }
-body.tac-timeline-open .footer { display: none; }
+body:has(.tactic-view.active .tac-timeline:not([hidden])) .main-container { padding-bottom: 110px; }
+body:has(.tactic-view.active .tac-timeline:not([hidden])) .footer { display: none; }
 .tac-timeline-ctl {
   display: flex;
   align-items: center;
@@ -5252,8 +5236,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
   border: 1px solid var(--border);
   border-radius: 6px;
 }
-#tacReplayTime { font-variant-numeric: tabular-nums; }
-#tacReplayScrub { width: 100%; }
+.tac-replay-timeline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.tac-replay-timeline .tac-timeline-ctl { flex: 1 1 270px; min-width: 0; }
+.tac-replay-timeline .tac-timeline-play { white-space: nowrap; }
 .tac-replay-scene { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .tac-replay-player-list { list-style: none; margin: 4px 0 8px; padding: 0; }
 .tac-replay-player-row {
