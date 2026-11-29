@@ -391,7 +391,7 @@ function installSession(replay) {
     const pin = makePin('tac-replay-object', COMMON_ICON_URL[point.type === 'chair' ? 'rocketChair' : 'box'], tr('object.' + point.type));
     movePin(pin.el, point.xy);
     layer.append(pin.el);
-    markerNodes.push({ ...pin, type: point.type, basement: point.basement });
+    markerNodes.push({ ...pin, type: point.type, uid: point.uid, basement: point.basement });
   }
   const roles = new Map(replay.players.map(p => [p.uid, playerRoleName(p)]));
   cipherRows = buildCipherRows(replay.ciphers, roles);
@@ -490,10 +490,21 @@ function render() {
 
   for (const { event, row } of eventNodes) row.classList.toggle('is-past', event.time <= time);
   if (!show) return;
-  for (const { el, img, type, basement, cipher, pctLabel } of markerNodes) {
+  let showAllChairs = false;
+  const occupiedChairs = new Set();
+  for (const player of session.players) {
+    const { chairVisibility, end } = player;
+    if (!chairVisibility.length || (end != null && time >= end)) continue;
+    const [start, until, chair] = chairVisibility[floorIndex(chairVisibility, time)];
+    if (time < start || time >= until) continue;
+    if (chair == null) showAllChairs = true;
+    else occupiedChairs.add(chair);
+  }
+  for (const { el, img, type, uid, basement, cipher, pctLabel } of markerNodes) {
     const [visible, width] = type === 'cipher' ? [tacDisplay.ciphers, tacDisplay.cipherSize]
       : type === 'gate' ? [tacDisplay.escapeDoors, tacDisplay.escapeDoorSize]
-        : type === 'chair' ? [basement ? tacDisplay.rocketChairsBasement : tacDisplay.rocketChairs, tacDisplay.rocketChairSize]
+        : type === 'chair' ? [showAllChairs || occupiedChairs.has(uid)
+          || (basement ? tacDisplay.rocketChairsBasement : tacDisplay.rocketChairs), tacDisplay.rocketChairSize]
           : [basement ? tacDisplay.boxesBasement : tacDisplay.boxes, tacDisplay.boxSize];
     el.hidden = !visible;
     el.style.width = width + '%';

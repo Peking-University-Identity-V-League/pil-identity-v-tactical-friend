@@ -47,6 +47,7 @@ function files({ zoneSelection = true, attachments = false } = {}) {
     ...machines.map((point, i) => [i + 6, { uid: i + 6, unit_type: 3, pos: world(point) }]),
     [13, { uid: 13, unit_type: 10, pos: world([661, 134]) }],
     [18, { uid: 18, unit_type: 6, pos: world([1214, 772]) }],
+    ...(attachments ? [[19, { uid: 19, unit_type: 4, pos: world([629, 735]) }]] : []),
     ...basement.map((point, i) => {
       const [x, , z] = world(point);
       return [i + 14, { uid: i + 14, unit_type: 4, pos: [x, -68, z] }];
@@ -77,6 +78,8 @@ function files({ zoneSelection = true, attachments = false } = {}) {
     key: 'sync_position_and_direction', uid, sync_position: true, position: world(point),
   }];
   const attachmentEvents = attachments ? [
+    state(1005.55, 1, 10, { catch_uid: 2 }),
+    [1005.7, { et: 202, uid: 1, op: 1, state_id: 10 }],
     state(1005.7, 1, 11, { carry_uid: 2 }),
     move(1005.7, 1, [550, 700]),
     move(1006.2, 1, [560, 700]),
@@ -90,6 +93,8 @@ function files({ zoneSelection = true, attachments = false } = {}) {
     move(1008, 1, [580, 700]),
     state(1008.2, 2, 25, {}),
     move(1008.35, 2, [250, 250]),
+    state(1008.5, 1, 10, { catch_uid: 2 }),
+    [1008.7, { et: 202, uid: 1, op: 1, state_id: 10 }],
   ] : [];
   const recording = {
     'game_info.txt': { genius_data: {} },
@@ -347,6 +352,9 @@ test('legacy cipher positions import without a group and show non-zone spawns', 
 });
 
 test('replay tracks follow the hunter and chair, then return to independent movement', async ({ page }, testInfo) => {
+  await tool(page, 'display');
+  await page.locator('#tacShowChairs').uncheck();
+  await page.locator('#tacShowChairBasement').uncheck();
   await tool(page, 'replay');
   const folder = await writeReplayFolder(testInfo, 'attachments', files({ attachments: true }));
   await page.locator('#tacReplayFolder').setInputFiles(folder);
@@ -354,6 +362,7 @@ test('replay tracks follow the hunter and chair, then return to independent move
   const hunter = page.locator('.tac-replay-player[title$="ReplayPlayer1"]');
   const survivor = page.locator('.tac-replay-player[title$="ReplayPlayer2"]');
   const chair = page.locator('.tac-replay-object').first();
+  const visibleChairs = page.locator('.tac-replay-object:visible');
   await expect(hunter).toBeVisible();
   for (const role of [hunter, survivor]) {
     expect(await role.evaluate(element => element.getBoundingClientRect().width /
@@ -370,21 +379,39 @@ test('replay tracks follow the hunter and chair, then return to independent move
     input.value = time;
     input.dispatchEvent(new Event('input'));
   }, value);
+  await expect(visibleChairs).toHaveCount(0);
+  await seek('5.6');
+  await expect(visibleChairs).toHaveCount(5);
   await seek('6.1');
+  await expect(visibleChairs).toHaveCount(5);
   await expectSamePoint(survivor, hunter);
   await page.getByRole('button', { name: '跳转到 0:06.60' }).click();
   await expectSamePoint(survivor, chair);
+  await expect(visibleChairs).toHaveCount(1);
+  await expect(chair).toBeVisible();
   await seek('7.2');
   await expectSamePoint(survivor, chair);
   await seek('7.45');
+  await expect(visibleChairs).toHaveCount(0);
   const [rescuedX, rescuedY] = await point(survivor);
   expect(rescuedX).not.toBeCloseTo((await point(chair))[0], 2);
   await seek('8');
+  await expect(visibleChairs).toHaveCount(5);
   await expectSamePoint(survivor, hunter);
   await seek('8.35');
+  await expect(visibleChairs).toHaveCount(0);
   const [escapedX, escapedY] = await point(survivor);
   expect(escapedX).toBeCloseTo(rescuedX, 3);
   expect(escapedY).toBeGreaterThan(rescuedY);
+  await seek('8.6');
+  await expect(visibleChairs).toHaveCount(5);
+  await seek('8.75');
+  await expect(visibleChairs).toHaveCount(0);
+  await tool(page, 'display');
+  await page.locator('#tacShowChairs').check();
+  await tool(page, 'replay');
+  await expect(visibleChairs).toHaveCount(1);
+  await expect(chair).toBeHidden();
 });
 
 test('demo button imports the bundled reference replay', async ({ page }) => {
