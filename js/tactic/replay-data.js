@@ -196,7 +196,7 @@ function* permutations(values, start = 0) {
 function matchCipherGroup(ciphers, map) {
   const n = ciphers.length;
   if (n !== 7) throw new ReplayError('calibration');
-  // Arms Factory's map axes are rotated relative to the replay's X/Z axes.
+  // Some maps use rotated board axes relative to replay X/Z.
   const mapAxes = ([x, , z]) => map.rotateWorldAxes ? [-z, x] : [x, z];
   const anchorAxes = ciphers.map(({ pos }) => mapAxes(pos));
   const meanX = anchorAxes.reduce((sum, [x]) => sum + x, 0) / n;

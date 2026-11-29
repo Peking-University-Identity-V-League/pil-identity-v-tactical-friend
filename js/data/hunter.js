@@ -4,6 +4,7 @@ import { translate } from '../core/i18n.js';
 // 监管者角色数据：名称、移速、范围、道具、头像
 export const TAC_HUNTER_ROLES = {
   hellEmber: {
+    game_id: 1,
     name: translate("characters.hellEmber.name"),
     camp: 'hunter',
     traits: {
@@ -47,6 +48,7 @@ export const TAC_HUNTER_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/5/55/ob4f8gqvpcfw0sarr5ule5mpmzxby7l.png/90px-%E5%B0%8F%E4%B8%91%E5%A4%B4%E5%83%8F.png',
   },
   gameKeeper: {
+    game_id: 19,
     name: translate("characters.gameKeeper.name"),
     camp: 'hunter',
     traits: {
@@ -58,6 +60,7 @@ export const TAC_HUNTER_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/e/e3/jr41oyh7dug7kstuwjaqpt0twtmuk4t.png/90px-%E9%B9%BF%E5%A4%B4%E5%A4%B4%E5%83%8F.png',
   },
   theRipper: {
+    game_id: 30,
     name: translate("characters.theRipper.name"),
     camp: 'hunter',
     traits: {
@@ -172,6 +175,7 @@ export const TAC_HUNTER_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/6/6c/igl4l2j95ftovgiv85sdeidapbse4gu.png/90px-%E6%A2%A6%E4%B9%8B%E5%A5%B3%E5%B7%AB%E5%A4%B4%E5%83%8F.png',
   },
   axeBoy: {
+    game_id: 84,
     name: translate("characters.axeBoy.name"),
     camp: 'hunter',
     traits: {
@@ -225,6 +229,7 @@ export const TAC_HUNTER_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/b/bf/jycs4x41s0qky58o3pfprwwz9fpvr54.png/90px-26%E5%8F%B7%E5%AE%88%E5%8D%AB%E5%A4%B4%E5%83%8F.png',
   },
   disciple: {
+    game_id: 95,
     name: translate("characters.disciple.name"),
     camp: 'hunter',
     speed: 4.73,
@@ -240,6 +245,7 @@ export const TAC_HUNTER_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/f/fa/hbvpsmvnox9azfb2kj93nsmbv2a350r.png/90px-%E2%80%9C%E4%BD%BF%E5%BE%92%E2%80%9D%E5%A4%B4%E5%83%8F.png',
   },
   violinist: {
+    game_id: 98,
     name: translate("characters.violinist.name"),
     camp: 'hunter',
     traits: {
@@ -301,6 +307,7 @@ export const TAC_HUNTER_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/b/b4/a9kc3enyzxn84eu29l6lxszhvs3lhaf.png/90px-%E7%A0%B4%E8%BD%AE%E5%A4%B4%E5%83%8F.png',
   },
   naiad: {
+    game_id: 109,
     name: translate("characters.naiad.name"),
     camp: 'hunter',
     traits: {

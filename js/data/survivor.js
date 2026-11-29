@@ -199,6 +199,7 @@ export const TAC_SURVIVOR_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/1/14/6u90w90cko8ucql7td6s2g66tirtqm6.png/90px-%E8%88%9E%E5%A5%B3%E5%A4%B4%E5%83%8F.png',
   },
   seer: {
+    game_id: 78,
     name: translate("characters.seer.name"),
     camp: 'survivor',
     items: ['owl'],
@@ -225,6 +226,7 @@ export const TAC_SURVIVOR_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/8/8d/1mes1uvmogs9veklzk3ieep2i5y7evt.png/90px-%E5%8B%98%E6%8E%A2%E5%91%98%E5%A4%B4%E5%83%8F.png',
   },
   enchantress: {
+    game_id: 83,
     name: translate("characters.enchantress.name"),
     camp: 'survivor',
     ranges: {
@@ -299,6 +301,7 @@ export const TAC_SURVIVOR_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/d/d1/qxsohhayojydlkq1rvfpb9fefsvei2m.png/90px-%E8%B0%83%E9%85%92%E5%B8%88%E5%A4%B4%E5%83%8F.png',
   },
   postman: {
+    game_id: 94,
     name: translate("characters.postman.name"),
     camp: 'survivor',
     ranges: {
@@ -328,6 +331,7 @@ export const TAC_SURVIVOR_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/5/5c/dc57y6fvws61am1wmtpnqjzbeu0pnmy.png/90px-%E5%AE%88%E5%A2%93%E4%BA%BA%E5%A4%B4%E5%83%8F.png',
   },
   prisoner: {
+    game_id: 97,
     name: translate("characters.prisoner.name"),
     camp: 'survivor',
     fearRadius: { mult: 0.8 },
@@ -341,6 +345,7 @@ export const TAC_SURVIVOR_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/8/80/6lii1orabnu42oto26e1o570vl5w6f1.png/90px-%22%E5%9B%9A%E5%BE%92%22%E5%A4%B4%E5%83%8F.png',
   },
   entomologist: {
+    game_id: 100,
     name: translate("characters.entomologist.name"),
     camp: 'survivor',
     items: ['swarmNet', 'swarmNetWave'],
@@ -405,6 +410,7 @@ export const TAC_SURVIVOR_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/e/e4/bqml61178c80rz5gd4m6rjyejqfjuw2.png/90px-%E2%80%9C%E5%BF%83%E7%90%86%E5%AD%A6%E5%AE%B6%E2%80%9D%E5%A4%B4%E5%83%8F.png',
   },
   patient: {
+    game_id: 108,
     name: translate("characters.patient.name"),
     camp: 'survivor',
     ranges: {
@@ -470,6 +476,7 @@ export const TAC_SURVIVOR_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/1/1d/axm2gkg6h7t9244sf86k8li6mxa4e59.png/90px-%E6%95%99%E6%8E%88%E5%A4%B4%E5%83%8F.png',
   },
   antiquarian: {
+    game_id: 121,
     name: translate("characters.antiquarian.name"),
     camp: 'survivor',
     traits: {
@@ -489,6 +496,7 @@ export const TAC_SURVIVOR_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/7/74/tf2vgv7zpklv72yeuc2ruop9u01yiqw.png/90px-%E5%8F%A4%E8%91%A3%E5%95%86%E5%A4%B4%E5%83%8F.png',
   },
   composer: {
+    game_id: 114,
     name: translate("characters.composer.name"),
     camp: 'survivor',
     traits: {
@@ -499,6 +507,7 @@ export const TAC_SURVIVOR_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/3/3a/4cdodjbq2m7ie64pms8fxearjbhn2cm.png/90px-%E4%BD%9C%E6%9B%B2%E5%AE%B6%E5%A4%B4%E5%83%8F.png',
   },
   journalist: {
+    game_id: 124,
     name: translate("characters.journalist.name"),
     camp: 'survivor',
     ranges: {
@@ -511,6 +520,7 @@ export const TAC_SURVIVOR_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/b/be/fiibeyy2dkxlkbexfvoxjb7nszh3b4d.png/90px-%E8%AE%B0%E8%80%85%E5%A4%B4%E5%83%8F.png',
   },
   aeroplanist: {
+    game_id: 123,
     name: translate("characters.aeroplanist.name"),
     camp: 'survivor',
     ranges: {
@@ -552,6 +562,7 @@ export const TAC_SURVIVOR_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/f/f3/1t653qhzktgem5iwo2ma4gkjucf4xuq.png/90px-%E6%9C%A8%E5%81%B6%E5%B8%88%E5%A4%B4%E5%83%8F.png',
   },
   fireInvestigator: {
+    game_id: 139,
     name: translate("characters.fireInvestigator.name"),
     camp: 'survivor',
     traits: {
@@ -583,6 +594,7 @@ export const TAC_SURVIVOR_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/f/f0/04o60ry6yqz28mfqd98eo2pwm5s2rpl.png/90px-%E2%80%9C%E6%B3%95%E7%BD%97%E5%A5%B3%E5%A3%AB%E2%80%9D%E5%A4%B4%E5%83%8F.png',
   },
   knight: {
+    game_id: 141,
     name: translate("characters.knight.name"),
     camp: 'survivor',
     ranges: {
@@ -663,6 +675,7 @@ export const TAC_SURVIVOR_ROLES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/c/ce/sj6wwgwa3uqsi94yw71dsh3bbab1l54.png/90px-%E6%96%97%E7%89%9B%E5%A3%AB%E5%A4%B4%E5%83%8F.png',
   },
   mimeArtist: {
+    game_id: 154,
     name: translate("characters.mimeArtist.name"),
     camp: 'survivor',
     ranges: {
