@@ -63,7 +63,10 @@ export const MAPS_DATA = [
       translate("maps.armsFactory.hint.hint0")
     ];
 
-    const escapeDoors = [[682, 240], [45, 320], [682, 260], [45, 300]];
+    const escapeDoors = [
+      { game_id: '1', name: translate("maps.default.escapeDoor.mainEntrance"), location: [603, 113], location_lock: [682, 260] },
+      { game_id: '2', name: translate("maps.default.escapeDoor.sideEntrance"), location: [45, 320], location_lock: [45, 300] },
+    ];
 
     const dungeons = [[385, 554], [175, 133], [428, 284]];
 
@@ -344,7 +347,10 @@ export const MAPS_DATA = [
       translate("maps.sacredHeartHospital.hint.hint4")
     ];
 
-    const escapeDoors = [[326, 530], [615, 88], [311, 530], [615, 104]];
+    const escapeDoors = [
+      { game_id: '1', name: translate("maps.default.escapeDoor.mainEntrance"), location: [326, 530], location_lock: [311, 530] },
+      { game_id: '2', name: translate("maps.default.escapeDoor.sideEntrance"), location: [615, 88], location_lock: [615, 104] },
+    ];
 
     const dungeons = [[146, 321], [512, 480], [581, 297]];
 
@@ -623,7 +629,10 @@ export const MAPS_DATA = [
       translate("maps.theRedChurch.hint.hint4")
     ];
 
-    const escapeDoors = [[297, 543], [474, 90], [283, 543], [488, 90]];
+    const escapeDoors = [
+      { game_id: '1', name: translate("maps.default.escapeDoor.mainEntrance"), location: [297, 543], location_lock: [283, 543] },
+      { game_id: '2', name: translate("maps.default.escapeDoor.sideEntrance"), location: [474, 90], location_lock: [488, 90] },
+    ];
 
     const dungeons = [[121, 474], [418, 417], [539, 225]];
 
@@ -933,7 +942,10 @@ export const MAPS_DATA = [
       ''
     ];
 
-    const escapeDoors = [[878, 1066], [200, 134], [834, 1066], [238, 134]];
+    const escapeDoors = [
+      { game_id: '1', name: translate("maps.default.escapeDoor.mainEntrance"), location: [878, 1066], location_lock: [834, 1066] },
+      { game_id: '2', name: translate("maps.default.escapeDoor.sideEntrance"), location: [200, 134], location_lock: [238, 134] },
+    ];
 
     const dungeons = [[254, 638], [386, 858], [770, 860], [940, 530], [922, 308]];
 
@@ -1273,7 +1285,10 @@ export const MAPS_DATA = [
       ''
     ];
 
-    const escapeDoors = [[1312, 88], [130, 946], [1340, 88], [101, 946]];
+    const escapeDoors = [
+      { game_id: '1', name: translate("maps.default.escapeDoor.mainEntrance"), location: [1312, 88], location_lock: [1340, 88] },
+      { game_id: '2', name: translate("maps.default.escapeDoor.sideEntrance"), location: [130, 946], location_lock: [101, 946] },
+    ];
 
     const dungeons = [[1288, 709], [746, 469], [417, 911], [68, 425], [532, 138]];
     const rocketChairs = [
@@ -1593,7 +1608,10 @@ export const MAPS_DATA = [
       ''
     ];
 
-    const escapeDoors = [[64, 230], [612, 58], [64, 211], [630, 58]];
+    const escapeDoors = [
+      { game_id: '1', name: translate("maps.default.escapeDoor.mainEntrance"), location: [64, 230], location_lock: [64, 211] },
+      { game_id: '2', name: translate("maps.default.escapeDoor.sideEntrance"), location: [612, 58], location_lock: [630, 58] },
+    ];
 
     const dungeons = [[533, 208], [645, 505], [346, 93], [103, 90], [188, 535]];
 
@@ -1936,7 +1954,10 @@ export const MAPS_DATA = [
       ''
     ];
 
-    const escapeDoors = [[357, 20], [225, 616], [374, 20], [209, 616]];
+    const escapeDoors = [
+      { game_id: '1', name: translate("maps.default.escapeDoor.mainEntrance"), location: [357, 20], location_lock: [374, 20] },
+      { game_id: '2', name: translate("maps.default.escapeDoor.sideEntrance"), location: [225, 616], location_lock: [209, 616] },
+    ];
 
     const dungeons = [[173, 304], [627, 526], [410, 340]];
 
@@ -2237,7 +2258,10 @@ export const MAPS_DATA = [
       ''
     ];
 
-    const escapeDoors = [[705, 1134], [780, 18], [667, 1134], [818, 18]];
+    const escapeDoors = [
+      { game_id: '1', name: translate("maps.default.escapeDoor.mainEntrance"), location: [705, 1134], location_lock: [667, 1134] },
+      { game_id: '2', name: translate("maps.default.escapeDoor.sideEntrance"), location: [780, 18], location_lock: [818, 18] },
+    ];
 
     const dungeons = [[157, 994], [351, 456], [1209, 404]];
 
@@ -2542,7 +2566,10 @@ export const MAPS_DATA = [
       ''
     ];
 
-    const escapeDoors = [[1214, 772], [50, 224], [1214, 816], [50, 180]];
+    const escapeDoors = [
+      { game_id: '1', name: translate("maps.default.escapeDoor.mainEntrance"), location: [1214, 772], location_lock: [1214, 816] },
+      { game_id: '2', name: translate("maps.default.escapeDoor.sideEntrance"), location: [50, 224], location_lock: [50, 180] },
+    ];
 
     const dungeons = [[661, 134], [164, 943], [737, 957], [978, 351]];
 

@@ -396,9 +396,7 @@ function renderTacZones() {
 }
 
 function tacDoorPoints(map) {
-  const d = map.escapeDoors;
-  if (tacDisplay.escapeDoorLock && d.length >= 4) return [d[2], d[3]];
-  return d.slice(0, 2);
+  return map.escapeDoors.map(door => tacDisplay.escapeDoorLock ? door.location_lock ?? door.location : door.location);
 }
 
 // 联合狩猎：从求生者点位池随机抽 8 个（洗牌取前 8）

@@ -521,6 +521,7 @@ export async function parseReplay(files, maps, { roleIds = {}, progress = () => 
   let cameraEnd = Infinity, rotationEnd = Infinity;
   const events = [];
   const gateEvents = [];
+  const doorIdByUid = new Map();
   const cipherRecorder = createCipherRecorder();
   const cipherMarkers = [];
   let cipherUids;
@@ -543,6 +544,12 @@ export async function parseReplay(files, maps, { roleIds = {}, progress = () => 
       // Survivor puppets share the player unit type, but do not belong to the roster.
       entities = Object.values(first.entities).filter(e => uid(e?.uid) && position(e.pos)
         && !(uid(e.out_photo_uid) && e.out_photo_uid > 0) && e.is_civilian_puppet !== true);
+      const doors = [...Object.values(first.entities), ...Object.values(first.entities_in_scene ?? {})];
+      for (const e of doors) {
+        if (e?.unit_type !== 6 || !uid(e.uid)) continue;
+        const doorId = String(e.door_idx);
+        if (map.doors.some(door => door.game_id === doorId)) doorIdByUid.set(e.uid, doorId);
+      }
       const zonePlayers = Array.isArray(meta.zone_select_info?.player_info) ? meta.zone_select_info.player_info : [];
       players = new Map(entities.filter(e => e.unit_type === 1 || e.unit_type === 2).map(e => {
         const info = talentByUid.get(e.uid);
@@ -634,12 +641,19 @@ export async function parseReplay(files, maps, { roleIds = {}, progress = () => 
   const toPixels = pos => toMap(pos).map((coord, axis) => coord * map.size[axis]);
   const spawnGroup = hasZoneSelection ? null : identifySpawnGroup([...players.values()], map.spawnGroups, toPixels);
   const roster = [...players.values()].map(({ points, ...player }) => ({ ...player, track: normalizeTrack(points, toMap) }));
-  const doors = map.doors.map(([x, y]) => [x / map.size[0], y / map.size[1]]);
+  const relative = ([x, y]) => [x / map.size[0], y / map.size[1]];
+  const doors = map.doors.map(({ game_id, name, location, location_lock }) =>
+    ({ game_id, name, xy: relative(location), lockXY: relative(location_lock ?? location) }));
   const staticPoints = entities.filter(e => [4, 5, 6].includes(e.unit_type))
     .map(e => ({ uid: e.uid, type: e.unit_type === 4 ? 'chair' : e.unit_type === 5 ? 'box' : 'gate',
       xy: toMap(e.pos), basement: e.pos[1] < -20 }));
   for (const event of events) {
     if (event.type !== 'gate') continue;
+    const doorId = doorIdByUid.get(event.target);
+    if (doorId != null) {
+      event.doorId = doorId;
+      continue;
+    }
     const entity = staticPoints.find(point => point.type === 'gate' && point.uid === event.target);
     const opener = roster.find(player => player.uid === event.players[0]);
     // A door's RPC UID is not always the UID of an entity in the first snapshot.
@@ -647,9 +661,12 @@ export async function parseReplay(files, maps, { roleIds = {}, progress = () => 
       !nearest || Math.abs(point[0] - event.time) < Math.abs(nearest[0] - event.time) ? point : nearest, null);
     const xy = entity?.xy ?? (nearestTrackPoint && Math.abs(nearestTrackPoint[0] - event.time) < 2
       ? nearestTrackPoint.slice(1, 3) : null);
-    const distances = xy ? doors.map(([x, y], index) => ({ index, d: Math.hypot(x - xy[0], y - xy[1]) }))
+    const distances = xy ? doors.map(door => ({
+      id: door.game_id,
+      d: Math.min(...[door.xy, door.lockXY].map(([x, y]) => Math.hypot(x - xy[0], y - xy[1]))),
+    }))
       .sort((a, b) => a.d - b.d) : [];
-    if (distances[0]?.d < 0.05 && (distances[1]?.d ?? Infinity) - distances[0].d > 0.03) event.door = distances[0].index;
+    if (distances[0]?.d < 0.05 && (distances[1]?.d ?? Infinity) - distances[0].d > 0.03) event.doorId = distances[0].id;
   }
   const dungeons = entities.filter(e => e.unit_type === 10);
   const dungeon = dungeons.length === 1 ? toPixels(dungeons[0].pos) : null;

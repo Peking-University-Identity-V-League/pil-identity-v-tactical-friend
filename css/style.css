@@ -5231,6 +5231,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
 .tac-replay-tutorials .law-btn { text-decoration: none; }
 .tac-replay-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .tac-replay-actions label { display: flex; align-items: center; gap: 4px; }
+.tac-replay-match-controls { flex-wrap: nowrap; }
+.tac-replay-match-controls .tac-timeline-play { flex: none; }
+.tac-replay-match-controls .tac-add-btn { min-width: 0; overflow-wrap: anywhere; }
 .tac-replay-folder-row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: stretch; gap: 8px; }
 .tac-replay-folder-row .tac-add-btn { display: inline-flex; align-items: center; justify-content: center; }
 .tac-replay-path {
