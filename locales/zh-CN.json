@@ -1748,7 +1748,6 @@
   "ui.replay.player.title": "显示角色",
   "ui.replay.player.unknown": "角色 #{id}",
   "ui.replay.player.label": "{role} · {name}",
-  "ui.replay.player.zone": "选区 {zone}",
   "ui.replay.event.title": "对局事件",
   "ui.replay.event.cipher": "破译完成",
   "ui.replay.event.withTarget": "{event}·{target}",

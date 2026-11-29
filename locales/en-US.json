@@ -1748,7 +1748,6 @@
   "ui.replay.player.title": "Show roles",
   "ui.replay.player.unknown": "Role #{id}",
   "ui.replay.player.label": "{role} · {name}",
-  "ui.replay.player.zone": "Zone {zone}",
   "ui.replay.event.title": "Match events",
   "ui.replay.event.cipher": "Cipher completed",
   "ui.replay.event.withTarget": "{event} · {target}",

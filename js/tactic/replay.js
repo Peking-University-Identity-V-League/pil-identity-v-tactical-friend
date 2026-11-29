@@ -184,8 +184,7 @@ function labelPlayer(player, role = playerRoleName(player)) {
 }
 
 function makePlayerRow(player, zones) {
-  const row = document.createElement('li');
-  row.className = 'tac-replay-player-row';
+  const row = document.createElement('tr');
   const roleName = playerRoleName(player);
   const playerLabel = labelPlayer(player, roleName);
   const label = document.createElement('label');
@@ -197,13 +196,15 @@ function makePlayerRow(player, zones) {
   const role = document.createElement('span');
   role.textContent = roleName;
   label.append(input, role);
-  const name = document.createElement('span');
+  row.insertCell().append(label);
+  const name = row.insertCell();
   name.className = 'tac-replay-player-name';
   name.textContent = player.name;
-  const zone = document.createElement('small');
+  const zone = row.insertCell();
+  zone.className = 'tac-replay-player-zone';
   if (player.zone != null) {
     const zoneName = zones.find(entry => String(entry.game_id) === String(player.zone))?.name;
-    zone.textContent = tr('player.zone', { zone: zoneName ?? '#' + player.zone });
+    zone.textContent = zoneName ?? '#' + player.zone;
   }
   const talents = document.createElement('button');
   talents.type = 'button';
@@ -215,7 +216,7 @@ function makePlayerRow(player, zones) {
     pause();
     openReplayTalentTree(player, playerLabel, talents);
   });
-  row.append(label, name, zone, talents);
+  row.insertCell().append(talents);
   input.addEventListener('change', () => {
     if (input.checked) selected.add(player.uid);
     else selected.delete(player.uid);
@@ -281,17 +282,8 @@ function installSession(replay) {
   tacLayer().append(layer);
 
   const zones = MAPS_DATA[replay.mapId].zones;
-  for (const camp of ['survivor', 'hunter']) {
-    const title = document.createElement('div');
-    title.className = 'tac-display-group-label';
-    title.id = 'tacReplayPlayers-' + camp;
-    title.textContent = translate('common.' + camp);
-    const list = document.createElement('ul');
-    list.className = 'tac-replay-player-list';
-    list.setAttribute('aria-labelledby', title.id);
-    list.append(...replay.players.filter(player => player.camp === camp).map(player => makePlayerRow(player, zones)));
-    roster.append(title, list);
-  }
+  const playersByCamp = ['survivor', 'hunter'].flatMap(camp => replay.players.filter(player => player.camp === camp));
+  roster.append(...playersByCamp.map(player => makePlayerRow(player, zones)));
   rosterNodes = replay.players.map((player, index) => {
     const pin = makePin('tac-replay-player', TAC_ROLES[player.role]?.icon ?? COMMON_ICON_URL[player.camp], labelPlayer(player));
     const path = document.createElementNS(TAC_SVG_NS, 'path');
@@ -350,7 +342,7 @@ function installSession(replay) {
       seek(event.time);
     });
     const row = document.createElement('li');
-    row.append(moment, action, participants, button);
+    row.append(button, moment, action, participants);
     events.append(row);
     return { event, row };
   });

@@ -134,16 +134,16 @@ test('replay folder import checks files, jumps to a cipher event and transfers s
   await expect(page.locator('#tacReplayScene li')).toHaveText([
     '第3组密码机', '第1组地窖', '未知组别狂欢之椅', '第1组地下室',
   ]);
-  const survivors = page.getByRole('list', { name: '求生者', exact: true }).getByRole('listitem');
-  const hunter = page.getByRole('list', { name: '监管者', exact: true }).getByRole('listitem');
-  await expect(survivors).toHaveCount(4);
-  await expect(hunter).toHaveCount(1);
-  await expect(survivors.first().locator(':scope > *')).toHaveText([
-    '玩具商', 'ReplayPlayer2', '选区 中上 河道上段', '查看天赋',
+  const players = page.getByRole('table', { name: '角色信息' }).getByRole('row');
+  await expect(players).toHaveCount(5);
+  await expect(players.first().getByRole('cell')).toHaveText([
+    '玩具商', 'ReplayPlayer2', '中上 河道上段', '查看天赋',
   ]);
-  await expect(survivors.locator('small')).toHaveText(['选区 中上 河道上段', '选区 中心 中场', '选区 #999', '']);
-  await expect(hunter.locator('.tac-replay-player-name')).toHaveText('ReplayPlayer1');
-  await survivors.first().getByRole('button', { name: /ReplayPlayer2/ }).click();
+  await expect(players.locator('.tac-replay-player-zone')).toHaveText(['中上 河道上段', '中心 中场', '#999', '', '']);
+  await expect(players.locator('.tac-replay-player-name')).toHaveText([
+    'ReplayPlayer2', 'ReplayPlayer3', 'ReplayPlayer4', 'ReplayPlayer5', 'ReplayPlayer1',
+  ]);
+  await players.first().getByRole('button', { name: /ReplayPlayer2/ }).click();
   await expect(page.locator('#tacReplayTalentDialog')).toBeVisible();
   await expect(page.locator('#tacReplayTalentPlayer')).toContainText('ReplayPlayer2');
   await page.locator('#tacReplayTalentClose').click();
@@ -153,7 +153,11 @@ test('replay folder import checks files, jumps to a cipher event and transfers s
   const eventList = page.locator('#tacReplayEvents');
   const event = eventList.getByRole('button', { name: '跳转到 0:08.00' });
   await expect(eventList.locator('li').first().locator(':scope > span')).toHaveText(['0:08.00', '破译完成·篝火堆', '玩具商']);
-  await expect(eventList.locator('li').first().locator('button')).toHaveText('↪');
+  await expect(eventList.locator('li > button:first-child').first()).toHaveText('↪');
+  await expect(event).toHaveCSS('width', '36px');
+  for (const id of ['tacTimelineSpeed', 'tacReplaySpeed']) {
+    await expect(page.locator('#' + id + ' option').first()).toHaveCSS('color', 'rgb(0, 0, 0)');
+  }
   const columns = await eventList.locator('li').evaluateAll(rows =>
     rows.map(row => Array.from(row.children, cell => cell.getBoundingClientRect().x)));
   expect(columns).toHaveLength(2);

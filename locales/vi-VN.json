@@ -1749,7 +1749,6 @@
   "ui.replay.player.title": "Hiện nhân vật",
   "ui.replay.player.unknown": "Nhân vật #{id}",
   "ui.replay.player.label": "{role} · {name}",
-  "ui.replay.player.zone": "Khu vực {zone}",
   "ui.replay.event.title": "Sự kiện trận đấu",
   "ui.replay.event.cipher": "Giải mã hoàn tất",
   "ui.replay.event.withTarget": "{event} · {target}",

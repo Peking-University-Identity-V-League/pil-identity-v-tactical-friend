@@ -3077,6 +3077,7 @@ body:has(.tactic-view.active .tac-timeline:not([hidden])) .footer { display: non
 .tac-timeline-play { min-width: 34px; }
 .tac-timeline-fold { min-width: 30px; }
 .tac-timeline-speed { flex: none; white-space: nowrap; }
+.tac-timeline-rate option { color: #000; background: #fff; }
 .tac-timeline.collapsed .tac-timeline-tracks { display: none; }
 .tac-timeline-scrub { flex: 1; min-width: 0; accent-color: var(--scrub-accent); }
 .tac-timeline-time {
@@ -5241,19 +5242,14 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
 .tac-replay-timeline .tac-timeline-ctl { flex: 1 1 270px; min-width: 0; }
 .tac-replay-timeline .tac-timeline-play { white-space: nowrap; }
 .tac-replay-scene { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.tac-replay-player-list { list-style: none; margin: 4px 0 8px; padding: 0; }
-.tac-replay-player-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr) auto;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 0;
-  overflow-wrap: anywhere;
-}
-.tac-replay-player-row + .tac-replay-player-row { border-top: 1px solid var(--border); }
-.tac-replay-player-row .tac-display-toggle { color: var(--text); }
-.tac-replay-player-row .tac-anim-btn { white-space: nowrap; }
+.tac-replay-player-table { width: 100%; border-collapse: collapse; overflow-wrap: anywhere; }
+.tac-replay-player-table td { padding: 5px 3px; }
+.tac-replay-player-table tr + tr { border-top: 1px solid var(--border); }
+.tac-replay-player-table td:last-child { width: 1%; }
+.tac-replay-player-table .tac-display-toggle { color: var(--text); }
+.tac-replay-player-table .tac-anim-btn { white-space: nowrap; }
 .tac-replay-player-name { font-size: 12px; }
+.tac-replay-player-zone { font-size: 11px; color: var(--text-secondary); }
 .tac-replay-events {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -5268,7 +5264,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
 .tac-replay-section[open] > summary { margin-bottom: 6px; }
 .tac-replay-events li {
   display: grid;
-  grid-template-columns: 8ch minmax(0, 1.6fr) minmax(0, 1fr) auto;
+  grid-template-columns: 36px 8ch minmax(0, 1.6fr) minmax(0, 1fr);
   align-items: center;
   gap: 6px;
   padding: 3px 4px;
