@@ -5225,3 +5225,72 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
 #tacTideBuffBody .tac-cb-value { width: 26%; }
 #tacTideBaseDetailBody .tac-detail-tbl th:nth-child(1) { width: 32%; }
 #tacTideBaseDetailBody .tac-detail-tbl th:nth-child(2) { width: 26%; }
+
+/* Local match replays share the map's transform and keep their own markers. */
+.tac-replay-card[hidden],
+.tac-replay-body [hidden],
+.tac-replay-layer[hidden],
+.tac-replay-pin[hidden] { display: none; }
+.tac-replay-card .ded-sec-title { margin-bottom: 0; }
+.tac-replay-body { display: grid; gap: 8px; margin-top: 12px; }
+.tac-replay-body .tac-manage-entry { display: grid; gap: 8px; }
+.tac-replay-body .tac-manage-head { margin: 0; }
+.tac-replay-body p { margin: 0; overflow-wrap: anywhere; }
+.tac-replay-body p:empty { display: none; }
+.tac-replay-body small { color: var(--text-secondary); }
+.tac-replay-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.tac-replay-actions label { display: flex; align-items: center; gap: 4px; }
+.tac-replay-path {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 6px 8px;
+  font: inherit;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+#tacReplayTime { font-variant-numeric: tabular-nums; }
+#tacReplayScrub { width: 100%; }
+.tac-replay-scene { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0; }
+.tac-replay-scene dd { margin: 0; }
+.tac-replay-player-row { display: grid; gap: 3px; margin: 4px 0 8px; overflow-wrap: anywhere; }
+.tac-replay-player-row small { padding-inline-start: 20px; }
+.tac-replay-events { display: grid; gap: 4px; max-height: 14rem; overflow: auto; }
+.tac-replay-events button { text-align: start; white-space: normal; overflow-wrap: anywhere; }
+.tac-replay-events button.is-past { color: var(--hover-text); background: var(--hover-bg); }
+.tac-show-replay :is(.tac-token, .tac-item-pin, .tac-item-circle, .tac-role-circle,
+    .tac-text, .tac-arrow-svg, .tac-measure-dot, .tac-anim-dot,
+    .tac-cipher, .tac-cipher-pct, .tac-door, .tac-chair, .tac-box) { visibility: hidden; }
+.tac-replay-layer { position: absolute; inset: 0; z-index: 300; pointer-events: none; }
+.tac-replay-layer svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tac-replay-layer path {
+  fill: none;
+  stroke-width: 2px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.78;
+  vector-effect: non-scaling-stroke;
+}
+.tac-replay-pin {
+  position: absolute;
+  width: 4.5%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+}
+.tac-replay-player { width: 6%; z-index: 2; }
+.tac-replay-badge {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  transform: rotate(calc(var(--k, 0) * 90deg));
+}
+.tac-replay-badge img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.tac-replay-player .tac-replay-badge, .tac-replay-pin.is-complete .tac-replay-badge {
+  border: 2px solid var(--replay-player, #8bfa78);
+  border-radius: 50%;
+  background: #1a2029;
+  box-shadow: 0 1px 4px #0008;
+}
+.tac-replay-player .tac-replay-badge img { border-radius: 50%; }

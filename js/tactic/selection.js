@@ -319,6 +319,10 @@ function tacUndo() {
     const ti = board.tokens.findIndex((t) => t.tid === act.tid);
     if (ti >= 0) board.tokens.splice(ti, 1);
     if (tacSelected === act.tid) tacSelected = null;
+  } else if (act.type === 'replaySnapshot') {
+    const removed = new Set(act.ids);
+    board.tokens = board.tokens.filter(token => !removed.has(token.tid));
+    if (removed.has(tacSelected)) tacSelected = null;
   } else if (act.type === 'remove') {
     board.tokens.push({ ...act.token });
   } else if (act.type === 'addItem') {
@@ -434,6 +438,7 @@ export function bindMapSelection() {
       tacMapWrap.setPointerCapture(e.pointerId);
       return;
     }
+    if (tacTool === 'replay') return;
     const tokenEl = e.target.closest('.tac-token');
     const itemEl = e.target.closest('.tac-item-circle, .tac-item-pin');
     const textEl = e.target.closest('.tac-text');
@@ -1225,7 +1230,7 @@ export function bindMapSelection() {
   tacClearBtn.addEventListener('click', tacClear);
 
   window.addEventListener('keydown', (e) => {
-    if (S.currentTab !== 'tactic' || e.target.tagName === 'INPUT') return;
+    if (S.currentTab !== 'tactic' || tacTool === 'replay' || e.target.tagName === 'INPUT') return;
     if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
       e.preventDefault();
       tacUndo();

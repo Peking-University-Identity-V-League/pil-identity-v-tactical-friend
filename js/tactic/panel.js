@@ -56,6 +56,7 @@ import {
   updateTacMeasureInfo,
 } from './measure.js';
 import { buildTacItems, setTacItemRole, tacItemRole } from './roles-items.js';
+import { bindReplay, syncReplayView } from './replay.js';
 import {
   setTacPlaceItem,
   setTacPlaceRole,
@@ -121,7 +122,7 @@ function updateTacPanel() {
 
   renderTacTextList();
   tacWidthVal.textContent = tacArrowWidth;
-  tacUndoBtn.disabled = tacUndoStack.length === 0;
+  tacUndoBtn.disabled = tacTool === 'replay' || tacUndoStack.length === 0;
   updateTacMeasureInfo();
 }
 
@@ -136,9 +137,11 @@ function enterTactic() {
   setTacSelMeasure(null);
   syncTacImage();
   renderTacBoard();
+  syncReplayView(tacTool === 'replay');
 }
 
 function syncTacSubCards() {
+  syncReplayView(tacTool === 'replay');
   if (tacTimelineEl) {
     const show = tacTool === 'anim';
     tacTimelineEl.style.display = show ? '' : 'none';
@@ -204,6 +207,10 @@ export function initializeAnalysisCards() {
 }
 
 export function bindToolbar() {
+  bindReplay(() => {
+    setTacTool('select');
+    renderTacBoard();
+  });
   document.querySelectorAll('.tac-tool[data-tool]').forEach((btn) =>
     btn.addEventListener('click', () => setTacTool(btn.dataset.tool)));
 }
