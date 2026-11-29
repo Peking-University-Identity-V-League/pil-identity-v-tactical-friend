@@ -8,6 +8,13 @@
 //
 // geom: { dw, dh, widthM } —— 底图原始像素宽、高与地图横向米数（缺 widthM 时按相对单位计算）
 
+export function formatTimelineTime(elapsed, duration) {
+  const clock = seconds => {
+    const whole = Math.floor(seconds);
+    return whole === 0 ? '0:0' : Math.floor(whole / 60) + ':' + String(whole % 60).padStart(2, '0');
+  };
+  return clock(elapsed) + ' / ' + clock(duration);
+}
 
 // 两点间距离（米）：与 tactic.js tacMeasureLen 同一换算（横向像素 ↔ widthM）
 export function animSegmentLenM(a, b, geom) {

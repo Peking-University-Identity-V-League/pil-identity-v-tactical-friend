@@ -169,10 +169,10 @@ try {
           <div class="tac-replay-actions">
             <button type="button" class="tac-anim-btn" id="tacReplayAdd" data-i18n="ui.replay.control.add"></button>
           </div>
-          <div class="tac-manage-entry">
-            <div class="tac-manage-head" data-i18n="ui.replay.event.title"></div>
-            <div id="tacReplayEvents" class="tac-replay-events"></div>
-          </div>
+          <details class="tac-replay-section" open>
+            <summary class="tac-manage-head" data-i18n="ui.replay.event.title"></summary>
+            <ul id="tacReplayEvents" class="tac-replay-events"></ul>
+          </details>
         </div>
       </details>
 
@@ -185,15 +185,15 @@ try {
           <span class="arrow">▶</span>
         </summary>
         <div class="tac-replay-body">
-          <div class="tac-manage-entry">
-            <div class="tac-manage-head" data-i18n="ui.replay.player.info"></div>
+          <details class="tac-replay-section" open>
+            <summary class="tac-manage-head" data-i18n="ui.replay.player.info"></summary>
             <div id="tacReplayPlayers"></div>
-          </div>
-          <div class="tac-manage-entry">
-            <div class="tac-manage-head" data-i18n="ui.replay.scene.title"></div>
+          </details>
+          <details class="tac-replay-section" open>
+            <summary class="tac-manage-head" data-i18n="ui.replay.scene.title"></summary>
             <p id="tacReplaySummary" class="tac-display-text"></p>
             <ul id="tacReplayScene" class="tac-replay-scene"></ul>
-          </div>
+          </details>
         </div>
       </details>
 
@@ -914,7 +914,15 @@ try {
     <div class="tac-timeline-ctl">
       <button type="button" class="tac-anim-btn tac-timeline-play" id="tacTimelinePlay">▶</button>
       <input type="range" class="tac-timeline-scrub" id="tacTimelineScrub" min="0" max="0" step="0.1" value="0">
-      <span class="tac-timeline-time" id="tacTimelineTime">0.0s / 0.0s</span>
+      <span class="tac-timeline-time" id="tacTimelineTime">0:0 / 0:0</span>
+      <label class="tac-display-toggle tac-timeline-speed"><span data-i18n="ui.tac.anim.timeline.speed"></span>
+        <select class="tac-anim-btn" id="tacTimelineSpeed">
+          <option value="0.5">0.5×</option>
+          <option value="1" selected>1×</option>
+          <option value="2">2×</option>
+          <option value="4">4×</option>
+        </select>
+      </label>
       <button type="button" class="tac-anim-btn tac-timeline-fold" id="tacTimelineFold"
         title="" data-i18n-attributes="{&quot;title&quot;:&quot;ui.tac.anim.timeline.fold&quot;}">▾</button>
     </div>
@@ -924,7 +932,7 @@ try {
     data-i18n-attributes='{"aria-label":"ui.replay.control.title"}' hidden>
     <div class="tac-timeline-ctl">
       <button type="button" class="tac-anim-btn tac-timeline-play" id="tacReplayPlay"
-        aria-pressed="false" data-i18n="ui.replay.control.play"></button>
+        aria-pressed="false" data-i18n-attributes='{"aria-label":"ui.replay.control.play","title":"ui.replay.control.play"}'>▶</button>
       <input type="range" class="tac-timeline-scrub" id="tacReplayScrub" min="0" max="0" step="0.001" value="0"
         data-i18n-attributes='{"aria-label":"ui.replay.control.timeline"}'>
       <output class="tac-timeline-time" id="tacReplayTime" for="tacReplayScrub"></output>

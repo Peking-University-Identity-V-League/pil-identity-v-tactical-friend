@@ -1,10 +1,11 @@
-import { animAllPositions, animDuration, animPositionAt, animSegments } from '../core/anim.js';
+import { animAllPositions, animDuration, animPositionAt, animSegments, formatTimelineTime } from '../core/anim.js';
 import {
   tacMapWrap,
   tacTimelineEl,
   tacTimelineFold,
   tacTimelinePlay,
   tacTimelineScrub,
+  tacTimelineSpeed,
   tacTimelineTime,
   tacTimelineTracks,
 } from '../core/dom.js';
@@ -256,7 +257,7 @@ function tacTimelineApply(t) {
 function tacTimelineSyncUI(total) {
   tacTimelineScrub.max = total;
   tacTimelineScrub.value = Math.min(tacTimeline.t, total);
-  tacTimelineTime.textContent = `${tacTimeline.t.toFixed(1)}s / ${total.toFixed(1)}s`;
+  tacTimelineTime.textContent = formatTimelineTime(tacTimeline.t, total);
   tacTimelinePlay.textContent = tacTimeline.playing ? '⏸' : '▶';
   tacTimelinePlay.disabled = total <= 0;
 }
@@ -318,12 +319,12 @@ function tacTimelineToggle() {
   if (total <= 0) return;
   tacAnimStop(false); // 与单个造物的播放互斥
   if (tacTimeline.t >= total) tacTimeline.t = 0;
-  const t0 = performance.now();
-  const base = tacTimeline.t;
+  let previousFrame = performance.now();
   tacTimeline.playing = true;
   const step = (now) => {
     if (!tacTimeline.playing) return;
-    tacTimeline.t = base + (now - t0) / 1000;
+    tacTimeline.t += Math.max(0, now - previousFrame) / 1000 * Number(tacTimelineSpeed.value);
+    previousFrame = now;
     if (tacTimeline.t >= total) {
       tacTimeline.t = total;
       tacTimelineApply(total);

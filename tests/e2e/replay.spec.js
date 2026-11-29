@@ -1,5 +1,5 @@
 import { mkdir, writeFile } from 'node:fs/promises';
-import { basename, join } from 'node:path';
+import { join } from 'node:path';
 import { expect, read, tab, test, tool } from './helpers.js';
 
 // A small protocol 4 fixture with synthetic positions and no player identifiers
@@ -59,7 +59,10 @@ function files({ zoneSelection = true } = {}) {
     'total_info.txt': {
       version: 1, begin_battle_time_client: 1000, first_happen_time: 1005,
       video_frame: { 0: { t1: 1005, t2: 1009 }, 1: { t1: null, t2: null } },
-      markers: [{ time: 3, type: 'cipher_done', extra: { uid: 6, fixers: [2] } }],
+      markers: [
+        { time: 3, type: 'cipher_done', extra: { uid: 6, fixers: [2] } },
+        { time: 4, type: 'eliminate', extra: { uid: 3 } },
+      ],
       ...(zoneSelection ? { zone_select_info: { scene_id: 75, player_info: [
         { role_id: 107, unit_type: 2, zone_id: 81 },
         { role_id: 152, zone_id: 84 },
@@ -92,15 +95,15 @@ test('replay folder import checks files, jumps to a cipher event and transfers s
   const selectFolder = async (name, entries) => {
     const path = await writeReplayFolder(testInfo, name, entries);
     await input.setInputFiles(path);
-    return path;
   };
   const recording = files();
   await expect(page.locator('#tacReplayImportCard input[type=file]')).toHaveCount(1);
   await expect(page.locator('.tac-replay-folder-row #tacReplayFolderButton + #tacReplayPath')).toBeVisible();
   await expect(pathInput).toHaveAccessibleName('回放文件夹路径');
   await expect(page.locator('#tacReplayImportCard')).toContainText('回放只在本地读取解析，不会上传服务器。支持匹配与排位模式对局回放。');
-  const incomplete = await selectFolder('incomplete', recording.filter(file => !file.name.endsWith('_1.txt')));
-  await expect(pathInput).toHaveValue(basename(incomplete));
+  await selectFolder('incomplete', recording.filter(file => !file.name.endsWith('_1.txt')));
+  await expect(pathInput).toHaveValue('');
+  await expect(page.locator('#tacReplaySelection')).toContainText('「incomplete」');
   await page.locator('#tacReplayStart').click();
   await expect(page.locator('#tacReplayStatus')).toContainText('battle_frames_snapshot_1.txt');
   await expect(timeline).toBeHidden();
@@ -119,6 +122,15 @@ test('replay folder import checks files, jumps to a cipher event and transfers s
   await expect(page.locator('#tacReplayMatchCard #tacReplayPlay')).toHaveCount(0);
   await expect(timeline.locator('#tacReplayAdd')).toHaveCount(0);
   await expect(page.locator('#tacReplayMatchCard + #tacReplayInfoCard')).toBeVisible();
+  for (const id of ['tacReplayEvents', 'tacReplayPlayers', 'tacReplayScene']) {
+    const content = page.locator('#' + id);
+    const toggle = page.locator(`.tac-replay-section:has(#${id}) > summary`);
+    await expect(content).toBeVisible();
+    await toggle.click();
+    await expect(content).toBeHidden();
+    await toggle.click();
+    await expect(content).toBeVisible();
+  }
   await expect(page.locator('#tacReplayScene li')).toHaveText([
     '第3组密码机', '第1组地窖', '未知组别狂欢之椅', '第1组地下室',
   ]);
@@ -138,26 +150,37 @@ test('replay folder import checks files, jumps to a cipher event and transfers s
   await expect(page.locator('.tac-replay-player:visible')).toHaveCount(5);
   await expect(page.locator('.tac-replay-cipher:visible')).toHaveCount(7);
   expect((await read(page)).board.tokens).toHaveLength(0);
-  const event = page.locator('#tacReplayEvents button').filter({ hasText: '密码机点亮' });
-  await expect(event).toContainText('玩具商');
+  const eventList = page.locator('#tacReplayEvents');
+  const event = eventList.getByRole('button', { name: '跳转到 0:08.00' });
+  await expect(eventList.locator('li').first().locator(':scope > span')).toHaveText(['0:08.00', '破译完成·篝火堆', '玩具商']);
+  await expect(eventList.locator('li').first().locator('button')).toHaveText('↪');
+  const columns = await eventList.locator('li').evaluateAll(rows =>
+    rows.map(row => Array.from(row.children, cell => cell.getBoundingClientRect().x)));
+  expect(columns).toHaveLength(2);
+  expect(columns[0]).toEqual(columns[1]);
   await expect(page.locator('#tacReplayEvents')).not.toContainText('ReplayPlayer');
   const play = timeline.locator('#tacReplayPlay');
+  await expect(play).toHaveText('▶');
+  await expect(play).toHaveAccessibleName('播放');
   await play.click();
+  await expect(play).toHaveText('⏸');
   await expect(play).toHaveAttribute('aria-pressed', 'true');
   await tab(page, 'region');
   await expect(timeline).toBeHidden();
   await expect(footer).toBeVisible();
   await tab(page, 'tactic');
   await expect(timeline).toBeVisible();
+  await expect(play).toHaveText('▶');
   await expect(play).toHaveAttribute('aria-pressed', 'false');
   await expect(footer).toBeHidden();
   await event.click();
-  await expect(page.locator('#tacReplayTime')).toHaveText('0:08.00 / 0:09.00');
+  await expect(page.locator('#tacReplayTime')).toHaveText('0:08 / 0:09');
   await expect(page.locator('.tac-replay-cipher.is-complete')).toHaveCount(1);
   await page.locator('#tacReplayPlayers input').first().uncheck();
   await expect(page.locator('.tac-replay-player:visible')).toHaveCount(4);
   await selectFolder('invalid', [{ name: 'total_info.txt', buffer: Buffer.from('invalid') }]);
-  await expect(pathInput).toHaveValue('invalid');
+  await expect(pathInput).toHaveValue('');
+  await expect(page.locator('#tacReplaySelection')).toContainText('「invalid」');
   await page.locator('#tacReplayStart').click();
   await expect(page.locator('#tacReplayStatus')).toContainText('game_info.txt');
   await expect(page.locator('.tac-replay-player:visible')).toHaveCount(4);

@@ -1,3 +1,4 @@
+import { formatTimelineTime } from '../core/anim.js';
 import { showToast, tacMapWrap, tacticView } from '../core/dom.js';
 import { translate } from '../core/i18n.js';
 import { tacBoard, tacDisplay } from '../core/persist.js';
@@ -102,7 +103,7 @@ function syncImport() {
   $('Start').textContent = tr(job ? 'import.running' : 'import.start');
   $('Cancel').hidden = !job;
   $('Close').disabled = !session && !pending && !job && !path.value;
-  $('Selection').textContent = pending ? tr('import.selected', { count: pending.files.length }) : '';
+  $('Selection').textContent = pending ? tr('import.selected', { folder: pending.folder, count: pending.files.length }) : '';
 }
 
 async function importReplay(files) {
@@ -330,15 +331,28 @@ function installSession(replay) {
     button.className = 'tac-anim-btn';
     const target = event.type === 'cipher' ? ciphers.get(event.target)
       : event.type === 'gate' && event.door != null ? tr('event.gatePoint', { index: event.door + 1 }) : '';
-    const context = [target, ...event.players.map(id => roles.get(id))].filter(Boolean).join(' · ');
-    button.textContent = clock(event.time) + '  ' + tr('event.' + event.type) + (context ? ' · ' + context : '');
+    const moment = document.createElement('span');
+    moment.className = 'tac-timeline-time';
+    moment.textContent = clock(event.time);
+    const action = document.createElement('span');
+    action.className = 'tac-replay-event-action';
+    const label = tr('event.' + event.type);
+    action.textContent = target ? tr('event.withTarget', { event: label, target }) : label;
+    action.title = action.textContent;
+    const participants = document.createElement('span');
+    participants.textContent = event.players.map(id => roles.get(id)).filter(Boolean).join(' · ');
+    button.textContent = '↪';
+    button.title = tr('event.seek', { time: moment.textContent });
+    button.setAttribute('aria-label', button.title);
     button.addEventListener('click', () => {
       if (S.currentMapId !== replay.mapId) goToReplayMap();
       pause();
       seek(event.time);
     });
-    events.append(button);
-    return { event, button };
+    const row = document.createElement('li');
+    row.append(moment, action, participants, button);
+    events.append(row);
+    return { event, row };
   });
   $('Summary').textContent = tr('summary', {
     map: MAPS_DATA[replay.mapId].mapName, duration: clock(replay.duration),
@@ -393,9 +407,9 @@ function render() {
   $('Scrub').disabled = !here;
   $('Add').disabled = !here || snapshotTokens().length === 0;
   $('Scrub').value = String(time);
-  $('Time').textContent = clock(time) + ' / ' + clock(session.duration);
+  $('Time').textContent = formatTimelineTime(time, session.duration);
 
-  for (const { event, button } of eventNodes) button.classList.toggle('is-past', event.time <= time);
+  for (const { event, row } of eventNodes) row.classList.toggle('is-past', event.time <= time);
   if (!show) return;
   for (const { el, img, type, at, basement } of markerNodes) {
     const [visible, width] = type === 'cipher' ? [tacDisplay.ciphers, tacDisplay.cipherSize]
@@ -438,8 +452,11 @@ function seek(at) {
 }
 
 function setPlayLabel(playing) {
-  $('Play').textContent = tr(playing ? 'control.pause' : 'control.play');
-  $('Play').setAttribute('aria-pressed', String(playing));
+  const play = $('Play');
+  play.textContent = playing ? '⏸' : '▶';
+  play.title = tr(playing ? 'control.pause' : 'control.play');
+  play.setAttribute('aria-label', play.title);
+  play.setAttribute('aria-pressed', String(playing));
 }
 
 function pause() {
@@ -484,7 +501,7 @@ export function bindReplay(onAdd) {
     // The picker exposes only paths relative to the chosen folder's parent.
     const folder = files[0].webkitRelativePath.split('/')[0];
     const direct = files.filter(file => file.webkitRelativePath.split('/').length === 2);
-    if (typedFolder() !== folder) path.value = folder;
+    if (typedFolder() !== folder) path.value = '';
     pending = { files: direct, folder };
     $('Status').textContent = '';
     syncImport();

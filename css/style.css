@@ -3076,6 +3076,7 @@ body:has(.tactic-view.active .tac-timeline:not([hidden])) .footer { display: non
 }
 .tac-timeline-play { min-width: 34px; }
 .tac-timeline-fold { min-width: 30px; }
+.tac-timeline-speed { flex: none; white-space: nowrap; }
 .tac-timeline.collapsed .tac-timeline-tracks { display: none; }
 .tac-timeline-scrub { flex: 1; min-width: 0; accent-color: var(--scrub-accent); }
 .tac-timeline-time {
@@ -5253,9 +5254,31 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
 .tac-replay-player-row .tac-display-toggle { color: var(--text); }
 .tac-replay-player-row .tac-anim-btn { white-space: nowrap; }
 .tac-replay-player-name { font-size: 12px; }
-.tac-replay-events { display: grid; gap: 4px; max-height: 14rem; overflow: auto; }
-.tac-replay-events button { text-align: start; white-space: normal; overflow-wrap: anywhere; }
-.tac-replay-events button.is-past { color: var(--hover-text); background: var(--hover-bg); }
+.tac-replay-events {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  max-height: 14rem;
+  overflow: auto;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.tac-replay-section > summary { display: list-item; width: auto; cursor: pointer; }
+.tac-replay-section[open] > summary { margin-bottom: 6px; }
+.tac-replay-events li {
+  display: grid;
+  grid-template-columns: 8ch minmax(0, 1.6fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 4px;
+  border-radius: 6px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.tac-replay-event-action { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tac-replay-events button { padding: 2px 6px; }
+.tac-replay-events li.is-past { color: var(--hover-text); background: var(--hover-bg); }
 .tac-show-replay :is(.tac-token, .tac-item-pin, .tac-item-circle, .tac-role-circle,
     .tac-text, .tac-arrow-svg, .tac-measure-dot, .tac-anim-dot,
     .tac-cipher, .tac-cipher-pct, .tac-door, .tac-chair, .tac-box) { visibility: hidden; }
