@@ -421,4 +421,21 @@ test('demo button imports the bundled reference replay', async ({ page }) => {
   await expect(page.locator('#tacReplayPath')).toHaveValue('replay_reference/01');
   await expect(page.locator('#tacReplayTimeline')).toBeVisible({ timeout: 60000 });
   await expect(page.locator('#tacReplayCiphers li')).not.toHaveCount(0);
+  const toyMerchant = page.locator('.tac-replay-player[title^="玩具商"]');
+  const seekToPoint = async time => {
+    await page.locator('#tacReplayScrub').evaluate((input, value) => {
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    }, time);
+    await expect(toyMerchant).toBeVisible();
+    return toyMerchant.evaluate(icon => [parseFloat(icon.style.left), parseFloat(icon.style.top)]);
+  };
+  const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const takeoff = await seekToPoint('17.684');
+  const gliding = await seekToPoint('21');
+  const landing = await seekToPoint('26.9');
+  const walking = await seekToPoint('27.215');
+  expect(distance(takeoff, gliding)).toBeGreaterThan(5);
+  expect(distance(gliding, landing)).toBeGreaterThan(5);
+  expect(distance(landing, walking)).toBeLessThan(1);
 });

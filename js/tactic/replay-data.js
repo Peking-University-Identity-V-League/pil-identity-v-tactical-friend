@@ -730,6 +730,11 @@ export async function parseReplay(files, maps, { roleIds = {}, progress = () => 
           who = arg?.uid; pos = arg?.pos; priority = 1;
         } else if (event.key === 'sync_position_and_direction' && event.sync_position) {
           who = event.uid; pos = event.position; priority = 2;
+        } else if (event.et === 1236 && (event.opt === 5 || event.opt === 28)) {
+          // Toy Merchant's flight uses dedicated position packets through takeoff, glide and landing.
+          who = event.uid;
+          pos = event.opt === 5 ? event.sync_pos : event.target_pos;
+          priority = event.opt === 5 ? 2 : 1;
         }
         if (players.has(who) && position(pos)) players.get(who).points.push({ time, pos, priority });
         if (func === 'handle_attack_event' && players.has(arg?.hit_uid)) events.push({ time, type: 'hit', players: [arg.hit_uid] });
