@@ -1729,7 +1729,7 @@
   "ui.replay.import.folder": "选择文件夹",
   "ui.replay.import.cancel": "取消导入",
   "ui.replay.import.hint": "1、回放只在本地读取解析，不会上传服务器。支持匹配与排位模式对局回放。",
-  "ui.replay.import.loadingHint": "2、通常，回放的前十秒为加载阶段，开局人物不动是正常现象。",
+  "ui.replay.import.loadingHint": "2、通常回放的前十秒为加载阶段，开局人物不动是正常现象。",
   "ui.replay.import.guide": "导入须知",
   "ui.replay.import.requiredFiles": "3、文件夹内需要有以下文件：",
   "ui.replay.import.requiredTree": "├── game_info.txt\n  ├── total_info.txt\n  └── battle_frames_snapshot_**.txt",

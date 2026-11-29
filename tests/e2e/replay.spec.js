@@ -32,7 +32,7 @@ function pickle(value) {
   return Buffer.concat(chunks);
 }
 
-function files({ zoneSelection = true } = {}) {
+function files({ zoneSelection = true, attachments = false } = {}) {
   const world = ([x, y]) => [(x - 630) / 0.786, 0, (640 - y) / 0.788];
   const spawn = zoneSelection ? [[550, 700], [150, 395], [288, 880], [422, 310], [906, 720]]
     : [[894, 974], [602, 266], [237, 401], [1018, 463], [352, 805]];
@@ -72,6 +72,25 @@ function files({ zoneSelection = true } = {}) {
     [1008.65, { key: 'sync_position_and_direction', uid: 2, sync_position: true, position: world([50, 180]) }],
     [1008.75, { data: { func: 'on_open_door_success', args: [2, true] } }],
   ];
+  const state = (time, uid, state_id, params) => [time, { et: 202, uid, op: 0, state_id, params }];
+  const move = (time, uid, point) => [time, {
+    key: 'sync_position_and_direction', uid, sync_position: true, position: world(point),
+  }];
+  const attachmentEvents = attachments ? [
+    state(1005.7, 1, 11, { carry_uid: 2 }),
+    move(1005.7, 1, [550, 700]),
+    move(1006.2, 1, [560, 700]),
+    [1006.6, { data: { func: 'broadcast_hang_param', args: [{ hang_uid: 2, butcher_uid: 1 }] } }],
+    [1006.6, { et: 202, uid: 1, op: 1, state_id: 11 }],
+    state(1006.602, 2, 19, { inter_pos_params: { uid: 14 } }),
+    [1007.3, { data: { func: 'handle_rescure_event', args: [{ opt: 3, saved_uid: 2 }] } }],
+    move(1007.45, 2, [250, 240]),
+    state(1007.7, 1, 11, { carry_uid: 2 }),
+    move(1007.7, 1, [560, 700]),
+    move(1008, 1, [580, 700]),
+    state(1008.2, 2, 25, {}),
+    move(1008.35, 2, [250, 250]),
+  ] : [];
   const recording = {
     'game_info.txt': { genius_data: {} },
     'total_info.txt': {
@@ -92,7 +111,7 @@ function files({ zoneSelection = true } = {}) {
     'battle_frames_snapshot_0.txt': {
       data: [{ snap_shot: { event_data: { scene_id: 75, entities, has_select_zone_stage: zoneSelection,
         entities_in_scene: { 18: { uid: 18, unit_type: 6, door_idx: '2' } } } },
-        battle_event: [...intro, ...moves, ...cipherEvents, ...gateEvents].sort((a, b) => a[0] - b[0]) }],
+        battle_event: [...intro, ...moves, ...cipherEvents, ...gateEvents, ...attachmentEvents].sort((a, b) => a[0] - b[0]) }],
     },
   };
   return Object.entries(recording).map(([name, item]) => ({ name, mimeType: 'text/plain', buffer: pickle(item) }));
@@ -135,7 +154,7 @@ test('replay folder import checks files, jumps to a cipher event and transfers s
   const dialog = page.getByRole('dialog', { name: '导入须知' });
   await help.click();
   await expect(dialog).toContainText('1、回放只在本地读取解析，不会上传服务器。支持匹配与排位模式对局回放。');
-  await expect(dialog).toContainText('2、通常，回放的前十秒为加载阶段，开局人物不动是正常现象。');
+  await expect(dialog).toContainText('2、通常回放的前十秒为加载阶段，开局人物不动是正常现象。');
   await expect(dialog).toContainText('3、文件夹内需要有以下文件：');
   await expect(dialog).toContainText('battle_frames_snapshot_**.txt');
   await expect(dialog).toContainText('4、没有回放文件？');
@@ -325,6 +344,47 @@ test('legacy cipher positions import without a group and show non-zone spawns', 
   await expect(page.locator('.tac-token:visible')).toHaveCount(0);
   await expect(page.locator('#tacCipherCard .tac-cipher-row-val')).toHaveText(['100%', '30%', '', '', '', '', '']);
   await expect(page.locator('#tacCipherCardText')).toHaveText('回放密码机布局');
+});
+
+test('replay tracks follow the hunter and chair, then return to independent movement', async ({ page }, testInfo) => {
+  await tool(page, 'replay');
+  const folder = await writeReplayFolder(testInfo, 'attachments', files({ attachments: true }));
+  await page.locator('#tacReplayFolder').setInputFiles(folder);
+  await page.locator('#tacReplayStart').click();
+  const hunter = page.locator('.tac-replay-player[title$="ReplayPlayer1"]');
+  const survivor = page.locator('.tac-replay-player[title$="ReplayPlayer2"]');
+  const chair = page.locator('.tac-replay-object').first();
+  await expect(hunter).toBeVisible();
+  for (const role of [hunter, survivor]) {
+    expect(await role.evaluate(element => element.getBoundingClientRect().width /
+      element.parentElement.getBoundingClientRect().width)).toBeCloseTo(0.04, 2);
+  }
+  const point = locator => locator.evaluate(element => [element.style.left, element.style.top].map(parseFloat));
+  const expectSamePoint = async (a, b) => {
+    const [x, y] = await point(a);
+    const [otherX, otherY] = await point(b);
+    expect(x).toBeCloseTo(otherX, 4);
+    expect(y).toBeCloseTo(otherY, 4);
+  };
+  const seek = value => page.locator('#tacReplayScrub').evaluate((input, time) => {
+    input.value = time;
+    input.dispatchEvent(new Event('input'));
+  }, value);
+  await seek('6.1');
+  await expectSamePoint(survivor, hunter);
+  await page.getByRole('button', { name: '跳转到 0:06.60' }).click();
+  await expectSamePoint(survivor, chair);
+  await seek('7.2');
+  await expectSamePoint(survivor, chair);
+  await seek('7.45');
+  const [rescuedX, rescuedY] = await point(survivor);
+  expect(rescuedX).not.toBeCloseTo((await point(chair))[0], 2);
+  await seek('8');
+  await expectSamePoint(survivor, hunter);
+  await seek('8.35');
+  const [escapedX, escapedY] = await point(survivor);
+  expect(escapedX).toBeCloseTo(rescuedX, 3);
+  expect(escapedY).toBeGreaterThan(rescuedY);
 });
 
 test('demo button imports the bundled reference replay', async ({ page }) => {

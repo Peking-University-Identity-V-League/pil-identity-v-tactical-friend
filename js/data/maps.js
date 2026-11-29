@@ -64,7 +64,7 @@ export const MAPS_DATA = [
     ];
 
     const escapeDoors = [
-      { game_id: '1', name: translate("maps.default.escapeDoor.mainEntrance"), location: [603, 113], location_lock: [682, 260] },
+      { game_id: '1', name: translate("maps.default.escapeDoor.mainEntrance"), location: [682, 240], location_lock: [682, 260] },
       { game_id: '2', name: translate("maps.default.escapeDoor.sideEntrance"), location: [45, 320], location_lock: [45, 300] },
     ];
 

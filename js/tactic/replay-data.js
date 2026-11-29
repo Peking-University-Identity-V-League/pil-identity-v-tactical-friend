@@ -348,6 +348,107 @@ function normalizeTrack(points, toMap) {
   return output;
 }
 
+function trackIndex(track, time) {
+  let lo = 0, hi = track.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    if (track[mid][0] < time) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+function trackPointAt(track, time, nextIndex) {
+  const next = track[nextIndex], prev = track[Math.max(0, nextIndex - 1)];
+  if (next?.[0] === time) return [...next];
+  const ratio = next && !next[3] && next[0] > prev[0] ? (time - prev[0]) / (next[0] - prev[0]) : 0;
+  return [time, prev[1] + ratio * ((next?.[1] ?? prev[1]) - prev[1]),
+    prev[2] + ratio * ((next?.[2] ?? prev[2]) - prev[2]), false, prev[4]];
+}
+
+function applyPositionAttachments(base, changes, tracks, chairs, duration) {
+  if (!changes.length) return base;
+  const result = [];
+  let active = null, baseIndex = 0;
+  const append = point => {
+    if (result.at(-1)?.[0] === point[0]) result[result.length - 1] = point;
+    else result.push(point);
+  };
+  const appendBase = until => {
+    while (baseIndex < base.length && base[baseIndex][0] < until) append(base[baseIndex++]);
+  };
+  const appendAttached = (attachment, until) => {
+    const { time, kind, target } = attachment;
+    if (until <= time) return;
+    if (kind === 'chair') {
+      const [x, y, height] = chairs.get(target);
+      append([time, x, y, true, height]);
+      append([until, x, y, false, height]);
+    } else {
+      const carrier = tracks.get(target);
+      let index = trackIndex(carrier, time);
+      const start = trackPointAt(carrier, time, index);
+      start[3] = true;
+      append(start);
+      if (carrier[index]?.[0] === time) index++;
+      while (index < carrier.length && carrier[index][0] < until) append(carrier[index++]);
+      append(trackPointAt(carrier, until, index));
+    }
+    // Independent coordinates can describe the old position while attached.
+    while (baseIndex < base.length && base[baseIndex][0] < until) baseIndex++;
+  };
+  for (const change of changes.sort((a, b) => a.time - b.time)) {
+    const { kind, time, target } = change;
+    if (kind === 'releaseCarry' && active?.kind !== 'carry') continue;
+    if (kind === 'releaseChair' && active?.kind !== 'chair') continue;
+    if (kind === 'carry' && (!tracks.has(target) || active?.kind === 'chair')) continue;
+    if (kind === 'chair' && !chairs.has(target)) continue;
+    if (active?.kind === kind && active.target === target) continue;
+    if (active) appendAttached(active, time);
+    else appendBase(time);
+    active = kind === 'carry' || kind === 'chair' ? change : null;
+  }
+  if (active) appendAttached(active, duration);
+  else appendBase(Infinity);
+  return result.length ? result : base;
+}
+
+function recordPositionAttachment(event, time, players, carriedBy, chairs) {
+  if (event.et !== 202) return;
+  const player = players.get(event.uid);
+  if (!player) return;
+  const { op, state_id: state } = event;
+  const params = event.params ?? {};
+  const carry = (survivor, hunter) => {
+    if (players.get(survivor)?.camp !== 'survivor' || players.get(hunter)?.camp !== 'hunter') return;
+    carriedBy.set(hunter, survivor);
+    players.get(survivor).attachments.push({ time, kind: 'carry', target: hunter });
+  };
+  const chair = (survivor, target) => {
+    const rider = players.get(survivor);
+    if (rider?.camp !== 'survivor' || !chairs.has(target)) return;
+    const start = rider.hangTime != null && Math.abs(rider.hangTime - time) <= 0.05 ? rider.hangTime : time;
+    rider.attachments.push({ time: start, kind: 'chair', target });
+  };
+  if (player.camp === 'hunter') {
+    if (op === 0 && state === 11) carry(params.carry_uid, player.uid);
+    if (op === 0 && state === 12) chair(params.action_rate_slave_uid, params.inter_pos_params?.uid);
+    if (op === 1 && state === 11 && carriedBy.has(player.uid)) {
+      const survivor = carriedBy.get(player.uid);
+      players.get(survivor).attachments.push({ time, kind: 'releaseCarry' });
+      carriedBy.delete(player.uid);
+    }
+    return;
+  }
+  if (op === 0 && state === 18) carry(player.uid, params.butcher_uid);
+  if (op === 0 && (state === 19 || state === 20)) chair(player.uid, params.inter_pos_params?.uid);
+  if (op === 0 && (state === 25 || state === 26)) player.attachments.push({ time, kind: 'releaseCarry' });
+  // A failed rescue returns from state 21 to the chair state. A natural exit frees the survivor.
+  if (op === 1 && state === 21 && params.new_state == null && params.break_flag === false) {
+    player.attachments.push({ time, kind: 'releaseChair' });
+  }
+}
+
 function identifySpawnGroup(players, groups, toPixels) {
   const hunter = players.find(p => p.camp === 'hunter');
   const survivors = players.filter(p => p.camp === 'survivor').map(p => toPixels(p.points[0].pos));
@@ -522,6 +623,8 @@ export async function parseReplay(files, maps, { roleIds = {}, progress = () => 
   const events = [];
   const gateEvents = [];
   const doorIdByUid = new Map();
+  const chairPositions = new Map();
+  const carriedBy = new Map();
   const cipherRecorder = createCipherRecorder();
   const cipherMarkers = [];
   let cipherUids;
@@ -544,8 +647,9 @@ export async function parseReplay(files, maps, { roleIds = {}, progress = () => 
       // Survivor puppets share the player unit type, but do not belong to the roster.
       entities = Object.values(first.entities).filter(e => uid(e?.uid) && position(e.pos)
         && !(uid(e.out_photo_uid) && e.out_photo_uid > 0) && e.is_civilian_puppet !== true);
-      const doors = [...Object.values(first.entities), ...Object.values(first.entities_in_scene ?? {})];
-      for (const e of doors) {
+      const sceneEntities = [...Object.values(first.entities), ...Object.values(first.entities_in_scene ?? {})];
+      for (const e of sceneEntities) {
+        if (e?.unit_type === 4 && uid(e.uid) && position(e.pos)) chairPositions.set(e.uid, e.pos);
         if (e?.unit_type !== 6 || !uid(e.uid)) continue;
         const doorId = String(e.door_idx);
         if (map.doors.some(door => door.game_id === doorId)) doorIdByUid.set(e.uid, doorId);
@@ -564,7 +668,7 @@ export async function parseReplay(files, maps, { roleIds = {}, progress = () => 
         return [e.uid, { uid: e.uid, pid, role: roleIds[camp]?.[pid] ?? null, camp,
           name: typeof e.player_name === 'string' ? e.player_name.slice(0, 64) : '',
           zone: matches.length === 1 && Number.isSafeInteger(matches[0].zone_id) ? matches[0].zone_id : null,
-          talents, points: [{ time: 0, pos: e.pos, priority: 0 }], end: null }];
+          talents, points: [{ time: 0, pos: e.pos, priority: 0 }], attachments: [], end: null }];
       }));
       if (players.size !== 5 || [...players.values()].filter(p => p.camp === 'hunter').length !== 1) throw new ReplayError('roster');
       ciphers = entities.filter(e => e.unit_type === 3);
@@ -600,8 +704,13 @@ export async function parseReplay(files, maps, { roleIds = {}, progress = () => 
         }
         if (players.has(who) && position(pos)) players.get(who).points.push({ time, pos, priority });
         if (func === 'handle_attack_event' && players.has(arg?.hit_uid)) events.push({ time, type: 'hit', players: [arg.hit_uid] });
-        if (func === 'broadcast_hang_param' && players.has(arg?.hang_uid)) events.push({ time, type: 'chair', players: [arg.hang_uid] });
+        if (func === 'broadcast_hang_param' && players.has(arg?.hang_uid)) {
+          players.get(arg.hang_uid).hangTime = time;
+          events.push({ time, type: 'chair', players: [arg.hang_uid] });
+        }
+        recordPositionAttachment(event, time, players, carriedBy, chairPositions);
         if (func === 'handle_rescure_event' && arg?.opt === 3 && players.has(arg.saved_uid)) {
+          players.get(arg.saved_uid).attachments.push({ time, kind: 'releaseChair' });
           events.push({ time, type: 'rescue', players: [arg.saved_uid] });
         }
         if (func === 'on_open_door_success' && args?.[1] === true && players.has(arg)) {
@@ -640,7 +749,11 @@ export async function parseReplay(files, maps, { roleIds = {}, progress = () => 
   const { toMap, group, rms, targets } = calibration;
   const toPixels = pos => toMap(pos).map((coord, axis) => coord * map.size[axis]);
   const spawnGroup = hasZoneSelection ? null : identifySpawnGroup([...players.values()], map.spawnGroups, toPixels);
-  const roster = [...players.values()].map(({ points, ...player }) => ({ ...player, track: normalizeTrack(points, toMap) }));
+  const tracks = new Map([...players.values()].map(player => [player.uid, normalizeTrack(player.points, toMap)]));
+  const chairAnchors = new Map([...chairPositions].map(([uid, pos]) => [uid, [...toMap(pos), pos[1]]]));
+  const roster = [...players.values()].map(({ points, attachments, hangTime, ...player }) => ({
+    ...player, track: applyPositionAttachments(tracks.get(player.uid), attachments, tracks, chairAnchors, duration),
+  }));
   const relative = ([x, y]) => [x / map.size[0], y / map.size[1]];
   const doors = map.doors.map(({ game_id, name, location, location_lock }) =>
     ({ game_id, name, xy: relative(location), lockXY: relative(location_lock ?? location) }));
