@@ -5279,6 +5279,21 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
 .tac-replay-ciphers li + li { border-top: 1px solid rgba(148, 163, 184, 0.15); }
 .tac-replay-cipher-slider { pointer-events: none; accent-color: var(--accent-ui); }
 .tac-replay-cipher-fixers { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); }
+/* 手机端：单行网格塞不下名称+滑杆+百分比+破译角色，改为三行——
+   首行 图标+名称+百分比，第二行整行滑杆，第三行破译角色 */
+@media (max-width: 768px) {
+  .tac-replay-ciphers li {
+    grid-template-columns: 22px minmax(0, 1fr) 44px;
+    grid-template-areas:
+      "icon name val"
+      "icon slider slider"
+      "icon fixers fixers";
+    row-gap: 3px;
+  }
+  .tac-replay-ciphers .tac-cipher-row-val { grid-area: val; align-self: center; }
+  .tac-replay-ciphers .tac-replay-cipher-slider { grid-area: slider; }
+  .tac-replay-ciphers .tac-replay-cipher-fixers { grid-area: fixers; white-space: normal; }
+}
 .tac-replay-events {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

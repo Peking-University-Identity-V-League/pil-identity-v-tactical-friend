@@ -360,7 +360,9 @@ function installSession(replay) {
   const zones = MAPS_DATA[replay.mapId].zones;
   const playersByCamp = ['survivor', 'hunter'].flatMap(camp => replay.players.filter(player => player.camp === camp));
   roster.append(...playersByCamp.map(player => makePlayerRow(player, zones)));
-  rosterNodes = replay.players.map((player, index) => {
+  const survivorColors = ['#38bdf8', '#6de8aa', '#f3c153', '#c597ff'];
+  let survivorIndex = 0;
+  rosterNodes = replay.players.map(player => {
     const pin = makePin('tac-replay-player', TAC_ROLES[player.role]?.icon ?? COMMON_ICON_URL[player.camp], labelPlayer(player));
     const bearing = document.createElement('span');
     bearing.className = 'tac-replay-bearing';
@@ -368,7 +370,7 @@ function installSession(replay) {
     bearing.setAttribute('aria-hidden', 'true');
     pin.el.append(bearing);
     const path = document.createElementNS(TAC_SVG_NS, 'path');
-    const color = ['#f7586c', '#38bdf8', '#f3c153', '#6de8aa', '#c597ff'][index];
+    const color = player.camp === 'hunter' ? '#f7586c' : survivorColors[survivorIndex++];
     path.setAttribute('stroke', color);
     pin.el.style.setProperty('--replay-player', color);
     svg.append(path);

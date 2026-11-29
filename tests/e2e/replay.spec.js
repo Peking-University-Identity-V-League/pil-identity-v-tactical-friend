@@ -159,7 +159,7 @@ test('replay folder import checks files, jumps to a cipher event and transfers s
   const dialog = page.getByRole('dialog', { name: '导入须知' });
   await help.click();
   await expect(dialog).toContainText('1、回放只在本地读取解析，不会上传服务器。支持匹配与排位模式对局回放。');
-  await expect(dialog).toContainText('2、通常回放的前十秒为加载阶段，开局人物不动是正常现象。');
+  await expect(dialog).toContainText('2、通常回放的前十秒为加载阶段，如果开局人物长时间不动，是正常现象。');
   await expect(dialog).toContainText('3、文件夹内需要有以下文件：');
   await expect(dialog).toContainText('battle_frames_snapshot_**.txt');
   await expect(dialog).toContainText('4、没有回放文件？');
@@ -364,6 +364,11 @@ test('replay tracks follow the hunter and chair, then return to independent move
   const chair = page.locator('.tac-replay-object').first();
   const visibleChairs = page.locator('.tac-replay-object:visible');
   await expect(hunter).toBeVisible();
+  await expect(hunter).toHaveCSS('--replay-player', '#f7586c');
+  for (const [index, color] of ['#38bdf8', '#6de8aa', '#f3c153', '#c597ff'].entries()) {
+    await expect(page.locator(`.tac-replay-player[title$="ReplayPlayer${index + 2}"]`))
+      .toHaveCSS('--replay-player', color);
+  }
   for (const role of [hunter, survivor]) {
     expect(await role.evaluate(element => element.getBoundingClientRect().width /
       element.parentElement.getBoundingClientRect().width)).toBeCloseTo(0.04, 2);
