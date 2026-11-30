@@ -32,7 +32,7 @@ function pickle(value) {
   return Buffer.concat(chunks);
 }
 
-function files({ zoneSelection = true, attachments = false, cageEvents = [] } = {}) {
+function files({ zoneSelection = true, attachments = false, cageEvents = [], swarm = false, backstep = false } = {}) {
   const world = ([x, y]) => [(x - 630) / 0.786, 0, (640 - y) / 0.788];
   const spawn = zoneSelection ? [[550, 700], [150, 395], [288, 880], [422, 310], [906, 720]]
     : [[894, 974], [602, 266], [237, 401], [1018, 463], [352, 805]];
@@ -41,7 +41,7 @@ function files({ zoneSelection = true, attachments = false, cageEvents = [] } = 
   const basement = [[887, 453], [945, 467], [907, 526], [952, 526]];
   const entities = Object.fromEntries([
     ...spawn.map((point, i) => [i + 1, {
-      uid: i + 1, pid: [cageEvents.length ? 140 : 136, 107, 152, 17, 131][i],
+      uid: i + 1, pid: [cageEvents.length || backstep ? 140 : 136, 107, 152, 17, swarm ? 100 : 131][i],
       unit_type: i === 0 ? 1 : 2, pos: world(point),
       player_name: 'ReplayPlayer' + (i + 1),
     }]),
@@ -97,6 +97,35 @@ function files({ zoneSelection = true, attachments = false, cageEvents = [] } = 
     state(1008.5, 1, 10, { catch_uid: 2 }),
     [1008.7, { et: 202, uid: 1, op: 1, state_id: 10 }],
   ] : [];
+  const swarmPacket = (at, opt, fields) => [at, { et: 133, opt, beewall_uid: 100, ...fields }];
+  const swarmEvents = swarm ? [
+    swarmPacket(1005.5, 15, { civ_uid: 5, is_enter_beewall: true, fixed_pos: world([900, 720]) }),
+    swarmPacket(1005.75, 0, { pos: world([875, 720]), dir: [-1, 0] }),
+    swarmPacket(1006, 0, { pos: world([850, 720]), dir: [-1, 0] }),
+    swarmPacket(1006.1, 6, { target_pos: world([500, 400]) }),
+    swarmPacket(1006.25, 0, { pos: world([825, 720]), dir: [-1, 0] }),
+    swarmPacket(1006.5, 15, { civ_uid: 5, is_enter_beewall: false, fixed_pos: world([820, 720]) }),
+    swarmPacket(1006.6, 0, { pos: world([600, 550]), dir: [0, -1] }),
+    move(1006.75, 5, [805, 720]),
+  ] : [];
+  const backstepEvent = (at, opt, skill_id) => [at, { et: 54, uid: 1, opt, skill_id }];
+  const windup = (at, point) => [at, {
+    et: 202, uid: 1, op: 1, params: { server_pos: world(point), new_state_args: { skill_id: 14015 } },
+  }];
+  const backstepEvents = backstep ? [
+    windup(1005.5, [550, 700]),
+    backstepEvent(1005.7, 8, 14016),
+    backstepEvent(1006.35, 4, 14016),
+    move(1006.35, 1, [645, 700]),
+    windup(1007.05, [560, 700]),
+    backstepEvent(1007.25, 8, 14016),
+    [1007.7, { et: 10999, data: { func: 'handle_dir_sync_event', args: [
+      { pos: world([840, 700]), dir: [1, 0], immdiate: true, need_reset_move_params: true },
+    ] } }],
+    [1007.7, { et: 10070, opt: 1, uid: 1, dir: [1, 0, 0], cross_info: { intersect_pos: world([615, 700]) } }],
+    move(1008.6, 1, [900, 700]),
+    backstepEvent(1008.6, 5, 14016),
+  ] : [];
   const recording = {
     'game_info.txt': { genius_data: {} },
     'total_info.txt': {
@@ -117,7 +146,9 @@ function files({ zoneSelection = true, attachments = false, cageEvents = [] } = 
     'battle_frames_snapshot_0.txt': {
       data: [{ snap_shot: { event_data: { scene_id: 75, entities, has_select_zone_stage: zoneSelection,
         entities_in_scene: { 18: { uid: 18, unit_type: 6, door_idx: '2' } } } },
-        battle_event: [...intro, ...moves, ...cipherEvents, ...gateEvents, ...attachmentEvents, ...cageEvents]
+        battle_event: [
+          ...intro, ...moves, ...cipherEvents, ...gateEvents, ...attachmentEvents, ...cageEvents, ...swarmEvents, ...backstepEvents,
+        ]
           .sort((a, b) => a[0] - b[0]) }],
     },
   };
@@ -462,6 +493,58 @@ test('Goatman cages appear at the recorded size and disappear independently when
   await seek('5.75');
   await expect(cages.first()).toBeVisible();
   await expect(visible).toHaveCount(1);
+});
+
+test('Goatman moves throughout a backstep and only jumps at the cage crossing', async ({ page }, testInfo) => {
+  await tool(page, 'replay');
+  await page.locator('#tacReplayFolder').setInputFiles(await writeReplayFolder(testInfo, 'backstep', files({ backstep: true })));
+  await page.locator('#tacReplayStart').click();
+  await expect(page.locator('#tacReplayTimeline')).toBeVisible();
+  const marker = page.locator('.tac-replay-player[title$="ReplayPlayer1"]');
+  const xAt = async time => {
+    await page.locator('#tacReplayScrub').evaluate((input, value) => {
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    }, time);
+    await expect(marker).toBeVisible();
+    return marker.evaluate(el => parseFloat(el.style.left));
+  };
+  const start = await xAt('5.7');
+  const middle = await xAt('6');
+  const stop = await xAt('6.35');
+  expect(middle - start).toBeGreaterThan(2);
+  expect(stop - middle).toBeGreaterThan(2);
+  const beforeCrossing = await xAt('7.699');
+  const afterCrossing = await xAt('7.7');
+  const finish = await xAt('8.6');
+  expect(beforeCrossing - await xAt('7.25')).toBeGreaterThan(3);
+  expect(afterCrossing - beforeCrossing).toBeGreaterThan(15);
+  expect(finish - await xAt('8.1')).toBeGreaterThan(2);
+  expect(await xAt('7.699')).toBeCloseTo(beforeCrossing);
+});
+
+test('the Entomologist follows recorded swarm positions until she dismounts', async ({ page }, testInfo) => {
+  await tool(page, 'replay');
+  await page.locator('#tacReplayFolder').setInputFiles(await writeReplayFolder(testInfo, 'swarm', files({ swarm: true })));
+  await page.locator('#tacReplayStart').click();
+  await expect(page.locator('#tacReplayTimeline')).toBeVisible();
+  const marker = page.locator('.tac-replay-player[title^="昆虫学者"]');
+  const xAt = async time => {
+    await page.locator('#tacReplayScrub').evaluate((input, value) => {
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    }, time);
+    await expect(marker).toBeVisible();
+    return marker.evaluate(el => parseFloat(el.style.left));
+  };
+  const boarding = await xAt('5.5');
+  const moving = await xAt('6');
+  expect(boarding - moving).toBeGreaterThan(3);
+  expect(moving - await xAt('6.1')).toBeLessThan(2);
+  const dismounted = await xAt('6.5');
+  expect(dismounted - await xAt('6.6')).toBeLessThan(2);
+  expect(dismounted - await xAt('6.75')).toBeGreaterThan(0.5);
+  expect(await xAt('6')).toBeCloseTo(moving);
 });
 
 test('demo button imports the bundled reference replay', async ({ page }) => {

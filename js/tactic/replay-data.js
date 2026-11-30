@@ -336,11 +336,11 @@ function normalizeTrack(points, toMap) {
   }
   const output = [];
   for (let i = 0; i < unique.length; i++) {
-    const { time, pos } = unique[i], prev = unique[i - 1];
-    const broken = !!prev && (time - prev.time > 1.5 || Math.hypot(pos[0] - prev.pos[0], pos[2] - prev.pos[2]) > 80
-      || Math.abs(pos[1] - prev.pos[1]) > 35);
+    const { time, pos, keep, gap } = unique[i], prev = unique[i - 1];
+    const broken = !!prev && (gap ?? (time - prev.time > 1.5 || Math.hypot(pos[0] - prev.pos[0], pos[2] - prev.pos[2]) > 80
+      || Math.abs(pos[1] - prev.pos[1]) > 35));
     const last = output[output.length - 1];
-    if (i === unique.length - 1 || !last || broken || time - last[0] >= 0.15) {
+    if (i === unique.length - 1 || !last || broken || keep || time - last[0] >= 0.15) {
       if (broken && prev.time !== last?.[0]) output.push([prev.time, ...toMap(prev.pos), false, prev.pos[1]]);
       output.push([time, ...toMap(pos), broken, pos[1]]);
     }
@@ -636,7 +636,7 @@ export async function parseReplay(files, maps, {
   roleIds = {}, roleModuleUrl = './replay-roles.js', progress = () => {}, cancelled = () => false,
 } = {}) {
   const { game, total, frames } = collectReplayFiles(files);
-  const { readRoleMovement, createRoleObjectRecorder } = await import(roleModuleUrl);
+  const { createRoleMovementReader, createRoleObjectRecorder } = await import(roleModuleUrl);
   const gameInfo = await readFile(game);
   if (!gameInfo?.genius_data || typeof gameInfo.genius_data !== 'object') throw new ReplayError('invalid', { file: game.name });
   const meta = await readFile(total);
@@ -671,6 +671,13 @@ export async function parseReplay(files, maps, {
   const carriedBy = new Map();
   const cipherRecorder = createCipherRecorder();
   const roleObjects = createRoleObjectRecorder(uid, position);
+  const readRoleMovement = createRoleMovementReader(uid, position, who => players.get(who)?.points.at(-1)?.pos);
+  function recordMovement(time, who, pos, priority, direction, options) {
+    const mover = players.get(who);
+    if (!mover) return;
+    if (position(pos)) mover.points.push({ time, pos, priority, keep: options?.keep, gap: options?.gap });
+    if (position(direction)) mover.directions.push({ time, direction });
+  }
   const cipherMarkers = [];
   let cipherUids;
   const talentByUid = new Map(Object.values(gameInfo.genius_data).filter(p => uid(p?.uid)).map(p => [p.uid, p]));
@@ -752,15 +759,9 @@ export async function parseReplay(files, maps, {
           direction = event.direction ?? event.dir;
         } else if (event.et === 109 || event.et === 201) {
           who = event.uid; direction = event.dir;
-        } else {
-          const movement = readRoleMovement(event);
-          if (movement) ({ uid: who, pos, direction, priority } = movement);
         }
-        const mover = players.get(who);
-        if (mover) {
-          if (position(pos)) mover.points.push({ time, pos, priority });
-          if (position(direction)) mover.directions.push({ time, direction });
-        }
+        readRoleMovement(event, time, recordMovement);
+        if (who !== undefined) recordMovement(time, who, pos, priority, direction);
         if (func === 'handle_attack_event' && players.has(arg?.hit_uid)) events.push({ time, type: 'hit', players: [arg.hit_uid] });
         if (func === 'broadcast_hang_param' && players.has(arg?.hang_uid)) {
           players.get(arg.hang_uid).hangTime = time;
