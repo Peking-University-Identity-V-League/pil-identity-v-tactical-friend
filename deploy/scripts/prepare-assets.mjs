@@ -67,7 +67,12 @@ export async function prepareAssets(sourceRoot, commit, configRevision = 'local'
 
   await copyAsset('index.html');
   for (const [folder, extension] of allowedExtensions) await copyDirectory(folder, extension);
-  await copyDirectory('replay_reference', '.json', true);
+  try {
+    await copyAsset(join('replay_reference', 'replay_01.json'));
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+    await copyDirectory('replay_reference', '.json', true);
+  }
   const htmlPath = join(output, 'index.html');
   let html = await readFile(htmlPath, 'utf8');
   if (!/<\/head\s*>/i.test(html)) throw new Error('Application HTML has no closing head');

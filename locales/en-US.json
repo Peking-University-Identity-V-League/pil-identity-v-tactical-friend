@@ -1742,6 +1742,7 @@
   "ui.replay.import.requiredTree": "├── game_info.txt\n  ├── total_info.txt\n  └── battle_frames_snapshot_**.txt",
   "ui.replay.import.noFile": "4. No replay file at hand?",
   "ui.replay.import.tryDemo": "Try a demo",
+  "ui.replay.import.demoLoading": "Importing. Please wait…",
   "ui.replay.import.tutorialQuestion": "How do I get replay files?",
   "ui.replay.import.tutorial1": "Mobile",
   "ui.replay.import.tutorial2": "PC",

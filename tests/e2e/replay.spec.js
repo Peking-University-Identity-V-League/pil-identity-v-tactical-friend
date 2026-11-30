@@ -634,11 +634,33 @@ test('the Entomologist follows recorded swarm positions until she dismounts', as
 });
 
 test('demo button imports the bundled reference replay', async ({ page }) => {
+  const requests = [];
+  page.on('request', request => {
+    const path = new URL(request.url()).pathname;
+    if (path.includes('/replay_reference/')) requests.push(path);
+  });
+  let finishDownload;
+  const download = new Promise(resolve => { finishDownload = resolve; });
+  await page.route('**/replay_reference/replay_01.json', async route => {
+    await download;
+    await route.continue();
+  });
   await tool(page, 'replay');
   await page.locator('#tacReplayHelp').click();
-  await page.getByRole('dialog', { name: '导入须知' }).getByRole('button', { name: '点我体验' }).click();
-  await expect(page.locator('#tacReplayPath')).toHaveValue('replay_reference/01');
+  const dialog = page.getByRole('dialog', { name: '导入须知' });
+  const demo = dialog.getByRole('button', { name: '点我体验' });
+  await demo.click();
+  try {
+    await expect(dialog.getByRole('status')).toHaveText('导入中，请稍等……');
+    await expect(dialog.getByRole('status')).toBeVisible();
+    await expect(demo).toBeDisabled();
+  } finally {
+    finishDownload();
+  }
+  await expect(page.locator('#tacReplayPath')).toHaveValue('replay_reference/replay_01.json');
+  await expect(dialog).toBeHidden();
   await expect(page.locator('#tacReplayTimeline')).toBeVisible({ timeout: 60000 });
+  expect(requests).toEqual(['/replay_reference/replay_01.json']);
   await expect(page.locator('#tacReplayCiphers li')).not.toHaveCount(0);
   const toyMerchant = page.locator('.tac-replay-player[title^="玩具商"]');
   const seekToPoint = async time => {

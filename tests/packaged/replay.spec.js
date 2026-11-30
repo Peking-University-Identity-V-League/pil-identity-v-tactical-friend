@@ -1,9 +1,11 @@
 import { test, expect } from '@playwright/test';
+import { copyFile, mkdir, readdir } from 'node:fs/promises';
+import { join } from 'node:path';
 
 test.use({ viewport: { width: 1600, height: 1400 } });
 
 for (const useWorker of [true, false]) {
-  test(`published replay loads role rules via ${useWorker ? 'the Worker' : 'the main-thread fallback'}`, async ({ page }) => {
+  test(`published replay loads role rules via ${useWorker ? 'the Worker' : 'the main-thread fallback'}`, async ({ page }, testInfo) => {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.route('https://**/*', route => route.fulfill(route.request().resourceType() === 'script'
@@ -35,8 +37,13 @@ for (const useWorker of [true, false]) {
     expect(rolePath).toMatch(/^\.\/_assets\/[a-f0-9]{64}\/js\/tactic\/replay-roles\.js$/);
     expect(rolePath.split('/')[2]).not.toBe(workerPath.split('/')[2]);
     await page.locator('.tac-tool[data-tool="replay"]').click();
-    await page.locator('#tacReplayHelp').click();
-    await page.locator('#tacReplayDemo').click();
+    const source = new URL('../../replay_reference/01/', import.meta.url);
+    const folder = testInfo.outputPath('replay');
+    await mkdir(folder, { recursive: true });
+    await Promise.all((await readdir(source)).filter(name => name.endsWith('.json')).map(name =>
+      copyFile(new URL(name, source), join(folder, name.replace(/\.json$/, '.txt')))));
+    await page.locator('#tacReplayFolder').setInputFiles(folder);
+    await page.locator('#tacReplayStart').click();
     await expect(page.locator('#tacReplayTimeline')).toBeVisible({ timeout: 25000 });
     expect(await page.evaluate(() => window.replayWorkerCompleted === true)).toBe(useWorker);
     expect(errors).toEqual([]);

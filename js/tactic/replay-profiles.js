@@ -1,0 +1,18 @@
+import { MAPS_DATA, rocketChairGroups, spawnPointGroups } from '../data/maps.js';
+import { TAC_ROLES } from '../data/roles.js';
+
+// Pass plain data to the replay parser so it stays independent of the UI.
+export const replayRoleIds = { survivor: {}, hunter: {} };
+for (const [key, { camp, game_id }] of Object.entries(TAC_ROLES)) {
+  if (Number.isSafeInteger(game_id) && replayRoleIds[camp]) replayRoleIds[camp][game_id] = key;
+}
+
+export function replayMapProfiles() {
+  return MAPS_DATA.map(map => ({
+    id: map.mapId, sceneId: map.game_id, scaleRange: map.scaleRange, rotateWorldAxes: map.rotateWorldAxes,
+    size: map.mapSize, ciphers: map.ciphers,
+    combinations: map.cipherCombinations, doors: map.escapeDoors,
+    chairGroups: rocketChairGroups(map), basements: Object.values(map.basements ?? {}),
+    dungeons: map.dungeons, spawnGroups: spawnPointGroups(map),
+  }));
+}
