@@ -5363,7 +5363,6 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
   box-sizing: border-box;
   border: 2px dashed #f7586c;
   border-radius: 50%;
-  background: #f7586c22;
   display: grid;
   place-items: center;
 }

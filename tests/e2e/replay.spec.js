@@ -32,7 +32,8 @@ function pickle(value) {
   return Buffer.concat(chunks);
 }
 
-function files({ zoneSelection = true, attachments = false, cageEvents = [], swarm = false, backstep = false } = {}) {
+function files({ zoneSelection = true, attachments = false, cageEvents = [], swarm = false, backstep = false,
+  eliminationEvents = [] } = {}) {
   const world = ([x, y]) => [(x - 630) / 0.786, 0, (640 - y) / 0.788];
   const spawn = zoneSelection ? [[550, 700], [150, 395], [288, 880], [422, 310], [906, 720]]
     : [[894, 974], [602, 266], [237, 401], [1018, 463], [352, 805]];
@@ -147,7 +148,8 @@ function files({ zoneSelection = true, attachments = false, cageEvents = [], swa
       data: [{ snap_shot: { event_data: { scene_id: 75, entities, has_select_zone_stage: zoneSelection,
         entities_in_scene: { 18: { uid: 18, unit_type: 6, door_idx: '2' } } } },
         battle_event: [
-          ...intro, ...moves, ...cipherEvents, ...gateEvents, ...attachmentEvents, ...cageEvents, ...swarmEvents, ...backstepEvents,
+          ...intro, ...moves, ...cipherEvents, ...gateEvents, ...attachmentEvents, ...cageEvents,
+          ...swarmEvents, ...backstepEvents, ...eliminationEvents,
         ]
           .sort((a, b) => a[0] - b[0]) }],
     },
@@ -452,6 +454,37 @@ test('replay tracks follow the hunter and chair, then return to independent move
   await expect(chair).toBeHidden();
 });
 
+test('eliminated survivors disappear at the recorded time and reappear when seeking back', async ({ page }, testInfo) => {
+  const eliminationEvents = [
+    [1007.2, { et: 202, op: 0, state_id: 19, uid: 2 }],
+    [1007.9, { et: 202, op: 0, state_id: 60, uid: 2 }],
+    [1008.1, { et: 41, uid: 2, data: { res_type: 1 } }],
+    [1008.25, { et: 41, uid: 4, data: { res_type: 1 } }],
+  ];
+  await tool(page, 'replay');
+  const folder = await writeReplayFolder(testInfo, 'eliminations', files({ eliminationEvents }));
+  await page.locator('#tacReplayFolder').setInputFiles(folder);
+  await page.locator('#tacReplayStart').click();
+  await expect(page.locator('#tacReplayTimeline')).toBeVisible();
+  const toyMerchant = page.locator('.tac-replay-player[title$="ReplayPlayer2"]');
+  const otherSurvivor = page.locator('.tac-replay-player[title$="ReplayPlayer4"]');
+  const seek = at => page.locator('#tacReplayScrub').evaluate((input, value) => {
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+  }, at);
+  await seek('7.899');
+  await expect(toyMerchant).toBeVisible();
+  await seek('7.9');
+  await expect(toyMerchant).toBeHidden();
+  await expect(otherSurvivor).toBeVisible();
+  await seek('8.25');
+  await expect(otherSurvivor).toBeHidden();
+  await expect(page.locator('#tacReplayEvents').getByText('角色淘汰', { exact: true })).toHaveCount(3);
+  await seek('7.899');
+  await expect(toyMerchant).toBeVisible();
+  await expect(otherSurvivor).toBeVisible();
+});
+
 test('Goatman cages appear at the recorded size and disappear independently when seeking', async ({ page }, testInfo) => {
   const create = (at, uid, opt, radius, x) => [at, {
     et: 54, skill_id: 14014, opt, uid: 1,
@@ -482,6 +515,7 @@ test('Goatman cages appear at the recorded size and disappear independently when
   await expect(visible).toHaveCount(0);
   await seek('6.5');
   await expect(visible).toHaveCount(3);
+  await expect(cages.first()).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   const widths = await cages.evaluateAll(nodes => nodes.map(node => parseFloat(node.style.width)));
   expect(widths[1] / widths[0]).toBeCloseTo(12 / 9);
   expect(widths[2] / widths[0]).toBeCloseTo(15 / 9);

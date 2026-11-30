@@ -776,6 +776,12 @@ export async function parseReplay(files, maps, {
         if (func === 'on_open_door_success' && args?.[1] === true && players.has(arg)) {
           gateEvents.push({ time, type: 'gate', players: [arg] });
         }
+        // State 60 begins the chair launch. Some recordings also report the final result later.
+        if ((event.et === 202 && event.op === 0 && event.state_id === 60)
+          || (event.et === 41 && event.data?.res_type === 1)) {
+          const player = players.get(event.uid);
+          if (player?.camp === 'survivor') player.end = Math.min(time, player.end ?? Infinity);
+        }
         cipherRecorder.read(time, event.data, cipherUids, players);
       }
     }
@@ -797,8 +803,10 @@ export async function parseReplay(files, maps, {
     } else if (marker.type === 'eliminate' && players.has(extra.uid)) {
       const player = players.get(extra.uid);
       player.end = Math.min(time, player.end ?? Infinity);
-      events.push({ time, type: 'eliminate', players: [extra.uid] });
     }
+  }
+  for (const { uid, end } of players.values()) {
+    if (end !== null) events.push({ time: end, type: 'eliminate', players: [uid] });
   }
   const cipherTracks = cipherRecorder.resolve(cipherUids, cipherMarkers, events);
   for (const event of gateEvents) {
