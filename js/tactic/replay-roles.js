@@ -175,14 +175,40 @@ function createGoatmanBackstepReader(isUid, isPosition, lastPosition) {
   };
 }
 
+function createNaiadDashReader(isUid, isPosition, lastPosition) {
+  const dashes = new Map();
+  return (event, time, record) => {
+    if (event.et === 54 && event.skill_id === 3331 && isUid(event.uid)) {
+      if (event.opt === 8 && event.args?.will_cast !== false) {
+        record(time, event.uid, lastPosition(event.uid), 4, null, { keep: true, gap: false });
+        dashes.set(event.uid, { end: null });
+      } else if (event.opt === 4 || event.opt === 5) {
+        const dash = dashes.get(event.uid);
+        if (dash) dash.end = time;
+      }
+      return;
+    }
+    const { func, args } = event.data ?? {};
+    if (func !== 'handle_joystick_move_self_event' && func !== 'handle_joystick_move_all_event') return;
+    const move = args?.[0];
+    const dash = dashes.get(move?.uid);
+    if (dash?.end == null || time < dash.end || !isPosition(move.pos)) return;
+    dashes.delete(move.uid);
+    // The first movement update after the dash supplies its endpoint.
+    if (time - dash.end <= 0.5) record(time, move.uid, move.pos, 4, null, { keep: true, gap: false });
+  };
+}
+
 export function createRoleMovementReader(isUid, isPosition, lastPosition) {
   const swarmRiders = new Map();
   const readGeishaDash = createGeishaDashReader(isPosition, lastPosition);
   const readUndeadSprint = createUndeadSprintReader(isPosition);
   const readAirbagMovement = createAirbagMovementReader(lastPosition);
   const readGoatmanBackstep = createGoatmanBackstepReader(isUid, isPosition, lastPosition);
+  const readNaiadDash = createNaiadDashReader(isUid, isPosition, lastPosition);
   return (event, time, record) => {
     readAirbagMovement(event, time, record);
+    readNaiadDash(event, time, record);
     if (event.et === 439 && event.key === 'exchange') {
       record(time, event.self_uid, event.target_position, 4, event.target_direction, { keep: true, gap: true });
       return;
@@ -268,6 +294,7 @@ function projectMirrorAxis(project, time, direction) {
 
 export function createRoleObjectRecorder(isUid, isPosition) {
   const objects = new Map();
+  const harpoonByComponent = new Map();
   const create = (type, info, time, extra = {}, key = info.uid) => {
     if (!isUid(info.uid) || !isPosition(info.pos) || objects.has(key) || objects.size >= 1024) return;
     objects.set(key, { type, uid: key, pos: info.pos, start: time, end: null, ...extra });
@@ -307,6 +334,32 @@ export function createRoleObjectRecorder(isUid, isPosition) {
       end('aquaMirror', event.mirror_uid, time);
     }
   }
+  function readHarpoon({ func, id }, arg, time) {
+    if (func === 'create_unit_client' && arg?.info?.unit_type === 422) {
+      const info = arg.info;
+      const component = info.combat?.components?.['.unit_character.butcher.mermaid.HarpoonComponent']?.shadow_instance_id;
+      if (!isUid(component) || !isUid(info.owner_uid)) return;
+      create('spearfishing', info, time, {
+        ownerUid: info.owner_uid, throwTime: time, waitingForLanding: true,
+      });
+      if (objects.get(info.uid)?.type === 'spearfishing') harpoonByComponent.set(component, info.uid);
+    }
+    if (func !== 'handle_harpoon_event') return;
+    const uid = harpoonByComponent.get(id) ?? arg?.uid;
+    const harpoon = active('spearfishing', uid, time);
+    if (!harpoon) return;
+    if (arg?.opt === 0 && arg.to_state === 2 && harpoon.waitingForLanding && isPosition(arg.args?.pos)) {
+      harpoon.start = time;
+      harpoon.pos = arg.args.pos;
+      delete harpoon.waitingForLanding;
+    } else if (arg?.opt === 0 && arg.to_state === 4) {
+      harpoon.recallTime ??= time;
+    } else if (arg?.opt === 2) {
+      harpoon.recallTime ??= time;
+      end('spearfishing', uid, time);
+      harpoonByComponent.delete(id);
+    }
+  }
   return {
     read(event, time) {
       const { et, opt, op, info } = event;
@@ -317,6 +370,10 @@ export function createRoleObjectRecorder(isUid, isPosition) {
       if (et === 10999) {
         const { func, args } = event.data ?? {};
         const arg = args?.[0];
+        if (func === 'handle_harpoon_event' || (func === 'create_unit_client' && arg?.info?.unit_type === 422)) {
+          readHarpoon(event.data, arg, time);
+          return;
+        }
         if (func === 'create_unit_client' && arg?.info?.unit_type === 315) {
           // The chisel packet carries the target center before the field becomes active.
           create('hieroglyphicGraveyard', arg.info, time, {

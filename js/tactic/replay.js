@@ -375,6 +375,7 @@ function movePin(el, xy) {
 
 function makeRoleObjectPins(replay, svg) {
   const mirrors = new Map();
+  const latestAbysses = new Map();
   const nodes = replay.roleObjects.flatMap(object => {
     const item = TAC_ITEM_TYPES[object.type];
     if (!item?.icon || (!object.positions && !usable(object.xy))) return [];
@@ -406,6 +407,17 @@ function makeRoleObjectPins(replay, svg) {
     el.hidden = true;
     layer.append(el);
     const node = { ...object, el, range };
+    if (object.type === 'spearfishing') {
+      node.owner = replay.players.find(player => player.uid === object.ownerUid);
+      if (node.owner) {
+        node.abyss = document.createElementNS(TAC_SVG_NS, 'path');
+        node.abyss.classList.add('tac-replay-abyss');
+        svg.prepend(node.abyss);
+        const previous = latestAbysses.get(object.ownerUid);
+        if (previous) previous.abyssUntil = object.start;
+        latestAbysses.set(object.ownerUid, node);
+      }
+    }
     if (object.type === 'aquaMirror' || object.type === 'mirrorImage') {
       const line = document.createElementNS(TAC_SVG_NS, 'path');
       line.classList.add('tac-replay-mirror-link');
@@ -445,13 +457,40 @@ function mirrorImagePoint(image, at) {
   return [ax + dx - normalComponent * nx, ay + dy - normalComponent * ny];
 }
 
+const svgPoint = ([x, y]) => (x * 1000).toFixed(2) + ',' + (y * 1000).toFixed(2);
+
 function drawMirrorLink(line, from, to) {
   if (from && to && usable(from) && usable(to)) {
-    const point = xy => xy.map(value => value * 1000).join(',');
-    line.setAttribute('d', 'M' + point(from) + 'L' + point(to));
+    line.setAttribute('d', 'M' + svgPoint(from) + 'L' + svgPoint(to));
   } else {
     line.removeAttribute('d');
   }
+}
+
+function renderAbyss({ abyss, owner, xy, start, throwTime, recallTime, abyssUntil = Infinity }, at) {
+  const launch = positionAt(owner, throwTime);
+  if (at < start || at >= abyssUntil || !launch || !usable(launch)) {
+    abyss.removeAttribute('d');
+    return;
+  }
+  const end = Math.min(at, recallTime ?? Infinity);
+  let path = 'M' + svgPoint(xy) + 'L' + svgPoint(launch);
+  let previous = launch;
+  let interrupted = false;
+  for (let i = floorIndex(owner.track, throwTime) + 1; i < owner.track.length; i++) {
+    const [t, x, y, gap] = owner.track[i];
+    if (t > end) break;
+    // A pause in movement can also yield a track gap. Only break the outline at a jump.
+    const jump = gap && Math.hypot(x - previous[0], y - previous[1]) > 0.02;
+    interrupted ||= jump;
+    path += (jump ? 'M' : 'L') + svgPoint([x, y]);
+    previous = [x, y];
+  }
+  const head = positionAt(owner, end);
+  if (head) path += 'L' + svgPoint(head);
+  const closed = recallTime != null && at >= recallTime && !interrupted;
+  abyss.classList.toggle('is-closed', closed);
+  abyss.setAttribute('d', closed ? path + 'Z' : path);
 }
 
 function installSession(replay) {
@@ -627,6 +666,7 @@ function render() {
       const from = mirror?.xy ?? (owner && selected.has(owner.uid) ? positionAt(owner, time) : null);
       drawMirrorLink(line, from, el.hidden ? null : point);
     }
+    if (node.abyss) renderAbyss(node, time);
     if (!range) continue;
     range.hidden = el.hidden || time < rangeStart;
     if (!range.hidden) movePin(range, point);
@@ -675,18 +715,17 @@ function render() {
     if (!bearing.hidden) bearing.style.transform = `rotate(${heading[1]}deg)`;
     if (!tacDisplay.replayTrail) { path.removeAttribute('d'); continue; }
     const start = Math.max(session.playbackStart, time - tacDisplay.replayTrailSeconds);
-    const pathPoint = ([x, y]) => (x * 1000).toFixed(2) + ',' + (y * 1000).toFixed(2);
     const tail = positionAt(player, start);
-    let d = tail && usable(tail) ? 'M' + pathPoint(tail) : '';
+    let d = tail && usable(tail) ? 'M' + svgPoint(tail) : '';
     for (let i = floorIndex(player.track, start) + 1; i < player.track.length; i++) {
       const [t, x, y, gap] = player.track[i];
       if (t > time) break;
       if (!usable([x, y])) continue;
-      d += (gap || !d ? 'M' : 'L') + pathPoint([x, y]);
+      d += (gap || !d ? 'M' : 'L') + svgPoint([x, y]);
     }
     if (d) {
       const next = player.track[floorIndex(player.track, time) + 1];
-      if (!next?.[3]) d += 'L' + pathPoint(xy);
+      if (!next?.[3]) d += 'L' + svgPoint(xy);
     }
     path.setAttribute('d', d);
   }

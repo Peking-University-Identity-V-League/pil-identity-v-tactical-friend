@@ -34,7 +34,7 @@ function pickle(value) {
 
 function files({ zoneSelection = true, attachments = false, cageEvents = [], swarm = false, backstep = false,
   eliminationEvents = [], foolsGoldMatch = false, props = false, hunterDashSkill = null, umbrellaAndMusicboxes = false,
-  sculptor = false, bloodyQueen = false } = {}) {
+  sculptor = false, bloodyQueen = false, naiad = false } = {}) {
   const world = ([x, y]) => [(x - 630) / 0.786, 0, (640 - y) / 0.788];
   const spawn = zoneSelection ? [[550, 700], [150, 395], [288, 880], [422, 310], [906, 720]]
     : [[894, 974], [602, 266], [237, 401], [1018, 463], [352, 805]];
@@ -45,7 +45,8 @@ function files({ zoneSelection = true, attachments = false, cageEvents = [], swa
   const entities = Object.fromEntries([
     ...spawn.map((point, i) => [i + 1, {
       uid: i + 1, pid: (foolsGoldMatch ? [133, 94, 146, 17, 131]
-        : [dashHunter ?? (cageEvents.length || backstep ? 140 : umbrellaAndMusicboxes ? 66 : sculptor ? 101 : bloodyQueen ? 85 : 136),
+        : [dashHunter ?? (cageEvents.length || backstep ? 140 : umbrellaAndMusicboxes ? 66 : sculptor ? 101
+          : bloodyQueen ? 85 : naiad ? 109 : 136),
           props ? 139 : umbrellaAndMusicboxes ? 36 : 107, 152,
           props ? 91 : 17, swarm ? 100 : 131])[i],
       unit_type: i === 0 ? 1 : 2, pos: world(point),
@@ -212,6 +213,21 @@ function files({ zoneSelection = true, attachments = false, cageEvents = [], swa
     [1006.5, { et: 439, key: 'exchange', self_uid: 1, mirror_image_uid: 31, target_position: world([570, 660]) }],
     [1007, { et: 439, key: 'destroy', mirror_uid: 30 }],
   ] : [];
+  const harpoonEvents = naiad ? [
+    [1005.5, { et: 10999, data: { func: 'create_unit_client', args: [{ info: {
+      uid: 30, unit_type: 422, owner_uid: 1, pos: world([550, 700]),
+      combat: { components: { '.unit_character.butcher.mermaid.HarpoonComponent': { shadow_instance_id: 31 } } },
+    } }] } }],
+    move(1005.7, 1, [550, 725]),
+    [1006, { et: 10999, data: { func: 'handle_harpoon_event', id: 31,
+      args: [{ opt: 0, to_state: 2, args: { pos: world([660, 700]) } }] } }],
+    move(1006.1, 1, [580, 735]),
+    [1006.2, { et: 54, uid: 1, opt: 8, skill_id: 3331, args: { will_cast: true } }],
+    [1006.7, { et: 54, uid: 1, opt: 4, skill_id: 3331 }],
+    [1006.75, { data: { func: 'handle_joystick_move_self_event', args: [{ uid: 1, pos: world([665, 738]) }] } }],
+    [1006.9, { et: 10999, data: { func: 'handle_harpoon_event', id: 31, args: [{ opt: 0, to_state: 4 }] } }],
+    [1007.3, { et: 10999, data: { func: 'handle_harpoon_event', id: 31, args: [{ opt: 2 }] } }],
+  ] : [];
   const recording = {
     'game_info.txt': { genius_data: {} },
     'total_info.txt': {
@@ -235,7 +251,7 @@ function files({ zoneSelection = true, attachments = false, cageEvents = [], swa
         battle_event: [
           ...intro, ...moves, ...cipherEvents, ...gateEvents, ...attachmentEvents, ...cageEvents,
           ...swarmEvents, ...backstepEvents, ...eliminationEvents, ...foolsGoldEvents, ...propEvents, ...dashEvents, ...musicboxEvents,
-          ...graveyardEvents, ...mirrorEvents,
+          ...graveyardEvents, ...mirrorEvents, ...harpoonEvents,
         ]
           .sort((a, b) => a[0] - b[0]) }],
     },
@@ -661,12 +677,12 @@ test('replay role objects follow recorded lifetimes and show a range only for sm
   const width = pin => pin.evaluate(el => el.getBoundingClientRect().width);
   const defaultWidth = await width(role);
   const rangeWidth = await width(smokeRange);
-  await expect(itemSize).toHaveValue('2');
+  await expect(itemSize).toHaveValue('3');
   await expect(roleSize).toHaveValue('4');
   await expect(itemCircle).not.toBeChecked();
   await expect(itemDefault).toBeChecked();
   for (const prop of props) {
-    expect((await width(prop)) / defaultWidth).toBeCloseTo(0.5, 2);
+    expect((await width(prop)) / defaultWidth).toBeCloseTo(0.75, 2);
     await expect(prop.locator('.tac-replay-badge')).toHaveCSS('border-top-width', '0px');
   }
   await itemCircle.check();
@@ -684,8 +700,8 @@ test('replay role objects follow recorded lifetimes and show a range only for sm
   expect(await width(smokeRange)).toBeCloseTo(rangeWidth);
   await expect.poll(async () => (await read(page)).stored?.display).toMatchObject({ replayItemCircle: true, replayItemIconSize: 8 });
   await itemDefault.check();
-  await expect(itemSize).toHaveValue('2');
-  expect((await width(airbag)) / defaultWidth).toBeCloseTo(0.5, 2);
+  await expect(itemSize).toHaveValue('3');
+  expect((await width(airbag)) / defaultWidth).toBeCloseTo(0.75, 2);
   await itemCircle.uncheck();
   await expect(airbag.locator('.tac-replay-badge')).toHaveCSS('border-top-width', '0px');
   await seek('6.4');
@@ -829,6 +845,49 @@ test('the Bloody Queen and her image stay linked to the recorded mirror until it
   await expect(links).toHaveCount(2);
 });
 
+test('Naiad draws her path from the landed harpoon and closes it when she recalls it', async ({ page }, testInfo) => {
+  await tool(page, 'replay');
+  const folder = await writeReplayFolder(testInfo, 'naiad', files({ naiad: true }));
+  await page.locator('#tacReplayFolder').setInputFiles(folder);
+  await page.locator('#tacReplayStart').click();
+  await expect(page.locator('#tacReplayTimeline')).toBeVisible();
+  const pin = page.locator('.tac-replay-spearfishing');
+  const abyss = page.locator('.tac-replay-abyss');
+  const hunter = page.locator('.tac-replay-player[title$="ReplayPlayer1"]');
+  const seek = value => page.locator('#tacReplayScrub').evaluate((input, time) => {
+    input.value = time;
+    input.dispatchEvent(new Event('input'));
+  }, value);
+  const hunterX = () => hunter.evaluate(el => parseFloat(el.style.left));
+
+  await seek('5.9');
+  await expect(pin).toBeHidden();
+  await expect(page.locator('.tac-replay-abyss[d]')).toHaveCount(0);
+  await seek('6');
+  await expect(pin).toBeVisible();
+  const path = await abyss.getAttribute('d');
+  const pinX = await pin.evaluate(el => parseFloat(el.style.left));
+  expect(Math.abs(pinX - 660 / 12.6)).toBeLessThan(1.5);
+  expect(Number(path.match(/^M([^,]+)/)[1]) / 10).toBeCloseTo(pinX, 2);
+  await seek('6.2');
+  const startX = await hunterX();
+  await seek('6.5');
+  expect(await hunterX()).toBeGreaterThan(startX + 1);
+  await seek('6.8');
+  expect((await abyss.getAttribute('d')).length).toBeGreaterThan(path.length);
+  await expect(abyss).not.toHaveClass(/is-closed/);
+  await seek('6.95');
+  await expect(abyss).toHaveClass(/is-closed/);
+  await expect(abyss).toHaveAttribute('d', /Z$/);
+  const closed = await abyss.getAttribute('d');
+  await seek('7.4');
+  await expect(pin).toBeHidden();
+  await expect(abyss).toHaveAttribute('d', closed);
+  await seek('6.2');
+  await expect(pin).toBeVisible();
+  await expect(abyss).not.toHaveClass(/is-closed/);
+});
+
 for (const [title, skill] of [['Geisha dash', 1612], ['Geisha upgraded dash', 1617], ['Undead sprint', 3212], ['Undead enhanced sprint', 3216]]) {
   test(`${title} interpolates the recorded movement and reaches its endpoint`, async ({ page }, testInfo) => {
     await tool(page, 'replay');
@@ -909,7 +968,7 @@ test('Goatman cages appear at the recorded size and disappear independently when
   const roleIcon = page.locator('.tac-replay-player:visible .tac-replay-badge').first();
   const iconWidth = locator => locator.evaluate(el => el.getBoundingClientRect().width);
   const defaultWidth = await iconWidth(roleIcon);
-  expect((await iconWidth(cageIcon)) / defaultWidth).toBeCloseTo(0.5, 2);
+  expect((await iconWidth(cageIcon)) / defaultWidth).toBeCloseTo(0.75, 2);
   const items = page.getByRole('group', { name: '道具设置' });
   await items.getByRole('checkbox', { name: '圆框', exact: true }).check();
   await expect(cageIcon).toHaveCSS('border-top-color', 'rgb(255, 255, 255)');
