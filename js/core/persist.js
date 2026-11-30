@@ -213,7 +213,9 @@ export const tacDisplay = {
   boxesBasement: false,
   phoneBooths: false, phoneBoothSize: TAC_DISPLAY_DEFAULT.phoneBoothSize,
   springBoxes: false, springBoxRange: false, springBoxSize: TAC_DISPLAY_DEFAULT.springBoxSize,
-  replayCircle: true, replayRoleSize: 4, replayDirection: false, replayTrail: true, replayTrailSeconds: 8,
+  replayCircle: true, replayRoleSize: TAC_DISPLAY_DEFAULT.replayIconSize,
+  replayDirection: false, replayTrail: true, replayTrailSeconds: 8,
+  replayItemCircle: false, replayItemIconSize: TAC_DISPLAY_DEFAULT.replayItemIconSize,
 
   showCoords: false,
   selGlow: true,
@@ -238,6 +240,10 @@ export const tacDrawSettings = {
 if (tacPersisted && tacPersisted.display) {
   const sd = tacPersisted.display;
   for (const k of Object.keys(tacDisplay)) if (k in sd) tacDisplay[k] = sd[k];
+  // 旧存档的道具尺寸 4 是旧默认值，其余尺寸属于自定义设置。
+  if (!('replayItemIconSize' in sd) && Number.isFinite(sd.replayItemSize) && sd.replayItemSize !== 4) {
+    tacDisplay.replayItemIconSize = sd.replayItemSize;
+  }
 }
 if (tacPersisted && tacPersisted.draw) {
   const dw = tacPersisted.draw;

@@ -614,6 +614,45 @@ test('replay role objects follow recorded lifetimes and show a range only for sm
   await expect(smokeRange).toBeVisible();
   await expect(smokeRange).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   expect(await smokeRange.evaluate(el => el.style.left)).toBe(await thurible.evaluate(el => el.style.left));
+  const info = page.locator('#tacReplayInfoCard');
+  const roles = info.getByRole('group', { name: '角色设置' });
+  const items = info.getByRole('group', { name: '道具设置' });
+  const itemSize = items.getByRole('slider', { name: '图标大小' });
+  const roleSize = roles.getByRole('slider', { name: '图标大小' });
+  const itemCircle = items.getByRole('checkbox', { name: '圆框', exact: true });
+  const itemDefault = items.getByRole('checkbox', { name: '默认' });
+  const props = [catapult, airbag, thurible];
+  const role = page.locator('.tac-replay-player:visible').first();
+  const width = pin => pin.evaluate(el => el.getBoundingClientRect().width);
+  const defaultWidth = await width(role);
+  const rangeWidth = await width(smokeRange);
+  await expect(itemSize).toHaveValue('2');
+  await expect(roleSize).toHaveValue('4');
+  await expect(itemCircle).not.toBeChecked();
+  await expect(itemDefault).toBeChecked();
+  for (const prop of props) {
+    expect((await width(prop)) / defaultWidth).toBeCloseTo(0.5, 2);
+    await expect(prop.locator('.tac-replay-badge')).toHaveCSS('border-top-width', '0px');
+  }
+  await itemCircle.check();
+  for (const prop of props) {
+    const badge = prop.locator('.tac-replay-badge');
+    await expect(badge).toHaveCSS('border-top-color', 'rgb(255, 255, 255)');
+    await expect(badge).toHaveCSS('border-radius', '50%');
+    await expect(badge).toHaveCSS('overflow', 'hidden');
+    expect(await width(badge.locator('img'))).toBeLessThan(await width(badge));
+  }
+  await itemSize.fill('8');
+  await expect(itemDefault).not.toBeChecked();
+  for (const prop of props) expect((await width(prop)) / defaultWidth).toBeCloseTo(2, 2);
+  expect(await width(role)).toBeCloseTo(defaultWidth);
+  expect(await width(smokeRange)).toBeCloseTo(rangeWidth);
+  await expect.poll(async () => (await read(page)).stored?.display).toMatchObject({ replayItemCircle: true, replayItemIconSize: 8 });
+  await itemDefault.check();
+  await expect(itemSize).toHaveValue('2');
+  expect((await width(airbag)) / defaultWidth).toBeCloseTo(0.5, 2);
+  await itemCircle.uncheck();
+  await expect(airbag.locator('.tac-replay-badge')).toHaveCSS('border-top-width', '0px');
   await seek('6.4');
   await expect(catapult).toBeHidden();
   await seek('6.8');
@@ -709,6 +748,19 @@ test('Goatman cages appear at the recorded size and disappear independently when
   await seek('6.5');
   await expect(visible).toHaveCount(3);
   await expect(cages.first()).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  const cageIcon = cages.first().locator('.tac-replay-badge');
+  const roleIcon = page.locator('.tac-replay-player:visible .tac-replay-badge').first();
+  const iconWidth = locator => locator.evaluate(el => el.getBoundingClientRect().width);
+  const defaultWidth = await iconWidth(roleIcon);
+  expect((await iconWidth(cageIcon)) / defaultWidth).toBeCloseTo(0.5, 2);
+  const items = page.getByRole('group', { name: '道具设置' });
+  await items.getByRole('checkbox', { name: '圆框', exact: true }).check();
+  await expect(cageIcon).toHaveCSS('border-top-color', 'rgb(255, 255, 255)');
+  await expect(cages.first()).toHaveCSS('border-top-style', 'dashed');
+  const cageRange = await iconWidth(cages.first());
+  await items.getByRole('slider', { name: '图标大小' }).fill('8');
+  expect((await iconWidth(cageIcon)) / defaultWidth).toBeCloseTo(2, 2);
+  expect(await iconWidth(cages.first())).toBeCloseTo(cageRange);
   const widths = await cages.evaluateAll(nodes => nodes.map(node => parseFloat(node.style.width)));
   expect(widths[1] / widths[0]).toBeCloseTo(12 / 9);
   expect(widths[2] / widths[0]).toBeCloseTo(15 / 9);
@@ -821,7 +873,7 @@ test('demo button imports the bundled reference replay', async ({ page }) => {
   expect(distance(gliding, landing)).toBeGreaterThan(5);
   expect(distance(landing, walking)).toBeLessThan(1);
 
-  const settings = page.locator('#tacReplaySettingsCard');
+  const settings = page.getByRole('group', { name: '角色设置' });
   const circle = settings.getByRole('checkbox', { name: '圆框' });
   const arrow = toyMerchant.locator('.tac-replay-bearing');
   const direction = settings.getByRole('checkbox', { name: '朝向' });

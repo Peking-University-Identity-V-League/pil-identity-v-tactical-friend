@@ -1699,6 +1699,7 @@
   "ui.replay.card.match": "Match controls",
   "ui.replay.settings.title": "Replay settings",
   "ui.replay.settings.roles": "Role settings",
+  "ui.replay.settings.items": "Item settings",
   "ui.replay.settings.circle": "Circle frame",
   "ui.replay.settings.direction": "Facing",
   "ui.replay.settings.trail": "Trail",

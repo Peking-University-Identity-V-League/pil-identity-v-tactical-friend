@@ -7,7 +7,7 @@ import { TAC_ITEM_TYPES } from '../data/items.js';
 import { COMMON_ICON_URL } from '../data/items_common.js';
 import { MAPS_DATA } from '../data/maps.js';
 import { TAC_ROLES } from '../data/roles.js';
-import { TAC_MANAGE_DEFAULT, TAC_SVG_NS } from '../data/tactic-data.js';
+import { TAC_DISPLAY_DEFAULT, TAC_MANAGE_DEFAULT, TAC_SVG_NS } from '../data/tactic-data.js';
 import { switchMap } from '../shell.js';
 import { renderTacCiphers, syncTacCipherCard, tacCipherIconFor, tacCipherPctOf, tacCipherSetProgress, tacLayer } from './board.js';
 import { replayMapProfiles, replayRoleIds as roleIds } from './replay-profiles.js';
@@ -384,7 +384,7 @@ function makeRoleObjectPins(replay) {
       width = tacItemMetersToPercent(radius, replay.mapId);
       if (width == null) return [];
     }
-    const { el } = makePin('tac-replay-' + object.type, item.icon, item.name);
+    const { el } = makePin('tac-replay-item tac-replay-' + object.type, item.icon, item.name);
     let range;
     if (object.type === 'thurible') {
       const diameter = tacItemMetersToPercent(item.ranges.options[0].size_m, replay.mapId);
@@ -576,6 +576,8 @@ function render() {
   }
   layer.classList.toggle('tac-replay-circle', tacDisplay.replayCircle);
   layer.style.setProperty('--replay-role-size', tacDisplay.replayRoleSize + '%');
+  layer.classList.toggle('tac-replay-item-circle', tacDisplay.replayItemCircle);
+  layer.style.setProperty('--replay-item-size', tacDisplay.replayItemIconSize);
   let showAllChairs = false;
   const occupiedChairs = new Set();
   for (const player of session.players) {
@@ -672,7 +674,6 @@ export function syncReplayView(enabled = active) {
   $('InfoCard').hidden = !enabled || !session;
   $('MatchCard').hidden = !enabled || !session;
   $('CipherCard').hidden = !enabled || !session;
-  $('SettingsCard').hidden = !enabled;
   $('Timeline').hidden = !enabled || !session;
   if (entering) $('ImportCard').open = true;
   syncImport();
@@ -680,15 +681,28 @@ export function syncReplayView(enabled = active) {
 }
 
 function bindReplaySettings() {
-  const size = $('RoleSize'), reset = $('RoleSizeDefault'), length = $('TrailSeconds');
+  const length = $('TrailSeconds');
+  const sizes = [
+    ['RoleSize', TAC_DISPLAY_DEFAULT.replayIconSize],
+    ['ItemSize', TAC_DISPLAY_DEFAULT.replayItemIconSize],
+  ].map(([id, defaultSize]) => ({ size: $(id), reset: $(id + 'Default'), defaultSize }));
   const sync = () => {
-    reset.checked = size.value === size.defaultValue;
+    for (const { size, reset } of sizes) reset.checked = size.value === size.defaultValue;
     $('TrailLength').textContent = tr('settings.seconds', { seconds: length.value });
     length.disabled = !tacDisplay.replayTrail;
   };
+  for (const { size, reset, defaultSize } of sizes) {
+    size.defaultValue = String(defaultSize);
+    reset.addEventListener('change', () => {
+      if (!reset.checked) return;
+      size.value = size.defaultValue;
+      size.dispatchEvent(new Event('input'));
+    });
+  }
   for (const [id, key] of [
     ['Circle', 'replayCircle'], ['RoleSize', 'replayRoleSize'], ['Direction', 'replayDirection'],
     ['Trail', 'replayTrail'], ['TrailSeconds', 'replayTrailSeconds'],
+    ['ItemCircle', 'replayItemCircle'], ['ItemSize', 'replayItemIconSize'],
   ]) {
     const control = $(id);
     const checkbox = control.type === 'checkbox';
@@ -701,11 +715,6 @@ function bindReplaySettings() {
       render();
     });
   }
-  reset.addEventListener('change', () => {
-    if (!reset.checked) return;
-    size.value = size.defaultValue;
-    size.dispatchEvent(new Event('input'));
-  });
   sync();
 }
 
