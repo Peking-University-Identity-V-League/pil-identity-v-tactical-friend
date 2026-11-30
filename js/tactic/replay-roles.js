@@ -16,6 +16,71 @@ function worldDirection(heading) {
   return Array.isArray(heading) && heading.length === 2 ? [heading[0], 0, heading[1]] : heading;
 }
 
+function createGeishaDashReader(isPosition, lastPosition) {
+  const dashes = new Map();
+  const isDash = skill => skill === 1612 || skill === 1617;
+  return (event, time, record) => {
+    const { uid, et, opt, skill_id: skill, params } = event;
+    const previous = dashes.get(uid);
+    if (et === 202 && event.op === 1 && isDash(params?.new_state_args?.skill_id) && isPosition(params.server_pos)) {
+      record(time, uid, params.server_pos, 4, null, { keep: true });
+      dashes.set(uid, { skill: params.new_state_args.skill_id, time });
+    } else if (et === 54 && isDash(skill) && opt === 8 && event.args?.will_cast !== false) {
+      if (previous?.skill === skill && time - previous.time <= 0.02) return;
+      const pos = lastPosition(uid);
+      if (!pos) return;
+      record(time, uid, pos, 4, null, { keep: true });
+      dashes.set(uid, { skill, time });
+    } else if (et === 416 && event.key === 'sync_server_pos' && isDash(skill) && isPosition(event.info?.pos)) {
+      const gap = previous?.skill === skill && time - previous.time <= 0.5 ? false : undefined;
+      record(time, uid, event.info.pos, 4, null, { keep: true, gap });
+      dashes.set(uid, { skill, time });
+    } else if (et === 32 && opt === 6 && previous && time - previous.time <= 0.5 && isPosition(event.pos)) {
+      record(time, uid, event.pos, 4, worldDirection(event.dir), { keep: true, gap: false });
+      dashes.delete(uid);
+    } else if (et === 54 && isDash(skill) && (opt === 4 || opt === 5) && previous?.skill === skill) {
+      dashes.delete(uid);
+    }
+  };
+}
+
+function createUndeadSprintReader(isPosition) {
+  const sprints = new Map();
+  const isSprint = skill => skill === 3212 || skill === 3216;
+  let rootMotionEnd;
+  return (event, time, record) => {
+    const { uid, et, opt, skill_id: skill, params } = event;
+    if (et === 10999 && event.data?.func === 'process_root_motion_event') {
+      const motion = event.data.args?.[0];
+      if (motion?.op === 'sync_end_pos_dir' && motion.anim_name === 'spike_ex' && isPosition(motion.end_pos)) {
+        rootMotionEnd = { time, pos: motion.end_pos, direction: motion.end_dir };
+      }
+      return;
+    }
+    const previous = sprints.get(uid);
+    if (et === 202 && event.op === 0 && isSprint(params?.skill_id)) {
+      const pos = params.sync_lb_pos?.pos ?? params.lock_bone_param?.anim_start_pos;
+      record(time, uid, pos, 4, worldDirection(params.sync_lb_pos?.dir), { keep: true });
+      sprints.set(uid, { skill: params.skill_id, time });
+    } else if (et === 54 && opt === 8 && isSprint(skill) && event.args?.will_cast !== false) {
+      if (previous?.skill === skill && time - previous.time <= 0.02) return;
+      record(time, uid, event.args?.state_args?.lock_bone_param?.anim_start_pos, 4, null, { keep: true });
+      sprints.set(uid, { skill, time });
+    } else if (et === 448 && opt === 13 && isSprint(skill) && isPosition(event.pos)) {
+      const gap = previous?.skill === skill && time - previous.time <= 0.5 ? false : undefined;
+      record(time, uid, event.pos, 4, null, { keep: true, gap });
+      sprints.set(uid, { skill, time });
+    } else if (et === 54 && (opt === 4 || opt === 5) && isSprint(skill) && previous?.skill === skill) {
+      // The root-motion endpoint has no UID. Pair it with the matching sprint completion.
+      if (rootMotionEnd && time >= rootMotionEnd.time && time - rootMotionEnd.time <= 0.02) {
+        record(rootMotionEnd.time, uid, rootMotionEnd.pos, 4, worldDirection(rootMotionEnd.direction), { keep: true, gap: false });
+        rootMotionEnd = null;
+      }
+      sprints.delete(uid);
+    }
+  };
+}
+
 function createAirbagMovementReader(lastPosition) {
   const lastPushTime = new Map();
   return (event, time, record) => {
@@ -112,10 +177,14 @@ function createGoatmanBackstepReader(isUid, isPosition, lastPosition) {
 
 export function createRoleMovementReader(isUid, isPosition, lastPosition) {
   const swarmRiders = new Map();
+  const readGeishaDash = createGeishaDashReader(isPosition, lastPosition);
+  const readUndeadSprint = createUndeadSprintReader(isPosition);
   const readAirbagMovement = createAirbagMovementReader(lastPosition);
   const readGoatmanBackstep = createGoatmanBackstepReader(isUid, isPosition, lastPosition);
   return (event, time, record) => {
     readAirbagMovement(event, time, record);
+    if ([32, 54, 202, 416].includes(event.et)) readGeishaDash(event, time, record);
+    if ([54, 202, 448, 10999].includes(event.et)) readUndeadSprint(event, time, record);
     if (event.et === 1236) {
       const movement = readToyMerchantFlight(event);
       if (movement) record(time, movement.uid, movement.pos, movement.priority, movement.direction);

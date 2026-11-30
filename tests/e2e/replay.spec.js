@@ -33,17 +33,19 @@ function pickle(value) {
 }
 
 function files({ zoneSelection = true, attachments = false, cageEvents = [], swarm = false, backstep = false,
-  eliminationEvents = [], foolsGoldMatch = false, props = false } = {}) {
+  eliminationEvents = [], foolsGoldMatch = false, props = false, hunterDashSkill = null } = {}) {
   const world = ([x, y]) => [(x - 630) / 0.786, 0, (640 - y) / 0.788];
   const spawn = zoneSelection ? [[550, 700], [150, 395], [288, 880], [422, 310], [906, 720]]
     : [[894, 974], [602, 266], [237, 401], [1018, 463], [352, 805]];
   const machines = [[261, 442], [412, 952], [896, 399], [1059, 548], [1074, 880], [534, 278], [673, 733]];
   if (!zoneSelection) machines[0] = [379, 265];
   const basement = [[887, 453], [945, 467], [907, 526], [952, 526]];
+  const dashHunter = { 1612: 63, 1617: 63, 3212: 105, 3216: 105 }[hunterDashSkill];
   const entities = Object.fromEntries([
     ...spawn.map((point, i) => [i + 1, {
       uid: i + 1, pid: (foolsGoldMatch ? [133, 94, 146, 17, 131]
-        : [cageEvents.length || backstep ? 140 : 136, props ? 139 : 107, 152, props ? 91 : 17, swarm ? 100 : 131])[i],
+        : [dashHunter ?? (cageEvents.length || backstep ? 140 : 136), props ? 139 : 107, 152,
+          props ? 91 : 17, swarm ? 100 : 131])[i],
       unit_type: i === 0 ? 1 : 2, pos: world(point),
       player_name: 'ReplayPlayer' + (i + 1),
     }]),
@@ -161,6 +163,21 @@ function files({ zoneSelection = true, attachments = false, cageEvents = [], swa
     [1007.2, { et: 10061, opt: 15, uid: 31 }],
     [1007.6, { et: 10311, key: 'remove_smokelight', smoke_uid: 32 }],
   ] : [];
+  const dashSamples = [[1005.85, 580], [1006, 610], [1006.2, 650]];
+  const dashEvents = dashHunter === 63 ? [
+    [1005.7, { et: 202, op: 1, uid: 1, params: { new_state_args: { skill_id: hunterDashSkill }, server_pos: world([550, 700]) } }],
+    ...dashSamples.map(([t, x]) => [t, {
+      et: 416, key: 'sync_server_pos', uid: 1, skill_id: hunterDashSkill, info: { pos: world([x, 700]) },
+    }]),
+    [1006.3, { et: 32, opt: 6, uid: 1, pos: world([690, 700]) }],
+  ] : dashHunter === 105 ? [
+    state(1005.7, 1, 47, { skill_id: hunterDashSkill, sync_lb_pos: { pos: world([550, 700]), dir: [1, 0] } }),
+    ...dashSamples.map(([t, x]) => [t, { et: 448, opt: 13, uid: 1, skill_id: hunterDashSkill, pos: world([x, 700]) }]),
+    [1006.2998, { et: 10999, data: { func: 'process_root_motion_event', args: [
+      { op: 'sync_end_pos_dir', anim_name: 'spike_ex', end_pos: world([690, 700]), end_dir: [1, 0, 0] },
+    ] } }],
+    [1006.3, { et: 54, opt: 4, uid: 1, skill_id: hunterDashSkill }],
+  ] : [];
   const recording = {
     'game_info.txt': { genius_data: {} },
     'total_info.txt': {
@@ -183,7 +200,7 @@ function files({ zoneSelection = true, attachments = false, cageEvents = [], swa
         entities_in_scene: { 18: { uid: 18, unit_type: 6, door_idx: '2' } } } },
         battle_event: [
           ...intro, ...moves, ...cipherEvents, ...gateEvents, ...attachmentEvents, ...cageEvents,
-          ...swarmEvents, ...backstepEvents, ...eliminationEvents, ...foolsGoldEvents, ...propEvents,
+          ...swarmEvents, ...backstepEvents, ...eliminationEvents, ...foolsGoldEvents, ...propEvents, ...dashEvents,
         ]
           .sort((a, b) => a[0] - b[0]) }],
     },
@@ -615,6 +632,31 @@ test('replay role objects follow recorded lifetimes and show a range only for sm
   await expect(airbag).toBeVisible();
   expect(await x()).toBeCloseTo(landing);
 });
+
+for (const [title, skill] of [['Geisha dash', 1612], ['Geisha upgraded dash', 1617], ['Undead sprint', 3212], ['Undead enhanced sprint', 3216]]) {
+  test(`${title} interpolates the recorded movement and reaches its endpoint`, async ({ page }, testInfo) => {
+    await tool(page, 'replay');
+    const folder = await writeReplayFolder(testInfo, 'hunter-dash', files({ hunterDashSkill: skill }));
+    await page.locator('#tacReplayFolder').setInputFiles(folder);
+    await page.locator('#tacReplayStart').click();
+    await expect(page.locator('#tacReplayTimeline')).toBeVisible();
+    const marker = page.locator('.tac-replay-player[title$="ReplayPlayer1"]');
+    const xAt = async time => {
+      await page.locator('#tacReplayScrub').evaluate((input, value) => {
+        input.value = value;
+        input.dispatchEvent(new Event('input'));
+      }, time);
+      return marker.evaluate(el => parseFloat(el.style.left));
+    };
+    const start = await xAt('5.7');
+    const middle = await xAt('5.925');
+    const end = await xAt('6.3');
+    expect(middle - start).toBeGreaterThan(3);
+    expect(end - middle).toBeGreaterThan(6);
+    expect(end).toBeCloseTo(690 / 1247 * 100, 0);
+    expect(await xAt('5.925')).toBeCloseTo(middle);
+  });
+}
 
 test('airbag movement samples animate the investigator and another survivor', async ({ page }, testInfo) => {
   await tool(page, 'replay');
