@@ -95,6 +95,11 @@ export function createRoleMovementReader(isUid, isPosition, lastPosition) {
       if (movement) record(time, movement.uid, movement.pos, movement.priority, movement.direction);
       return;
     }
+    if (event.et === 140 && event.opt === 19) {
+      // Fool's Gold sends his position while pulling himself toward the pickaxe.
+      record(time, event.uid, event.p, 4, null, { keep: true });
+      return;
+    }
     if (event.et !== 133) {
       readGoatmanBackstep(event, time, record);
       return;
@@ -134,6 +139,11 @@ export function createRoleMovementReader(isUid, isPosition, lastPosition) {
       if (!riders.size) swarmRiders.delete(swarm);
     }
   };
+}
+
+export function readRoleChairTransfer(event) {
+  if (event.et !== 10311 || event.key !== 'do_hook_escape' || event.uid !== event.source_civilian) return null;
+  return { survivor: event.uid, source: event.source_uid, target: event.dest_uid };
 }
 
 // The sample's two recorded radii, 106.65 and 177.75, correspond to 9 m and 15 m.

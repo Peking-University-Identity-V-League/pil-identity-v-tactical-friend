@@ -33,7 +33,7 @@ function pickle(value) {
 }
 
 function files({ zoneSelection = true, attachments = false, cageEvents = [], swarm = false, backstep = false,
-  eliminationEvents = [] } = {}) {
+  eliminationEvents = [], foolsGoldMatch = false } = {}) {
   const world = ([x, y]) => [(x - 630) / 0.786, 0, (640 - y) / 0.788];
   const spawn = zoneSelection ? [[550, 700], [150, 395], [288, 880], [422, 310], [906, 720]]
     : [[894, 974], [602, 266], [237, 401], [1018, 463], [352, 805]];
@@ -42,7 +42,8 @@ function files({ zoneSelection = true, attachments = false, cageEvents = [], swa
   const basement = [[887, 453], [945, 467], [907, 526], [952, 526]];
   const entities = Object.fromEntries([
     ...spawn.map((point, i) => [i + 1, {
-      uid: i + 1, pid: [cageEvents.length || backstep ? 140 : 136, 107, 152, 17, swarm ? 100 : 131][i],
+      uid: i + 1, pid: (foolsGoldMatch ? [133, 94, 146, 17, 131]
+        : [cageEvents.length || backstep ? 140 : 136, 107, 152, 17, swarm ? 100 : 131])[i],
       unit_type: i === 0 ? 1 : 2, pos: world(point),
       player_name: 'ReplayPlayer' + (i + 1),
     }]),
@@ -127,6 +128,14 @@ function files({ zoneSelection = true, attachments = false, cageEvents = [], swa
     move(1008.6, 1, [900, 700]),
     backstepEvent(1008.6, 5, 14016),
   ] : [];
+  const foolsGoldEvents = foolsGoldMatch ? [
+    ...[550, 590, 630].map((x, i) => [1005.5 + i / 10, { et: 140, opt: 19, uid: 1, p: world([x, 700]) }]),
+    state(1006.6, 2, 19, { inter_pos_params: { uid: 14 } }),
+    [1007.2, { et: 10311, key: 'do_hook_escape', uid: 2, source_civilian: 2, source_uid: 14, dest_uid: 15 }],
+    [1007.5, { et: 10311, key: 'end_hook_escape', uid: 2, source_civilian: 2, source_uid: 14, dest_uid: 15 }],
+    [1008, { data: { func: 'handle_rescure_event', args: [{ opt: 3, saved_uid: 2 }] } }],
+    move(1008.2, 2, [300, 400]),
+  ] : [];
   const recording = {
     'game_info.txt': { genius_data: {} },
     'total_info.txt': {
@@ -149,7 +158,7 @@ function files({ zoneSelection = true, attachments = false, cageEvents = [], swa
         entities_in_scene: { 18: { uid: 18, unit_type: 6, door_idx: '2' } } } },
         battle_event: [
           ...intro, ...moves, ...cipherEvents, ...gateEvents, ...attachmentEvents, ...cageEvents,
-          ...swarmEvents, ...backstepEvents, ...eliminationEvents,
+          ...swarmEvents, ...backstepEvents, ...eliminationEvents, ...foolsGoldEvents,
         ]
           .sort((a, b) => a[0] - b[0]) }],
     },
@@ -452,6 +461,49 @@ test('replay tracks follow the hunter and chair, then return to independent move
   await tool(page, 'replay');
   await expect(visibleChairs).toHaveCount(1);
   await expect(chair).toBeHidden();
+});
+
+test('Fool’s Gold advances during the dash and chair transfers move the occupied chair', async ({ page }, testInfo) => {
+  await tool(page, 'display');
+  await page.locator('#tacShowChairs').uncheck();
+  await page.locator('#tacShowChairBasement').uncheck();
+  await tool(page, 'replay');
+  const folder = await writeReplayFolder(testInfo, 'fools-gold', files({ foolsGoldMatch: true }));
+  await page.locator('#tacReplayFolder').setInputFiles(folder);
+  await page.locator('#tacReplayStart').click();
+  await expect(page.locator('#tacReplayTimeline')).toBeVisible();
+  const hunter = page.locator('.tac-replay-player[title$="ReplayPlayer1"]');
+  const postman = page.locator('.tac-replay-player[title$="ReplayPlayer2"]');
+  const chairs = page.locator('.tac-replay-object:visible');
+  const point = locator => locator.evaluate(el => [el.style.left, el.style.top].map(parseFloat));
+  const seek = time => page.locator('#tacReplayScrub').evaluate((input, value) => {
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+  }, time);
+  await seek('5.5');
+  const [start] = await point(hunter);
+  await seek('5.575');
+  const [middle] = await point(hunter);
+  await seek('5.7');
+  const [end] = await point(hunter);
+  expect(middle - start).toBeGreaterThan(2);
+  expect(end - middle).toBeGreaterThan(2);
+  await seek('7.199');
+  await expect(chairs).toHaveCount(1);
+  const oldChair = await point(chairs);
+  expect(await point(postman)).toEqual(oldChair);
+  await seek('7.2');
+  await expect(chairs).toHaveCount(1);
+  const newChair = await point(chairs);
+  expect(newChair).not.toEqual(oldChair);
+  expect(await point(postman)).toEqual(newChair);
+  await seek('7.6');
+  expect(await point(postman)).toEqual(newChair);
+  await seek('8.2');
+  await expect(chairs).toHaveCount(0);
+  expect(await point(postman)).not.toEqual(newChair);
+  await seek('7.199');
+  expect(await point(postman)).toEqual(oldChair);
 });
 
 test('eliminated survivors disappear at the recorded time and reappear when seeking back', async ({ page }, testInfo) => {

@@ -431,7 +431,8 @@ function applyPositionAttachments(base, changes, tracks, chairs, duration) {
     if (kind === 'releaseChair' && active?.kind !== 'chair') continue;
     if (kind === 'pickup' && (!tracks.has(target) || active?.kind === 'carry' || active?.kind === 'chair')) continue;
     if (kind === 'carry' && (!tracks.has(target) || active?.kind === 'chair')) continue;
-    if (kind === 'chair' && !chairs.has(target)) continue;
+    if (kind === 'chair' && (!chairs.has(target)
+      || (change.source != null && (active?.kind !== 'chair' || active.target !== change.source)))) continue;
     if (active?.kind === kind && active.target === target) continue;
     finishAttachment(time);
     active = kind === 'pickup' || kind === 'carry' || kind === 'chair' ? change : null;
@@ -636,7 +637,7 @@ export async function parseReplay(files, maps, {
   roleIds = {}, roleModuleUrl = './replay-roles.js', progress = () => {}, cancelled = () => false,
 } = {}) {
   const { game, total, frames } = collectReplayFiles(files);
-  const { createRoleMovementReader, createRoleObjectRecorder } = await import(roleModuleUrl);
+  const { createRoleMovementReader, createRoleObjectRecorder, readRoleChairTransfer } = await import(roleModuleUrl);
   const gameInfo = await readFile(game);
   if (!gameInfo?.genius_data || typeof gameInfo.genius_data !== 'object') throw new ReplayError('invalid', { file: game.name });
   const meta = await readFile(total);
@@ -768,6 +769,13 @@ export async function parseReplay(files, maps, {
           events.push({ time, type: 'chair', players: [arg.hang_uid] });
         }
         recordPositionAttachment(event, time, players, carriedBy, chairPositions);
+        const transfer = readRoleChairTransfer(event);
+        if (transfer && chairPositions.has(transfer.source)) {
+          const rider = players.get(transfer.survivor);
+          if (rider?.camp === 'survivor') {
+            rider.attachments.push({ time, kind: 'chair', source: transfer.source, target: transfer.target });
+          }
+        }
         roleObjects.read(event, time);
         if (func === 'handle_rescure_event' && arg?.opt === 3 && players.has(arg.saved_uid)) {
           players.get(arg.saved_uid).attachments.push({ time, kind: 'releaseChair' });
