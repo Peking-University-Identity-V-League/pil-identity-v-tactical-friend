@@ -1699,6 +1699,7 @@
   "ui.replay.card.match": "对局管理",
   "ui.replay.settings.title": "回放设置",
   "ui.replay.settings.roles": "角色设置",
+  "ui.replay.settings.items": "道具设置",
   "ui.replay.settings.circle": "圆框",
   "ui.replay.settings.direction": "朝向",
   "ui.replay.settings.trail": "轨迹线",

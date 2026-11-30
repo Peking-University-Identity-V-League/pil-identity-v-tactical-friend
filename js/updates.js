@@ -3,8 +3,9 @@
 export const UPDATE_NOTES = `
 ## 特别提示
 
-点击右下角前往官网：https://pkuidv.com/tactical-friend
-可以体验“切换三维”功能，十分震撼！（官网访问速度比b站toy慢，请耐心等待加载）
+点击右下角前往官网：https://pkuidv.com
+（官网访问速度比b站toy慢，请耐心等待加载）
+本工具仅供学习，不作商用，全部数据来源于第五人格 BWIKI
 
 ## 2026-11-29
 

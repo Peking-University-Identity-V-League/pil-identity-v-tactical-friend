@@ -5231,10 +5231,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
 .tac-replay-tutorials .law-btn { text-decoration: none; }
 .tac-replay-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .tac-replay-actions label { display: flex; align-items: center; gap: 4px; }
-#tacReplaySettingsCard .tac-replay-actions { display: grid; gap: 6px; }
-#tacReplaySettingsCard .tac-replay-actions .tac-manage-row { align-items: center; }
-#tacReplaySettingsCard .tac-replay-actions #tacReplayTrailSeconds { width: 96px; flex: none; }
-#tacReplaySettingsCard .tac-replay-actions #tacReplayTrailLength { color: var(--text-secondary); font-size: 11px; }
+#tacReplayInfoCard .tac-replay-actions { display: grid; gap: 6px; }
+#tacReplayInfoCard .tac-replay-actions .tac-manage-row { align-items: center; }
+#tacReplayInfoCard .tac-replay-actions #tacReplayTrailSeconds { width: 96px; flex: none; }
+#tacReplayInfoCard .tac-replay-actions #tacReplayTrailLength { color: var(--text-secondary); font-size: 11px; }
 .tac-replay-match-controls { flex-wrap: nowrap; }
 .tac-replay-match-controls .tac-timeline-play { flex: none; }
 .tac-replay-match-controls .tac-add-btn { min-width: 0; overflow-wrap: anywhere; }
@@ -5351,6 +5351,12 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
   transform: translate(-50%, -50%);
 }
 .tac-replay-player { width: var(--replay-role-size, 4%); z-index: 2; }
+.tac-replay-item { width: calc(var(--replay-item-size, 3) * 1%); }
+.tac-replay-layer .tac-replay-abyss {
+  stroke: #7dd3fc;
+  stroke-dasharray: 6 6;
+}
+.tac-replay-layer .tac-replay-abyss.is-closed { fill: rgba(125, 211, 252, 0.18); }
 .tac-replay-badge {
   display: grid;
   place-items: center;
@@ -5366,10 +5372,13 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
   display: grid;
   place-items: center;
 }
-.tac-replay-cage .tac-replay-badge { width: 4.5cqw; height: 4.5cqw; }
-.tac-replay-thurible-range {
+.tac-replay-cage .tac-replay-badge {
+  width: calc(var(--replay-item-size, 3) * 1cqw);
+  height: calc(var(--replay-item-size, 3) * 1cqw);
+}
+.tac-replay-item-range {
   box-sizing: border-box;
-  border: 2px dashed #cbd5e1;
+  border: 2px dashed var(--replay-item-range-color, #cbd5e1);
   border-radius: 50%;
 }
 .tac-replay-circle .tac-replay-player .tac-replay-badge {
@@ -5379,6 +5388,12 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
   box-shadow: 0 1px 4px #0008;
 }
 .tac-replay-circle .tac-replay-player .tac-replay-badge img { border-radius: 50%; }
+.tac-replay-item-circle .tac-replay-item .tac-replay-badge {
+  display: block;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  overflow: hidden;
+}
 .tac-replay-bearing { position: absolute; inset: 0; pointer-events: none; }
 .tac-replay-bearing::before {
   content: '';

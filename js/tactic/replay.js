@@ -7,7 +7,7 @@ import { TAC_ITEM_TYPES } from '../data/items.js';
 import { COMMON_ICON_URL } from '../data/items_common.js';
 import { MAPS_DATA } from '../data/maps.js';
 import { TAC_ROLES } from '../data/roles.js';
-import { TAC_MANAGE_DEFAULT, TAC_SVG_NS } from '../data/tactic-data.js';
+import { TAC_DISPLAY_DEFAULT, TAC_MANAGE_DEFAULT, TAC_SVG_NS } from '../data/tactic-data.js';
 import { switchMap } from '../shell.js';
 import { renderTacCiphers, syncTacCipherCard, tacCipherIconFor, tacCipherPctOf, tacCipherSetProgress, tacLayer } from './board.js';
 import { replayMapProfiles, replayRoleIds as roleIds } from './replay-profiles.js';
@@ -373,8 +373,10 @@ function movePin(el, xy) {
   el.style.top = xy[1] * 100 + '%';
 }
 
-function makeRoleObjectPins(replay) {
-  return replay.roleObjects.flatMap(object => {
+function makeRoleObjectPins(replay, svg) {
+  const mirrors = new Map();
+  const latestAbysses = new Map();
+  const nodes = replay.roleObjects.flatMap(object => {
     const item = TAC_ITEM_TYPES[object.type];
     if (!item?.icon || (!object.positions && !usable(object.xy))) return [];
     let width;
@@ -384,14 +386,18 @@ function makeRoleObjectPins(replay) {
       width = tacItemMetersToPercent(radius, replay.mapId);
       if (width == null) return [];
     }
-    const { el } = makePin('tac-replay-' + object.type, item.icon, item.name);
+    const { el } = makePin('tac-replay-item tac-replay-' + object.type, item.icon, item.name);
     let range;
-    if (object.type === 'thurible') {
-      const diameter = tacItemMetersToPercent(item.ranges.options[0].size_m, replay.mapId);
+    const size = item.ranges?.options?.[0]?.size_m;
+    const radius = ['thurible', 'umbrella', 'hieroglyphicGraveyard'].includes(object.type) ? size
+      : object.rangeScale > 0 ? size?.max * object.rangeScale : null;
+    if (radius > 0) {
+      const diameter = tacItemMetersToPercent(radius, replay.mapId);
       if (diameter != null) {
         range = document.createElement('span');
-        range.className = 'tac-replay-pin tac-replay-thurible-range';
+        range.className = 'tac-replay-pin tac-replay-item-range tac-replay-' + object.type + '-range';
         range.style.width = diameter + '%';
+        if (item.color) range.style.setProperty('--replay-item-range-color', item.color);
         range.hidden = true;
         layer.append(range);
       }
@@ -400,8 +406,91 @@ function makeRoleObjectPins(replay) {
     if (width != null) el.style.width = width + '%';
     el.hidden = true;
     layer.append(el);
-    return [{ ...object, el, range }];
+    const node = { ...object, el, range };
+    if (object.type === 'spearfishing') {
+      node.owner = replay.players.find(player => player.uid === object.ownerUid);
+      if (node.owner) {
+        node.abyss = document.createElementNS(TAC_SVG_NS, 'path');
+        node.abyss.classList.add('tac-replay-abyss');
+        svg.prepend(node.abyss);
+        const previous = latestAbysses.get(object.ownerUid);
+        if (previous) previous.abyssUntil = object.start;
+        latestAbysses.set(object.ownerUid, node);
+      }
+    }
+    if (object.type === 'aquaMirror' || object.type === 'mirrorImage') {
+      const line = document.createElementNS(TAC_SVG_NS, 'path');
+      line.classList.add('tac-replay-mirror-link');
+      line.setAttribute('stroke', '#7dd3fc');
+      svg.append(line);
+      node.line = line;
+      if (object.type === 'aquaMirror') {
+        mirrors.set(object.uid, node);
+        node.owner = replay.players.find(player => player.uid === object.ownerUid);
+      }
+    }
+    return [node];
   });
+  for (const image of nodes.filter(node => node.type === 'mirrorImage')) {
+    image.mirror = mirrors.get(image.mirrorUid);
+    const owner = image.mirror?.owner;
+    if (owner) image.ownerAtCreation = positionAt(owner, image.start);
+  }
+  return nodes;
+}
+
+function mirrorImagePoint(image, at) {
+  const { mirror, ownerAtCreation } = image;
+  const axes = mirror.axes ?? [];
+  const axis = axes[floorIndex(axes, at)];
+  const owner = mirror.owner && positionAt(mirror.owner, at);
+  if (!axis || !owner || !ownerAtCreation) return image.xy;
+  const [axisTime, nx, ny, tx, ty] = axis;
+  const determinant = nx * ty - ny * tx;
+  if (!determinant) return image.xy;
+  // Use the recorded image spawn as the anchor until the mirror rotates or exchanges.
+  const anchored = axisTime <= image.start && at < (image.exchangeTime ?? Infinity);
+  const [ox, oy] = anchored ? ownerAtCreation : mirror.xy;
+  const [ax, ay] = anchored ? image.xy : mirror.xy;
+  const dx = owner[0] - ox, dy = owner[1] - oy;
+  const normalComponent = 2 * (dx * ty - dy * tx) / determinant;
+  return [ax + dx - normalComponent * nx, ay + dy - normalComponent * ny];
+}
+
+const svgPoint = ([x, y]) => (x * 1000).toFixed(2) + ',' + (y * 1000).toFixed(2);
+
+function drawMirrorLink(line, from, to) {
+  if (from && to && usable(from) && usable(to)) {
+    line.setAttribute('d', 'M' + svgPoint(from) + 'L' + svgPoint(to));
+  } else {
+    line.removeAttribute('d');
+  }
+}
+
+function renderAbyss({ abyss, owner, xy, start, throwTime, recallTime, abyssUntil = Infinity }, at) {
+  const launch = positionAt(owner, throwTime);
+  if (at < start || at >= abyssUntil || !launch || !usable(launch)) {
+    abyss.removeAttribute('d');
+    return;
+  }
+  const end = Math.min(at, recallTime ?? Infinity);
+  let path = 'M' + svgPoint(xy) + 'L' + svgPoint(launch);
+  let previous = launch;
+  let interrupted = false;
+  for (let i = floorIndex(owner.track, throwTime) + 1; i < owner.track.length; i++) {
+    const [t, x, y, gap] = owner.track[i];
+    if (t > end) break;
+    // A pause in movement can also yield a track gap. Only break the outline at a jump.
+    const jump = gap && Math.hypot(x - previous[0], y - previous[1]) > 0.02;
+    interrupted ||= jump;
+    path += (jump ? 'M' : 'L') + svgPoint([x, y]);
+    previous = [x, y];
+  }
+  const head = positionAt(owner, end);
+  if (head) path += 'L' + svgPoint(head);
+  const closed = recallTime != null && at >= recallTime && !interrupted;
+  abyss.classList.toggle('is-closed', closed);
+  abyss.setAttribute('d', closed ? path + 'Z' : path);
 }
 
 function installSession(replay) {
@@ -423,7 +512,7 @@ function installSession(replay) {
   svg.setAttribute('preserveAspectRatio', 'none');
   layer.append(svg);
   tacLayer().append(layer);
-  roleObjectNodes = makeRoleObjectPins(replay);
+  roleObjectNodes = makeRoleObjectPins(replay, svg);
 
   const zones = MAPS_DATA[replay.mapId].zones;
   const playersByCamp = ['survivor', 'hunter'].flatMap(camp => replay.players.filter(player => player.camp === camp));
@@ -565,17 +654,27 @@ function render() {
 
   for (const { event, row } of eventNodes) row.classList.toggle('is-past', event.time <= time);
   if (!show) return;
-  for (const { el, start, end, positions, xy, range, rangeStart = start } of roleObjectNodes) {
-    const present = time >= start && (end === null || time < end);
-    const point = present && positions ? positions[floorIndex(positions, time)].slice(1) : xy;
+  for (const node of roleObjectNodes) {
+    const { el, start, end, positions, xy, range, rangeStart = start, line, owner, mirror } = node;
+    const mirrorAlive = mirror && time >= mirror.start && (mirror.end === null || time < mirror.end);
+    const present = time >= start && (end === null || time < end) && (node.type !== 'mirrorImage' || mirrorAlive);
+    const point = present && mirror ? mirrorImagePoint(node, time)
+      : present && positions ? positions[floorIndex(positions, time)].slice(1) : xy;
     el.hidden = !present || !usable(point);
-    if (!el.hidden && positions) movePin(el, point);
+    if (!el.hidden && (positions || mirror)) movePin(el, point);
+    if (line) {
+      const from = mirror?.xy ?? (owner && selected.has(owner.uid) ? positionAt(owner, time) : null);
+      drawMirrorLink(line, from, el.hidden ? null : point);
+    }
+    if (node.abyss) renderAbyss(node, time);
     if (!range) continue;
     range.hidden = el.hidden || time < rangeStart;
     if (!range.hidden) movePin(range, point);
   }
   layer.classList.toggle('tac-replay-circle', tacDisplay.replayCircle);
   layer.style.setProperty('--replay-role-size', tacDisplay.replayRoleSize + '%');
+  layer.classList.toggle('tac-replay-item-circle', tacDisplay.replayItemCircle);
+  layer.style.setProperty('--replay-item-size', tacDisplay.replayItemIconSize);
   let showAllChairs = false;
   const occupiedChairs = new Set();
   for (const player of session.players) {
@@ -616,18 +715,17 @@ function render() {
     if (!bearing.hidden) bearing.style.transform = `rotate(${heading[1]}deg)`;
     if (!tacDisplay.replayTrail) { path.removeAttribute('d'); continue; }
     const start = Math.max(session.playbackStart, time - tacDisplay.replayTrailSeconds);
-    const pathPoint = ([x, y]) => (x * 1000).toFixed(2) + ',' + (y * 1000).toFixed(2);
     const tail = positionAt(player, start);
-    let d = tail && usable(tail) ? 'M' + pathPoint(tail) : '';
+    let d = tail && usable(tail) ? 'M' + svgPoint(tail) : '';
     for (let i = floorIndex(player.track, start) + 1; i < player.track.length; i++) {
       const [t, x, y, gap] = player.track[i];
       if (t > time) break;
       if (!usable([x, y])) continue;
-      d += (gap || !d ? 'M' : 'L') + pathPoint([x, y]);
+      d += (gap || !d ? 'M' : 'L') + svgPoint([x, y]);
     }
     if (d) {
       const next = player.track[floorIndex(player.track, time) + 1];
-      if (!next?.[3]) d += 'L' + pathPoint(xy);
+      if (!next?.[3]) d += 'L' + svgPoint(xy);
     }
     path.setAttribute('d', d);
   }
@@ -672,7 +770,6 @@ export function syncReplayView(enabled = active) {
   $('InfoCard').hidden = !enabled || !session;
   $('MatchCard').hidden = !enabled || !session;
   $('CipherCard').hidden = !enabled || !session;
-  $('SettingsCard').hidden = !enabled;
   $('Timeline').hidden = !enabled || !session;
   if (entering) $('ImportCard').open = true;
   syncImport();
@@ -680,15 +777,28 @@ export function syncReplayView(enabled = active) {
 }
 
 function bindReplaySettings() {
-  const size = $('RoleSize'), reset = $('RoleSizeDefault'), length = $('TrailSeconds');
+  const length = $('TrailSeconds');
+  const sizes = [
+    ['RoleSize', TAC_DISPLAY_DEFAULT.replayIconSize],
+    ['ItemSize', TAC_DISPLAY_DEFAULT.replayItemIconSize],
+  ].map(([id, defaultSize]) => ({ size: $(id), reset: $(id + 'Default'), defaultSize }));
   const sync = () => {
-    reset.checked = size.value === size.defaultValue;
+    for (const { size, reset } of sizes) reset.checked = size.value === size.defaultValue;
     $('TrailLength').textContent = tr('settings.seconds', { seconds: length.value });
     length.disabled = !tacDisplay.replayTrail;
   };
+  for (const { size, reset, defaultSize } of sizes) {
+    size.defaultValue = String(defaultSize);
+    reset.addEventListener('change', () => {
+      if (!reset.checked) return;
+      size.value = size.defaultValue;
+      size.dispatchEvent(new Event('input'));
+    });
+  }
   for (const [id, key] of [
     ['Circle', 'replayCircle'], ['RoleSize', 'replayRoleSize'], ['Direction', 'replayDirection'],
     ['Trail', 'replayTrail'], ['TrailSeconds', 'replayTrailSeconds'],
+    ['ItemCircle', 'replayItemCircle'], ['ItemSize', 'replayItemIconSize'],
   ]) {
     const control = $(id);
     const checkbox = control.type === 'checkbox';
@@ -701,11 +811,6 @@ function bindReplaySettings() {
       render();
     });
   }
-  reset.addEventListener('change', () => {
-    if (!reset.checked) return;
-    size.value = size.defaultValue;
-    size.dispatchEvent(new Event('input'));
-  });
   sync();
 }
 
