@@ -632,8 +632,11 @@ function createCipherRecorder() {
   };
 }
 
-export async function parseReplay(files, maps, { roleIds = {}, progress = () => {}, cancelled = () => false } = {}) {
+export async function parseReplay(files, maps, {
+  roleIds = {}, roleModuleUrl = './replay-roles.js', progress = () => {}, cancelled = () => false,
+} = {}) {
   const { game, total, frames } = collectReplayFiles(files);
+  const { readRoleMovement, createRoleObjectRecorder } = await import(roleModuleUrl);
   const gameInfo = await readFile(game);
   if (!gameInfo?.genius_data || typeof gameInfo.genius_data !== 'object') throw new ReplayError('invalid', { file: game.name });
   const meta = await readFile(total);
@@ -667,6 +670,7 @@ export async function parseReplay(files, maps, { roleIds = {}, progress = () => 
   const realChairByUid = new Map();
   const carriedBy = new Map();
   const cipherRecorder = createCipherRecorder();
+  const roleObjects = createRoleObjectRecorder(uid, position);
   const cipherMarkers = [];
   let cipherUids;
   const talentByUid = new Map(Object.values(gameInfo.genius_data).filter(p => uid(p?.uid)).map(p => [p.uid, p]));
@@ -748,14 +752,9 @@ export async function parseReplay(files, maps, { roleIds = {}, progress = () => 
           direction = event.direction ?? event.dir;
         } else if (event.et === 109 || event.et === 201) {
           who = event.uid; direction = event.dir;
-        } else if (event.et === 1236 && (event.opt === 5 || event.opt === 28)) {
-          // Toy Merchant's flight uses dedicated position packets through takeoff, glide and landing.
-          who = event.uid;
-          pos = event.opt === 5 ? event.sync_pos : event.target_pos;
-          direction = event.opt === 5 ? event.sync_dir : event.target_dir;
-          priority = event.opt === 5 ? 2 : 1;
-        } else if (event.et === 1236 && event.opt === 8) {
-          who = event.uid; direction = event.sync_v_dir_xz;
+        } else {
+          const movement = readRoleMovement(event);
+          if (movement) ({ uid: who, pos, direction, priority } = movement);
         }
         const mover = players.get(who);
         if (mover) {
@@ -768,6 +767,7 @@ export async function parseReplay(files, maps, { roleIds = {}, progress = () => 
           events.push({ time, type: 'chair', players: [arg.hang_uid] });
         }
         recordPositionAttachment(event, time, players, carriedBy, chairPositions);
+        roleObjects.read(event, time);
         if (func === 'handle_rescure_event' && arg?.opt === 3 && players.has(arg.saved_uid)) {
           players.get(arg.saved_uid).attachments.push({ time, kind: 'releaseChair' });
           events.push({ time, type: 'rescue', players: [arg.saved_uid] });
@@ -853,15 +853,17 @@ export async function parseReplay(files, maps, { roleIds = {}, progress = () => 
     players: roster,
     ciphers: ciphers.map((c, i) => ({ uid: c.uid, id: targets[i].id, name: targets[i].name,
       xy: targets[i].location.map((coord, axis) => coord / map.size[axis]), ...cipherTracks.get(c.uid) })),
-    staticPoints, doors, events, hasZoneSelection,
+    staticPoints, doors, events, hasZoneSelection, roleObjects: roleObjects.toMap(toMap),
     layouts: { ...identifyLayouts(staticPoints, map, dungeon), spawnGroup },
   };
 }
 
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) {
-  self.onmessage = async ({ data: { files, map, roleIds } }) => {
+  self.onmessage = async ({ data: { files, map, roleIds, roleModuleUrl } }) => {
     try {
-      const replay = await parseReplay(files, map, { roleIds, progress: (done, total) => self.postMessage({ done, total }) });
+      const replay = await parseReplay(files, map, {
+        roleIds, roleModuleUrl, progress: (done, total) => self.postMessage({ done, total }),
+      });
       self.postMessage({ replay });
     } catch (error) {
       self.postMessage({ error: { code: error.code ?? 'invalid', params: error.params ?? { file: '' } } });

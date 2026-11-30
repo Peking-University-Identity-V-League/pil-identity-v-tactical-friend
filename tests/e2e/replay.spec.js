@@ -32,7 +32,7 @@ function pickle(value) {
   return Buffer.concat(chunks);
 }
 
-function files({ zoneSelection = true, attachments = false } = {}) {
+function files({ zoneSelection = true, attachments = false, cageEvents = [] } = {}) {
   const world = ([x, y]) => [(x - 630) / 0.786, 0, (640 - y) / 0.788];
   const spawn = zoneSelection ? [[550, 700], [150, 395], [288, 880], [422, 310], [906, 720]]
     : [[894, 974], [602, 266], [237, 401], [1018, 463], [352, 805]];
@@ -41,7 +41,8 @@ function files({ zoneSelection = true, attachments = false } = {}) {
   const basement = [[887, 453], [945, 467], [907, 526], [952, 526]];
   const entities = Object.fromEntries([
     ...spawn.map((point, i) => [i + 1, {
-      uid: i + 1, pid: [136, 107, 152, 17, 131][i], unit_type: i === 0 ? 1 : 2, pos: world(point),
+      uid: i + 1, pid: [cageEvents.length ? 140 : 136, 107, 152, 17, 131][i],
+      unit_type: i === 0 ? 1 : 2, pos: world(point),
       player_name: 'ReplayPlayer' + (i + 1),
     }]),
     ...machines.map((point, i) => [i + 6, { uid: i + 6, unit_type: 3, pos: world(point) }]),
@@ -116,7 +117,8 @@ function files({ zoneSelection = true, attachments = false } = {}) {
     'battle_frames_snapshot_0.txt': {
       data: [{ snap_shot: { event_data: { scene_id: 75, entities, has_select_zone_stage: zoneSelection,
         entities_in_scene: { 18: { uid: 18, unit_type: 6, door_idx: '2' } } } },
-        battle_event: [...intro, ...moves, ...cipherEvents, ...gateEvents, ...attachmentEvents].sort((a, b) => a[0] - b[0]) }],
+        battle_event: [...intro, ...moves, ...cipherEvents, ...gateEvents, ...attachmentEvents, ...cageEvents]
+          .sort((a, b) => a[0] - b[0]) }],
     },
   };
   return Object.entries(recording).map(([name, item]) => ({ name, mimeType: 'text/plain', buffer: pickle(item) }));
@@ -417,6 +419,49 @@ test('replay tracks follow the hunter and chair, then return to independent move
   await tool(page, 'replay');
   await expect(visibleChairs).toHaveCount(1);
   await expect(chair).toBeHidden();
+});
+
+test('Goatman cages appear at the recorded size and disappear independently when seeking', async ({ page }, testInfo) => {
+  const create = (at, uid, opt, radius, x) => [at, {
+    et: 54, skill_id: 14014, opt, uid: 1,
+    args: { uid, unit_type: 1100, radius, pos: [x, 0, 100], will_cast: true },
+  }];
+  const remove = (at, uid, reason) => [at, {
+    et: 10070, opt: 6, uid, params: reason ? { reason } : {},
+  }];
+  const cageEvents = [
+    create(1005.5, 100, 8, 106.65, 20),
+    create(1006, 101, 5, 142.2, 60),
+    create(1006.5, 102, 8, 177.75, 100),
+    remove(1007, 101, 'attack'),
+    remove(1007.5, 100, 'break'),
+    remove(1008, 102),
+  ];
+  await tool(page, 'replay');
+  await page.locator('#tacReplayFolder').setInputFiles(await writeReplayFolder(testInfo, 'goatman', files({ cageEvents })));
+  await page.locator('#tacReplayStart').click();
+  await expect(page.locator('#tacReplayTimeline')).toBeVisible();
+  const cages = page.locator('.tac-replay-cage');
+  const visible = cages.filter({ visible: true });
+  const seek = at => page.locator('#tacReplayScrub').evaluate((input, value) => {
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+  }, at);
+  await seek('5.49');
+  await expect(visible).toHaveCount(0);
+  await seek('6.5');
+  await expect(visible).toHaveCount(3);
+  const widths = await cages.evaluateAll(nodes => nodes.map(node => parseFloat(node.style.width)));
+  expect(widths[1] / widths[0]).toBeCloseTo(12 / 9);
+  expect(widths[2] / widths[0]).toBeCloseTo(15 / 9);
+  await seek('7');
+  await expect(cages.nth(1)).toBeHidden();
+  await expect(visible).toHaveCount(2);
+  await seek('8');
+  await expect(visible).toHaveCount(0);
+  await seek('5.75');
+  await expect(cages.first()).toBeVisible();
+  await expect(visible).toHaveCount(1);
 });
 
 test('demo button imports the bundled reference replay', async ({ page }) => {

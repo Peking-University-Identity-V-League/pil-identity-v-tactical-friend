@@ -5359,6 +5359,15 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
   transform: rotate(calc(var(--k, 0) * 90deg));
 }
 .tac-replay-badge img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.tac-replay-cage {
+  box-sizing: border-box;
+  border: 2px dashed #f7586c;
+  border-radius: 50%;
+  background: #f7586c22;
+  display: grid;
+  place-items: center;
+}
+.tac-replay-cage .tac-replay-badge { width: 4.5cqw; height: 4.5cqw; }
 .tac-replay-circle .tac-replay-player .tac-replay-badge {
   border: 2px solid var(--replay-player, #8bfa78);
   border-radius: 50%;

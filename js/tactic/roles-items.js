@@ -25,8 +25,8 @@ import {
   tacSelectedItem,
 } from './selection.js';
 
-function tacItemMetersToPercent(meters) {
-  const widthM = MAPS_DATA[S.currentMapId].widthM;
+function tacItemMetersToPercent(meters, mapId = S.currentMapId) {
+  const widthM = MAPS_DATA[mapId].widthM;
   return widthM ? (meters * 2 / widthM) * 100 : null;
 }
 

@@ -3,6 +3,7 @@ import { showToast, tacMapWrap, tacticView } from '../core/dom.js';
 import { translate } from '../core/i18n.js';
 import { tacBoard, tacDisplay, tacSave } from '../core/persist.js';
 import { S } from '../core/state.js';
+import { TAC_ITEM_TYPES } from '../data/items.js';
 import { COMMON_ICON_URL } from '../data/items_common.js';
 import { MAPS_DATA, rocketChairGroups, spawnPointGroups } from '../data/maps.js';
 import { TAC_ROLES } from '../data/roles.js';
@@ -10,12 +11,13 @@ import { TAC_MANAGE_DEFAULT, TAC_SVG_NS } from '../data/tactic-data.js';
 import { switchMap } from '../shell.js';
 import { renderTacCiphers, syncTacCipherCard, tacCipherIconFor, tacCipherPctOf, tacCipherSetProgress, tacLayer } from './board.js';
 import { bindReplayTalentTree, closeReplayTalentTree, openReplayTalentTree } from './replay-talents.js';
+import { tacItemMetersToPercent } from './roles-items.js';
 import { tacUndoStack } from './selection.js';
 
 const $ = id => document.getElementById('tacReplay' + id);
 const tr = (key, params) => translate('ui.replay.' + key, params);
 const usable = xy => xy.every(v => Number.isFinite(v) && v >= 0 && v <= 1);
-// Send only role keys and game IDs, keeping the replay worker self-contained.
+// Send role keys and game IDs without loading UI role data in the parser.
 const roleIds = { survivor: {}, hunter: {} };
 for (const [key, { camp, game_id }] of Object.entries(TAC_ROLES)) {
   if (Number.isSafeInteger(game_id) && roleIds[camp]) roleIds[camp][game_id] = key;
@@ -31,6 +33,7 @@ let selected = new Set();
 let layer;
 let rosterNodes = [];
 let markerNodes = [];
+let roleObjectNodes = [];
 let eventNodes = [];
 let cipherRows = [];
 let pending = null;
@@ -45,19 +48,21 @@ function mapProfiles() {
   }));
 }
 
-function workerUrl() {
-  const path = 'js/tactic/replay-data.js';
+function replayAssetUrl(path) {
   const assets = document.getElementById('pil-assets');
   const entry = assets ? JSON.parse(assets.textContent)[path] : './' + path;
   const url = new URL(entry || './' + path, document.baseURI);
-  if (url.origin !== location.origin) throw new Error('Replay worker must be same origin');
-  return url;
+  if (url.origin !== location.origin) throw new Error('Replay assets must be same origin');
+  return url.href;
 }
+
+const roleModulePath = 'js/tactic/replay-roles.js';
 
 async function parseLocally(files, map, task) {
   const { parseReplay } = await import('./replay-data.js');
   return parseReplay(files, map, {
     roleIds,
+    roleModuleUrl: replayAssetUrl(roleModulePath),
     cancelled: () => task.cancelled,
     progress: (done, total) => progress(task, done, total),
   });
@@ -73,7 +78,7 @@ function parseWithWorker(files, map, task) {
       callback(value);
     };
     try {
-      worker = new Worker(workerUrl(), { type: 'module' });
+      worker = new Worker(replayAssetUrl('js/tactic/replay-data.js'), { type: 'module' });
       task.stop = () => finish(reject, { code: 'cancelled' });
       worker.onerror = event => { event.preventDefault(); finish(reject, { fallback: true }); };
       worker.onmessageerror = () => finish(reject, { fallback: true });
@@ -84,7 +89,8 @@ function parseWithWorker(files, map, task) {
         else progress(task, data.done, data.total);
       };
       startupTimeout = setTimeout(() => finish(reject, { fallback: true }), 15000);
-      worker.postMessage({ files, map, roleIds });
+      // Workers do not inherit the page import map for fingerprinted assets.
+      worker.postMessage({ files, map, roleIds, roleModuleUrl: replayAssetUrl(roleModulePath) });
     } catch {
       finish(reject, { fallback: true });
     }
@@ -337,6 +343,23 @@ function movePin(el, xy) {
   el.style.top = xy[1] * 100 + '%';
 }
 
+function makeRoleObjectPins(replay) {
+  return replay.roleObjects.flatMap(object => {
+    if (object.type !== 'cage' || !usable(object.xy)) return [];
+    const item = TAC_ITEM_TYPES.cage;
+    const radius = item.ranges.options[0].size_m.find(m => Math.abs(m - object.radiusM) < 0.02);
+    if (radius == null) return [];
+    const width = tacItemMetersToPercent(radius, replay.mapId);
+    if (width == null) return [];
+    const { el } = makePin('tac-replay-cage', item.icon, item.name);
+    movePin(el, object.xy);
+    el.style.width = width + '%';
+    el.hidden = true;
+    layer.append(el);
+    return [{ el, start: object.start, end: object.end }];
+  });
+}
+
 function installSession(replay) {
   closeReplayTalentTree();
   pause();
@@ -356,6 +379,7 @@ function installSession(replay) {
   svg.setAttribute('preserveAspectRatio', 'none');
   layer.append(svg);
   tacLayer().append(layer);
+  roleObjectNodes = makeRoleObjectPins(replay);
 
   const zones = MAPS_DATA[replay.mapId].zones;
   const playersByCamp = ['survivor', 'hunter'].flatMap(camp => replay.players.filter(player => player.camp === camp));
@@ -497,6 +521,9 @@ function render() {
 
   for (const { event, row } of eventNodes) row.classList.toggle('is-past', event.time <= time);
   if (!show) return;
+  for (const { el, start, end } of roleObjectNodes) {
+    el.hidden = time < start || (end !== null && time >= end);
+  }
   layer.classList.toggle('tac-replay-circle', tacDisplay.replayCircle);
   layer.style.setProperty('--replay-role-size', tacDisplay.replayRoleSize + '%');
   let showAllChairs = false;
@@ -739,6 +766,7 @@ export function bindReplay(onAdd) {
     $('Path').value = '';
     rosterNodes = [];
     markerNodes = [];
+    roleObjectNodes = [];
     eventNodes = [];
     cipherRows = [];
     $('Players').replaceChildren();
