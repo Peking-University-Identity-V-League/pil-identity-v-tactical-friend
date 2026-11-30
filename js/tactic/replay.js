@@ -3,23 +3,23 @@ import { showToast, tacMapWrap, tacticView } from '../core/dom.js';
 import { translate } from '../core/i18n.js';
 import { tacBoard, tacDisplay, tacSave } from '../core/persist.js';
 import { S } from '../core/state.js';
+import { TAC_ITEM_TYPES } from '../data/items.js';
 import { COMMON_ICON_URL } from '../data/items_common.js';
-import { MAPS_DATA, rocketChairGroups, spawnPointGroups } from '../data/maps.js';
+import { MAPS_DATA } from '../data/maps.js';
 import { TAC_ROLES } from '../data/roles.js';
 import { TAC_MANAGE_DEFAULT, TAC_SVG_NS } from '../data/tactic-data.js';
 import { switchMap } from '../shell.js';
 import { renderTacCiphers, syncTacCipherCard, tacCipherIconFor, tacCipherPctOf, tacCipherSetProgress, tacLayer } from './board.js';
+import { replayMapProfiles, replayRoleIds as roleIds } from './replay-profiles.js';
 import { bindReplayTalentTree, closeReplayTalentTree, openReplayTalentTree } from './replay-talents.js';
+import { tacItemMetersToPercent } from './roles-items.js';
 import { tacUndoStack } from './selection.js';
 
 const $ = id => document.getElementById('tacReplay' + id);
 const tr = (key, params) => translate('ui.replay.' + key, params);
 const usable = xy => xy.every(v => Number.isFinite(v) && v >= 0 && v <= 1);
-// Send only role keys and game IDs, keeping the replay worker self-contained.
-const roleIds = { survivor: {}, hunter: {} };
-for (const [key, { camp, game_id }] of Object.entries(TAC_ROLES)) {
-  if (Number.isSafeInteger(game_id) && roleIds[camp]) roleIds[camp][game_id] = key;
-}
+const demoFileName = 'replay_01.json';
+const demoPath = 'replay_reference/' + demoFileName;
 
 let session = null;
 let job = null;
@@ -31,33 +31,26 @@ let selected = new Set();
 let layer;
 let rosterNodes = [];
 let markerNodes = [];
+let roleObjectNodes = [];
 let eventNodes = [];
 let cipherRows = [];
 let pending = null;
 
-function mapProfiles() {
-  return MAPS_DATA.map(map => ({
-    id: map.mapId, sceneId: map.game_id, scaleRange: map.scaleRange, rotateWorldAxes: map.rotateWorldAxes,
-    size: map.mapSize, ciphers: map.ciphers,
-    combinations: map.cipherCombinations, doors: map.escapeDoors,
-    chairGroups: rocketChairGroups(map), basements: Object.values(map.basements ?? {}),
-    dungeons: map.dungeons, spawnGroups: spawnPointGroups(map),
-  }));
-}
-
-function workerUrl() {
-  const path = 'js/tactic/replay-data.js';
+function replayAssetUrl(path) {
   const assets = document.getElementById('pil-assets');
   const entry = assets ? JSON.parse(assets.textContent)[path] : './' + path;
   const url = new URL(entry || './' + path, document.baseURI);
-  if (url.origin !== location.origin) throw new Error('Replay worker must be same origin');
-  return url;
+  if (url.origin !== location.origin) throw new Error('Replay assets must be same origin');
+  return url.href;
 }
+
+const roleModulePath = 'js/tactic/replay-roles.js';
 
 async function parseLocally(files, map, task) {
   const { parseReplay } = await import('./replay-data.js');
   return parseReplay(files, map, {
     roleIds,
+    roleModuleUrl: replayAssetUrl(roleModulePath),
     cancelled: () => task.cancelled,
     progress: (done, total) => progress(task, done, total),
   });
@@ -73,7 +66,7 @@ function parseWithWorker(files, map, task) {
       callback(value);
     };
     try {
-      worker = new Worker(workerUrl(), { type: 'module' });
+      worker = new Worker(replayAssetUrl('js/tactic/replay-data.js'), { type: 'module' });
       task.stop = () => finish(reject, { code: 'cancelled' });
       worker.onerror = event => { event.preventDefault(); finish(reject, { fallback: true }); };
       worker.onmessageerror = () => finish(reject, { fallback: true });
@@ -84,7 +77,8 @@ function parseWithWorker(files, map, task) {
         else progress(task, data.done, data.total);
       };
       startupTimeout = setTimeout(() => finish(reject, { fallback: true }), 15000);
-      worker.postMessage({ files, map, roleIds });
+      // Workers do not inherit the page import map for fingerprinted assets.
+      worker.postMessage({ files, map, roleIds, roleModuleUrl: replayAssetUrl(roleModulePath) });
     } catch {
       finish(reject, { fallback: true });
     }
@@ -98,40 +92,50 @@ function progress(task, done, total) {
 function syncImport() {
   $('Start').disabled = !!job;
   $('FolderButton').disabled = !!job;
+  $('Demo').disabled = !!job;
   const path = $('Path');
   path.disabled = !!job;
   path.title = path.value;
   $('Start').textContent = tr(job ? 'import.running' : 'import.start');
   $('Cancel').hidden = !job;
   $('Close').disabled = !session && !pending && !job && !path.value;
-  $('Selection').textContent = pending ? tr('import.selected', { folder: pending.folder, count: pending.files.length }) : '';
+  $('Selection').textContent = pending?.files ? tr('import.selected', { folder: pending.folder, count: pending.files.length }) : '';
 }
 
-async function importReplay(files) {
+function setDemoStatus(text = '') {
+  const status = $('DemoStatus');
+  status.textContent = text;
+  status.hidden = !text;
+}
+
+async function runImport(readReplay, demo = false) {
   cancelImport();
   pause();
-  const task = { cancelled: false, stop: null };
+  const help = $('HelpDialog');
+  const task = { cancelled: false, stop: null, demo, fromDialog: demo && help.open };
   job = task;
   syncImport();
   $('Status').textContent = tr('status.reading');
+  if (demo) setDemoStatus(tr('import.demoLoading'));
   try {
-    const map = mapProfiles();
-    let result;
-    try {
-      result = await parseWithWorker(files, map, task);
-    } catch (error) {
-      if (!error.fallback || task.cancelled) throw error;
-      result = await parseLocally(files, map, task);
-    }
+    const result = await readReplay(task);
     if (job !== task) return;
     installSession(result);
+    if (demo) {
+      pending = { demo: true, folder: demoFileName };
+      $('Path').value = demoPath;
+      setDemoStatus();
+      if (help.open) help.close();
+    }
     $('Status').textContent = '';
     if (active && tacticView.classList.contains('active')) goToReplayMap();
   } catch (error) {
     if (job === task) {
-      const message = tr('error.' + (error.code || 'invalid'), error.params || { file: '' });
+      const message = demo ? tr('error.invalid', { file: demoFileName })
+        : tr('error.' + (error.code || 'invalid'), error.params || { file: '' });
       $('Status').textContent = message;
-      if (active && tacticView.classList.contains('active')) showToast(message);
+      if (demo && help.open) setDemoStatus(message);
+      else if (active && tacticView.classList.contains('active')) showToast(message);
     }
   } finally {
     if (job === task) {
@@ -141,12 +145,44 @@ async function importReplay(files) {
   }
 }
 
+function importReplay(files) {
+  return runImport(async task => {
+    const map = replayMapProfiles();
+    try {
+      return await parseWithWorker(files, map, task);
+    } catch (error) {
+      if (!error.fallback || task.cancelled) throw error;
+      return parseLocally(files, map, task);
+    }
+  });
+}
+
+function importDemo() {
+  return runImport(async task => {
+    const controller = new AbortController();
+    task.stop = () => controller.abort();
+    const response = await fetch(replayAssetUrl(demoPath), { signal: controller.signal });
+    if (!response.ok) throw new Error('Demo replay request failed');
+    const replay = await response.json();
+    const map = MAPS_DATA[replay?.mapId];
+    if (replay?.version !== 1 || !map || !replay.layouts || !Number.isFinite(replay.duration)
+      || !Number.isFinite(replay.playbackStart) || !['players', 'ciphers', 'doors', 'events', 'roleObjects', 'staticPoints']
+        .every(key => Array.isArray(replay[key]))) throw new Error('Invalid demo replay');
+    const ciphers = new Map(map.ciphers.map(cipher => [cipher.id, cipher.name]));
+    const doors = new Map(map.escapeDoors.map(door => [door.game_id, door.name]));
+    replay.ciphers.forEach(cipher => { cipher.name = ciphers.get(cipher.id) ?? tr('cipher.unknownPoint'); });
+    replay.doors.forEach(door => { door.name = doors.get(door.game_id) ?? ''; });
+    return replay;
+  }, true);
+}
+
 function cancelImport() {
   if (!job) return;
   const task = job;
   job = null;
   task.cancelled = true;
   task.stop?.();
+  if (task.demo) setDemoStatus();
   $('Status').textContent = tr('status.cancelled');
   syncImport();
 }
@@ -337,6 +373,37 @@ function movePin(el, xy) {
   el.style.top = xy[1] * 100 + '%';
 }
 
+function makeRoleObjectPins(replay) {
+  return replay.roleObjects.flatMap(object => {
+    const item = TAC_ITEM_TYPES[object.type];
+    if (!item?.icon || (!object.positions && !usable(object.xy))) return [];
+    let width;
+    if (object.type === 'cage') {
+      const radius = item.ranges.options[0].size_m.find(m => Math.abs(m - object.radiusM) < 0.02);
+      if (radius == null) return [];
+      width = tacItemMetersToPercent(radius, replay.mapId);
+      if (width == null) return [];
+    }
+    const { el } = makePin('tac-replay-' + object.type, item.icon, item.name);
+    let range;
+    if (object.type === 'thurible') {
+      const diameter = tacItemMetersToPercent(item.ranges.options[0].size_m, replay.mapId);
+      if (diameter != null) {
+        range = document.createElement('span');
+        range.className = 'tac-replay-pin tac-replay-thurible-range';
+        range.style.width = diameter + '%';
+        range.hidden = true;
+        layer.append(range);
+      }
+    }
+    movePin(el, object.xy);
+    if (width != null) el.style.width = width + '%';
+    el.hidden = true;
+    layer.append(el);
+    return [{ ...object, el, range }];
+  });
+}
+
 function installSession(replay) {
   closeReplayTalentTree();
   pause();
@@ -356,6 +423,7 @@ function installSession(replay) {
   svg.setAttribute('preserveAspectRatio', 'none');
   layer.append(svg);
   tacLayer().append(layer);
+  roleObjectNodes = makeRoleObjectPins(replay);
 
   const zones = MAPS_DATA[replay.mapId].zones;
   const playersByCamp = ['survivor', 'hunter'].flatMap(camp => replay.players.filter(player => player.camp === camp));
@@ -497,6 +565,15 @@ function render() {
 
   for (const { event, row } of eventNodes) row.classList.toggle('is-past', event.time <= time);
   if (!show) return;
+  for (const { el, start, end, positions, xy, range, rangeStart = start } of roleObjectNodes) {
+    const present = time >= start && (end === null || time < end);
+    const point = present && positions ? positions[floorIndex(positions, time)].slice(1) : xy;
+    el.hidden = !present || !usable(point);
+    if (!el.hidden && positions) movePin(el, point);
+    if (!range) continue;
+    range.hidden = el.hidden || time < rangeStart;
+    if (!range.hidden) movePin(range, point);
+  }
   layer.classList.toggle('tac-replay-circle', tacDisplay.replayCircle);
   layer.style.setProperty('--replay-role-size', tacDisplay.replayRoleSize + '%');
   let showAllChairs = false;
@@ -636,42 +713,15 @@ export function bindReplay(onAdd) {
   bindReplayTalentTree();
   bindReplaySettings();
   const help = $('HelpDialog');
-  $('Help').addEventListener('click', () => help.showModal());
-  help.addEventListener('click', event => { if (event.target === help) help.close(); });
-  $('Demo').addEventListener('click', async () => {
-    // 自带示例回放：抓取 replay_reference/01/ 下的文件，走与文件夹导入相同的解析流程。
-    // b站 toy 等平台不上传 .txt，文件以 .json 扩展名存放；解析器只认 File.name，这里还原为 .txt。
-    const base = 'replay_reference/01/';
-    const demo = $('Demo');
-    demo.disabled = true;
-    try {
-      const files = [];
-      const fetchFile = async (name, optional = false) => {
-        const res = await fetch(base + name.replace(/\.txt$/, '.json'));
-        if (optional && res.status === 404) return false;
-        if (!res.ok) throw new Error(name);
-        files.push(new File([await res.arrayBuffer()], name));
-        return true;
-      };
-      await fetchFile('game_info.txt');
-      await fetchFile('total_info.txt');
-      for (let i = 0; ; i++) {
-        const name = 'battle_frames_snapshot_' + i + '.txt';
-        if (!await fetchFile(name, i > 0)) break;
-      }
-      help.close();
-      pending = { files, folder: '01' };
-      $('Path').value = base.replace(/\/$/, '');
-      $('Status').textContent = '';
-      syncImport();
-      void importReplay(files);
-    } catch (error) {
-      $('Status').textContent = tr('error.invalid', { file: String(error.message || error) });
-      help.close();
-    } finally {
-      demo.disabled = false;
-    }
+  $('Help').addEventListener('click', () => {
+    if (!job?.demo) setDemoStatus();
+    help.showModal();
   });
+  help.addEventListener('click', event => { if (event.target === help) help.close(); });
+  help.addEventListener('close', () => {
+    if (!help.open && job?.fromDialog) cancelImport();
+  });
+  $('Demo').addEventListener('click', importDemo);
   const input = $('Folder');
   const path = $('Path');
   const enteredPath = () => path.value.trim().replace(/^"|"$/g, '');
@@ -699,7 +749,8 @@ export function bindReplay(onAdd) {
       input.click();
       return;
     }
-    void importReplay(pending.files);
+    if (pending.demo) void importDemo();
+    else void importReplay(pending.files);
   });
   $('Cancel').addEventListener('click', cancelImport);
   $('Go').addEventListener('click', goToReplayMap);
@@ -739,6 +790,7 @@ export function bindReplay(onAdd) {
     $('Path').value = '';
     rosterNodes = [];
     markerNodes = [];
+    roleObjectNodes = [];
     eventNodes = [];
     cipherRows = [];
     $('Players').replaceChildren();

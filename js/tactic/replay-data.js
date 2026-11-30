@@ -336,11 +336,11 @@ function normalizeTrack(points, toMap) {
   }
   const output = [];
   for (let i = 0; i < unique.length; i++) {
-    const { time, pos } = unique[i], prev = unique[i - 1];
-    const broken = !!prev && (time - prev.time > 1.5 || Math.hypot(pos[0] - prev.pos[0], pos[2] - prev.pos[2]) > 80
-      || Math.abs(pos[1] - prev.pos[1]) > 35);
+    const { time, pos, keep, gap } = unique[i], prev = unique[i - 1];
+    const broken = !!prev && (gap ?? (time - prev.time > 1.5 || Math.hypot(pos[0] - prev.pos[0], pos[2] - prev.pos[2]) > 80
+      || Math.abs(pos[1] - prev.pos[1]) > 35));
     const last = output[output.length - 1];
-    if (i === unique.length - 1 || !last || broken || time - last[0] >= 0.15) {
+    if (i === unique.length - 1 || !last || broken || keep || time - last[0] >= 0.15) {
       if (broken && prev.time !== last?.[0]) output.push([prev.time, ...toMap(prev.pos), false, prev.pos[1]]);
       output.push([time, ...toMap(pos), broken, pos[1]]);
     }
@@ -431,7 +431,8 @@ function applyPositionAttachments(base, changes, tracks, chairs, duration) {
     if (kind === 'releaseChair' && active?.kind !== 'chair') continue;
     if (kind === 'pickup' && (!tracks.has(target) || active?.kind === 'carry' || active?.kind === 'chair')) continue;
     if (kind === 'carry' && (!tracks.has(target) || active?.kind === 'chair')) continue;
-    if (kind === 'chair' && !chairs.has(target)) continue;
+    if (kind === 'chair' && (!chairs.has(target)
+      || (change.source != null && (active?.kind !== 'chair' || active.target !== change.source)))) continue;
     if (active?.kind === kind && active.target === target) continue;
     finishAttachment(time);
     active = kind === 'pickup' || kind === 'carry' || kind === 'chair' ? change : null;
@@ -632,8 +633,11 @@ function createCipherRecorder() {
   };
 }
 
-export async function parseReplay(files, maps, { roleIds = {}, progress = () => {}, cancelled = () => false } = {}) {
+export async function parseReplay(files, maps, {
+  roleIds = {}, roleModuleUrl = './replay-roles.js', progress = () => {}, cancelled = () => false,
+} = {}) {
   const { game, total, frames } = collectReplayFiles(files);
+  const { createRoleMovementReader, createRoleObjectRecorder, readRoleChairTransfer } = await import(roleModuleUrl);
   const gameInfo = await readFile(game);
   if (!gameInfo?.genius_data || typeof gameInfo.genius_data !== 'object') throw new ReplayError('invalid', { file: game.name });
   const meta = await readFile(total);
@@ -667,6 +671,14 @@ export async function parseReplay(files, maps, { roleIds = {}, progress = () => 
   const realChairByUid = new Map();
   const carriedBy = new Map();
   const cipherRecorder = createCipherRecorder();
+  const roleObjects = createRoleObjectRecorder(uid, position);
+  const readRoleMovement = createRoleMovementReader(uid, position, who => players.get(who)?.points.at(-1)?.pos);
+  function recordMovement(time, who, pos, priority, direction, options) {
+    const mover = players.get(who);
+    if (!mover) return;
+    if (position(pos)) mover.points.push({ time, pos, priority, keep: options?.keep, gap: options?.gap });
+    if (position(direction)) mover.directions.push({ time, direction });
+  }
   const cipherMarkers = [];
   let cipherUids;
   const talentByUid = new Map(Object.values(gameInfo.genius_data).filter(p => uid(p?.uid)).map(p => [p.uid, p]));
@@ -748,32 +760,35 @@ export async function parseReplay(files, maps, { roleIds = {}, progress = () => 
           direction = event.direction ?? event.dir;
         } else if (event.et === 109 || event.et === 201) {
           who = event.uid; direction = event.dir;
-        } else if (event.et === 1236 && (event.opt === 5 || event.opt === 28)) {
-          // Toy Merchant's flight uses dedicated position packets through takeoff, glide and landing.
-          who = event.uid;
-          pos = event.opt === 5 ? event.sync_pos : event.target_pos;
-          direction = event.opt === 5 ? event.sync_dir : event.target_dir;
-          priority = event.opt === 5 ? 2 : 1;
-        } else if (event.et === 1236 && event.opt === 8) {
-          who = event.uid; direction = event.sync_v_dir_xz;
         }
-        const mover = players.get(who);
-        if (mover) {
-          if (position(pos)) mover.points.push({ time, pos, priority });
-          if (position(direction)) mover.directions.push({ time, direction });
-        }
+        readRoleMovement(event, time, recordMovement);
+        if (who !== undefined) recordMovement(time, who, pos, priority, direction);
         if (func === 'handle_attack_event' && players.has(arg?.hit_uid)) events.push({ time, type: 'hit', players: [arg.hit_uid] });
         if (func === 'broadcast_hang_param' && players.has(arg?.hang_uid)) {
           players.get(arg.hang_uid).hangTime = time;
           events.push({ time, type: 'chair', players: [arg.hang_uid] });
         }
         recordPositionAttachment(event, time, players, carriedBy, chairPositions);
+        const transfer = readRoleChairTransfer(event);
+        if (transfer && chairPositions.has(transfer.source)) {
+          const rider = players.get(transfer.survivor);
+          if (rider?.camp === 'survivor') {
+            rider.attachments.push({ time, kind: 'chair', source: transfer.source, target: transfer.target });
+          }
+        }
+        roleObjects.read(event, time);
         if (func === 'handle_rescure_event' && arg?.opt === 3 && players.has(arg.saved_uid)) {
           players.get(arg.saved_uid).attachments.push({ time, kind: 'releaseChair' });
           events.push({ time, type: 'rescue', players: [arg.saved_uid] });
         }
         if (func === 'on_open_door_success' && args?.[1] === true && players.has(arg)) {
           gateEvents.push({ time, type: 'gate', players: [arg] });
+        }
+        // State 60 begins the chair launch. Some recordings also report the final result later.
+        if ((event.et === 202 && event.op === 0 && event.state_id === 60)
+          || (event.et === 41 && event.data?.res_type === 1)) {
+          const player = players.get(event.uid);
+          if (player?.camp === 'survivor') player.end = Math.min(time, player.end ?? Infinity);
         }
         cipherRecorder.read(time, event.data, cipherUids, players);
       }
@@ -796,8 +811,10 @@ export async function parseReplay(files, maps, { roleIds = {}, progress = () => 
     } else if (marker.type === 'eliminate' && players.has(extra.uid)) {
       const player = players.get(extra.uid);
       player.end = Math.min(time, player.end ?? Infinity);
-      events.push({ time, type: 'eliminate', players: [extra.uid] });
     }
+  }
+  for (const { uid, end } of players.values()) {
+    if (end !== null) events.push({ time: end, type: 'eliminate', players: [uid] });
   }
   const cipherTracks = cipherRecorder.resolve(cipherUids, cipherMarkers, events);
   for (const event of gateEvents) {
@@ -853,15 +870,17 @@ export async function parseReplay(files, maps, { roleIds = {}, progress = () => 
     players: roster,
     ciphers: ciphers.map((c, i) => ({ uid: c.uid, id: targets[i].id, name: targets[i].name,
       xy: targets[i].location.map((coord, axis) => coord / map.size[axis]), ...cipherTracks.get(c.uid) })),
-    staticPoints, doors, events, hasZoneSelection,
+    staticPoints, doors, events, hasZoneSelection, roleObjects: roleObjects.toMap(toMap),
     layouts: { ...identifyLayouts(staticPoints, map, dungeon), spawnGroup },
   };
 }
 
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) {
-  self.onmessage = async ({ data: { files, map, roleIds } }) => {
+  self.onmessage = async ({ data: { files, map, roleIds, roleModuleUrl } }) => {
     try {
-      const replay = await parseReplay(files, map, { roleIds, progress: (done, total) => self.postMessage({ done, total }) });
+      const replay = await parseReplay(files, map, {
+        roleIds, roleModuleUrl, progress: (done, total) => self.postMessage({ done, total }),
+      });
       self.postMessage({ replay });
     } catch (error) {
       self.postMessage({ error: { code: error.code ?? 'invalid', params: error.params ?? { file: '' } } });

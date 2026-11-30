@@ -715,7 +715,9 @@ deduce(map, marks)
 
 ### H. 对局回放
 
-回放代码在 `js/tactic/replay.js`。导入走「选择文件夹」（`webkitdirectory`，只读本地解析，不上传）。路径框（`tacReplayPath`）的回显规则：浏览器的目录选择器只暴露 `webkitRelativePath`，拿不到绝对路径——未输入路径时回显所选文件夹名；事先粘贴过绝对路径且末段与所选文件夹同名时保留完整路径；已输入的路径与所选文件夹不匹配时清空，避免显示过期路径。文件夹必须直接包含 `game_info.txt`、`total_info.txt`、`battle_frames_snapshot_**.txt`（见导入须知弹窗）。导入须知第 4 条的「点我体验」按钮会抓取项目自带示例回放 `replay_reference/01/`（一局真实军工厂回放，约 8.7 MB），按快照编号递增抓取直到 404，再走向文件夹导入相同的解析流程。**注意：b站 toy 等托管平台只上传白名单内的扩展名，`.txt` 会被静默丢弃，所以示例文件以 `.json` 扩展名存放（内容不变），加载后再还原为解析器认的 `.txt` 文件名**；部署时该目录必须随站点一起发布。卡片与弹窗的样式约定见 6.2 节「卡片格式规范」。
+回放代码在 `js/tactic/replay.js`。导入走「选择文件夹」（`webkitdirectory`，只读本地解析，不上传）。路径框（`tacReplayPath`）的回显规则：浏览器的目录选择器只暴露 `webkitRelativePath`，拿不到绝对路径——未输入路径时回显所选文件夹名；事先粘贴过绝对路径且末段与所选文件夹同名时保留完整路径；已输入的路径与所选文件夹不匹配时清空，避免显示过期路径。文件夹必须直接包含 `game_info.txt`、`total_info.txt`、`battle_frames_snapshot_**.txt`（见导入须知弹窗）。
+
+「点我体验」只下载 `replay_reference/replay_01.json`。发布包包含单文件的 gzip 和 Brotli 版本。原始快照保存在 `replay_reference/01/`，用 `node scripts/build-replay-demo.mjs` 重新生成示例。更换示例源文件或更新回放解析规则后，执行该命令以同步示例。卡片与弹窗的样式约定见 6.2 节「卡片格式规范」。
 
 ---
 

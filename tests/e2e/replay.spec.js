@@ -32,16 +32,21 @@ function pickle(value) {
   return Buffer.concat(chunks);
 }
 
-function files({ zoneSelection = true, attachments = false } = {}) {
+function files({ zoneSelection = true, attachments = false, cageEvents = [], swarm = false, backstep = false,
+  eliminationEvents = [], foolsGoldMatch = false, props = false, hunterDashSkill = null } = {}) {
   const world = ([x, y]) => [(x - 630) / 0.786, 0, (640 - y) / 0.788];
   const spawn = zoneSelection ? [[550, 700], [150, 395], [288, 880], [422, 310], [906, 720]]
     : [[894, 974], [602, 266], [237, 401], [1018, 463], [352, 805]];
   const machines = [[261, 442], [412, 952], [896, 399], [1059, 548], [1074, 880], [534, 278], [673, 733]];
   if (!zoneSelection) machines[0] = [379, 265];
   const basement = [[887, 453], [945, 467], [907, 526], [952, 526]];
+  const dashHunter = { 1612: 63, 1617: 63, 3212: 105, 3216: 105 }[hunterDashSkill];
   const entities = Object.fromEntries([
     ...spawn.map((point, i) => [i + 1, {
-      uid: i + 1, pid: [136, 107, 152, 17, 131][i], unit_type: i === 0 ? 1 : 2, pos: world(point),
+      uid: i + 1, pid: (foolsGoldMatch ? [133, 94, 146, 17, 131]
+        : [dashHunter ?? (cageEvents.length || backstep ? 140 : 136), props ? 139 : 107, 152,
+          props ? 91 : 17, swarm ? 100 : 131])[i],
+      unit_type: i === 0 ? 1 : 2, pos: world(point),
       player_name: 'ReplayPlayer' + (i + 1),
     }]),
     ...machines.map((point, i) => [i + 6, { uid: i + 6, unit_type: 3, pos: world(point) }]),
@@ -96,6 +101,83 @@ function files({ zoneSelection = true, attachments = false } = {}) {
     state(1008.5, 1, 10, { catch_uid: 2 }),
     [1008.7, { et: 202, uid: 1, op: 1, state_id: 10 }],
   ] : [];
+  const swarmPacket = (at, opt, fields) => [at, { et: 133, opt, beewall_uid: 100, ...fields }];
+  const swarmEvents = swarm ? [
+    swarmPacket(1005.5, 15, { civ_uid: 5, is_enter_beewall: true, fixed_pos: world([900, 720]) }),
+    swarmPacket(1005.75, 0, { pos: world([875, 720]), dir: [-1, 0] }),
+    swarmPacket(1006, 0, { pos: world([850, 720]), dir: [-1, 0] }),
+    swarmPacket(1006.1, 6, { target_pos: world([500, 400]) }),
+    swarmPacket(1006.25, 0, { pos: world([825, 720]), dir: [-1, 0] }),
+    swarmPacket(1006.5, 15, { civ_uid: 5, is_enter_beewall: false, fixed_pos: world([820, 720]) }),
+    swarmPacket(1006.6, 0, { pos: world([600, 550]), dir: [0, -1] }),
+    move(1006.75, 5, [805, 720]),
+  ] : [];
+  const backstepEvent = (at, opt, skill_id) => [at, { et: 54, uid: 1, opt, skill_id }];
+  const windup = (at, point) => [at, {
+    et: 202, uid: 1, op: 1, params: { server_pos: world(point), new_state_args: { skill_id: 14015 } },
+  }];
+  const backstepEvents = backstep ? [
+    windup(1005.5, [550, 700]),
+    backstepEvent(1005.7, 8, 14016),
+    backstepEvent(1006.35, 4, 14016),
+    move(1006.35, 1, [645, 700]),
+    windup(1007.05, [560, 700]),
+    backstepEvent(1007.25, 8, 14016),
+    [1007.7, { et: 10999, data: { func: 'handle_dir_sync_event', args: [
+      { pos: world([840, 700]), dir: [1, 0], immdiate: true, need_reset_move_params: true },
+    ] } }],
+    [1007.7, { et: 10070, opt: 1, uid: 1, dir: [1, 0, 0], cross_info: { intersect_pos: world([615, 700]) } }],
+    move(1008.6, 1, [900, 700]),
+    backstepEvent(1008.6, 5, 14016),
+  ] : [];
+  const foolsGoldEvents = foolsGoldMatch ? [
+    ...[550, 590, 630].map((x, i) => [1005.5 + i / 10, { et: 140, opt: 19, uid: 1, p: world([x, 700]) }]),
+    state(1006.6, 2, 19, { inter_pos_params: { uid: 14 } }),
+    [1007.2, { et: 10311, key: 'do_hook_escape', uid: 2, source_civilian: 2, source_uid: 14, dest_uid: 15 }],
+    [1007.5, { et: 10311, key: 'end_hook_escape', uid: 2, source_civilian: 2, source_uid: 14, dest_uid: 15 }],
+    [1008, { data: { func: 'handle_rescure_event', args: [{ opt: 3, saved_uid: 2 }] } }],
+    move(1008.2, 2, [300, 400]),
+  ] : [];
+  const pushStart = (time, uid, point) => [time, {
+    et: 54, opt: 8, uid, skill_id: 13807, args: { will_cast: true, civilian_pos: world(point), civilian_dir: [1, 0, 0] },
+  }];
+  const pushPosition = (time, uid, point) => [time, { et: 11000, opt: 5, uid, skill_id: 13807, self_pos: world(point) }];
+  const propEvents = props ? [
+    [1005.6, { et: 104, op: 0, info: { uid: 30, unit_type: 450, pos: world([320, 410]) } }],
+    [1005.7, { et: 11000, opt: 1, info: { uid: 31, unit_type: 1060, state: 1, pos: world([600, 500]) } }],
+    [1005.8, { et: 10311, key: 'create_smokelight', info: { uid: 32, unit_type: 146, pos: world([700, 500]) } }],
+    [1006, { et: 11000, opt: 2, info: { uid: 31, new_state: 5, pos: world([680, 500]) } }],
+    pushStart(1006.05, 2, [630, 500]),
+    pushPosition(1006.15, 2, [658, 500]),
+    pushPosition(1006.25, 2, [680, 500]),
+    move(1006.35, 2, [697, 500]),
+    [1006.1, { et: 10312, opt: 'sync_pos', uid: 32, pos: world([750, 510]) }],
+    [1006.2, { et: 10061, opt: 15, uid: 30 }],
+    [1006.3, { et: 422, key: 'add', info: { type: 75, related_uid: 32, position: world([750, 510]) } }],
+    [1006.4, { et: 1236, opt: 12, board_uid: 30 }],
+    pushStart(1006.45, 4, [680, 500]),
+    pushPosition(1006.55, 4, [709, 500]),
+    pushPosition(1006.65, 4, [727, 500]),
+    move(1006.75, 4, [743, 500]),
+    [1006.7, { et: 11000, opt: 2, info: { uid: 31, new_state: 10 } }],
+    [1007.2, { et: 10061, opt: 15, uid: 31 }],
+    [1007.6, { et: 10311, key: 'remove_smokelight', smoke_uid: 32 }],
+  ] : [];
+  const dashSamples = [[1005.85, 580], [1006, 610], [1006.2, 650]];
+  const dashEvents = dashHunter === 63 ? [
+    [1005.7, { et: 202, op: 1, uid: 1, params: { new_state_args: { skill_id: hunterDashSkill }, server_pos: world([550, 700]) } }],
+    ...dashSamples.map(([t, x]) => [t, {
+      et: 416, key: 'sync_server_pos', uid: 1, skill_id: hunterDashSkill, info: { pos: world([x, 700]) },
+    }]),
+    [1006.3, { et: 32, opt: 6, uid: 1, pos: world([690, 700]) }],
+  ] : dashHunter === 105 ? [
+    state(1005.7, 1, 47, { skill_id: hunterDashSkill, sync_lb_pos: { pos: world([550, 700]), dir: [1, 0] } }),
+    ...dashSamples.map(([t, x]) => [t, { et: 448, opt: 13, uid: 1, skill_id: hunterDashSkill, pos: world([x, 700]) }]),
+    [1006.2998, { et: 10999, data: { func: 'process_root_motion_event', args: [
+      { op: 'sync_end_pos_dir', anim_name: 'spike_ex', end_pos: world([690, 700]), end_dir: [1, 0, 0] },
+    ] } }],
+    [1006.3, { et: 54, opt: 4, uid: 1, skill_id: hunterDashSkill }],
+  ] : [];
   const recording = {
     'game_info.txt': { genius_data: {} },
     'total_info.txt': {
@@ -116,7 +198,11 @@ function files({ zoneSelection = true, attachments = false } = {}) {
     'battle_frames_snapshot_0.txt': {
       data: [{ snap_shot: { event_data: { scene_id: 75, entities, has_select_zone_stage: zoneSelection,
         entities_in_scene: { 18: { uid: 18, unit_type: 6, door_idx: '2' } } } },
-        battle_event: [...intro, ...moves, ...cipherEvents, ...gateEvents, ...attachmentEvents].sort((a, b) => a[0] - b[0]) }],
+        battle_event: [
+          ...intro, ...moves, ...cipherEvents, ...gateEvents, ...attachmentEvents, ...cageEvents,
+          ...swarmEvents, ...backstepEvents, ...eliminationEvents, ...foolsGoldEvents, ...propEvents, ...dashEvents,
+        ]
+          .sort((a, b) => a[0] - b[0]) }],
     },
   };
   return Object.entries(recording).map(([name, item]) => ({ name, mimeType: 'text/plain', buffer: pickle(item) }));
@@ -419,12 +505,303 @@ test('replay tracks follow the hunter and chair, then return to independent move
   await expect(chair).toBeHidden();
 });
 
+test('Fool’s Gold advances during the dash and chair transfers move the occupied chair', async ({ page }, testInfo) => {
+  await tool(page, 'display');
+  await page.locator('#tacShowChairs').uncheck();
+  await page.locator('#tacShowChairBasement').uncheck();
+  await tool(page, 'replay');
+  const folder = await writeReplayFolder(testInfo, 'fools-gold', files({ foolsGoldMatch: true }));
+  await page.locator('#tacReplayFolder').setInputFiles(folder);
+  await page.locator('#tacReplayStart').click();
+  await expect(page.locator('#tacReplayTimeline')).toBeVisible();
+  const hunter = page.locator('.tac-replay-player[title$="ReplayPlayer1"]');
+  const postman = page.locator('.tac-replay-player[title$="ReplayPlayer2"]');
+  const chairs = page.locator('.tac-replay-object:visible');
+  const point = locator => locator.evaluate(el => [el.style.left, el.style.top].map(parseFloat));
+  const seek = time => page.locator('#tacReplayScrub').evaluate((input, value) => {
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+  }, time);
+  await seek('5.5');
+  const [start] = await point(hunter);
+  await seek('5.575');
+  const [middle] = await point(hunter);
+  await seek('5.7');
+  const [end] = await point(hunter);
+  expect(middle - start).toBeGreaterThan(2);
+  expect(end - middle).toBeGreaterThan(2);
+  await seek('7.199');
+  await expect(chairs).toHaveCount(1);
+  const oldChair = await point(chairs);
+  expect(await point(postman)).toEqual(oldChair);
+  await seek('7.2');
+  await expect(chairs).toHaveCount(1);
+  const newChair = await point(chairs);
+  expect(newChair).not.toEqual(oldChair);
+  expect(await point(postman)).toEqual(newChair);
+  await seek('7.6');
+  expect(await point(postman)).toEqual(newChair);
+  await seek('8.2');
+  await expect(chairs).toHaveCount(0);
+  expect(await point(postman)).not.toEqual(newChair);
+  await seek('7.199');
+  expect(await point(postman)).toEqual(oldChair);
+});
+
+test('eliminated survivors disappear at the recorded time and reappear when seeking back', async ({ page }, testInfo) => {
+  const eliminationEvents = [
+    [1007.2, { et: 202, op: 0, state_id: 19, uid: 2 }],
+    [1007.9, { et: 202, op: 0, state_id: 60, uid: 2 }],
+    [1008.1, { et: 41, uid: 2, data: { res_type: 1 } }],
+    [1008.25, { et: 41, uid: 4, data: { res_type: 1 } }],
+  ];
+  await tool(page, 'replay');
+  const folder = await writeReplayFolder(testInfo, 'eliminations', files({ eliminationEvents }));
+  await page.locator('#tacReplayFolder').setInputFiles(folder);
+  await page.locator('#tacReplayStart').click();
+  await expect(page.locator('#tacReplayTimeline')).toBeVisible();
+  const toyMerchant = page.locator('.tac-replay-player[title$="ReplayPlayer2"]');
+  const otherSurvivor = page.locator('.tac-replay-player[title$="ReplayPlayer4"]');
+  const seek = at => page.locator('#tacReplayScrub').evaluate((input, value) => {
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+  }, at);
+  await seek('7.899');
+  await expect(toyMerchant).toBeVisible();
+  await seek('7.9');
+  await expect(toyMerchant).toBeHidden();
+  await expect(otherSurvivor).toBeVisible();
+  await seek('8.25');
+  await expect(otherSurvivor).toBeHidden();
+  await expect(page.locator('#tacReplayEvents').getByText('角色淘汰', { exact: true })).toHaveCount(3);
+  await seek('7.899');
+  await expect(toyMerchant).toBeVisible();
+  await expect(otherSurvivor).toBeVisible();
+});
+
+test('replay role objects follow recorded lifetimes and show a range only for smoke', async ({ page }, testInfo) => {
+  await tool(page, 'replay');
+  await page.locator('#tacReplayFolder').setInputFiles(await writeReplayFolder(testInfo, 'props', files({ props: true })));
+  await page.locator('#tacReplayStart').click();
+  await expect(page.locator('#tacReplayTimeline')).toBeVisible();
+  const catapult = page.locator('.tac-replay-catapult');
+  const airbag = page.locator('.tac-replay-airbag');
+  const thurible = page.locator('.tac-replay-thurible');
+  const smokeRange = page.locator('.tac-replay-thurible-range');
+  const seek = time => page.locator('#tacReplayScrub').evaluate((input, value) => {
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+  }, time);
+  await seek('5.599');
+  await expect(catapult).toBeHidden();
+  await seek('5.6');
+  await expect(catapult).toBeVisible();
+  await expect(airbag).toBeHidden();
+  await seek('5.999');
+  await expect(airbag).toBeHidden();
+  await seek('6');
+  await expect(airbag).toBeVisible();
+  for (const object of [catapult, airbag]) await expect(object).toHaveCSS('border-top-width', '0px');
+  const x = () => airbag.evaluate(el => parseFloat(el.style.left));
+  const landing = await x();
+  expect(landing).toBeCloseTo(680 / 1247 * 100, 0);
+  await seek('6.2');
+  expect(await x()).toBeCloseTo(landing);
+  await expect(catapult).toBeVisible();
+  await expect(thurible).toBeVisible();
+  await expect(smokeRange).toBeHidden();
+  await seek('6.3');
+  await expect(smokeRange).toBeVisible();
+  await expect(smokeRange).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  expect(await smokeRange.evaluate(el => el.style.left)).toBe(await thurible.evaluate(el => el.style.left));
+  await seek('6.4');
+  await expect(catapult).toBeHidden();
+  await seek('6.8');
+  await expect(airbag).toBeVisible();
+  await seek('7.2');
+  await expect(airbag).toBeHidden();
+  await expect(smokeRange).toBeVisible();
+  await seek('7.6');
+  await expect(thurible).toBeHidden();
+  await expect(smokeRange).toBeHidden();
+  await seek('5.7');
+  await expect(catapult).toBeVisible();
+  await expect(airbag).toBeHidden();
+  await expect(thurible).toBeHidden();
+  await seek('6');
+  await expect(airbag).toBeVisible();
+  expect(await x()).toBeCloseTo(landing);
+});
+
+for (const [title, skill] of [['Geisha dash', 1612], ['Geisha upgraded dash', 1617], ['Undead sprint', 3212], ['Undead enhanced sprint', 3216]]) {
+  test(`${title} interpolates the recorded movement and reaches its endpoint`, async ({ page }, testInfo) => {
+    await tool(page, 'replay');
+    const folder = await writeReplayFolder(testInfo, 'hunter-dash', files({ hunterDashSkill: skill }));
+    await page.locator('#tacReplayFolder').setInputFiles(folder);
+    await page.locator('#tacReplayStart').click();
+    await expect(page.locator('#tacReplayTimeline')).toBeVisible();
+    const marker = page.locator('.tac-replay-player[title$="ReplayPlayer1"]');
+    const xAt = async time => {
+      await page.locator('#tacReplayScrub').evaluate((input, value) => {
+        input.value = value;
+        input.dispatchEvent(new Event('input'));
+      }, time);
+      return marker.evaluate(el => parseFloat(el.style.left));
+    };
+    const start = await xAt('5.7');
+    const middle = await xAt('5.925');
+    const end = await xAt('6.3');
+    expect(middle - start).toBeGreaterThan(3);
+    expect(end - middle).toBeGreaterThan(6);
+    expect(end).toBeCloseTo(690 / 1247 * 100, 0);
+    expect(await xAt('5.925')).toBeCloseTo(middle);
+  });
+}
+
+test('airbag movement samples animate the investigator and another survivor', async ({ page }, testInfo) => {
+  await tool(page, 'replay');
+  await page.locator('#tacReplayFolder').setInputFiles(await writeReplayFolder(testInfo, 'airbag-push', files({ props: true })));
+  await page.locator('#tacReplayStart').click();
+  await expect(page.locator('#tacReplayTimeline')).toBeVisible();
+  for (const [name, times] of [['ReplayPlayer2', ['6.05', '6.2', '6.35']], ['ReplayPlayer4', ['6.45', '6.6', '6.75']]]) {
+    const marker = page.locator(`.tac-replay-player[title$="${name}"]`);
+    const points = [];
+    for (const time of times) {
+      await page.locator('#tacReplayScrub').evaluate((input, value) => {
+        input.value = value;
+        input.dispatchEvent(new Event('input'));
+      }, time);
+      points.push(await marker.evaluate(el => parseFloat(el.style.left)));
+    }
+    expect(points[1] - points[0]).toBeGreaterThan(2);
+    expect(points[2] - points[1]).toBeGreaterThan(1);
+  }
+});
+
+test('Goatman cages appear at the recorded size and disappear independently when seeking', async ({ page }, testInfo) => {
+  const create = (at, uid, opt, radius, x) => [at, {
+    et: 54, skill_id: 14014, opt, uid: 1,
+    args: { uid, unit_type: 1100, radius, pos: [x, 0, 100], will_cast: true },
+  }];
+  const remove = (at, uid, reason) => [at, {
+    et: 10070, opt: 6, uid, params: reason ? { reason } : {},
+  }];
+  const cageEvents = [
+    create(1005.5, 100, 8, 106.65, 20),
+    create(1006, 101, 5, 142.2, 60),
+    create(1006.5, 102, 8, 177.75, 100),
+    remove(1007, 101, 'attack'),
+    remove(1007.5, 100, 'break'),
+    remove(1008, 102),
+  ];
+  await tool(page, 'replay');
+  await page.locator('#tacReplayFolder').setInputFiles(await writeReplayFolder(testInfo, 'goatman', files({ cageEvents })));
+  await page.locator('#tacReplayStart').click();
+  await expect(page.locator('#tacReplayTimeline')).toBeVisible();
+  const cages = page.locator('.tac-replay-cage');
+  const visible = cages.filter({ visible: true });
+  const seek = at => page.locator('#tacReplayScrub').evaluate((input, value) => {
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+  }, at);
+  await seek('5.49');
+  await expect(visible).toHaveCount(0);
+  await seek('6.5');
+  await expect(visible).toHaveCount(3);
+  await expect(cages.first()).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  const widths = await cages.evaluateAll(nodes => nodes.map(node => parseFloat(node.style.width)));
+  expect(widths[1] / widths[0]).toBeCloseTo(12 / 9);
+  expect(widths[2] / widths[0]).toBeCloseTo(15 / 9);
+  await seek('7');
+  await expect(cages.nth(1)).toBeHidden();
+  await expect(visible).toHaveCount(2);
+  await seek('8');
+  await expect(visible).toHaveCount(0);
+  await seek('5.75');
+  await expect(cages.first()).toBeVisible();
+  await expect(visible).toHaveCount(1);
+});
+
+test('Goatman moves throughout a backstep and only jumps at the cage crossing', async ({ page }, testInfo) => {
+  await tool(page, 'replay');
+  await page.locator('#tacReplayFolder').setInputFiles(await writeReplayFolder(testInfo, 'backstep', files({ backstep: true })));
+  await page.locator('#tacReplayStart').click();
+  await expect(page.locator('#tacReplayTimeline')).toBeVisible();
+  const marker = page.locator('.tac-replay-player[title$="ReplayPlayer1"]');
+  const xAt = async time => {
+    await page.locator('#tacReplayScrub').evaluate((input, value) => {
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    }, time);
+    await expect(marker).toBeVisible();
+    return marker.evaluate(el => parseFloat(el.style.left));
+  };
+  const start = await xAt('5.7');
+  const middle = await xAt('6');
+  const stop = await xAt('6.35');
+  expect(middle - start).toBeGreaterThan(2);
+  expect(stop - middle).toBeGreaterThan(2);
+  const beforeCrossing = await xAt('7.699');
+  const afterCrossing = await xAt('7.7');
+  const finish = await xAt('8.6');
+  expect(beforeCrossing - await xAt('7.25')).toBeGreaterThan(3);
+  expect(afterCrossing - beforeCrossing).toBeGreaterThan(15);
+  expect(finish - await xAt('8.1')).toBeGreaterThan(2);
+  expect(await xAt('7.699')).toBeCloseTo(beforeCrossing);
+});
+
+test('the Entomologist follows recorded swarm positions until she dismounts', async ({ page }, testInfo) => {
+  await tool(page, 'replay');
+  await page.locator('#tacReplayFolder').setInputFiles(await writeReplayFolder(testInfo, 'swarm', files({ swarm: true })));
+  await page.locator('#tacReplayStart').click();
+  await expect(page.locator('#tacReplayTimeline')).toBeVisible();
+  const marker = page.locator('.tac-replay-player[title^="昆虫学者"]');
+  const xAt = async time => {
+    await page.locator('#tacReplayScrub').evaluate((input, value) => {
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    }, time);
+    await expect(marker).toBeVisible();
+    return marker.evaluate(el => parseFloat(el.style.left));
+  };
+  const boarding = await xAt('5.5');
+  const moving = await xAt('6');
+  expect(boarding - moving).toBeGreaterThan(3);
+  expect(moving - await xAt('6.1')).toBeLessThan(2);
+  const dismounted = await xAt('6.5');
+  expect(dismounted - await xAt('6.6')).toBeLessThan(2);
+  expect(dismounted - await xAt('6.75')).toBeGreaterThan(0.5);
+  expect(await xAt('6')).toBeCloseTo(moving);
+});
+
 test('demo button imports the bundled reference replay', async ({ page }) => {
+  const requests = [];
+  page.on('request', request => {
+    const path = new URL(request.url()).pathname;
+    if (path.includes('/replay_reference/')) requests.push(path);
+  });
+  let finishDownload;
+  const download = new Promise(resolve => { finishDownload = resolve; });
+  await page.route('**/replay_reference/replay_01.json', async route => {
+    await download;
+    await route.continue();
+  });
   await tool(page, 'replay');
   await page.locator('#tacReplayHelp').click();
-  await page.getByRole('dialog', { name: '导入须知' }).getByRole('button', { name: '点我体验' }).click();
-  await expect(page.locator('#tacReplayPath')).toHaveValue('replay_reference/01');
+  const dialog = page.getByRole('dialog', { name: '导入须知' });
+  const demo = dialog.getByRole('button', { name: '点我体验' });
+  await demo.click();
+  try {
+    await expect(dialog.getByRole('status')).toHaveText('导入中，请稍等……');
+    await expect(dialog.getByRole('status')).toBeVisible();
+    await expect(demo).toBeDisabled();
+  } finally {
+    finishDownload();
+  }
+  await expect(page.locator('#tacReplayPath')).toHaveValue('replay_reference/replay_01.json');
+  await expect(dialog).toBeHidden();
   await expect(page.locator('#tacReplayTimeline')).toBeVisible({ timeout: 60000 });
+  expect(requests).toEqual(['/replay_reference/replay_01.json']);
   await expect(page.locator('#tacReplayCiphers li')).not.toHaveCount(0);
   const toyMerchant = page.locator('.tac-replay-player[title^="玩具商"]');
   const seekToPoint = async time => {

@@ -1742,6 +1742,7 @@
   "ui.replay.import.requiredTree": "├── game_info.txt\n  ├── total_info.txt\n  └── battle_frames_snapshot_**.txt",
   "ui.replay.import.noFile": "4、没有回放文件？",
   "ui.replay.import.tryDemo": "点我体验",
+  "ui.replay.import.demoLoading": "导入中，请稍等……",
   "ui.replay.import.tutorialQuestion": "如何获取回放文件？",
   "ui.replay.import.tutorial1": "移动端",
   "ui.replay.import.tutorial2": "PC端",
