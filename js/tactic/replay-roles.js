@@ -16,6 +16,30 @@ function worldDirection(heading) {
   return Array.isArray(heading) && heading.length === 2 ? [heading[0], 0, heading[1]] : heading;
 }
 
+function createAirbagMovementReader(lastPosition) {
+  const lastPushTime = new Map();
+  return (event, time, record) => {
+    const { uid, et, opt, skill_id: skill } = event;
+    if (skill === 13807) {
+      const starts = et === 54 && opt === 8 && event.args?.will_cast !== false;
+      const moves = et === 11000 && opt === 5;
+      // The packet UID identifies whoever used the airbag, independent of its owner.
+      if ((!starts && !moves) || !lastPosition(uid)) return;
+      lastPushTime.set(uid, time);
+      const pos = starts ? event.args?.civilian_pos : event.self_pos;
+      const direction = starts ? worldDirection(event.args?.civilian_dir ?? event.args?.move_dir) : null;
+      record(time, uid, pos, 4, direction, { keep: true });
+      return;
+    }
+    if (event.key !== 'sync_position_and_direction' || !event.sync_position) return;
+    const last = lastPushTime.get(uid);
+    if (last === undefined) return;
+    lastPushTime.delete(uid);
+    // Keep the immediate final position sync before ordinary movement resumes.
+    if (time >= last && time - last <= 0.25) record(time, uid, event.position, 4, null, { keep: true });
+  };
+}
+
 function createGoatmanBackstepReader(isUid, isPosition, lastPosition) {
   const backsteps = new Map();
   let immediateSync;
@@ -88,8 +112,10 @@ function createGoatmanBackstepReader(isUid, isPosition, lastPosition) {
 
 export function createRoleMovementReader(isUid, isPosition, lastPosition) {
   const swarmRiders = new Map();
+  const readAirbagMovement = createAirbagMovementReader(lastPosition);
   const readGoatmanBackstep = createGoatmanBackstepReader(isUid, isPosition, lastPosition);
   return (event, time, record) => {
+    readAirbagMovement(event, time, record);
     if (event.et === 1236) {
       const movement = readToyMerchantFlight(event);
       if (movement) record(time, movement.uid, movement.pos, movement.priority, movement.direction);
@@ -150,24 +176,90 @@ export function readRoleChairTransfer(event) {
 const cageUnitsPerMeter = 11.85;
 
 export function createRoleObjectRecorder(isUid, isPosition) {
-  const cages = new Map();
+  const objects = new Map();
+  const create = (type, info, time, extra = {}) => {
+    if (!isUid(info.uid) || !isPosition(info.pos) || objects.has(info.uid) || objects.size >= 1024) return;
+    objects.set(info.uid, { type, uid: info.uid, pos: info.pos, start: time, end: null, ...extra });
+  };
+  const end = (type, uid, time) => {
+    const object = objects.get(uid);
+    if (object?.type === type && time >= object.start && (object.end === null || time < object.end)) object.end = time;
+  };
+  const active = (type, uid, time) => {
+    const object = objects.get(uid);
+    return object?.type === type && time >= object.start && (object.end === null || time < object.end) ? object : null;
+  };
+  const move = (object, pos, time) => {
+    if (!object || !isPosition(pos)) return;
+    const previous = object.moves?.at(-1)?.pos ?? object.pos;
+    if (pos.some((value, axis) => value !== previous[axis])) (object.moves ??= []).push({ time, pos });
+  };
   return {
     read(event, time) {
-      if (event.et === 10070 && event.opt === 6) {
-        const cage = cages.get(event.uid);
-        if (cage && time >= cage.start && (cage.end === null || time < cage.end)) cage.end = time;
+      const { et, opt, op, info } = event;
+      if (et === 104 && op === 0 && info?.unit_type === 450) {
+        create('catapult', info, time);
         return;
       }
-      if (event.et !== 54 || event.skill_id !== 14014 || (event.opt !== 5 && event.opt !== 8)) return;
+      if (et === 1236 && opt === 12) {
+        end('catapult', event.board_uid, time);
+        return;
+      }
+      if (et === 11000) {
+        if (opt === 1 && info?.unit_type === 1060) {
+          const waitingForLanding = info.state !== 5 && info.state !== 6;
+          create('airbag', info, time, waitingForLanding ? { waitingForLanding } : undefined);
+        }
+        if (opt === 2 && (info?.new_state === 5 || info?.new_state === 6)) {
+          const airbag = active('airbag', info.uid, time);
+          if (airbag?.waitingForLanding && isPosition(info.pos)) {
+            airbag.start = time;
+            airbag.pos = info.pos;
+            delete airbag.waitingForLanding;
+          } else {
+            move(airbag, info.pos, time);
+          }
+        }
+        return;
+      }
+      if (et === 10061 && opt === 15) {
+        end('airbag', event.uid, time);
+        return;
+      }
+      if (et === 10311) {
+        if (event.key === 'create_smokelight' && info?.unit_type === 146) create('thurible', info, time);
+        if (event.key === 'remove_smokelight') end('thurible', event.smoke_uid, time);
+        return;
+      }
+      if (et === 10312 && opt === 'sync_pos') {
+        move(active('thurible', event.uid, time), event.pos, time);
+        return;
+      }
+      if (et === 422 && event.key === 'add' && info?.type === 75) {
+        const thurible = active('thurible', info.related_uid, time);
+        if (thurible) {
+          thurible.rangeStart ??= time;
+          move(thurible, info.position, time);
+        }
+        return;
+      }
+      if (et === 10070 && opt === 6) {
+        end('cage', event.uid, time);
+        return;
+      }
+      if (et !== 54 || event.skill_id !== 14014 || (opt !== 5 && opt !== 8)) return;
       const args = event.args;
-      if (args?.unit_type !== 1100 || args.will_cast === false || !isUid(args.uid) || !isPosition(args.pos)
-        || !Number.isFinite(args.radius) || args.radius <= 0 || cages.has(args.uid) || cages.size >= 1024) return;
-      cages.set(args.uid, {
-        type: 'cage', uid: args.uid, pos: args.pos, radiusM: args.radius / cageUnitsPerMeter, start: time, end: null,
-      });
+      if (args?.unit_type !== 1100 || args.will_cast === false || !Number.isFinite(args.radius) || args.radius <= 0) return;
+      create('cage', args, time, { radiusM: args.radius / cageUnitsPerMeter });
     },
     toMap(project) {
-      return [...cages.values()].map(({ pos, ...cage }) => ({ ...cage, xy: project(pos) }));
+      return [...objects.values()].filter(object => !object.waitingForLanding).map(({ pos, moves, ...object }) => {
+        const xy = project(pos);
+        return moves?.length ? {
+          ...object, xy, positions: [[object.start, ...xy], ...moves.sort((a, b) => a.time - b.time)
+            .map(({ time, pos }) => [time, ...project(pos)])],
+        } : { ...object, xy };
+      });
     },
   };
 }

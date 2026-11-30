@@ -33,7 +33,7 @@ function pickle(value) {
 }
 
 function files({ zoneSelection = true, attachments = false, cageEvents = [], swarm = false, backstep = false,
-  eliminationEvents = [], foolsGoldMatch = false } = {}) {
+  eliminationEvents = [], foolsGoldMatch = false, props = false } = {}) {
   const world = ([x, y]) => [(x - 630) / 0.786, 0, (640 - y) / 0.788];
   const spawn = zoneSelection ? [[550, 700], [150, 395], [288, 880], [422, 310], [906, 720]]
     : [[894, 974], [602, 266], [237, 401], [1018, 463], [352, 805]];
@@ -43,7 +43,7 @@ function files({ zoneSelection = true, attachments = false, cageEvents = [], swa
   const entities = Object.fromEntries([
     ...spawn.map((point, i) => [i + 1, {
       uid: i + 1, pid: (foolsGoldMatch ? [133, 94, 146, 17, 131]
-        : [cageEvents.length || backstep ? 140 : 136, 107, 152, 17, swarm ? 100 : 131])[i],
+        : [cageEvents.length || backstep ? 140 : 136, props ? 139 : 107, 152, props ? 91 : 17, swarm ? 100 : 131])[i],
       unit_type: i === 0 ? 1 : 2, pos: world(point),
       player_name: 'ReplayPlayer' + (i + 1),
     }]),
@@ -136,6 +136,31 @@ function files({ zoneSelection = true, attachments = false, cageEvents = [], swa
     [1008, { data: { func: 'handle_rescure_event', args: [{ opt: 3, saved_uid: 2 }] } }],
     move(1008.2, 2, [300, 400]),
   ] : [];
+  const pushStart = (time, uid, point) => [time, {
+    et: 54, opt: 8, uid, skill_id: 13807, args: { will_cast: true, civilian_pos: world(point), civilian_dir: [1, 0, 0] },
+  }];
+  const pushPosition = (time, uid, point) => [time, { et: 11000, opt: 5, uid, skill_id: 13807, self_pos: world(point) }];
+  const propEvents = props ? [
+    [1005.6, { et: 104, op: 0, info: { uid: 30, unit_type: 450, pos: world([320, 410]) } }],
+    [1005.7, { et: 11000, opt: 1, info: { uid: 31, unit_type: 1060, state: 1, pos: world([600, 500]) } }],
+    [1005.8, { et: 10311, key: 'create_smokelight', info: { uid: 32, unit_type: 146, pos: world([700, 500]) } }],
+    [1006, { et: 11000, opt: 2, info: { uid: 31, new_state: 5, pos: world([680, 500]) } }],
+    pushStart(1006.05, 2, [630, 500]),
+    pushPosition(1006.15, 2, [658, 500]),
+    pushPosition(1006.25, 2, [680, 500]),
+    move(1006.35, 2, [697, 500]),
+    [1006.1, { et: 10312, opt: 'sync_pos', uid: 32, pos: world([750, 510]) }],
+    [1006.2, { et: 10061, opt: 15, uid: 30 }],
+    [1006.3, { et: 422, key: 'add', info: { type: 75, related_uid: 32, position: world([750, 510]) } }],
+    [1006.4, { et: 1236, opt: 12, board_uid: 30 }],
+    pushStart(1006.45, 4, [680, 500]),
+    pushPosition(1006.55, 4, [709, 500]),
+    pushPosition(1006.65, 4, [727, 500]),
+    move(1006.75, 4, [743, 500]),
+    [1006.7, { et: 11000, opt: 2, info: { uid: 31, new_state: 10 } }],
+    [1007.2, { et: 10061, opt: 15, uid: 31 }],
+    [1007.6, { et: 10311, key: 'remove_smokelight', smoke_uid: 32 }],
+  ] : [];
   const recording = {
     'game_info.txt': { genius_data: {} },
     'total_info.txt': {
@@ -158,7 +183,7 @@ function files({ zoneSelection = true, attachments = false, cageEvents = [], swa
         entities_in_scene: { 18: { uid: 18, unit_type: 6, door_idx: '2' } } } },
         battle_event: [
           ...intro, ...moves, ...cipherEvents, ...gateEvents, ...attachmentEvents, ...cageEvents,
-          ...swarmEvents, ...backstepEvents, ...eliminationEvents, ...foolsGoldEvents,
+          ...swarmEvents, ...backstepEvents, ...eliminationEvents, ...foolsGoldEvents, ...propEvents,
         ]
           .sort((a, b) => a[0] - b[0]) }],
     },
@@ -535,6 +560,80 @@ test('eliminated survivors disappear at the recorded time and reappear when seek
   await seek('7.899');
   await expect(toyMerchant).toBeVisible();
   await expect(otherSurvivor).toBeVisible();
+});
+
+test('replay role objects follow recorded lifetimes and show a range only for smoke', async ({ page }, testInfo) => {
+  await tool(page, 'replay');
+  await page.locator('#tacReplayFolder').setInputFiles(await writeReplayFolder(testInfo, 'props', files({ props: true })));
+  await page.locator('#tacReplayStart').click();
+  await expect(page.locator('#tacReplayTimeline')).toBeVisible();
+  const catapult = page.locator('.tac-replay-catapult');
+  const airbag = page.locator('.tac-replay-airbag');
+  const thurible = page.locator('.tac-replay-thurible');
+  const smokeRange = page.locator('.tac-replay-thurible-range');
+  const seek = time => page.locator('#tacReplayScrub').evaluate((input, value) => {
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+  }, time);
+  await seek('5.599');
+  await expect(catapult).toBeHidden();
+  await seek('5.6');
+  await expect(catapult).toBeVisible();
+  await expect(airbag).toBeHidden();
+  await seek('5.999');
+  await expect(airbag).toBeHidden();
+  await seek('6');
+  await expect(airbag).toBeVisible();
+  for (const object of [catapult, airbag]) await expect(object).toHaveCSS('border-top-width', '0px');
+  const x = () => airbag.evaluate(el => parseFloat(el.style.left));
+  const landing = await x();
+  expect(landing).toBeCloseTo(680 / 1247 * 100, 0);
+  await seek('6.2');
+  expect(await x()).toBeCloseTo(landing);
+  await expect(catapult).toBeVisible();
+  await expect(thurible).toBeVisible();
+  await expect(smokeRange).toBeHidden();
+  await seek('6.3');
+  await expect(smokeRange).toBeVisible();
+  await expect(smokeRange).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  expect(await smokeRange.evaluate(el => el.style.left)).toBe(await thurible.evaluate(el => el.style.left));
+  await seek('6.4');
+  await expect(catapult).toBeHidden();
+  await seek('6.8');
+  await expect(airbag).toBeVisible();
+  await seek('7.2');
+  await expect(airbag).toBeHidden();
+  await expect(smokeRange).toBeVisible();
+  await seek('7.6');
+  await expect(thurible).toBeHidden();
+  await expect(smokeRange).toBeHidden();
+  await seek('5.7');
+  await expect(catapult).toBeVisible();
+  await expect(airbag).toBeHidden();
+  await expect(thurible).toBeHidden();
+  await seek('6');
+  await expect(airbag).toBeVisible();
+  expect(await x()).toBeCloseTo(landing);
+});
+
+test('airbag movement samples animate the investigator and another survivor', async ({ page }, testInfo) => {
+  await tool(page, 'replay');
+  await page.locator('#tacReplayFolder').setInputFiles(await writeReplayFolder(testInfo, 'airbag-push', files({ props: true })));
+  await page.locator('#tacReplayStart').click();
+  await expect(page.locator('#tacReplayTimeline')).toBeVisible();
+  for (const [name, times] of [['ReplayPlayer2', ['6.05', '6.2', '6.35']], ['ReplayPlayer4', ['6.45', '6.6', '6.75']]]) {
+    const marker = page.locator(`.tac-replay-player[title$="${name}"]`);
+    const points = [];
+    for (const time of times) {
+      await page.locator('#tacReplayScrub').evaluate((input, value) => {
+        input.value = value;
+        input.dispatchEvent(new Event('input'));
+      }, time);
+      points.push(await marker.evaluate(el => parseFloat(el.style.left)));
+    }
+    expect(points[1] - points[0]).toBeGreaterThan(2);
+    expect(points[2] - points[1]).toBeGreaterThan(1);
+  }
 });
 
 test('Goatman cages appear at the recorded size and disappear independently when seeking', async ({ page }, testInfo) => {

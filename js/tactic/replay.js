@@ -375,18 +375,32 @@ function movePin(el, xy) {
 
 function makeRoleObjectPins(replay) {
   return replay.roleObjects.flatMap(object => {
-    if (object.type !== 'cage' || !usable(object.xy)) return [];
-    const item = TAC_ITEM_TYPES.cage;
-    const radius = item.ranges.options[0].size_m.find(m => Math.abs(m - object.radiusM) < 0.02);
-    if (radius == null) return [];
-    const width = tacItemMetersToPercent(radius, replay.mapId);
-    if (width == null) return [];
-    const { el } = makePin('tac-replay-cage', item.icon, item.name);
+    const item = TAC_ITEM_TYPES[object.type];
+    if (!item?.icon || (!object.positions && !usable(object.xy))) return [];
+    let width;
+    if (object.type === 'cage') {
+      const radius = item.ranges.options[0].size_m.find(m => Math.abs(m - object.radiusM) < 0.02);
+      if (radius == null) return [];
+      width = tacItemMetersToPercent(radius, replay.mapId);
+      if (width == null) return [];
+    }
+    const { el } = makePin('tac-replay-' + object.type, item.icon, item.name);
+    let range;
+    if (object.type === 'thurible') {
+      const diameter = tacItemMetersToPercent(item.ranges.options[0].size_m, replay.mapId);
+      if (diameter != null) {
+        range = document.createElement('span');
+        range.className = 'tac-replay-pin tac-replay-thurible-range';
+        range.style.width = diameter + '%';
+        range.hidden = true;
+        layer.append(range);
+      }
+    }
     movePin(el, object.xy);
-    el.style.width = width + '%';
+    if (width != null) el.style.width = width + '%';
     el.hidden = true;
     layer.append(el);
-    return [{ el, start: object.start, end: object.end }];
+    return [{ ...object, el, range }];
   });
 }
 
@@ -551,8 +565,14 @@ function render() {
 
   for (const { event, row } of eventNodes) row.classList.toggle('is-past', event.time <= time);
   if (!show) return;
-  for (const { el, start, end } of roleObjectNodes) {
-    el.hidden = time < start || (end !== null && time >= end);
+  for (const { el, start, end, positions, xy, range, rangeStart = start } of roleObjectNodes) {
+    const present = time >= start && (end === null || time < end);
+    const point = present && positions ? positions[floorIndex(positions, time)].slice(1) : xy;
+    el.hidden = !present || !usable(point);
+    if (!el.hidden && positions) movePin(el, point);
+    if (!range) continue;
+    range.hidden = el.hidden || time < rangeStart;
+    if (!range.hidden) movePin(range, point);
   }
   layer.classList.toggle('tac-replay-circle', tacDisplay.replayCircle);
   layer.style.setProperty('--replay-role-size', tacDisplay.replayRoleSize + '%');
