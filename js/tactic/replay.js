@@ -373,8 +373,9 @@ function movePin(el, xy) {
   el.style.top = xy[1] * 100 + '%';
 }
 
-function makeRoleObjectPins(replay) {
-  return replay.roleObjects.flatMap(object => {
+function makeRoleObjectPins(replay, svg) {
+  const mirrors = new Map();
+  const nodes = replay.roleObjects.flatMap(object => {
     const item = TAC_ITEM_TYPES[object.type];
     if (!item?.icon || (!object.positions && !usable(object.xy))) return [];
     let width;
@@ -386,12 +387,16 @@ function makeRoleObjectPins(replay) {
     }
     const { el } = makePin('tac-replay-item tac-replay-' + object.type, item.icon, item.name);
     let range;
-    if (object.type === 'thurible') {
-      const diameter = tacItemMetersToPercent(item.ranges.options[0].size_m, replay.mapId);
+    const size = item.ranges?.options?.[0]?.size_m;
+    const radius = ['thurible', 'umbrella', 'hieroglyphicGraveyard'].includes(object.type) ? size
+      : object.rangeScale > 0 ? size?.max * object.rangeScale : null;
+    if (radius > 0) {
+      const diameter = tacItemMetersToPercent(radius, replay.mapId);
       if (diameter != null) {
         range = document.createElement('span');
-        range.className = 'tac-replay-pin tac-replay-thurible-range';
+        range.className = 'tac-replay-pin tac-replay-item-range tac-replay-' + object.type + '-range';
         range.style.width = diameter + '%';
+        if (item.color) range.style.setProperty('--replay-item-range-color', item.color);
         range.hidden = true;
         layer.append(range);
       }
@@ -400,8 +405,53 @@ function makeRoleObjectPins(replay) {
     if (width != null) el.style.width = width + '%';
     el.hidden = true;
     layer.append(el);
-    return [{ ...object, el, range }];
+    const node = { ...object, el, range };
+    if (object.type === 'aquaMirror' || object.type === 'mirrorImage') {
+      const line = document.createElementNS(TAC_SVG_NS, 'path');
+      line.classList.add('tac-replay-mirror-link');
+      line.setAttribute('stroke', '#7dd3fc');
+      svg.append(line);
+      node.line = line;
+      if (object.type === 'aquaMirror') {
+        mirrors.set(object.uid, node);
+        node.owner = replay.players.find(player => player.uid === object.ownerUid);
+      }
+    }
+    return [node];
   });
+  for (const image of nodes.filter(node => node.type === 'mirrorImage')) {
+    image.mirror = mirrors.get(image.mirrorUid);
+    const owner = image.mirror?.owner;
+    if (owner) image.ownerAtCreation = positionAt(owner, image.start);
+  }
+  return nodes;
+}
+
+function mirrorImagePoint(image, at) {
+  const { mirror, ownerAtCreation } = image;
+  const axes = mirror.axes ?? [];
+  const axis = axes[floorIndex(axes, at)];
+  const owner = mirror.owner && positionAt(mirror.owner, at);
+  if (!axis || !owner || !ownerAtCreation) return image.xy;
+  const [axisTime, nx, ny, tx, ty] = axis;
+  const determinant = nx * ty - ny * tx;
+  if (!determinant) return image.xy;
+  // Use the recorded image spawn as the anchor until the mirror rotates or exchanges.
+  const anchored = axisTime <= image.start && at < (image.exchangeTime ?? Infinity);
+  const [ox, oy] = anchored ? ownerAtCreation : mirror.xy;
+  const [ax, ay] = anchored ? image.xy : mirror.xy;
+  const dx = owner[0] - ox, dy = owner[1] - oy;
+  const normalComponent = 2 * (dx * ty - dy * tx) / determinant;
+  return [ax + dx - normalComponent * nx, ay + dy - normalComponent * ny];
+}
+
+function drawMirrorLink(line, from, to) {
+  if (from && to && usable(from) && usable(to)) {
+    const point = xy => xy.map(value => value * 1000).join(',');
+    line.setAttribute('d', 'M' + point(from) + 'L' + point(to));
+  } else {
+    line.removeAttribute('d');
+  }
 }
 
 function installSession(replay) {
@@ -423,7 +473,7 @@ function installSession(replay) {
   svg.setAttribute('preserveAspectRatio', 'none');
   layer.append(svg);
   tacLayer().append(layer);
-  roleObjectNodes = makeRoleObjectPins(replay);
+  roleObjectNodes = makeRoleObjectPins(replay, svg);
 
   const zones = MAPS_DATA[replay.mapId].zones;
   const playersByCamp = ['survivor', 'hunter'].flatMap(camp => replay.players.filter(player => player.camp === camp));
@@ -565,11 +615,18 @@ function render() {
 
   for (const { event, row } of eventNodes) row.classList.toggle('is-past', event.time <= time);
   if (!show) return;
-  for (const { el, start, end, positions, xy, range, rangeStart = start } of roleObjectNodes) {
-    const present = time >= start && (end === null || time < end);
-    const point = present && positions ? positions[floorIndex(positions, time)].slice(1) : xy;
+  for (const node of roleObjectNodes) {
+    const { el, start, end, positions, xy, range, rangeStart = start, line, owner, mirror } = node;
+    const mirrorAlive = mirror && time >= mirror.start && (mirror.end === null || time < mirror.end);
+    const present = time >= start && (end === null || time < end) && (node.type !== 'mirrorImage' || mirrorAlive);
+    const point = present && mirror ? mirrorImagePoint(node, time)
+      : present && positions ? positions[floorIndex(positions, time)].slice(1) : xy;
     el.hidden = !present || !usable(point);
-    if (!el.hidden && positions) movePin(el, point);
+    if (!el.hidden && (positions || mirror)) movePin(el, point);
+    if (line) {
+      const from = mirror?.xy ?? (owner && selected.has(owner.uid) ? positionAt(owner, time) : null);
+      drawMirrorLink(line, from, el.hidden ? null : point);
+    }
     if (!range) continue;
     range.hidden = el.hidden || time < rangeStart;
     if (!range.hidden) movePin(range, point);

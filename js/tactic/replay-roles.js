@@ -183,6 +183,20 @@ export function createRoleMovementReader(isUid, isPosition, lastPosition) {
   const readGoatmanBackstep = createGoatmanBackstepReader(isUid, isPosition, lastPosition);
   return (event, time, record) => {
     readAirbagMovement(event, time, record);
+    if (event.et === 439 && event.key === 'exchange') {
+      record(time, event.self_uid, event.target_position, 4, event.target_direction, { keep: true, gap: true });
+      return;
+    }
+    if (event.et === 54 && event.skill_id >= 30001 && event.skill_id <= 30003) {
+      const { uid, opt, skill_id: skill, args } = event;
+      if (opt === 8 && (skill === 30001 || skill === 30002) && args?.will_cast !== false) {
+        record(time, uid, args?.s_s_p, 4, worldDirection(args?.s_s_d), { keep: true });
+      } else if ((skill === 30002 && opt === 4) || (skill === 30003 && opt === 8 && args?.will_cast !== false)) {
+        // The replay stores the glide endpoints, so the ordinary timeline interpolates the move.
+        record(time, uid, args?.slide_end, 4, null, { keep: true, gap: false });
+      }
+      return;
+    }
     if ([32, 54, 202, 416].includes(event.et)) readGeishaDash(event, time, record);
     if ([54, 202, 448, 10999].includes(event.et)) readUndeadSprint(event, time, record);
     if (event.et === 1236) {
@@ -244,11 +258,19 @@ export function readRoleChairTransfer(event) {
 // The sample's two recorded radii, 106.65 and 177.75, correspond to 9 m and 15 m.
 const cageUnitsPerMeter = 11.85;
 
+function projectMirrorAxis(project, time, direction) {
+  const [x, , z] = direction;
+  const [ox, oy] = project([0, 0, 0]);
+  const [nx, ny] = project([x, 0, z]);
+  const [tx, ty] = project([-z, 0, x]);
+  return [time, nx - ox, ny - oy, tx - ox, ty - oy];
+}
+
 export function createRoleObjectRecorder(isUid, isPosition) {
   const objects = new Map();
-  const create = (type, info, time, extra = {}) => {
-    if (!isUid(info.uid) || !isPosition(info.pos) || objects.has(info.uid) || objects.size >= 1024) return;
-    objects.set(info.uid, { type, uid: info.uid, pos: info.pos, start: time, end: null, ...extra });
+  const create = (type, info, time, extra = {}, key = info.uid) => {
+    if (!isUid(info.uid) || !isPosition(info.pos) || objects.has(key) || objects.size >= 1024) return;
+    objects.set(key, { type, uid: key, pos: info.pos, start: time, end: null, ...extra });
   };
   const end = (type, uid, time) => {
     const object = objects.get(uid);
@@ -263,15 +285,71 @@ export function createRoleObjectRecorder(isUid, isPosition) {
     const previous = object.moves?.at(-1)?.pos ?? object.pos;
     if (pos.some((value, axis) => value !== previous[axis])) (object.moves ??= []).push({ time, pos });
   };
+  const isMirrorDirection = direction => isPosition(direction) && Math.hypot(direction[0], direction[2]) > 0;
+  function readMirror(event, time) {
+    const { key, info } = event;
+    if (key === 'create' && info?.unit_type === 246 && isUid(info.owner_uid)) {
+      const directions = isMirrorDirection(info.direction) ? [[time, info.direction]] : [];
+      const duration = info.remaining_time ?? info.duration;
+      create('aquaMirror', info, time, { ownerUid: info.owner_uid, directions, duration });
+    } else if (key === 'create_image' && info?.unit_type === 247) {
+      const mirror = active('aquaMirror', info.mary_mirror_id, time);
+      if (mirror && mirror.ownerUid === info.owner_uid) {
+        create('mirrorImage', info, time, { mirrorUid: mirror.uid });
+      }
+    } else if (key === 'rotate') {
+      const mirror = active('aquaMirror', event.mirror_uid, time);
+      if (mirror && isMirrorDirection(event.direction)) mirror.directions.push([time, event.direction]);
+    } else if (key === 'exchange') {
+      const image = active('mirrorImage', event.mirror_image_uid, time);
+      if (image && objects.get(image.mirrorUid)?.ownerUid === event.self_uid) image.exchangeTime = time;
+    } else if (key === 'destroy') {
+      end('aquaMirror', event.mirror_uid, time);
+    }
+  }
   return {
     read(event, time) {
       const { et, opt, op, info } = event;
+      if (et === 439) {
+        readMirror(event, time);
+        return;
+      }
+      if (et === 10999) {
+        const { func, args } = event.data ?? {};
+        const arg = args?.[0];
+        if (func === 'create_unit_client' && arg?.info?.unit_type === 315) {
+          // The chisel packet carries the target center before the field becomes active.
+          create('hieroglyphicGraveyard', arg.info, time, {
+            waitingForLanding: true,
+            duration: arg.info.duration,
+          });
+        }
+        if (func === 'handle_sculptor_event' && arg?.key === 'enter_state' && arg.state === 1) {
+          const graveyard = active('hieroglyphicGraveyard', arg.uid, time);
+          if (graveyard?.waitingForLanding) {
+            graveyard.start = time;
+            if (Number.isFinite(graveyard.duration) && graveyard.duration > 0) graveyard.end = time + graveyard.duration;
+            delete graveyard.waitingForLanding;
+            delete graveyard.duration;
+          }
+        }
+        return;
+      }
+      if (et === 1055) {
+        end('hieroglyphicGraveyard', event.destroy_uid, time);
+        return;
+      }
       if (et === 104 && op === 0 && info?.unit_type === 450) {
         create('catapult', info, time);
         return;
       }
       if (et === 1236 && opt === 12) {
         end('catapult', event.board_uid, time);
+        return;
+      }
+      if (et === 421) {
+        if (event.key === 'create_umbrella' && info?.unit_type === 401) create('umbrella', info, time);
+        if (event.key === 'destroy_umbrella') end('umbrella', event.umbrella_uid, time);
         return;
       }
       if (et === 11000) {
@@ -304,11 +382,22 @@ export function createRoleObjectRecorder(isUid, isPosition) {
         move(active('thurible', event.uid, time), event.pos, time);
         return;
       }
-      if (et === 422 && event.key === 'add' && info?.type === 75) {
-        const thurible = active('thurible', info.related_uid, time);
-        if (thurible) {
-          thurible.rangeStart ??= time;
-          move(thurible, info.position, time);
+      if (et === 422) {
+        if (event.key === 'add' && info?.type === 75) {
+          const thurible = active('thurible', info.related_uid, time);
+          if (thurible) {
+            thurible.rangeStart ??= time;
+            move(thurible, info.position, time);
+          }
+        } else if (event.key === 'add' && (info?.type === 3 || info?.type === 4) && isUid(event.uid)) {
+          const type = info.type === 3 ? 'fastMusicbox' : 'slowMusicbox';
+          const rangeScale = Number.isFinite(info.size_rate) && info.size_rate > 0 ? info.size_rate : null;
+          create(type, { uid: info.mfid, pos: info.position }, time, { rangeScale }, `musicbox:${event.uid}:${info.mfid}`);
+        } else if (event.key === 'del') {
+          // Field IDs are scoped to their owner. Other skills can use the same number.
+          const key = `musicbox:${event.uid}:${event.mfid}`;
+          const box = objects.get(key);
+          if (box) end(box.type, key, time);
         }
         return;
       }
@@ -322,8 +411,12 @@ export function createRoleObjectRecorder(isUid, isPosition) {
       create('cage', args, time, { radiusM: args.radius / cageUnitsPerMeter });
     },
     toMap(project) {
-      return [...objects.values()].filter(object => !object.waitingForLanding).map(({ pos, moves, ...object }) => {
+      return [...objects.values()].filter(object => !object.waitingForLanding).map(({ pos, moves, directions, duration, ...object }) => {
         const xy = project(pos);
+        if (directions) {
+          if (object.end === null && Number.isFinite(duration) && duration > 0) object.end = object.start + duration;
+          object.axes = directions.map(([time, direction]) => projectMirrorAxis(project, time, direction));
+        }
         return moves?.length ? {
           ...object, xy, positions: [[object.start, ...xy], ...moves.sort((a, b) => a.time - b.time)
             .map(({ time, pos }) => [time, ...project(pos)])],

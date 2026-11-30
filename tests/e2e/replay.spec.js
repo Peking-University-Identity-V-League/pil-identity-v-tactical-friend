@@ -33,7 +33,8 @@ function pickle(value) {
 }
 
 function files({ zoneSelection = true, attachments = false, cageEvents = [], swarm = false, backstep = false,
-  eliminationEvents = [], foolsGoldMatch = false, props = false, hunterDashSkill = null } = {}) {
+  eliminationEvents = [], foolsGoldMatch = false, props = false, hunterDashSkill = null, umbrellaAndMusicboxes = false,
+  sculptor = false, bloodyQueen = false } = {}) {
   const world = ([x, y]) => [(x - 630) / 0.786, 0, (640 - y) / 0.788];
   const spawn = zoneSelection ? [[550, 700], [150, 395], [288, 880], [422, 310], [906, 720]]
     : [[894, 974], [602, 266], [237, 401], [1018, 463], [352, 805]];
@@ -44,7 +45,8 @@ function files({ zoneSelection = true, attachments = false, cageEvents = [], swa
   const entities = Object.fromEntries([
     ...spawn.map((point, i) => [i + 1, {
       uid: i + 1, pid: (foolsGoldMatch ? [133, 94, 146, 17, 131]
-        : [dashHunter ?? (cageEvents.length || backstep ? 140 : 136), props ? 139 : 107, 152,
+        : [dashHunter ?? (cageEvents.length || backstep ? 140 : umbrellaAndMusicboxes ? 66 : sculptor ? 101 : bloodyQueen ? 85 : 136),
+          props ? 139 : umbrellaAndMusicboxes ? 36 : 107, 152,
           props ? 91 : 17, swarm ? 100 : 131])[i],
       unit_type: i === 0 ? 1 : 2, pos: world(point),
       player_name: 'ReplayPlayer' + (i + 1),
@@ -178,6 +180,38 @@ function files({ zoneSelection = true, attachments = false, cageEvents = [], swa
     ] } }],
     [1006.3, { et: 54, opt: 4, uid: 1, skill_id: hunterDashSkill }],
   ] : [];
+  const musicboxEvents = umbrellaAndMusicboxes ? [
+    [1005.5, { et: 422, key: 'add', uid: 2, info: { type: 3, mfid: 1, position: world([320, 410]), size_rate: 1 } }],
+    [1005.7, { et: 422, key: 'add', uid: 2, info: { type: 4, mfid: 2, position: world([550, 500]), size_rate: 0.7 } }],
+    [1005.8, { et: 421, key: 'create_umbrella', info: { unit_type: 401, uid: 30, pos: world([800, 650]) } }],
+    [1006.05, { et: 422, key: 'del', uid: 1, mfid: 1 }],
+    [1006.2, { et: 54, opt: 8, skill_id: 30001, uid: 2, args: { s_s_p: world([410, 400]) } }],
+    [1006.4, { et: 54, opt: 8, skill_id: 30002, uid: 2, args: { s_s_p: world([410, 400]) } }],
+    [1006.8, { et: 421, key: 'destroy_umbrella', umbrella_uid: 30 }],
+    [1006.9, { et: 54, opt: 4, skill_id: 30002, uid: 2, args: { slide_end: world([510, 400]) } }],
+    [1007.1, { et: 422, key: 'del', uid: 2, mfid: 1, break: true }],
+    [1007.5, { et: 422, key: 'del', uid: 2, mfid: 2, break: false }],
+  ] : [];
+  const graveyardEvents = sculptor ? [
+    [1005.5, { et: 10999, data: { func: 'create_unit_client', args: [
+      { info: { unit_type: 315, uid: 30, pos: world([800, 650]), duration: 12, state: 0 } },
+    ] } }],
+    [1006, { et: 10999, data: { func: 'handle_sculptor_event', args: [
+      { key: 'enter_state', uid: 30, state: 1 },
+    ] } }],
+    [1007, { et: 1055, destroy_uid: 30 }],
+  ] : [];
+  const mirrorEvents = bloodyQueen ? [
+    [1005.5, { et: 439, key: 'create', info: {
+      uid: 30, unit_type: 246, owner_uid: 1, pos: world([650, 700]), direction: [1, 0, 0], duration: 13,
+    } }],
+    [1006, { et: 439, key: 'create_image', info: {
+      uid: 31, unit_type: 247, owner_uid: 1, mary_mirror_id: 30, pos: world([750, 700]),
+    } }],
+    [1006.3, { et: 439, key: 'rotate', mirror_uid: 30, direction: [0, 0, 1] }],
+    [1006.5, { et: 439, key: 'exchange', self_uid: 1, mirror_image_uid: 31, target_position: world([570, 660]) }],
+    [1007, { et: 439, key: 'destroy', mirror_uid: 30 }],
+  ] : [];
   const recording = {
     'game_info.txt': { genius_data: {} },
     'total_info.txt': {
@@ -200,7 +234,8 @@ function files({ zoneSelection = true, attachments = false, cageEvents = [], swa
         entities_in_scene: { 18: { uid: 18, unit_type: 6, door_idx: '2' } } } },
         battle_event: [
           ...intro, ...moves, ...cipherEvents, ...gateEvents, ...attachmentEvents, ...cageEvents,
-          ...swarmEvents, ...backstepEvents, ...eliminationEvents, ...foolsGoldEvents, ...propEvents, ...dashEvents,
+          ...swarmEvents, ...backstepEvents, ...eliminationEvents, ...foolsGoldEvents, ...propEvents, ...dashEvents, ...musicboxEvents,
+          ...graveyardEvents, ...mirrorEvents,
         ]
           .sort((a, b) => a[0] - b[0]) }],
     },
@@ -670,6 +705,128 @@ test('replay role objects follow recorded lifetimes and show a range only for sm
   await seek('6');
   await expect(airbag).toBeVisible();
   expect(await x()).toBeCloseTo(landing);
+});
+
+test('the umbrella and scaled music boxes follow their lifetimes and the dancer glides between recorded positions', async ({ page }, testInfo) => {
+  await tool(page, 'replay');
+  const folder = await writeReplayFolder(testInfo, 'musicbox-and-umbrella', files({ umbrellaAndMusicboxes: true }));
+  await page.locator('#tacReplayFolder').setInputFiles(folder);
+  await page.locator('#tacReplayStart').click();
+  await expect(page.locator('#tacReplayTimeline')).toBeVisible();
+  const umbrella = page.locator('.tac-replay-umbrella');
+  const umbrellaRange = page.locator('.tac-replay-umbrella-range');
+  const fast = page.locator('.tac-replay-fastMusicbox');
+  const slow = page.locator('.tac-replay-slowMusicbox');
+  const fastRange = page.locator('.tac-replay-fastMusicbox-range');
+  const slowRange = page.locator('.tac-replay-slowMusicbox-range');
+  const dancer = page.locator('.tac-replay-player[title$="ReplayPlayer2"]');
+  const x = locator => locator.evaluate(el => parseFloat(el.style.left));
+  const width = locator => locator.evaluate(el => parseFloat(el.style.width));
+  const seek = value => page.locator('#tacReplayScrub').evaluate((input, time) => {
+    input.value = time;
+    input.dispatchEvent(new Event('input'));
+  }, value);
+  await seek('5.49');
+  await expect(fast).toBeHidden();
+  await seek('6.1');
+  await expect(fast).toBeVisible();
+  await expect(slow).toBeVisible();
+  await expect(umbrella).toBeVisible();
+  for (const range of [fastRange, slowRange, umbrellaRange]) await expect(range).toBeVisible();
+  expect(await width(slowRange) / await width(fastRange)).toBeCloseTo(0.7);
+  await seek('6.4');
+  const start = await x(dancer);
+  await seek('6.65');
+  const midpoint = await x(dancer);
+  await seek('6.8');
+  await expect(umbrella).toBeHidden();
+  await expect(umbrellaRange).toBeHidden();
+  await seek('6.9');
+  expect(midpoint - start).toBeGreaterThan(3);
+  expect(await x(dancer) - midpoint).toBeGreaterThan(3);
+  await seek('7.1');
+  await expect(fast).toBeHidden();
+  await expect(fastRange).toBeHidden();
+  await expect(slow).toBeVisible();
+  await seek('7.5');
+  await expect(slow).toBeHidden();
+  await expect(slowRange).toBeHidden();
+  await seek('6.1');
+  await expect(umbrella).toBeVisible();
+  await expect(fast).toBeVisible();
+  await expect(slow).toBeVisible();
+});
+
+test('the graveyard range is centered on the landed chisel until it is destroyed', async ({ page }, testInfo) => {
+  await tool(page, 'replay');
+  const folder = await writeReplayFolder(testInfo, 'sculptor', files({ sculptor: true }));
+  await page.locator('#tacReplayFolder').setInputFiles(folder);
+  await page.locator('#tacReplayStart').click();
+  await expect(page.locator('#tacReplayTimeline')).toBeVisible();
+  const graveyard = page.locator('.tac-replay-hieroglyphicGraveyard');
+  const range = page.locator('.tac-replay-hieroglyphicGraveyard-range');
+  const seek = value => page.locator('#tacReplayScrub').evaluate((input, time) => {
+    input.value = time;
+    input.dispatchEvent(new Event('input'));
+  }, value);
+  const center = locator => locator.evaluate(el => [el.style.left, el.style.top].map(Number.parseFloat));
+
+  await seek('5.8');
+  await expect(graveyard).toBeHidden();
+  await expect(range).toBeHidden();
+  await seek('6.1');
+  await expect(graveyard).toBeVisible();
+  await expect(range).toBeVisible();
+  expect(await center(range)).toEqual(await center(graveyard));
+  const [x, y] = await center(range);
+  expect(Math.abs(x - 800 / 12.6)).toBeLessThan(1.5);
+  expect(Math.abs(y - 650 / 12.8)).toBeLessThan(1.5);
+  await seek('7.1');
+  await expect(graveyard).toBeHidden();
+  await expect(range).toBeHidden();
+  await seek('6.5');
+  await expect(range).toBeVisible();
+});
+
+test('the Bloody Queen and her image stay linked to the recorded mirror until it is destroyed', async ({ page }, testInfo) => {
+  await tool(page, 'replay');
+  const folder = await writeReplayFolder(testInfo, 'bloody-queen', files({ bloodyQueen: true }));
+  await page.locator('#tacReplayFolder').setInputFiles(folder);
+  await page.locator('#tacReplayStart').click();
+  await expect(page.locator('#tacReplayTimeline')).toBeVisible();
+  const mirror = page.locator('.tac-replay-aquaMirror');
+  const image = page.locator('.tac-replay-mirrorImage');
+  const hunter = page.locator('.tac-replay-player[title$="ReplayPlayer1"]');
+  const links = page.locator('.tac-replay-mirror-link[d]');
+  const seek = value => page.locator('#tacReplayScrub').evaluate((input, time) => {
+    input.value = time;
+    input.dispatchEvent(new Event('input'));
+  }, value);
+  const center = locator => locator.evaluate(el => [el.style.left, el.style.top].map(Number.parseFloat));
+
+  await seek('5.8');
+  await expect(mirror).toBeVisible();
+  await expect(image).toBeHidden();
+  await expect(links).toHaveCount(1);
+  await seek('6');
+  await expect(image).toBeVisible();
+  await expect(links).toHaveCount(2);
+  const [spawnX] = await center(image);
+  expect(Math.abs(spawnX - 750 / 12.6)).toBeLessThan(1.5);
+  await seek('6.4');
+  expect(Math.abs((await center(image))[0] - spawnX)).toBeGreaterThan(5);
+  await seek('6.5');
+  const [hunterX, hunterY] = await center(hunter);
+  const [, mirrorY] = await center(mirror);
+  const [imageX, imageY] = await center(image);
+  expect(imageX).toBeCloseTo(hunterX, 2);
+  expect(imageY + hunterY).toBeCloseTo(2 * mirrorY, 2);
+  await seek('7.1');
+  await expect(mirror).toBeHidden();
+  await expect(image).toBeHidden();
+  await expect(links).toHaveCount(0);
+  await seek('6.1');
+  await expect(links).toHaveCount(2);
 });
 
 for (const [title, skill] of [['Geisha dash', 1612], ['Geisha upgraded dash', 1617], ['Undead sprint', 3212], ['Undead enhanced sprint', 3216]]) {

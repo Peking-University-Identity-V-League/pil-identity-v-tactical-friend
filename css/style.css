@@ -5371,9 +5371,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
   width: calc(var(--replay-item-size, 2) * 1cqw);
   height: calc(var(--replay-item-size, 2) * 1cqw);
 }
-.tac-replay-thurible-range {
+.tac-replay-item-range {
   box-sizing: border-box;
-  border: 2px dashed #cbd5e1;
+  border: 2px dashed var(--replay-item-range-color, #cbd5e1);
   border-radius: 50%;
 }
 .tac-replay-circle .tac-replay-player .tac-replay-badge {
