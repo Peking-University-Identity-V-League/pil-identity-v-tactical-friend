@@ -4,7 +4,7 @@ import { cnNum } from '../core/utils.js';
 
 import { translate } from '../core/i18n.js';
 
-export const DED_EMPTY_HINT = translate("ui.ded.basis.note");
+export const DED_EMPTY_HINT = translate("ui.cipherAnalysis.deduce.basis.note");
 
 
 
@@ -14,7 +14,7 @@ export function dedHelpers(positions) {
   const ids = (...cipherNames) => cipherNames.map((n) =>
     positions.findIndex((p) => p.name === n));
 
-  const sep = translate("ui.ded.basis.separator.list");
+  const sep = translate("ui.cipherAnalysis.deduce.basis.separator.list");
   const join = (cipherNames) => cipherNames.join(sep);
 
   // 统一规则构造：所有规则都收同一个选项对象，用不到的字段传 null 或省略；
@@ -127,7 +127,7 @@ export function dedHelpers(positions) {
 
 
 export function dedRuleBook(rules) {
-  const slash = (r) => r.list.split(translate("ui.ded.basis.separator.list")).join(' / ');
+  const slash = (r) => r.list.split(translate("ui.cipherAnalysis.deduce.basis.separator.list")).join(' / ');
   return rules.map((r) => {
     switch (r.kind) {
       case 'fixed':

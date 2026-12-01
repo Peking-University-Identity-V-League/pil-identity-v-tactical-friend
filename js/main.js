@@ -1,8 +1,8 @@
 
 import { homeMapGrid } from './core/dom.js';
 import { MAPS_DATA } from './data/maps.js';
-import { enterMap } from './region.js';
-import { bindSelDisplay } from './region-settings.js';
+import { enterMap } from './shell.js';
+import { initCipherAnalysis } from './cipher-analysis/index.js';
 import { translate } from './core/i18n.js';
 
 export function initParticles() {
@@ -32,7 +32,7 @@ export function initHomePage() {
     card.className = 'home-card'
     card.innerHTML = `
       <div class="home-card-img-wrap">
-        <img class="home-card-img" src="images/home-thumb/${index}.webp" alt="${map.mapName}" loading="lazy" decoding="async" />
+        <img class="home-card-img" src="assets/home-thumb/${index}.webp" alt="${map.mapName}" loading="lazy" decoding="async" />
         <div class="home-card-icon">${icons[index]}</div>
       </div>
       <div class="home-card-info">
@@ -61,5 +61,5 @@ export function initHomePage() {
 
 // ------------------------------------------------------------
 
-bindSelDisplay();
+initCipherAnalysis();
 initHomePage()

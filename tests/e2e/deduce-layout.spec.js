@@ -1,4 +1,50 @@
-import { test, expect, tab } from './helpers.js';
+import { test, expect, tab, switchMap, read } from './helpers.js';
+
+test('cipher analysis keeps its selected tool, shares the cipher group and handles maps without deduction', async ({ page }) => {
+  await expect(page.locator('#tabBar .tab-btn')).toHaveCount(3);
+  const toolbar = page.locator('#appHeader .header-right > #cipherAnalysisTools:has(+ #themeToggle)');
+  await expect(toolbar).toBeHidden();
+  await tab(page, 'cipherAnalysis');
+  await expect(toolbar).toBeVisible();
+  await expect(toolbar.locator('[data-analysis-tool]')).toHaveCount(2);
+  await expect(page.locator('#tacTopTools')).toBeHidden();
+  await expect(page.locator('#deduceView')).toBeVisible();
+  await expect(page.locator('#selectView')).toBeHidden();
+
+  await tab(page, 'region');
+  await expect(page.locator('#mapCanvas')).toBeVisible();
+  await page.locator('#nextCipher').click();
+  const cipher = (await read(page)).cipher;
+  await tab(page, 'tactic');
+  await expect(toolbar).toBeHidden();
+  await expect(page.locator('#tacTopTools')).toBeVisible();
+  expect((await read(page)).cipher).toBe(cipher);
+  await tab(page, 'cipherAnalysis');
+  await expect(page.locator('#selectView')).toBeVisible();
+
+  await tab(page, 'deduce');
+  await page.evaluate(async () => {
+    const { MAPS_DATA } = await import('/js/data/maps.js');
+    MAPS_DATA[1].deduction = null;
+  });
+  await switchMap(page, 1);
+  await expect(page.locator('#cipherAnalysisView')).toBeVisible();
+  await expect(page.locator('#selectView')).toBeVisible();
+  await expect(page.locator('#deduceView')).toBeHidden();
+  await expect(page.locator('[data-analysis-tool="deduce"]')).toBeDisabled();
+});
+
+test('language changes restore the current map and cipher analysis tool', async ({ page }) => {
+  await tab(page, 'region');
+  await switchMap(page, 1);
+  await page.locator('#footerLangBtn').click();
+  await page.getByRole('menuitem', { name: 'Tiếng Việt' }).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'vi-VN');
+  await expect(page.locator('.tab-btn[data-tab="cipherAnalysis"]')).toHaveText('Phân tích máy mã hóa');
+  await expect(page.locator('[data-analysis-tool="region"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#selectView')).toBeVisible();
+  expect((await read(page)).map).toBe(1);
+});
 
 test('clicking a layout group previews its cipher distribution', async ({ page }) => {
   await tab(page, 'deduce');

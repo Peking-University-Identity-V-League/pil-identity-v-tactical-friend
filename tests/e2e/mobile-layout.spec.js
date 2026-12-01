@@ -24,6 +24,21 @@ test.describe('portrait phone', () => {
     const pos = await page.locator('#tacPanel').evaluate((el) => getComputedStyle(el).position);
     expect(pos).not.toBe('fixed');
   });
+
+  test('portrait: cipher analysis tools stay in the header before the theme button', async ({ page }) => {
+    await page.goto('/');
+    await page.locator('.home-card').first().click();
+    await page.locator('[data-tab="cipherAnalysis"]').click();
+    const toolbar = page.locator('#appHeader #cipherAnalysisTools');
+    await toolbar.locator('[data-analysis-tool="region"]').click();
+    await expect(page.locator('#selectView')).toBeVisible();
+    await toolbar.locator('[data-analysis-tool="deduce"]').click();
+    await expect(page.locator('#deduceView')).toBeVisible();
+    const tools = await toolbar.boundingBox();
+    const theme = await page.locator('#themeToggle').boundingBox();
+    expect(tools.x + tools.width).toBeLessThan(theme.x);
+    expect(theme.x + theme.width).toBeLessThanOrEqual(390);
+  });
 });
 
 test.describe('landscape layout', () => {

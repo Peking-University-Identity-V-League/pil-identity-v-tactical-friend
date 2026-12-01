@@ -184,8 +184,8 @@ function setTacTool(tool) {
   setTacChainRoute(null);
   setTacSelMeasure(null);
   if (tool !== 'deduce') { tacCarryDisarm(); tacPathDisarm(); }
-  document.querySelectorAll('.tac-tool').forEach((b) =>
-    b.classList.toggle('active', !!b.dataset.tool && b.dataset.tool === tool));
+  document.querySelectorAll('.tac-tool[data-tool]').forEach((b) =>
+    b.classList.toggle('active', b.dataset.tool === tool));
   tacticView.classList.toggle('tac-mode-draw', tool === 'draw');
   tacticView.classList.toggle('tac-mode-delete', tool === 'delete');
   tacticView.classList.toggle('tac-mode-measure', tool === 'measure');

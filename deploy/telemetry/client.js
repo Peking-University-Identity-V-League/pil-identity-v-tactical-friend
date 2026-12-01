@@ -38,7 +38,10 @@ async function start(attempt = 0) {
     let activeMap = null;
     let activeMode = null;
 
-    const context = () => ({ map_id: S.currentMapId, mode: S.currentTab });
+    const context = () => ({
+      map_id: S.currentMapId,
+      mode: S.currentTab === 'cipherAnalysis' ? S.cipherAnalysisTool : S.currentTab,
+    });
     const board = () => tacBoards[S.currentMapId] || {};
     const isEditingView = () => document.querySelector('#tacticView')?.classList.contains('active');
 
@@ -63,8 +66,9 @@ async function start(attempt = 0) {
         }
       }
       const home = document.querySelector('#homeView')?.classList.contains('active');
+      const { mode } = context();
       if (home || !Number.isInteger(S.currentMapId) || S.currentMapId < 0 || S.currentMapId > 8
-          || !modes.has(S.currentTab)) {
+          || !modes.has(mode)) {
         if (activeMap !== null) flush('navigation', true);
         activeMap = null;
         activeMode = null;
@@ -78,8 +82,8 @@ async function start(attempt = 0) {
         sessions.set(activeMap, previous || { started: 0, changes: 0, dirty: false, sent: 0 });
         sessions.get(activeMap).fingerprint = boardFingerprint(board());
       }
-      if (activeMode !== S.currentTab) {
-        activeMode = S.currentTab;
+      if (activeMode !== mode) {
+        activeMode = mode;
         emit('tf_mode_change', context());
       }
       const session = sessions.get(activeMap);

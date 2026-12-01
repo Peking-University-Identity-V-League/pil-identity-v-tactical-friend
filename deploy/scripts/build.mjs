@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { prepareAssets } from './prepare-assets.mjs';
 import { prepareMaps } from './maps3d.mjs';
 import { snapshotAssets } from './asset-snapshot.mjs';
-import { compressFile, digest, filesIn, policy, policyVersion, writeManifest } from './asset-policy.mjs';
+import { compressFile, digest, filesIn, isRawImageAsset, policy, policyVersion, writeManifest } from './asset-policy.mjs';
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -49,7 +49,8 @@ export async function build(sourceArgument) {
   await writeFile(join(output, '__release.json'), JSON.stringify(metadata) + '\n');
   // Map payloads have already been compressed by the same policy helper.
   for (const name of await filesIn(output)) {
-    if (!name.startsWith('3d/releases/') && policy.compression.extensions.some(ext => name.endsWith(ext))) await compressFile(join(output, name));
+    if (!name.startsWith('3d/releases/') && !isRawImageAsset(name)
+        && policy.compression.extensions.some(ext => name.endsWith(ext))) await compressFile(join(output, name));
   }
   await writeManifest(output, metadata);
   result.files = (await filesIn(output)).length;

@@ -18,9 +18,9 @@ try {
      tactic.js 故意不在此列——进入战术面板时才按需加载。 -->
 <link rel="modulepreload" href="js/bootstrap.js">
 <link rel="modulepreload" href="js/main.js">
-<link rel="modulepreload" href="js/region.js">
+<link rel="modulepreload" href="js/cipher-analysis/index.js">
 <link rel="modulepreload" href="js/shell.js">
-<link rel="modulepreload" href="js/deduce.js">
+<link rel="modulepreload" href="js/cipher-analysis/deduce.js">
 <link rel="modulepreload" href="js/data/maps.js">
 <link rel="modulepreload" href="js/core/dom.js">
 <link rel="modulepreload" href="js/core/i18n.js">
@@ -41,8 +41,8 @@ try {
     </div>
     <div class="tab-bar" id="tabBar" style="display:none;">
       <button class="tab-btn" data-tab="tactic" data-i18n="ui.nav.tac.label"></button>
-      <button class="tab-btn active" data-tab="region" data-i18n="ui.nav.sel.label"></button>
-      <button class="tab-btn" data-tab="deduce" data-i18n="ui.nav.ded.label"></button>
+      <button class="tab-btn" data-tab="cipherAnalysis" data-i18n="ui.nav.cipherAnalysis.label"></button>
+      <button class="tab-btn" data-tab="moreSites" data-i18n="ui.nav.moreSites.label"></button>
     </div>
   </div>
   <div class="header-right">
@@ -60,6 +60,10 @@ try {
       <button class="tac-tool" id="tacUndoBtn" disabled data-i18n="ui.tac.tool.undo"></button>
       <button class="tac-tool" id="tacExportBtn" data-i18n="ui.tac.tool.export"></button>
   </div>
+    <div class="cipher-analysis-tools" id="cipherAnalysisTools" role="group" data-i18n-attributes='{"aria-label":"ui.cipherAnalysis.toolbar.label"}'>
+      <button type="button" class="tac-tool" data-analysis-tool="deduce" aria-controls="deduceView" aria-pressed="false" data-i18n="ui.cipherAnalysis.tool.deduce"></button>
+      <button type="button" class="tac-tool" data-analysis-tool="region" aria-controls="selectView" aria-pressed="false" data-i18n="ui.cipherAnalysis.tool.region"></button>
+    </div>
   <button type="button" class="theme-toggle" id="themeToggle" aria-label="theme">🌙</button>
   </div>
   <div class="header-title">
@@ -1023,6 +1027,7 @@ try {
   </div>
 
   
+  <div class="view" id="cipherAnalysisView">
   <div class="view" id="selectView">
   <div class="content-grid">
     <div class="main-left">
@@ -1035,7 +1040,7 @@ try {
         <div class="cipher-nav">
           <div class="switch-btn" id="prevCipher">‹</div>
           <div class="cipher-info">
-            <div class="cipher-text" id="cipherText" data-i18n="ui.tac.display.cipher.layout"></div>
+            <div class="cipher-text" id="cipherText"></div>
             <div class="cipher-dots" id="cipherDots"></div>
           </div>
           <div class="switch-btn" id="nextCipher">›</div>
@@ -1047,7 +1052,7 @@ try {
             <div class="side-btn" data-side="-1" data-i18n="common.hunter"></div>
           </div>
           <button type="button" class="reset-btn map-3d-button" data-map-3d data-i18n="ui.map3d.open" title="切换当前地图；同步选中或最近测距线的起终点">切换三维</button>
-          <button class="reset-btn" id="resetBtn" data-i18n="ui.sel.nav.reset.button"></button>
+          <button class="reset-btn" id="resetBtn" data-i18n="ui.cipherAnalysis.region.nav.reset.button"></button>
         </div>
       </div>
 
@@ -1064,15 +1069,15 @@ try {
           <div class="legend-inline" id="legendInline">
             <div class="legend-item">
               <div class="legend-dot survivor"></div>
-              <span data-i18n="ui.sel.nav.legend.survivor"></span>
+              <span data-i18n="ui.cipherAnalysis.region.nav.legend.survivor"></span>
             </div>
             <div class="legend-item">
               <div class="legend-dot hunter"></div>
-              <span data-i18n="ui.sel.nav.legend.hunter"></span>
+              <span data-i18n="ui.cipherAnalysis.region.nav.legend.hunter"></span>
             </div>
             <div class="legend-item">
               <div class="legend-dot lock"></div>
-              <span data-i18n="ui.sel.nav.legend.constrain"></span>
+              <span data-i18n="ui.cipherAnalysis.region.nav.legend.constrain"></span>
             </div>
           </div>
           <div class="selection-info">
@@ -1088,39 +1093,39 @@ try {
       <details class="ded-card sel-analysis-card" open>
         <summary>
           <span class="ded-sec-title" style="margin-bottom:0">
-            <span class="ded-sec-zh" data-i18n="ui.sel.analysis.title"></span>
-            <span class="ded-sec-en" data-i18n-en="ui.sel.analysis.title"></span>
+            <span class="ded-sec-zh" data-i18n="ui.cipherAnalysis.region.analysis.title"></span>
+            <span class="ded-sec-en" data-i18n-en="ui.cipherAnalysis.region.analysis.title"></span>
           </span>
           <span class="arrow">▶</span>
         </summary>
         <div class="distance-grid" style="margin-top:14px">
           <div class="cipher-list" id="cipherList">
             <div class="cipher-list-header">
-              <span data-i18n="ui.sel.analysis.cipher.table.id"></span>
-              <span data-i18n="ui.sel.analysis.cipher.table.name"></span>
-              <span data-i18n="ui.sel.analysis.cipher.table.feature"></span>
+              <span data-i18n="ui.cipherAnalysis.region.analysis.cipher.table.id"></span>
+              <span data-i18n="ui.cipherAnalysis.region.analysis.cipher.table.name"></span>
+              <span data-i18n="ui.cipherAnalysis.region.analysis.cipher.table.feature"></span>
             </div>
             <div id="cipherRows"></div>
           </div>
           <div class="hunter-position-card" id="hunterPositionCard">
-            <h4 data-i18n="ui.sel.analysis.hunter.title"></h4>
+            <h4 data-i18n="ui.cipherAnalysis.region.analysis.hunter.title"></h4>
             <div class="coord-row two-col">
               <div class="coord-pair">
-                <span class="coord-label" data-i18n="ui.sel.analysis.hunter.zoneName"></span>
+                <span class="coord-label" data-i18n="ui.cipherAnalysis.region.analysis.hunter.zoneName"></span>
                 <span class="coord-value name" id="hunterZoneName">--</span>
               </div>
               <div class="coord-pair">
-                <span class="coord-label" data-i18n="ui.sel.analysis.hunter.zoneCenter"></span>
+                <span class="coord-label" data-i18n="ui.cipherAnalysis.region.analysis.hunter.zoneCenter"></span>
                 <span class="coord-value" id="hunterPixelCoord">--</span>
               </div>
             </div>
             <div class="coord-row two-col">
               <div class="coord-pair">
-                <span class="coord-label" data-i18n="ui.sel.analysis.hunter.cipherName"></span>
+                <span class="coord-label" data-i18n="ui.cipherAnalysis.region.analysis.hunter.cipherName"></span>
                 <span class="coord-value name" id="lockCipherName">--</span>
               </div>
               <div class="coord-pair">
-                <span class="coord-label" data-i18n="ui.sel.analysis.hunter.cipherDistance"></span>
+                <span class="coord-label" data-i18n="ui.cipherAnalysis.region.analysis.hunter.cipherDistance"></span>
                 <span class="coord-value" id="lockCipherDist">--</span>
               </div>
             </div>
@@ -1132,8 +1137,8 @@ try {
       <details class="ded-card" id="regionHintCard" open>
         <summary>
           <span class="ded-sec-title" style="margin-bottom:0">
-            <span class="ded-sec-zh" data-i18n="ui.sel.hint.title"></span>
-            <span class="ded-sec-en" data-i18n-en="ui.sel.hint.title"></span>
+            <span class="ded-sec-zh" data-i18n="ui.cipherAnalysis.region.hint.title"></span>
+            <span class="ded-sec-en" data-i18n-en="ui.cipherAnalysis.region.hint.title"></span>
           </span>
           <span class="arrow">▶</span>
         </summary>
@@ -1147,8 +1152,8 @@ try {
       <details class="ded-card">
         <summary>
           <span class="ded-sec-title" style="margin-bottom:0">
-            <span class="ded-sec-zh" data-i18n="ui.tac.tool.setting"></span>
-            <span class="ded-sec-en" data-i18n-en="ui.tac.tool.setting"></span>
+            <span class="ded-sec-zh" data-i18n="ui.cipherAnalysis.region.settings.title"></span>
+            <span class="ded-sec-en" data-i18n-en="ui.cipherAnalysis.region.settings.title"></span>
           </span>
           <span class="arrow">▶</span>
         </summary>
@@ -1190,11 +1195,11 @@ try {
           <div class="map-title" id="dedMapTitle" data-i18n="maps.theRedChurch.mapName"></div>
           <div class="map-title-en" id="dedMapTitleEn">The Red Church</div>
         </div>
-        <div class="ded-progress" id="dedProgress" title="" data-i18n-attributes="{&quot;title&quot;:&quot;ui.ded.nav.progress.message&quot;}"></div>
+        <div class="ded-progress" id="dedProgress" title="" data-i18n-attributes="{&quot;title&quot;:&quot;ui.cipherAnalysis.deduce.nav.progress.message&quot;}"></div>
         <div class="map-view-actions">
-          <button class="reset-btn" id="dedResetBtn" data-i18n="ui.ded.nav.reset.button"></button>
+          <button class="reset-btn" id="dedResetBtn" data-i18n="ui.cipherAnalysis.deduce.nav.reset.button"></button>
         </div>
-        <div class="ded-conclusion" id="dedConclusion" data-i18n="ui.ded.nav.result.pend1"></div>
+        <div class="ded-conclusion" id="dedConclusion" data-i18n="ui.cipherAnalysis.deduce.nav.result.pend1"></div>
       </div>
 
       <div class="map-viewer">
@@ -1207,22 +1212,22 @@ try {
         </div>
         <div class="action-bar">
           <div class="ded-legend" id="dedLegend"></div>
-          <div class="ded-tip" data-i18n="ui.ded.nav.help"></div>
+          <div class="ded-tip" data-i18n="ui.cipherAnalysis.deduce.nav.help"></div>
         </div>
       </div>
     </div>
 
     <div class="ded-panel" id="dedPanel">
       <div class="ded-alert" id="dedAlert" style="display:none" role="alert">
-        <div class="ded-alert-title" data-i18n="ui.ded.contradict.title"></div>
+        <div class="ded-alert-title" data-i18n="ui.cipherAnalysis.deduce.contradict.title"></div>
         <div class="ded-alert-text" id="dedAlertText"></div>
       </div>
 
       <details class="ded-card" open>
         <summary>
           <span class="ded-sec-title" style="margin-bottom:0">
-            <span class="ded-sec-zh" data-i18n="ui.ded.basis.title"></span>
-            <span class="ded-sec-en" data-i18n-en="ui.ded.basis.title"></span>
+            <span class="ded-sec-zh" data-i18n="ui.cipherAnalysis.deduce.basis.title"></span>
+            <span class="ded-sec-en" data-i18n-en="ui.cipherAnalysis.deduce.basis.title"></span>
           </span>
           <span class="arrow">▶</span>
         </summary>
@@ -1235,8 +1240,8 @@ try {
       <details class="ded-card" open>
         <summary>
           <span class="ded-sec-title" style="margin-bottom:0">
-            <span class="ded-sec-zh" data-i18n="ui.ded.layout.title"></span>
-            <span class="ded-sec-en" data-i18n-en="ui.ded.layout.title"></span>
+            <span class="ded-sec-zh" data-i18n="ui.cipherAnalysis.deduce.layout.title"></span>
+            <span class="ded-sec-en" data-i18n-en="ui.cipherAnalysis.deduce.layout.title"></span>
           </span>
           <span class="arrow">▶</span>
         </summary>
@@ -1248,84 +1253,43 @@ try {
       <details class="ded-card ded-rules">
         <summary>
           <span class="ded-sec-title" style="margin-bottom:0">
-            <span class="ded-sec-zh" data-i18n="ui.ded.ruleBook.title"></span>
-            <span class="ded-sec-en" data-i18n-en="ui.ded.ruleBook.title"></span>
+            <span class="ded-sec-zh" data-i18n="ui.cipherAnalysis.deduce.ruleBook.title"></span>
+            <span class="ded-sec-en" data-i18n-en="ui.cipherAnalysis.deduce.ruleBook.title"></span>
           </span>
           <span class="arrow">▶</span>
         </summary>
         <ul id="dedRuleList"></ul>
         <div class="ded-law-btns">
-          <button class="law-btn" id="dedLawBtn" title="" data-i18n-attributes="{&quot;title&quot;:&quot;ui.ded.ruleBook.teach.button.bilibili.message&quot;}">
+          <button class="law-btn" id="dedLawBtn" title="" data-i18n-attributes="{&quot;title&quot;:&quot;ui.cipherAnalysis.deduce.ruleBook.teach.button.bilibili.message&quot;}">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
               stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M7 3l2.5 3M17 3l-2.5 3"/>
               <rect x="2.5" y="6" width="19" height="14" rx="3"/>
               <path d="M8.5 11.5v3M15.5 11.5v3"/>
-            </svg><span data-i18n="ui.ded.ruleBook.teach.button"></span>
+            </svg><span data-i18n="ui.cipherAnalysis.deduce.ruleBook.teach.button"></span>
           </button>
           <button class="law-btn douyin-btn" id="dedLawBtnDouyin"
-            title="" data-i18n-attributes="{&quot;title&quot;:&quot;ui.ded.ruleBook.teach.button.tiktok.message&quot;}">
+            title="" data-i18n-attributes="{&quot;title&quot;:&quot;ui.cipherAnalysis.deduce.ruleBook.teach.button.tiktok.message&quot;}">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
               stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M14.5 4v10.2"/>
               <path d="M14.5 4c.4 2.9 2.1 4.6 5 5"/>
               <circle cx="10.6" cy="16.6" r="3.6"/>
               <path d="M14.2 14.4a3.6 3.6 0 0 0-3.6-1.4"/>
-            </svg><span data-i18n="ui.ded.ruleBook.teach.button"></span>
+            </svg><span data-i18n="ui.cipherAnalysis.deduce.ruleBook.teach.button"></span>
           </button>
-        </div>
-      </details>
-
-      <details class="ded-card ded-more-sites">
-        <summary>
-          <span class="ded-sec-title" style="margin-bottom:0">
-            <span class="ded-sec-zh" data-i18n="ui.ded.more.title"></span>
-            <span class="ded-sec-en" data-i18n-en="ui.ded.more.title"></span>
-          </span>
-          <span class="arrow">▶</span>
-        </summary>
-        <div class="ded-more-body">
-          <p class="ded-more-intro" data-i18n="ui.ded.more.note"></p>
-          <div class="ded-more-grid">
-            <a class="ded-more-cell ded-more-name" href="https://website.homeworkkun.top/WIKI/%E8%AE%A1%E7%AE%97%E5%99%A8" target="_blank" rel="noopener noreferrer"
-              data-i18n="ui.ded.more.tool1.name"></a>
-            <a class="ded-more-cell ded-more-go" href="https://website.homeworkkun.top" target="_blank" rel="noopener noreferrer"
-              data-i18n="ui.ded.more.go" title="" data-i18n-attributes="{&quot;title&quot;:&quot;ui.ded.more.tool1.message&quot;}"></a>
-            <a class="ded-more-cell ded-more-name" href="https://www.bilibili.com/video/BV1YxhU6BEei" target="_blank" rel="noopener noreferrer"
-              data-i18n="ui.ded.more.tool2.name"></a>
-            <a class="ded-more-cell ded-more-go" href="https://www.bilibili.com/toy/dwrgdraw" target="_blank" rel="noopener noreferrer"
-              data-i18n="ui.ded.more.go" title="" data-i18n-attributes="{&quot;title&quot;:&quot;ui.ded.more.tool2.message&quot;}"></a>
-            <a class="ded-more-cell ded-more-name" href="https://www.bilibili.com/video/BV1YCctzDEGb" target="_blank" rel="noopener noreferrer"
-              data-i18n="ui.ded.more.tool3.name"></a>
-            <a class="ded-more-cell ded-more-go" href="https://idv.ethan0ne.com" target="_blank" rel="noopener noreferrer"
-              data-i18n="ui.ded.more.go" title="" data-i18n-attributes="{&quot;title&quot;:&quot;ui.ded.more.tool3.message&quot;}"></a>
-            <a class="ded-more-cell ded-more-name" href="https://www.bilibili.com/video/BV1tfth63EoK" target="_blank" rel="noopener noreferrer"
-              data-i18n="ui.ded.more.tool4.name"></a>
-            <a class="ded-more-cell ded-more-go" href="https://idvmap.funnytools.top" target="_blank" rel="noopener noreferrer"
-              data-i18n="ui.ded.more.go" title="" data-i18n-attributes="{&quot;title&quot;:&quot;ui.ded.more.tool4.message&quot;}"></a>
-            <a class="ded-more-cell ded-more-name" href="https://v.douyin.com/YHVQ5T_W8Hc" target="_blank" rel="noopener noreferrer"
-              data-i18n="ui.ded.more.tool5.name"></a>
-            <a class="ded-more-cell ded-more-go" href="https://mimaji.ok.kimi.link" target="_blank" rel="noopener noreferrer"
-              data-i18n="ui.ded.more.go" title="" data-i18n-attributes="{&quot;title&quot;:&quot;ui.ded.more.tool5.message&quot;}"></a>
-            <a class="ded-more-cell ded-more-name" href="https://www.bilibili.com/video/BV166GP6yE1v" target="_blank" rel="noopener noreferrer"
-              data-i18n="ui.ded.more.tool6.name"></a>
-            <a class="ded-more-cell ded-more-go" href="https://ban.guojam.xyz" target="_blank" rel="noopener noreferrer"
-              data-i18n="ui.ded.more.go" title="" data-i18n-attributes="{&quot;title&quot;:&quot;ui.ded.more.tool6.message&quot;}"></a>
-            <a class="ded-more-cell ded-more-name" href="https://www.bilibili.com/video/BV1QFW36LEqp" target="_blank" rel="noopener noreferrer"
-              data-i18n="ui.ded.more.tool7.name"></a>
-            <a class="ded-more-cell ded-more-go" href="https://www.bilibili.com/toy/dwrgqyxz/index.html" target="_blank" rel="noopener noreferrer"
-              data-i18n="ui.ded.more.go" title="" data-i18n-attributes="{&quot;title&quot;:&quot;ui.ded.more.tool7.message&quot;}"></a>
-            <a class="ded-more-cell ded-more-name" href="https://www.bilibili.com/video/BV1jUaD6sE25" target="_blank" rel="noopener noreferrer"
-              data-i18n="ui.ded.more.tool8.name"></a>
-            <a class="ded-more-cell ded-more-go" href="https://cage-arena.app.workbuddy.host" target="_blank" rel="noopener noreferrer"
-              data-i18n="ui.ded.more.go" title="" data-i18n-attributes="{&quot;title&quot;:&quot;ui.ded.more.tool8.message&quot;}"></a>
-          </div>
         </div>
       </details>
     </div>
   </div>
   </div>
 
+  </div>
+
+
+  <div class="view more-sites-view" id="moreSitesView">
+    <div class="more-sites-categories" id="moreSitesCategories"></div>
+  </div>
 </div>
 
 <div class="footer">
