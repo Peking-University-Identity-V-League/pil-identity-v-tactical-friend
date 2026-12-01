@@ -3,7 +3,7 @@ import { MORE_SITE_CATEGORIES } from './data/sites.js';
 
 // 「更多网站」界面：按 js/data/sites.js 的配置渲染网站卡片。
 // 卡片结构：3:4 截图 + 网站名 + 网站链接 + 来源/前往 两个按钮。
-function buildSiteCard(site) {
+function buildSiteCard(site, index) {
   const card = document.createElement('div');
   card.className = 'site-card';
 
@@ -16,6 +16,18 @@ function buildSiteCard(site) {
   img.loading = 'lazy';
   img.draggable = false;
   imgWrap.appendChild(img);
+
+  const number = document.createElement('span');
+  number.className = 'site-card-number';
+  number.textContent = String(index + 1);
+  imgWrap.appendChild(number);
+
+  if (site.recommend === true) {
+    const badge = document.createElement('span');
+    badge.className = 'site-card-recommendation';
+    badge.textContent = translate('ui.moreSites.recommended');
+    imgWrap.appendChild(badge);
+  }
 
   const name = document.createElement('div');
   name.className = 'site-card-name';

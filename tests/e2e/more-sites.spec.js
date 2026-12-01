@@ -1,5 +1,8 @@
+import { readFileSync } from 'node:fs';
 import { test, expect, tab } from './helpers.js';
 import { MORE_SITE_CATEGORIES } from '../../js/data/sites.js';
+
+const labels = JSON.parse(readFileSync(new URL('../../locales/zh-CN.json', import.meta.url), 'utf8'));
 
 test('more sites highlights its tab and groups sites into six desktop columns', async ({ page }) => {
   const tacticTab = page.locator('.tab-btn[data-tab="tactic"]');
@@ -12,7 +15,7 @@ test('more sites highlights its tab and groups sites into six desktop columns', 
   await expect(page.locator('#cipherAnalysisView')).toBeHidden();
 
   const categories = page.locator('#moreSitesCategories .more-sites-panel');
-  await expect(categories.getByRole('heading')).toHaveText(['北京大学第五人格赛事出品', '对局型', '娱乐型', '加页手记']);
+  await expect(categories.getByRole('heading')).toHaveText(MORE_SITE_CATEGORIES.map(({ titleKey }) => labels[titleKey]));
   const pil = categories.filter({ has: page.getByRole('heading', { name: '北京大学第五人格赛事出品' }) });
   await expect(pil.locator('.more-sites-note')).toHaveText('北京大学第五人格赛事（PIL）出品的网站');
   await expect(pil.locator('.site-btn-go[href="https://pkuidv.com"]')).toHaveCount(1);
@@ -21,7 +24,10 @@ test('more sites highlights its tab and groups sites into six desktop columns', 
     expect(await image.evaluate(async img => { await img.decode(); return img.naturalWidth; })).toBeGreaterThan(0);
   }
   for (const { id, sites } of MORE_SITE_CATEGORIES) {
-    await expect(page.locator(`[data-site-category="${id}"] .site-card`)).toHaveCount(sites.length);
+    const group = page.locator(`[data-site-category="${id}"]`);
+    await expect(group.locator('.site-card')).toHaveCount(sites.length);
+    if (sites.length) await expect(group.locator('.site-card-number')).toHaveText(sites.map((_, i) => String(i + 1)));
+    await expect(group.locator('.site-card-recommendation')).toHaveCount(sites.filter(site => site.recommend === true).length);
   }
 
   const matchGrid = page.locator('[data-site-category="match"] .site-grid');
@@ -30,7 +36,8 @@ test('more sites highlights its tab and groups sites into six desktop columns', 
 
   const first = cards.first();
   await expect(first.locator('.site-card-img')).toHaveAttribute('src', /assets\/sites\/site1\.webp$/);
-  await expect(first.locator('.site-card-name')).toHaveText('作业君的小工具（强烈推荐）');
+  await expect(first.locator('.site-card-name')).toHaveText('作业君的小工具');
+  await expect(first.locator('.site-card-recommendation')).toHaveText('推荐');
   await expect(first.locator('.site-card-url')).toHaveText('website.homeworkkun.top');
   await expect(first.locator('.site-btn-source')).toHaveAttribute('href', /website\.homeworkkun\.top\/WIKI/);
   await expect(first.locator('.site-btn-go')).toHaveAttribute('href', 'https://website.homeworkkun.top');
