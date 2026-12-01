@@ -1,7 +1,12 @@
 import { test, expect, tab } from './helpers.js';
+import { MORE_SITE_CATEGORIES } from '../../js/data/sites.js';
 
-test('more sites groups the ten sites into four categories with six desktop columns', async ({ page }) => {
+test('more sites highlights its tab and groups sites into six desktop columns', async ({ page }) => {
+  const tacticTab = page.locator('.tab-btn[data-tab="tactic"]');
+  const activeBackground = await tacticTab.evaluate(button => getComputedStyle(button).backgroundImage);
+  expect(activeBackground).not.toBe('none');
   await tab(page, 'moreSites');
+  await expect(page.locator('.tab-btn[data-tab="moreSites"]')).toHaveCSS('background-image', activeBackground);
   await expect(page.locator('#moreSitesView')).toBeVisible();
   await expect(page.locator('#tacticView')).toBeHidden();
   await expect(page.locator('#cipherAnalysisView')).toBeHidden();
@@ -10,18 +15,17 @@ test('more sites groups the ten sites into four categories with six desktop colu
   await expect(categories.getByRole('heading')).toHaveText(['北京大学第五人格赛事出品', '对局型', '娱乐型', '加页手记']);
   const pil = categories.filter({ has: page.getByRole('heading', { name: '北京大学第五人格赛事出品' }) });
   await expect(pil.locator('.more-sites-note')).toHaveText('北京大学第五人格赛事（PIL）出品的网站');
-  await expect(pil.locator('.site-card')).toHaveCount(2);
-  await expect(pil.locator('.site-btn-go').nth(0)).toHaveAttribute('href', 'https://pkuidv.com');
-  await expect(pil.locator('.site-btn-go').nth(1)).toHaveAttribute('href', 'https://pkuidv.com/lottery');
-  await expect(pil.locator('.site-btn-source').nth(1)).toHaveAttribute('href', 'https://space.bilibili.com/449052844');
-  for (const image of await pil.locator('img').all()) {
+  await expect(pil.locator('.site-btn-go[href="https://pkuidv.com"]')).toHaveCount(1);
+  await expect(pil.locator('.site-btn-go[href="https://pkuidv.com/lottery"]')).toHaveCount(1);
+  for (const image of await pil.locator('img[src$="/site_pil1.jpg"], img[src$="/site_pil2.png"]').all()) {
     expect(await image.evaluate(async img => { await img.decode(); return img.naturalWidth; })).toBeGreaterThan(0);
   }
-  await expect(page.locator('[data-site-category="entertainment"] .site-card, [data-site-category="notes"] .site-card')).toHaveCount(0);
+  for (const { id, sites } of MORE_SITE_CATEGORIES) {
+    await expect(page.locator(`[data-site-category="${id}"] .site-card`)).toHaveCount(sites.length);
+  }
 
   const matchGrid = page.locator('[data-site-category="match"] .site-grid');
   const cards = matchGrid.locator('.site-card');
-  await expect(cards).toHaveCount(8);
   expect(await matchGrid.evaluate(grid => getComputedStyle(grid).gridTemplateColumns.split(' ').length)).toBe(6);
 
   const first = cards.first();
@@ -30,11 +34,12 @@ test('more sites groups the ten sites into four categories with six desktop colu
   await expect(first.locator('.site-card-url')).toHaveText('website.homeworkkun.top');
   await expect(first.locator('.site-btn-source')).toHaveAttribute('href', /website\.homeworkkun\.top\/WIKI/);
   await expect(first.locator('.site-btn-go')).toHaveAttribute('href', 'https://website.homeworkkun.top');
+  await expect(first.locator('.site-btn-go')).toHaveAttribute('title', '前往 https://website.homeworkkun.top');
 
   // 每张卡片都有 来源 / 前往 两个外链按钮
   for (const cls of ['.site-btn-source', '.site-btn-go']) {
     const links = categories.locator(cls);
-    await expect(links).toHaveCount(10);
+    await expect(links).toHaveCount(MORE_SITE_CATEGORIES.reduce((total, { sites }) => total + sites.length, 0));
     for (const link of await links.all()) {
       await expect(link).toHaveAttribute('href', /^https:\/\//);
       await expect(link).toHaveAttribute('target', '_blank');

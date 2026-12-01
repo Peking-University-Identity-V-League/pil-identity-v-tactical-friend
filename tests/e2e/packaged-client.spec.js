@@ -36,6 +36,9 @@ test('the packaged application versions every module and locale under both entry
   try {
     for (const prefix of ['/tactical-friend', '/zhanshuyanlian']) {
       await page.goto(base + prefix + '/');
+      const thumbnail = page.locator('.home-card-img').first();
+      await expect(thumbnail).toHaveAttribute('src', 'assets/home-thumb/0.webp');
+      expect(await thumbnail.evaluate(async image => { await image.decode(); return image.naturalWidth; })).toBeGreaterThan(0);
       await page.locator('.home-card').first().click();
       await page.locator('[data-map-3d]:visible').first().click();
       await expect(page).toHaveURL(base + prefix + '/3d/ordnance_factory1.html');

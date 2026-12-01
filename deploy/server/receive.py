@@ -185,8 +185,8 @@ def validate_client_assets(component, metadata, manifest, staging):
             assert row['sha256'] == manifest[name] and row['bytes'] == (staging / name).stat().st_size
             expected_cache = 'immutable' if name.startswith(('_assets/', '3d/releases/')) else 'metadata' if name in {'__release.json', '3d/__release.json'} else 'entry'
             assert row['cache'] == expected_cache
-            site_screenshot = re.fullmatch(r'assets/sites/.+\.(?:webp|jpe?g|png)', name)
-            assert set(row['encodings']) == (set() if site_screenshot else {'gz', 'br'})
+            raw_image = re.fullmatch(r'assets/(?:sites/.+\.(?:webp|jpe?g|png)|home-thumb/.+\.webp)', name)
+            assert set(row['encodings']) == (set() if raw_image else {'gz', 'br'})
             for encoding, details in row['encodings'].items():
                 assert details['sha256'] == manifest[name + '.' + encoding]
                 assert details['bytes'] == (staging / (name + '.' + encoding)).stat().st_size

@@ -72,6 +72,7 @@ export async function prepareAssets(sourceRoot, commit, configRevision = 'local'
   await copyAsset('index.html');
   for (const [folder, extension] of allowedExtensions) await copyDirectory(folder, [extension]);
   await copyDirectory(join('assets', 'sites'), ['.webp', '.jpg', '.jpeg', '.png'], true);
+  await copyDirectory(join('assets', 'home-thumb'), ['.webp'], true);
   try {
     await copyAsset(join('replay_reference', 'replay_01.json'));
   } catch (error) {

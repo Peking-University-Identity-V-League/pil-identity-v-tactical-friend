@@ -41,8 +41,8 @@ function buildSiteCard(site) {
   go.href = site.url;
   go.target = '_blank';
   go.rel = 'noopener noreferrer';
-  go.title = translate(site.msgKey);
   go.textContent = translate('ui.moreSites.go');
+  go.title = `${go.textContent} ${site.url}`;
   actions.append(source, go);
 
   card.append(imgWrap, name, url, actions);

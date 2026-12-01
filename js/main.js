@@ -32,7 +32,7 @@ export function initHomePage() {
     card.className = 'home-card'
     card.innerHTML = `
       <div class="home-card-img-wrap">
-        <img class="home-card-img" src="images/home-thumb/${index}.webp" alt="${map.mapName}" loading="lazy" decoding="async" />
+        <img class="home-card-img" src="assets/home-thumb/${index}.webp" alt="${map.mapName}" loading="lazy" decoding="async" />
         <div class="home-card-icon">${icons[index]}</div>
       </div>
       <div class="home-card-info">

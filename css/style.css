@@ -2108,8 +2108,8 @@ html[lang="vi-VN"] .coord-pair .coord-value {
   white-space: nowrap;
   letter-spacing: 1px;
 }
-.tab-btn.active { color: #fff; }
-.tab-btn[data-tab="cipherAnalysis"].active {
+.tab-btn.active {
+  color: #fff;
   background: var(--active-grad);
   box-shadow: 0 3px 13px var(--active-shadow), 0 0 0 1px rgba(255, 255, 255, 0.1);
 }
@@ -2857,12 +2857,6 @@ details.ded-card[open] > summary .arrow { transform: rotate(90deg); }
 }
 
 
-
-
-.tab-btn[data-tab="tactic"].active {
-  background: var(--active-grad);
-  box-shadow: 0 3px 13px var(--active-shadow), 0 0 0 1px rgba(255, 255, 255, 0.1);
-}
 
 
 .tac-map-wrap {
