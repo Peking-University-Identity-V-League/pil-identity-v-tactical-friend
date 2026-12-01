@@ -18,7 +18,7 @@ export const MORE_SITE_CATEGORIES = [
         source: 'https://space.bilibili.com/449052844',
       },
       {
-        img: 'assets/sites/site_pil2.png',
+        img: 'assets/sites/site_pil2.webp',
         nameKey: 'ui.moreSites.site_pil2.name',
         recommend: true,
         url: 'https://pkuidv.com/tactical-friend/3d',
