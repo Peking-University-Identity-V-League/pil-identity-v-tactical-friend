@@ -46,10 +46,14 @@ export async function prepareAssets(sourceRoot, commit, configRevision = 'local'
     clientAssets.push(relativePath.split(sep).join('/'));
   }
 
-  async function copyDirectory(relativePath, extension, optional = false) {
+  async function copyDirectory(relativePath, extensions, optional = false) {
     const folder = join(source, relativePath);
     let info;
     try {
+      if (optional && dirname(relativePath) !== '.') {
+        const parent = await lstat(dirname(folder));
+        if (!parent.isDirectory() || parent.isSymbolicLink()) throw new Error('Invalid asset directory: ' + dirname(relativePath));
+      }
       info = await lstat(folder);
     } catch (error) {
       if (optional && error.code === 'ENOENT') return;
@@ -60,18 +64,19 @@ export async function prepareAssets(sourceRoot, commit, configRevision = 'local'
       if (entry.name.startsWith('.')) continue;
       const child = join(relativePath, entry.name);
       if (entry.isSymbolicLink()) throw new Error('Symlink in assets: ' + child);
-      if (entry.isDirectory()) await copyDirectory(child, extension);
-      else if (extname(entry.name) === extension) await copyAsset(child);
+      if (entry.isDirectory()) await copyDirectory(child, extensions);
+      else if (extensions.includes(extname(entry.name))) await copyAsset(child);
     }
   }
 
   await copyAsset('index.html');
-  for (const [folder, extension] of allowedExtensions) await copyDirectory(folder, extension);
+  for (const [folder, extension] of allowedExtensions) await copyDirectory(folder, [extension]);
+  await copyDirectory(join('assets', 'sites'), ['.webp', '.jpg', '.jpeg', '.png'], true);
   try {
     await copyAsset(join('replay_reference', 'replay_01.json'));
   } catch (error) {
     if (error.code !== 'ENOENT') throw error;
-    await copyDirectory('replay_reference', '.json', true);
+    await copyDirectory('replay_reference', ['.json'], true);
   }
   const htmlPath = join(output, 'index.html');
   let html = await readFile(htmlPath, 'utf8');

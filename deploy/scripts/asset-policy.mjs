@@ -7,6 +7,7 @@ import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 export const policy = JSON.parse(readFileSync(new URL('../asset-policy.json', import.meta.url), 'utf8'));
 export const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 export const policyVersion = digest(JSON.stringify(policy));
+export const isSiteScreenshot = name => /^assets\/sites\/.+\.(?:webp|jpe?g|png)$/.test(name);
 export async function filesIn(root, prefix = '') {
   const files = [];
   for (const entry of (await readdir(join(root, prefix), { withFileTypes: true })).sort((a,b) => a.name < b.name ? -1 : 1)) {

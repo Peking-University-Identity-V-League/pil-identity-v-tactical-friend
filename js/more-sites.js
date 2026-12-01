@@ -1,5 +1,5 @@
 import { translate } from './core/i18n.js';
-import { MORE_SITES } from './data/sites.js';
+import { MORE_SITE_CATEGORIES } from './data/sites.js';
 
 // 「更多网站」界面：按 js/data/sites.js 的配置渲染网站卡片。
 // 卡片结构：3:4 截图 + 网站名 + 网站链接 + 来源/前往 两个按钮。
@@ -49,10 +49,30 @@ function buildSiteCard(site) {
   return card;
 }
 
+function buildCategory({ id, titleKey, noteKey, sites }) {
+  const panel = document.createElement('section');
+  panel.className = 'more-sites-panel';
+  panel.dataset.siteCategory = id;
+  const title = document.createElement('h2');
+  title.className = 'ded-sec-title';
+  title.textContent = translate(titleKey);
+  const note = document.createElement('p');
+  note.className = 'more-sites-note';
+  note.textContent = translate(noteKey);
+  panel.append(title, note);
+  if (sites.length) {
+    const grid = document.createElement('div');
+    grid.className = 'site-grid';
+    grid.append(...sites.map(buildSiteCard));
+    panel.append(grid);
+  }
+  return panel;
+}
+
 export function renderMoreSites() {
-  const grid = document.getElementById('moreSitesGrid');
-  if (!grid) return;
-  grid.replaceChildren(...MORE_SITES.map(buildSiteCard));
+  const categories = document.getElementById('moreSitesCategories');
+  if (!categories) return;
+  categories.replaceChildren(...MORE_SITE_CATEGORIES.map(buildCategory));
 }
 
 renderMoreSites();

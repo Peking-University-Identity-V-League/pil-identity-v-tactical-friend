@@ -1,8 +1,8 @@
 // 「更多网站」界面的网站配置。
-// 新增网站：数组加一条记录 + assets/sites/ 下放一张 3:4 截图（webp，宽约 480px）
+// 新增网站：对应分类的 sites 数组加一条记录，并把截图放到 assets/sites/。
 // + 三语语言包各加 ui.moreSites.siteN.name / ui.moreSites.siteN.message。
 // name/message 走语言包；url（前往）与 source（来源）是数据，不入语言包。
-export const MORE_SITES = [
+const matchSites = [
   {
     img: 'assets/sites/site1.webp',
     nameKey: 'ui.moreSites.site1.name',
@@ -58,5 +58,47 @@ export const MORE_SITES = [
     msgKey: 'ui.moreSites.site8.message',
     url: 'https://cage-arena.app.workbuddy.host',
     source: 'https://www.bilibili.com/video/BV1jUaD6sE25',
+  },
+];
+
+export const MORE_SITE_CATEGORIES = [
+  {
+    id: 'pil',
+    titleKey: 'ui.moreSites.category.pil.title',
+    noteKey: 'ui.moreSites.category.pil.note',
+    sites: [
+      {
+        img: 'assets/sites/site_pil1.jpg',
+        nameKey: 'ui.moreSites.site_pil1.name',
+        msgKey: 'ui.moreSites.site_pil1.message',
+        url: 'https://pkuidv.com',
+        source: 'https://space.bilibili.com/449052844',
+      },
+      {
+        img: 'assets/sites/site_pil2.png',
+        nameKey: 'ui.moreSites.site_pil2.name',
+        msgKey: 'ui.moreSites.site_pil2.message',
+        url: 'https://pkuidv.com/lottery',
+        source: 'https://space.bilibili.com/449052844',
+      },
+    ],
+  },
+  {
+    id: 'match',
+    titleKey: 'ui.moreSites.category.match.title',
+    noteKey: 'ui.moreSites.note',
+    sites: matchSites,
+  },
+  {
+    id: 'entertainment',
+    titleKey: 'ui.moreSites.category.entertainment.title',
+    noteKey: 'ui.moreSites.note',
+    sites: [],
+  },
+  {
+    id: 'notes',
+    titleKey: 'ui.moreSites.category.notes.title',
+    noteKey: 'ui.moreSites.note',
+    sites: [],
   },
 ];

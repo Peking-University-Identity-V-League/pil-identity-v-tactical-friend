@@ -2627,6 +2627,10 @@ details.ded-card[open] > summary .arrow { transform: rotate(90deg); }
 .ded-law-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 
 /* ———— 更多网站界面 ———— */
+.more-sites-categories {
+  display: grid;
+  gap: 14px;
+}
 .more-sites-panel {
   background: var(--bg-card);
   border-radius: var(--radius-lg);
@@ -2644,16 +2648,21 @@ details.ded-card[open] > summary .arrow { transform: rotate(90deg); }
   background: linear-gradient(90deg, var(--primary), var(--secondary), var(--accent));
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
 }
+.more-sites-panel .ded-sec-title { margin-top: 0; }
 .more-sites-note {
-  margin: 0 0 16px;
+  margin: 0;
   font-size: 12px;
   line-height: 1.7;
   color: var(--text-secondary);
 }
 .site-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 14px;
+  margin-top: 16px;
+}
+@media (max-width: 1100px) {
+  .site-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 .site-card {
   display: flex;
@@ -2748,8 +2757,10 @@ details.ded-card[open] > summary .arrow { transform: rotate(90deg); }
   background: #fbbf24;
   border-color: transparent;
 }
+@media (max-width: 720px) {
+  .site-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+}
 @media (max-width: 480px) {
-  .site-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
   .site-card { padding: 8px; }
   .site-card-name { font-size: 12px; }
   .site-card-url { font-size: 10px; }

@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { brotliDecompressSync, gunzipSync } from 'node:zlib';
-import { cacheClass, digest, filesIn, policy, policyVersion } from './asset-policy.mjs';
+import { cacheClass, digest, filesIn, isSiteScreenshot, policy, policyVersion } from './asset-policy.mjs';
 import { inspectMapInventory, loadingHelpers, runtimeFiles, scenes } from './maps3d-inventory.mjs';
 
 export async function verifyPackage(output) {
@@ -14,7 +14,9 @@ export async function verifyPackage(output) {
   assert.equal(manifest.asset_version, metadata.asset_version);
   assert.equal(digest(JSON.stringify({ policy: policyVersion, files: metadata.asset_files })), metadata.asset_version);
   const disk = await filesIn(output);
-  assert.deepEqual(disk.sort(), [...Object.keys(manifest.files), 'asset-manifest.json'].flatMap(n => [n, n + '.gz', n + '.br']).sort(), 'Unexpected files or missing compression variants');
+  const expectedFiles = [...Object.keys(manifest.files), 'asset-manifest.json']
+    .flatMap(name => isSiteScreenshot(name) ? [name] : [name, name + '.gz', name + '.br']);
+  assert.deepEqual(disk.sort(), expectedFiles.sort(), 'Unexpected files or missing compression variants');
   assert.deepEqual(disk.filter(n => !/\.(gz|br)$/.test(n) && n !== 'asset-manifest.json').sort(), Object.keys(manifest.files).sort());
   let rawBytes = 0, gzipBytes = 0, brotliBytes = 0;
   for (const [name, row] of Object.entries(manifest.files)) {
@@ -23,6 +25,10 @@ export async function verifyPackage(output) {
     assert.equal(bytes.length, row.bytes);
     assert.equal(row.cache, cacheClass(name));
     rawBytes += bytes.length;
+    if (isSiteScreenshot(name)) {
+      assert.deepEqual(row.encodings, {});
+      continue;
+    }
     for (const [encoding, decompress] of [['gz', gunzipSync], ['br', brotliDecompressSync]]) {
       const compressed = await readFile(join(output, name + '.' + encoding));
       assert.equal(digest(compressed), row.encodings[encoding].sha256, name + ': sidecar hash');
