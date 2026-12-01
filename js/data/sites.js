@@ -3,61 +3,6 @@
 // + 三语语言包各加 ui.moreSites.siteN.name。
 // name 走语言包；url（前往）与 source（来源）是数据，不入语言包。
 // recommend: true 时显示推荐标识。
-const matchSites = [
-  {
-    img: 'assets/sites/site1.webp',
-    nameKey: 'ui.moreSites.site1.name',
-    recommend: true,
-    url: 'https://website.homeworkkun.top',
-    source: 'https://website.homeworkkun.top',
-  },
-  {
-    img: 'assets/sites/site_match_2.png',
-    nameKey: 'ui.moreSites.site_match_2.name',
-    recommend: true,
-    url: 'https://website.homeworkkun.top/WIKI/%E8%AE%A1%E7%AE%97%E5%99%A8',
-    source: 'https://website.homeworkkun.top',
-  },
-  {
-    img: 'assets/sites/site_match_3.png',
-    nameKey: 'ui.moreSites.site_match_3.name',
-    recommend: true,
-    url: 'https://hitbox.nor7on.com',
-    source: 'https://www.tiktok.com/@longing4ida/photo/7711877878891220255',
-  },
-  {
-    img: 'assets/sites/site7.webp',
-    nameKey: 'ui.moreSites.site7.name',
-    recommend: true,
-    url: 'https://www.bilibili.com/toy/dwrgqyxz/index.html',
-    source: 'https://www.bilibili.com/video/BV1QFW36LEqp',
-  },
-  {
-    img: 'assets/sites/site8.png',
-    nameKey: 'ui.moreSites.site8.name',
-    recommend: true,
-    url: 'https://cage-arena.app.workbuddy.host',
-    source: 'https://www.bilibili.com/video/BV1jUaD6sE25',
-  },
-  {
-    img: 'assets/sites/site_match_11.webp',
-    nameKey: 'ui.moreSites.site_match_11.name',
-    url: 'https://mimaji.ok.kimi.link',
-    source: 'https://v.douyin.com/YHVQ5T_W8Hc',
-  },
-  {
-    img: 'assets/sites/site_match_12.png',
-    nameKey: 'ui.moreSites.site_match_12.name',
-    url: 'https://idvmap.funnytools.top',
-    source: 'https://www.bilibili.com/video/BV1tfth63EoK',
-  },
-  {
-    img: 'assets/sites/site_match_13.png',
-    nameKey: 'ui.moreSites.site_match_13.name',
-    url: 'https://okwgit.github.io/Okw-IdentityV-tools',
-    source: 'https://xhslink.cn/o/3cBUz2mbnpn',
-  },
-];
 
 export const MORE_SITE_CATEGORIES = [
   {
@@ -68,6 +13,7 @@ export const MORE_SITE_CATEGORIES = [
       {
         img: 'assets/sites/site_pil1.jpg',
         nameKey: 'ui.moreSites.site_pil1.name',
+        recommend: true,
         url: 'https://pkuidv.com',
         source: 'https://space.bilibili.com/449052844',
       },
@@ -80,6 +26,7 @@ export const MORE_SITE_CATEGORIES = [
       {
         img: 'assets/sites/site_pil3.png',
         nameKey: 'ui.moreSites.site_pil3.name',
+        recommend: true,
         url: 'https://ivlforecast.cn',
         source: 'https://ivlforecast.cn',
       },
@@ -89,7 +36,81 @@ export const MORE_SITE_CATEGORIES = [
     id: 'match',
     titleKey: 'ui.moreSites.category.match.title',
     noteKey: 'ui.moreSites.note',
-    sites: matchSites,
+    sites: [
+      {
+        img: 'assets/sites/site_match_1.webp',
+        nameKey: 'ui.moreSites.site_match_1.name',
+        recommend: true,
+        url: 'https://website.homeworkkun.top',
+        source: 'https://website.homeworkkun.top',
+      },
+      {
+        img: 'assets/sites/site_match_2.png',
+        nameKey: 'ui.moreSites.site_match_2.name',
+        recommend: true,
+        url: 'https://website.homeworkkun.top/WIKI/%E8%A7%92%E8%89%B2%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA',
+        source: 'https://website.homeworkkun.top',
+      },
+      {
+        img: 'assets/sites/site_match_3.png',
+        nameKey: 'ui.moreSites.site_match_3.name',
+        recommend: true,
+        url: 'https://website.homeworkkun.top/%E8%83%9C%E7%8E%87%E6%95%B0%E6%8D%AE',
+        source: 'https://website.homeworkkun.top',
+      },
+      {
+        img: 'assets/sites/site_match_6.png',
+        nameKey: 'ui.moreSites.site_match_6.name',
+        recommend: true,
+        url: 'https://website.homeworkkun.top/WIKI/%E8%AE%A1%E7%AE%97%E5%99%A8',
+        source: 'https://website.homeworkkun.top',
+      },
+      {
+        img: 'assets/sites/site_match_7.png',
+        nameKey: 'ui.moreSites.site_match_7.name',
+        recommend: true,
+        url: 'https://hitbox.nor7on.com',
+        source: 'https://www.tiktok.com/@longing4ida/photo/7711877878891220255',
+      },
+      {
+        img: 'assets/sites/site_match_11.png',
+        nameKey: 'ui.moreSites.site_match_11.name',
+        recommend: true,
+        url: 'https://cage-arena.app.workbuddy.host',
+        source: 'https://www.bilibili.com/video/BV1jUaD6sE25',
+      },
+      {
+        img: 'assets/sites/site_match_16.webp',
+        nameKey: 'ui.moreSites.site_match_16.name',
+        recommend: true,
+        url: 'https://www.bilibili.com/toy/dwrgqyxz/index.html',
+        source: 'https://www.bilibili.com/video/BV1QFW36LEqp',
+      },
+      {
+        img: 'assets/sites/site_match_17.png',
+        nameKey: 'ui.moreSites.site_match_17.name',
+        url: 'https://v.douyin.com/0ZDexamgRcQ',
+        source: 'https://v.douyin.com/0ZDexamgRcQ',
+      },
+      {
+        img: 'assets/sites/site_match_21.webp',
+        nameKey: 'ui.moreSites.site_match_21.name',
+        url: 'https://mimaji.ok.kimi.link',
+        source: 'https://v.douyin.com/YHVQ5T_W8Hc',
+      },
+      {
+        img: 'assets/sites/site_match_22.png',
+        nameKey: 'ui.moreSites.site_match_22.name',
+        url: 'https://idvmap.funnytools.top',
+        source: 'https://www.bilibili.com/video/BV1tfth63EoK',
+      },
+      {
+        img: 'assets/sites/site_match_23.png',
+        nameKey: 'ui.moreSites.site_match_23.name',
+        url: 'https://okwgit.github.io/Okw-IdentityV-tools',
+        source: 'https://xhslink.cn/o/3cBUz2mbnpn',
+      },
+    ],
   },
   {
     id: 'banpick',
@@ -97,8 +118,8 @@ export const MORE_SITE_CATEGORIES = [
     noteKey: 'ui.moreSites.note',
     sites: [
       {
-        img: 'assets/sites/site6.webp',
-        nameKey: 'ui.moreSites.site6.name',
+        img: 'assets/sites/site_banpick_3.webp',
+        nameKey: 'ui.moreSites.site_banpick_3.name',
         recommend: true,
         url: 'https://ban.guojam.xyz',
         source: 'https://www.bilibili.com/video/BV166GP6yE1v',
@@ -132,6 +153,18 @@ export const MORE_SITE_CATEGORIES = [
         nameKey: 'ui.moreSites.site_banpick_7.name',
         url: 'https://v.douyin.com/4sY1hV1yLdI',
         source: 'https://v.douyin.com/4sY1hV1yLdI',
+      },
+      {
+        img: 'assets/sites/site_banpick_8.jpg',
+        nameKey: 'ui.moreSites.site_banpick_8.name',
+        url: 'https://www.bilibili.com/video/BV1q5yyz2Enz',
+        source: 'https://www.bilibili.com/video/BV1q5yyz2Enz',
+      },
+      {
+        img: 'assets/sites/site_banpick_9.png',
+        nameKey: 'ui.moreSites.site_banpick_9.name',
+        url: 'https://v.douyin.com/SEL6Q0HKn3Y',
+        source: 'https://v.douyin.com/SEL6Q0HKn3Y',
       },
     ],
   },
@@ -195,8 +228,8 @@ export const MORE_SITE_CATEGORIES = [
         source: 'https://www.bilibili.com/video/BV1sDGEz5E9g',
       },
       {
-        img: 'assets/sites/site3.webp',
-        nameKey: 'ui.moreSites.site3.name',
+        img: 'assets/sites/site_entertainment_2.webp',
+        nameKey: 'ui.moreSites.site_entertainment_2.name',
         recommend: true,
         url: 'https://idv.ethan0ne.com',
         source: 'https://www.bilibili.com/video/BV1YCctzDEGb',
@@ -215,6 +248,12 @@ export const MORE_SITE_CATEGORIES = [
         source: 'https://v.douyin.com/BY6SadnAAsM',
       },
       {
+        img: 'assets/sites/site_entertainment_5.png',
+        nameKey: 'ui.moreSites.site_entertainment_5.name',
+        url: 'https://website.homeworkkun.top/WIKI/%E6%97%B6%E8%A3%85%E7%A8%80%E6%9C%89%E5%BA%A6',
+        source: 'https://website.homeworkkun.top',
+      },  
+      {
         img: 'assets/sites/site_entertainment_6.jpg',
         nameKey: 'ui.moreSites.site_entertainment_6.name',
         url: 'https://xhslink.cn/o/12y4StwsJWV',
@@ -226,6 +265,12 @@ export const MORE_SITE_CATEGORIES = [
         url: 'https://www.xiaohongshu.com/s/poster?bgimg=https%3A%2F%2Fsns-redskillhub-s1.xhscdn.com%2Fred_app_image%2F1040g4m83287qlhkgmc305o8ntngg90ap43vmedo%3Fsign%3Ddcadc4a1aa6b016dd49f05bf5abe8ee9%26t%3D6cefb01f&xhsshare=&appuid=6117ede10000000001008159&apptime=1796111518&deeplink=xhsdiscover%3A%2F%2FminiTool%2F6a86e6bbb7bd4900156a3cdb%3Fsource%3Dh5%26page_key%3D28%26xhsMpScreenMode%3Dfull%26share_id%3Da47d08e22ac44bfd9e5de01c9e85734c%26share_channel%3Dcopy_link',
         source: 'https://xhslink.cn/o/9sphbZ7pvg2',
       },
+      {
+        img: 'assets/sites/site_entertainment_10.jpg',
+        nameKey: 'ui.moreSites.site_entertainment_10.name',
+        url: 'https://website.homeworkkun.top/WIKI/%E5%9B%BE%E7%89%87%E8%8E%B7%E5%8F%96/cangtou',
+        source: 'https://website.homeworkkun.top',
+      },  
       {
         img: 'assets/sites/site_entertainment_11.jpg',
         nameKey: 'ui.moreSites.site_entertainment_11.name',
@@ -239,23 +284,23 @@ export const MORE_SITE_CATEGORIES = [
         source: 'https://www.bilibili.com/video/BV18T1MzzEoY',
       },
       {
-        img: 'assets/sites/site_entertainment_13.jpg',
-        nameKey: 'ui.moreSites.site_entertainment_13.name',
+        img: 'assets/sites/site_entertainment_16.jpg',
+        nameKey: 'ui.moreSites.site_entertainment_16.name',
+        url: 'https://www.bilibili.com/video/BV1gCJD6yESK',
+        source: 'https://www.bilibili.com/video/BV1gCJD6yESK',
+      },
+      {
+        img: 'assets/sites/site_entertainment_17.jpg',
+        nameKey: 'ui.moreSites.site_entertainment_17.name',
         url: 'https://xhslink.cn/o/10kIL0MdZhR',
         source: 'https://xhslink.cn/o/10kIL0MdZhR',
       },
       {
-        img: 'assets/sites/site_entertainment_14.jpg',
-        nameKey: 'ui.moreSites.site_entertainment_14.name',
+        img: 'assets/sites/site_entertainment_21.jpg',
+        nameKey: 'ui.moreSites.site_entertainment_21.name',
         url: 'https://xhslink.cn/o/5syrmsgIvbb',
         source: 'https://xhslink.cn/o/5syrmsgIvbb',
       },
     ],
-  },
-  {
-    id: 'notes',
-    titleKey: 'ui.moreSites.category.notes.title',
-    noteKey: 'ui.moreSites.note',
-    sites: [],
   },
 ];
