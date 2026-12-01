@@ -1,19 +1,16 @@
 
-import { backHomeBtn, cipherDots, cipherRows, cipherText, currentMapTitle, currentMapTitleEn, hintDynamic, hintFixed, homeView, hunterInfo, hunterPixelCoord, hunterZoneName, lockCipherDist, lockCipherName, mapCanvas, mapImage, nextCipherBtn, prevCipherBtn, resetBtn, showToast, sideToggle, survivorInfo, tabBar, tacticView } from './core/dom.js';
-import { restoreRegionSel, saveRegionSel } from './core/persist.js';
-import { S } from './core/state.js';
-import { $, loadImageWithStatus, mountImageOverlays } from './core/utils.js';
-import { calculateLockCipher, calculateZoneCenters, cipherOf, ciphersCoordsRelative, mapsZonesRelative } from './data/geo.js';
-import { MAPS_DATA, getImageUrl } from './data/maps.js';
-import { COMMON_ICON_URL } from './data/items_common.js';
-import { ROLE_ICON_URLS, roleIcons, cipherIcon, CIPHER_ICON_URL, doorIcon } from './map-icons.js';
+import { cipherDots, cipherRows, cipherText, currentMapTitle, currentMapTitleEn, hintDynamic, hintFixed, hunterInfo, hunterPixelCoord, hunterZoneName, lockCipherDist, lockCipherName, mapCanvas, mapImage, selectView, nextCipherBtn, prevCipherBtn, resetBtn, showToast, sideToggle, survivorInfo } from '../core/dom.js';
+import { saveRegionSel } from '../core/persist.js';
+import { S } from '../core/state.js';
+import { $, loadImageWithStatus, mountImageOverlays } from '../core/utils.js';
+import { calculateLockCipher, calculateZoneCenters, cipherOf, ciphersCoordsRelative, mapsZonesRelative } from '../data/geo.js';
+import { MAPS_DATA, getImageUrl } from '../data/maps.js';
+import { COMMON_ICON_URL } from '../data/items_common.js';
+import { ROLE_ICON_URLS, roleIcons, cipherIcon, CIPHER_ICON_URL, doorIcon } from '../map-icons.js';
 import { selDisplay } from './region-settings.js';
 
-import { dedDataOf, showView, updateTabUi } from './shell.js';
-import { updateLawBtn } from './deduce.js';
-import { enterTactic, renderTacCiphers, tacResetTransient } from './core/tactic-loader.js';
 
-import { translate } from './core/i18n.js';
+import { translate } from '../core/i18n.js';
 
 export const { loading: loadingOverlay, error: imageError } =
   mountImageOverlays($('regionMapContainer'))
@@ -54,35 +51,7 @@ export function getImageDrawRect(canvasW, canvasH, mapId) {
   }
 }
 
-export function enterMap(mapId) {
-  selectMap(mapId);
-  S.currentTab = 'tactic';
-  showView(tacticView);
-  backHomeBtn.style.display = 'flex';
-  tabBar.style.display = 'flex';
-  tabBar.querySelector('[data-tab="deduce"]').style.display = dedDataOf(mapId) ? '' : 'none';
-  tacResetTransient();
-  updateTabUi();
-  enterTactic();
-  saveRegionSel();
-}
-
-export function backToHome() {
-  showView(homeView);
-  backHomeBtn.style.display = 'none';
-  tabBar.style.display = 'none';
-  S.currentTab = 'region';
-  updateTabUi();
-}
-
-export function selectMap(mapId) {
-  S.currentMapId = mapId
-  S.currentCipherIndex = 0
-
-  const map = MAPS_DATA[mapId]
-  currentMapTitle.textContent = map.mapName
-  currentMapTitleEn.textContent = map.mapNameEn
-
+export function prepareRegionMap(mapId) {
   const zones = mapsZonesRelative[mapId]
   S.survivorState = new Array(zones.length).fill(0)
   S.hunterState = new Array(zones.length).fill(0)
@@ -91,14 +60,18 @@ export function selectMap(mapId) {
   S.flagLock = false
   S.lockCipherIndex = -1
   S.selectedCipherIndex = -1
+}
 
-  restoreRegionSel(mapId) 
-
-  updateLawBtn()
-  updateCipherText()
-  updateCipherDots()
-  updateSelectionInfo() 
-  loadMapImage()
+export function enterRegion() {
+  const map = MAPS_DATA[S.currentMapId];
+  currentMapTitle.textContent = map.mapName;
+  currentMapTitleEn.textContent = map.mapNameEn;
+  updateCipherText();
+  updateCipherDots();
+  syncSideButtons();
+  updateLockCipher();
+  updateSelectionInfo();
+  loadMapImage();
 }
 
 export const regionImageState = { url: null, timer: null }
@@ -109,17 +82,20 @@ export let regionImgUrl = null
 export function loadMapImage() {
   const url = getImageUrl(S.currentMapId, S.currentCipherIndex)
   
-  if (url === regionImgUrl && canvasWidth > 0) { drawCanvas(); return }
+  if (url === regionImgUrl && mapImage.style.visibility === 'visible') {
+    resizeRegionCanvas();
+    return;
+  }
   regionImgUrl = url
   loadImageWithStatus({
-    url: getImageUrl(S.currentMapId, S.currentCipherIndex),
+    url,
     img: mapImage,
     loading: loadingOverlay,
     error: imageError,
     state: regionImageState,
     crossOrigin: true, 
-    onReady: () => { setMapContainerHeight(); initCanvas() },
-    onFail: setMapContainerHeight,
+    onReady: resizeRegionCanvas,
+    onFail: () => { if (selectView.getClientRects().length) setMapContainerHeight(); },
   })
 }
 
@@ -291,11 +267,7 @@ export function drawCipherRing(ctx, x, y, style) {
 
 export function toggleSide() {
   S.currentSide = S.currentSide === 1 ? -1 : 1
-
-  const btns = sideToggle.querySelectorAll('.side-btn')
-  btns.forEach((btn, idx) => {
-    btn.classList.toggle('active', idx === (S.currentSide === 1 ? 0 : 1))
-  })
+  syncSideButtons()
 
   S.chooseState = [...(S.currentSide === 1 ? S.survivorState : S.hunterState)]
   updateSelectionInfo()
@@ -303,6 +275,11 @@ export function toggleSide() {
   saveRegionSel() 
 }
 
+function syncSideButtons() {
+  sideToggle.querySelectorAll('.side-btn').forEach((btn, idx) => {
+    btn.classList.toggle('active', idx === (S.currentSide === 1 ? 0 : 1));
+  });
+}
 
 export function switchCipher(step) {
   const count = MAPS_DATA[S.currentMapId].cipherCombinations.length
@@ -317,7 +294,7 @@ export function switchCipher(step) {
 
 export function updateCipherText() {
   const count = MAPS_DATA[S.currentMapId].cipherCombinations.length
-  cipherText.textContent = translate("ui.tac.display.cipher.layout", { index: S.currentCipherIndex + 1, count: count })
+  cipherText.textContent = translate("ui.cipherAnalysis.region.nav.cipherGroup", { index: S.currentCipherIndex + 1, count: count })
 }
 
 export function updateCipherDots() {
@@ -392,7 +369,7 @@ export function handleMapClick(e) {
 export function changeStates(index) {
   if (S.currentSide > 0) {
     if (S.hunterState[index] < 0) {
-      showToast(translate("ui.sel.nav.note.false2"))
+      showToast(translate("ui.cipherAnalysis.region.nav.note.false2"))
       return
     }
     if (S.survivorState[index] > 0) {
@@ -407,7 +384,7 @@ export function changeStates(index) {
     }
   } else {
     if (S.survivorState[index] > 0) {
-      showToast(translate("ui.sel.nav.note.false1"))
+      showToast(translate("ui.cipherAnalysis.region.nav.note.false1"))
       return
     }
     if (S.hunterState[index] === 0) {
@@ -434,8 +411,8 @@ export function changeStates(index) {
 export function updateSelectionInfo() {
   const sCount = S.survivorState.filter(s => s > 0).length
   const hCount = S.hunterState.filter(s => s < 0).length
-  survivorInfo.textContent = translate("ui.sel.nav.status.survivor", { count: sCount })
-  hunterInfo.textContent = translate("ui.sel.nav.status.hunter", { count: hCount })
+  survivorInfo.textContent = translate("ui.cipherAnalysis.region.nav.status.survivor", { count: sCount })
+  hunterInfo.textContent = translate("ui.cipherAnalysis.region.nav.status.hunter", { count: hCount })
   updateDistancePanel()
 }
 
@@ -570,13 +547,14 @@ nextCipherBtn.addEventListener('click', () => switchCipher(1))
 
 resetBtn.addEventListener('click', resetSelection)
 
-backHomeBtn.addEventListener('click', backToHome)
-
 mapCanvas.addEventListener('click', handleMapClick)
 
+function resizeRegionCanvas() {
+  if (!selectView.getClientRects().length) return;
+  setMapContainerHeight();
+  initCanvas();
+}
+
 window.addEventListener('resize', () => {
-  if (mapImage.complete && mapImage.naturalWidth > 0) {
-    setMapContainerHeight()
-    initCanvas()
-  }
-})
+  if (mapImage.complete && mapImage.naturalWidth > 0) resizeRegionCanvas();
+});

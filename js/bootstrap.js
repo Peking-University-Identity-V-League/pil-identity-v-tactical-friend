@@ -23,7 +23,7 @@ async function startApplication() {
 
   const requestedMap = new URLSearchParams(window.location.search).get('map');
   if (/^[0-8]$/.test(requestedMap || '')) {
-    const { enterMap } = await import('./region.js');
+    const { enterMap } = await import('./shell.js');
     enterMap(Number(requestedMap));
     const clean = new URL(window.location.href);
     clean.searchParams.delete('map');
@@ -36,12 +36,11 @@ async function startApplication() {
       sessionStorage.removeItem(RESUME_VIEW_KEY);
     } catch { /* sessionStorage 不可用时静默跳过 */ }
     if (resume && Number.isInteger(resume.map) && resume.map >= 0 && resume.map <= 8) {
-      const { enterMap } = await import('./region.js');
+      const { enterMap, switchTab } = await import('./shell.js');
+      if (resume.analysisTool === 'region') S.cipherAnalysisTool = 'region';
       enterMap(resume.map);
-      if (resume.tab === 'deduce' || resume.tab === 'region') {
-        const { switchTab } = await import('./shell.js');
-        switchTab(resume.tab);
-      }
+      if (resume.tab === 'cipherAnalysis') switchTab(resume.tab);
+      else if (resume.tab === 'deduce' || resume.tab === 'region') switchTab('cipherAnalysis', resume.tab);
     }
   }
 
@@ -67,7 +66,7 @@ async function startApplication() {
           if (!homeView.classList.contains('active')) {
             try {
               sessionStorage.setItem(RESUME_VIEW_KEY,
-                JSON.stringify({ map: S.currentMapId, tab: S.currentTab }));
+                JSON.stringify({ map: S.currentMapId, tab: S.currentTab, analysisTool: S.cipherAnalysisTool }));
             } catch { /* sessionStorage 不可用时放弃恢复 */ }
           }
           changeLocale(locale);

@@ -14,6 +14,8 @@ export const toastMessage = $('toastMessage')
 
 export const homeView = $('homeView')
 
+export const cipherAnalysisView = $('cipherAnalysisView')
+
 export const selectView = $('selectView')
 
 export const homeMapGrid = $('homeMapGrid')

@@ -1,4 +1,4 @@
-import { TAC_LS_KEY, saveRegionSel } from './core/persist.js';
+import { TAC_LS_KEY, saveRegionSel } from '../core/persist.js';
 import { drawCanvas } from './region.js';
 
 export const SEL_DISPLAY_DEFAULT = { roleSize: 50, cipherSize: 5.2, doorSize: 6 };

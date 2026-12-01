@@ -2,9 +2,7 @@
 import { mapsZonesRelative } from '../data/geo.js';
 import { MAPS_DATA, rocketChairGroups } from '../data/maps.js';
 import { TAC_DISPLAY_DEFAULT, TAC_MEASURE_DEFAULT } from '../data/tactic-data.js';
-import { selDisplay } from '../region-settings.js';
-import { updateLockCipher } from '../region.js';
-import { sideToggle } from './dom.js';
+import { selDisplay } from '../cipher-analysis/region-settings.js';
 import { S } from './state.js';
 import { measureIdCounters, restoreMeasureReferences } from './measurements.js';
 
@@ -184,12 +182,8 @@ export function restoreRegionSel(mapId) {
   S.selectedCipherIndex = typeof r.sel === 'number' ? r.sel : -1;
   if (r.side === -1 || r.side === 1) {
     S.currentSide = r.side;
-    sideToggle.querySelectorAll('.side-btn').forEach((btn, idx) => {
-      btn.classList.toggle('active', idx === (S.currentSide === 1 ? 0 : 1));
-    });
   }
   S.chooseState = [...(S.currentSide === 1 ? S.survivorState : S.hunterState)];
-  updateLockCipher(); 
 }
 
 export const tacMeasureStyle = {

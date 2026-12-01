@@ -270,8 +270,8 @@ body:not(.has-tabs) .header-nav { display: none; }
 body.has-tabs .header-title { display: none; }
 .header-title { text-align: center; min-width: 0; }
 
-/* 冻结顶栏内的工具按钮组：仅战术面板页签显示，窄屏横向滚动 */
-.tac-top-tools {
+/* 冻结顶栏显示当前页签的工具按钮组，窄屏可横向滚动 */
+:is(.tac-top-tools, .cipher-analysis-tools) {
   display: none;
   align-items: center;
   gap: 6px;
@@ -280,9 +280,11 @@ body.has-tabs .header-title { display: none; }
   overflow-x: auto;
   scrollbar-width: none;
 }
-.tac-top-tools::-webkit-scrollbar { display: none; }
-body.tab-tactic .tac-top-tools { display: flex; }
-.tac-top-tools .tac-tool {
+:is(.tac-top-tools, .cipher-analysis-tools)::-webkit-scrollbar { display: none; }
+body.tab-tactic .tac-top-tools,
+body.tab-cipher-analysis .cipher-analysis-tools { display: flex; }
+body.tab-cipher-analysis .header-right { margin-inline-start: auto; }
+:is(.tac-top-tools, .cipher-analysis-tools) .tac-tool {
   flex: none;
   padding: 7px 12px;
   border-radius: 9px;
@@ -2107,11 +2109,7 @@ html[lang="vi-VN"] .coord-pair .coord-value {
   letter-spacing: 1px;
 }
 .tab-btn.active { color: #fff; }
-.tab-btn[data-tab="region"].active {
-  background: var(--active-grad);
-  box-shadow: 0 3px 13px var(--active-shadow), 0 0 0 1px rgba(255, 255, 255, 0.1);
-}
-.tab-btn[data-tab="deduce"].active {
+.tab-btn[data-tab="cipherAnalysis"].active {
   background: var(--active-grad);
   box-shadow: 0 3px 13px var(--active-shadow), 0 0 0 1px rgba(255, 255, 255, 0.1);
 }

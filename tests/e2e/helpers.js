@@ -48,7 +48,14 @@ export async function waitForSave(page) {
 }
 
 export const tool = (page, name) => page.locator(`.tac-tool[data-tool="${name}"]`).click();
-export const tab = (page, name) => page.locator(`.tab-btn[data-tab="${name}"]`).click();
+export async function tab(page, name) {
+  const analysis = name === 'region' || name === 'deduce';
+  await page.locator(`.tab-btn[data-tab="${analysis ? 'cipherAnalysis' : name}"]`).click();
+  if (analysis) {
+    const button = page.locator(`[data-analysis-tool="${name}"]`);
+    if (await button.getAttribute('aria-pressed') !== 'true') await button.click();
+  }
+}
 export async function pickRole(page, role) {
   const btn = page.locator(`.tac-role[data-role="${role}"]`);
   const boxId = await btn.evaluate((el) => el.parentElement.id);
@@ -84,7 +91,7 @@ export async function reloadMap(page, map = 0) {
 }
 
 export async function switchMap(page, map) {
-  await page.locator('.view.active .map-title-group').click();
+  await page.locator('.map-title-group:visible').click();
   await page.locator('.map-switch-item').nth(map).click();
 }
 

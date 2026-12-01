@@ -1,10 +1,9 @@
 
-import { deduceView, homeView, pageSubtitle, pageTitle, selectView, showToast, tabBar, tacticView } from './core/dom.js';
-import { saveRegionSel } from './core/persist.js';
+import { backHomeBtn, cipherAnalysisView, homeView, pageSubtitle, pageTitle, showToast, tabBar, tacticView } from './core/dom.js';
+import { restoreRegionSel, saveRegionSel } from './core/persist.js';
 import { S } from './core/state.js';
 import { MAPS_DATA } from './data/maps.js';
-import { enterDeduce } from './deduce.js';
-import { checkLock, drawCanvas, loadMapImage, selectMap, updateCipherDots, updateCipherText } from './region.js';
+import { enterCipherAnalysis, prepareCipherAnalysisMap } from './cipher-analysis/index.js';
 import { enterTactic, tacResetTransient } from './core/tactic-loader.js';
 
 
@@ -12,41 +11,54 @@ import { translate, translateEn } from './core/i18n.js';
 
 export const TAB_TITLES = {
   tactic: [translate("ui.tac.title"), translateEn("ui.tac.title")],
-  region: [translate("ui.sel.title"), translateEn("ui.sel.title")],
-  deduce: [translate("ui.ded.title"), translateEn("ui.ded.title")],
+  cipherAnalysis: [translate('ui.cipherAnalysis.title'), translateEn('ui.cipherAnalysis.title')],
 };
 
 export const HOME_TITLE = [translate("ui.title"), translateEn("ui.title")];
 
 
-export const dedDataOf = (mapId) => (MAPS_DATA[mapId] ? MAPS_DATA[mapId].deduction : null);
-
-
 export function showView(view) {
-  [homeView, tacticView, selectView, deduceView]
+  [homeView, tacticView, cipherAnalysisView]
     .forEach((v) => v.classList.toggle('active', v === view))
   window.scrollTo({ top: 0, behavior: 'instant' })
 }
 
 
-export function switchTab(tab) {
-  if (tab === 'deduce' && !dedDataOf(S.currentMapId)) return;
+export function switchTab(tab, analysisTool) {
+  if (tab !== 'tactic' && tab !== 'cipherAnalysis') return;
   S.currentTab = tab;
-  showView(tab === 'region' ? selectView
-    : tab === 'deduce' ? deduceView : tacticView);
-  
-  if (tab === 'region') {
-    updateCipherText();
-    updateCipherDots();
-    checkLock(); 
-    drawCanvas();
-    loadMapImage();
-  }
-  if (tab === 'deduce') enterDeduce();
-  if (tab === 'tactic') enterTactic();
+  showView(tab === 'cipherAnalysis' ? cipherAnalysisView : tacticView);
+  if (tab === 'cipherAnalysis') enterCipherAnalysis(analysisTool);
+  else enterTactic();
   updateTabUi();
 }
 
+function selectMap(mapId) {
+  S.currentMapId = mapId;
+  S.currentCipherIndex = 0;
+  prepareCipherAnalysisMap(mapId);
+  restoreRegionSel(mapId);
+}
+
+export function enterMap(mapId) {
+  if (!MAPS_DATA[mapId]) return;
+  selectMap(mapId);
+  backHomeBtn.style.display = 'flex';
+  tabBar.style.display = 'flex';
+  tacResetTransient();
+  switchTab('tactic');
+  saveRegionSel();
+}
+
+export function backToHome() {
+  showView(homeView);
+  backHomeBtn.style.display = 'none';
+  tabBar.style.display = 'none';
+  S.currentTab = null;
+  updateTabUi();
+}
+
+backHomeBtn.addEventListener('click', backToHome);
 
 export function updateTabUi() {
   tabBar.querySelectorAll('.tab-btn').forEach((btn) => {
@@ -55,6 +67,7 @@ export function updateTabUi() {
   const tabsVisible = tabBar.style.display !== 'none';
   document.body.classList.toggle('has-tabs', tabsVisible);
   document.body.classList.toggle('tab-tactic', tabsVisible && S.currentTab === 'tactic');
+  document.body.classList.toggle('tab-cipher-analysis', tabsVisible && S.currentTab === 'cipherAnalysis');
   const [zh, en] = tabsVisible ? TAB_TITLES[S.currentTab] : HOME_TITLE;
   pageTitle.textContent = zh;
   pageSubtitle.textContent = en;
@@ -122,12 +135,8 @@ export function switchMap(mapId) {
   
   tacResetTransient(); 
   
-  const hasDed = !!dedDataOf(mapId)
-  tabBar.querySelector('[data-tab="deduce"]').style.display = hasDed ? '' : 'none'
-  if (S.currentTab === 'deduce' && !hasDed) S.currentTab = 'region'
-  if (S.currentTab === 'deduce') enterDeduce()
+  if (S.currentTab === 'cipherAnalysis') enterCipherAnalysis()
   else if (S.currentTab === 'tactic') enterTactic()
-  else { checkLock(); drawCanvas() }
   updateTabUi()
   saveRegionSel() 
   showToast(translate("ui.nav.map.note", { name: MAPS_DATA[mapId].mapName }))
