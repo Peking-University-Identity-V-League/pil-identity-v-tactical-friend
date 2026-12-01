@@ -2626,19 +2626,100 @@ details.ded-card[open] > summary .arrow { transform: rotate(90deg); }
 .ded-rules li { font-size: 12px; line-height: 1.6; }
 .ded-law-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 
-.ded-more-body { margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
-.ded-more-intro {
-  margin: 0;
-  font-size: 11px;
+/* ———— 更多网站界面 ———— */
+.more-sites-panel {
+  background: var(--bg-card);
+  border-radius: var(--radius-lg);
+  padding: 19px;
+  backdrop-filter: blur(20px);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-lg);
+  position: relative;
+  overflow: hidden;
+}
+.more-sites-panel::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, var(--primary), var(--secondary), var(--accent));
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+.more-sites-note {
+  margin: 0 0 16px;
+  font-size: 12px;
   line-height: 1.7;
   color: var(--text-secondary);
 }
-.ded-more-grid { display: grid; grid-template-columns: repeat(2, max-content); gap: 8px 10px; justify-content: start; }
-.ded-more-cell {
+.site-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 14px;
+}
+.site-card {
   display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.site-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--border-hover);
+  box-shadow: var(--shadow-lg), var(--shadow-glow-primary);
+}
+.site-card-img-wrap {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: linear-gradient(135deg, var(--btn-bg), var(--bg-hover));
+  line-height: 0;
+}
+.site-card-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  opacity: 0.9;
+  transition: all 0.5s ease;
+}
+.site-card:hover .site-card-img { transform: scale(1.05); opacity: 1; }
+.site-card-name {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  color: var(--text);
+  text-align: center;
+}
+.site-card-url {
+  display: block;
+  font-size: 11px;
+  font-family: 'Courier New', monospace;
+  color: var(--text-muted);
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color 0.2s;
+}
+.site-card-url:hover { color: var(--hover-text); text-decoration: underline; }
+.site-card-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 2px;
+}
+.site-btn {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 7px 12px;
+  padding: 7px 10px;
   border-radius: 12px;
   font-size: 11px;
   font-weight: 700;
@@ -2647,30 +2728,35 @@ details.ded-card[open] > summary .arrow { transform: rotate(90deg); }
   white-space: nowrap;
   transition: all 0.25s ease;
 }
-.ded-more-name {
-  grid-column: 1;
-  justify-self: stretch;
+.site-btn-source {
   color: var(--more-name-text);
   border: 1px solid var(--more-name-border);
   background: var(--more-name-bg);
 }
-.ded-more-name:hover {
+.site-btn-source:hover {
   color: var(--more-name-hover-text);
   background: var(--more-name-hover-bg);
   border-color: transparent;
 }
-.ded-more-go {
-  grid-column: 2;
-  justify-self: stretch;
-  min-width: 92px;
+.site-btn-go {
   color: var(--accent);
   border: 1px solid rgba(251, 191, 36, 0.35);
   background: rgba(251, 191, 36, 0.08);
 }
-.ded-more-go:hover {
+.site-btn-go:hover {
   color: #1a1300;
   background: #fbbf24;
   border-color: transparent;
+}
+@media (max-width: 480px) {
+  .site-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .site-card { padding: 8px; }
+  .site-card-name { font-size: 12px; }
+  .site-card-url { font-size: 10px; }
+}
+@media (hover: none) {
+  .site-card:hover { transform: none; }
+  .site-card:hover .site-card-img { transform: none; }
 }
 .ded-rules .rule-title { color: var(--row-text); font-weight: 500; }
 .ded-rules .rule-text { color: var(--text-secondary); }

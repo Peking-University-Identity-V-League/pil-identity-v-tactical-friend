@@ -16,6 +16,8 @@ export const homeView = $('homeView')
 
 export const cipherAnalysisView = $('cipherAnalysisView')
 
+export const moreSitesView = $('moreSitesView')
+
 export const selectView = $('selectView')
 
 export const homeMapGrid = $('homeMapGrid')

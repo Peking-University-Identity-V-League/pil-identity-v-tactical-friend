@@ -1,10 +1,11 @@
 
-import { backHomeBtn, cipherAnalysisView, homeView, pageSubtitle, pageTitle, showToast, tabBar, tacticView } from './core/dom.js';
+import { backHomeBtn, cipherAnalysisView, homeView, moreSitesView, pageSubtitle, pageTitle, showToast, tabBar, tacticView } from './core/dom.js';
 import { restoreRegionSel, saveRegionSel } from './core/persist.js';
 import { S } from './core/state.js';
 import { MAPS_DATA } from './data/maps.js';
 import { enterCipherAnalysis, prepareCipherAnalysisMap } from './cipher-analysis/index.js';
 import { enterTactic, tacResetTransient } from './core/tactic-loader.js';
+import './more-sites.js';
 
 
 import { translate, translateEn } from './core/i18n.js';
@@ -12,24 +13,26 @@ import { translate, translateEn } from './core/i18n.js';
 export const TAB_TITLES = {
   tactic: [translate("ui.tac.title"), translateEn("ui.tac.title")],
   cipherAnalysis: [translate('ui.cipherAnalysis.title'), translateEn('ui.cipherAnalysis.title')],
+  moreSites: [translate('ui.moreSites.title'), translateEn('ui.moreSites.title')],
 };
 
 export const HOME_TITLE = [translate("ui.title"), translateEn("ui.title")];
 
 
 export function showView(view) {
-  [homeView, tacticView, cipherAnalysisView]
+  [homeView, tacticView, cipherAnalysisView, moreSitesView]
     .forEach((v) => v.classList.toggle('active', v === view))
   window.scrollTo({ top: 0, behavior: 'instant' })
 }
 
 
 export function switchTab(tab, analysisTool) {
-  if (tab !== 'tactic' && tab !== 'cipherAnalysis') return;
+  if (tab !== 'tactic' && tab !== 'cipherAnalysis' && tab !== 'moreSites') return;
   S.currentTab = tab;
-  showView(tab === 'cipherAnalysis' ? cipherAnalysisView : tacticView);
+  showView(tab === 'cipherAnalysis' ? cipherAnalysisView
+    : tab === 'moreSites' ? moreSitesView : tacticView);
   if (tab === 'cipherAnalysis') enterCipherAnalysis(analysisTool);
-  else enterTactic();
+  else if (tab === 'tactic') enterTactic();
   updateTabUi();
 }
 
@@ -68,6 +71,7 @@ export function updateTabUi() {
   document.body.classList.toggle('has-tabs', tabsVisible);
   document.body.classList.toggle('tab-tactic', tabsVisible && S.currentTab === 'tactic');
   document.body.classList.toggle('tab-cipher-analysis', tabsVisible && S.currentTab === 'cipherAnalysis');
+  document.body.classList.toggle('tab-more-sites', tabsVisible && S.currentTab === 'moreSites');
   const [zh, en] = tabsVisible ? TAB_TITLES[S.currentTab] : HOME_TITLE;
   pageTitle.textContent = zh;
   pageSubtitle.textContent = en;

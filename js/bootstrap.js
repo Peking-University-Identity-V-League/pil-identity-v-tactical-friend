@@ -41,6 +41,7 @@ async function startApplication() {
       enterMap(resume.map);
       if (resume.tab === 'cipherAnalysis') switchTab(resume.tab);
       else if (resume.tab === 'deduce' || resume.tab === 'region') switchTab('cipherAnalysis', resume.tab);
+      else if (resume.tab === 'moreSites') switchTab('moreSites');
     }
   }
 
