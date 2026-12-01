@@ -15,8 +15,8 @@ test('more sites highlights its tab and groups sites into six desktop columns', 
   await expect(page.locator('#cipherAnalysisView')).toBeHidden();
 
   const categories = page.locator('#moreSitesCategories .more-sites-panel');
-  await expect(categories.getByRole('heading')).toHaveText(MORE_SITE_CATEGORIES.map(({ titleKey }) => labels[titleKey]));
-  const pil = categories.filter({ has: page.getByRole('heading', { name: '北京大学第五人格赛事出品' }) });
+  await expect(categories.locator('summary .ded-sec-zh')).toHaveText(MORE_SITE_CATEGORIES.map(({ titleKey }) => labels[titleKey]));
+  const pil = page.locator('[data-site-category="pil"]');
   await expect(pil.locator('.more-sites-note')).toHaveText('北京大学第五人格赛事（PIL）出品的网站');
   await expect(pil.locator('.site-btn-go[href="https://pkuidv.com"]')).toHaveCount(1);
   await expect(pil.locator('.site-btn-go[href="https://pkuidv.com/lottery"]')).toHaveCount(1);
@@ -33,6 +33,15 @@ test('more sites highlights its tab and groups sites into six desktop columns', 
   const matchGrid = page.locator('[data-site-category="match"] .site-grid');
   const cards = matchGrid.locator('.site-card');
   expect(await matchGrid.evaluate(grid => getComputedStyle(grid).gridTemplateColumns.split(' ').length)).toBe(6);
+
+  await expect(pil).toHaveJSProperty('open', true);
+  await pil.locator('summary').click();
+  await expect(pil).toHaveJSProperty('open', false);
+  await expect(pil.locator('.more-sites-note')).toBeHidden();
+  await expect(pil.locator('.site-grid')).toBeHidden();
+  await expect(matchGrid).toBeVisible();
+  await pil.locator('summary').click();
+  await expect(pil.locator('.site-grid')).toBeVisible();
 
   const first = cards.first();
   await expect(first.locator('.site-card-img')).toHaveAttribute('src', /assets\/sites\/site1\.webp$/);

@@ -2632,25 +2632,12 @@ details.ded-card[open] > summary .arrow { transform: rotate(90deg); }
   gap: 14px;
 }
 .more-sites-panel {
-  background: var(--bg-card);
-  border-radius: var(--radius-lg);
   padding: 19px;
-  backdrop-filter: blur(20px);
-  border: 1px solid var(--border);
   box-shadow: var(--shadow-lg);
-  position: relative;
-  overflow: hidden;
 }
-.more-sites-panel::before {
-  content: '';
-  position: absolute;
-  top: 0; left: 0; right: 0; height: 2px;
-  background: linear-gradient(90deg, var(--primary), var(--secondary), var(--accent));
-  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-}
-.more-sites-panel .ded-sec-title { margin-top: 0; }
+.more-sites-panel > summary .ded-sec-title { margin: 0; }
 .more-sites-note {
-  margin: 0;
+  margin: 12px 0 0;
   font-size: 12px;
   line-height: 1.7;
   color: var(--text-secondary);

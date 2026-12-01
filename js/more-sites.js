@@ -1,4 +1,4 @@
-import { translate } from './core/i18n.js';
+import { translate, translateEn } from './core/i18n.js';
 import { MORE_SITE_CATEGORIES } from './data/sites.js';
 
 // 「更多网站」界面：按 js/data/sites.js 的配置渲染网站卡片。
@@ -62,16 +62,29 @@ function buildSiteCard(site, index) {
 }
 
 function buildCategory({ id, titleKey, noteKey, sites }) {
-  const panel = document.createElement('section');
-  panel.className = 'more-sites-panel';
+  const panel = document.createElement('details');
+  panel.className = 'ded-card more-sites-panel';
   panel.dataset.siteCategory = id;
-  const title = document.createElement('h2');
+  panel.open = true;
+  const summary = document.createElement('summary');
+  const title = document.createElement('span');
   title.className = 'ded-sec-title';
-  title.textContent = translate(titleKey);
+  const localizedTitle = document.createElement('span');
+  localizedTitle.className = 'ded-sec-zh';
+  localizedTitle.textContent = translate(titleKey);
+  const englishTitle = document.createElement('span');
+  englishTitle.className = 'ded-sec-en';
+  englishTitle.textContent = translateEn(titleKey);
+  title.append(localizedTitle, englishTitle);
+  const arrow = document.createElement('span');
+  arrow.className = 'arrow';
+  arrow.setAttribute('aria-hidden', 'true');
+  arrow.textContent = '▶';
+  summary.append(title, arrow);
   const note = document.createElement('p');
   note.className = 'more-sites-note';
   note.textContent = translate(noteKey);
-  panel.append(title, note);
+  panel.append(summary, note);
   if (sites.length) {
     const grid = document.createElement('div');
     grid.className = 'site-grid';
