@@ -115,6 +115,7 @@ import {
   tacItemByIid,
   tacItemMetersToPercent,
   tacLinkPartner,
+  tacMirrorParts,
   tacRangeEntries,
   tacRingSvg,
   tacSameLinkable,
@@ -1117,12 +1118,37 @@ function switchTacSpawnDuoHunter(step) {
   saveRegionSel();
 }
 
+const tacMirrorLines = [];
+
+function tacMirrorLineAnchor(obj) {
+  const selector = obj.tid != null ? `.tac-token[data-tid="${obj.tid}"]`
+    : `:is(.tac-item-circle, .tac-item-pin)[data-idx="${tacBoard().items.indexOf(obj)}"]`;
+  return { obj, el: tacMapWrap.querySelector(selector) };
+}
+
+export function updateTacMirrorLines() {
+  if (!tacMirrorLines.length) return;
+  const { width, height } = tacArrowSvg.viewBox.baseVal;
+  // Read the displayed positions, which animation changes without editing the board.
+  const setEndpoint = (line, i, { obj, el }) => {
+    const x = el ? parseFloat(el.style.left) / 100 : obj.x;
+    const y = el ? parseFloat(el.style.top) / 100 : obj.y;
+    line.setAttribute(`x${i}`, x * width);
+    line.setAttribute(`y${i}`, y * height);
+  };
+  for (const { line, from, water } of tacMirrorLines) {
+    setEndpoint(line, 1, from);
+    setEndpoint(line, 2, water);
+  }
+}
+
 function renderTacArrows() {
   const W = tacRot.clientWidth || tacMapWrap.clientWidth;
   const H = tacRot.clientHeight || tacMapWrap.clientHeight;
   if (!W || !H) return;
   tacArrowSvg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   tacArrowSvg.innerHTML = '';
+  tacMirrorLines.length = 0;
 
 
   // 同种连线（移行/音符/雕像）：按显式配对渲染；祭司通道等无 linkMaxM 的按创建顺序两两成对
@@ -1179,25 +1205,25 @@ function renderTacArrows() {
 
 
   {
-    const drawLine = (a, b) => {
+    const drawLine = (from, water, kind) => {
       const line = document.createElementNS(TAC_SVG_NS, 'line');
-      line.setAttribute('x1', a.x * W); line.setAttribute('y1', a.y * H);
-      line.setAttribute('x2', b.x * W); line.setAttribute('y2', b.y * H);
+      line.dataset.mirrorLink = kind;
       line.setAttribute('stroke', '#7dd3fc');
       line.setAttribute('stroke-width', 2);
       line.setAttribute('stroke-linecap', 'round');
+      tacMirrorLines.push({ line, from: tacMirrorLineAnchor(from), water });
       tacArrowSvg.appendChild(line);
     };
     // 每一对相连的红夫人/水镜都画线（多对互不干扰）
     tacBoard().items.forEach((aq) => {
       if (aq.kind !== 'aquaMirror' || aq.linkTid == null || aq.linkShow === false) return;
-      const tk = tacTokenByTid(aq.linkTid);
-      if (!tk || tk.linkShow === false) return;
-      drawLine(tk, aq);
-      const mi = tacBoard().items.find((it) => it.kind === 'mirrorImage'
-        && (it.aqIid == null || it.aqIid === aq.iid));
-      if (mi) drawLine(mi, aq);
+      const pair = tacMirrorParts(aq);
+      if (!pair || pair.bq.linkShow === false) return;
+      const water = tacMirrorLineAnchor(aq);
+      drawLine(pair.bq, water, 'queen');
+      if (pair.mi) drawLine(pair.mi, water, 'image');
     });
+    updateTacMirrorLines();
   }
 
 

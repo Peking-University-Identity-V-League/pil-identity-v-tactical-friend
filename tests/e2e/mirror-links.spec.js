@@ -47,6 +47,26 @@ test('mirror animation reflects planned paths, survives mode changes and edits i
   const path = page.locator('.tac-anim-path:not(.tac-anim-peer)');
   const reflectedPath = page.locator('.tac-anim-path.tac-anim-peer');
   const xy = (locator) => locator.evaluate((el) => [parseFloat(el.style.left) / 100, parseFloat(el.style.top) / 100]);
+  const assertLinks = async () => {
+    const endpoints = await page.locator('#tacArrowSvg').evaluate((svg) => {
+      const { width, height } = svg.viewBox.baseVal;
+      const map = svg.closest('#tacMapWrap');
+      const position = (selector) => {
+        const { left, top } = map.querySelector(selector).style;
+        return [parseFloat(left) * width / 100, parseFloat(top) * height / 100];
+      };
+      const water = position('[data-idx][title="水镜"]');
+      return Array.from(svg.querySelectorAll('line[data-mirror-link]'), (line) => {
+        const from = line.dataset.mirrorLink === 'queen' ? '.tac-token' : '[data-idx][title="镜像"]';
+        const actual = ['x1', 'y1', 'x2', 'y2'].map((attr) => Number(line.getAttribute(attr)));
+        return [actual, [...position(from), ...water]];
+      });
+    });
+    expect(endpoints).toHaveLength(2);
+    for (const [actual, expected] of endpoints) {
+      actual.forEach((value, index) => expect(value).toBeCloseTo(expected[index], 8));
+    }
+  };
   const pathPoints = (locator) => locator.evaluate((el) => el.getAttribute('points').split(' ')
     .map((pair) => pair.split(',').map(Number)));
   const assertPaths = async (fixed) => {
@@ -95,6 +115,14 @@ test('mirror animation reflects planned paths, survives mode changes and edits i
   const water = (await state(page)).items.find((item) => item.kind === 'aquaMirror');
   expect(hunter[0] + mirror[0]).toBeCloseTo(2 * water.x, 5);
   expect(hunter[1]).toBeCloseTo(mirror[1], 4);
+  await assertLinks();
+  const play = page.locator('.tac-anim-play-btn');
+  await play.click();
+  await expect.poll(async () => (await xy(icon))[0]).toBeGreaterThan(0.33);
+  await assertLinks();
+  await play.click();
+  await expect.poll(async () => (await xy(icon))[0]).toBeCloseTo(0.3, 3);
+  await assertLinks();
   const timeInputs = page.locator('.tac-anim-pt input.tac-anim-num');
   for (const [i, time] of [[1, '0.2'], [2, '0.4']]) {
     await timeInputs.nth(i).evaluate((el, value) => {
@@ -105,6 +133,7 @@ test('mirror animation reflects planned paths, survives mode changes and edits i
   await page.locator('.tac-anim-play-btn').click();
   await expect.poll(async () => (await xy(icon))[0]).toBeCloseTo(0.32, 3);
   await expect.poll(async () => (await xy(image))[0]).toBeCloseTo(0.68, 3);
+  await assertLinks();
 
   await tool(page, 'select');
   await clickPoint(page, 0.3, 0.3);

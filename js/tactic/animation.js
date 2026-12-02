@@ -16,7 +16,7 @@ import { S } from '../core/state.js';
 import { MAPS_DATA } from '../data/maps.js';
 import { TAC_ROLES } from '../data/roles.js';
 import { TAC_MOVEMENT_BUFFS, TAC_MOVEMENT_SURVIVOR } from '../data/tactic-data.js';
-import { renderTacBoard, tacLayer } from './board.js';
+import { renderTacBoard, tacLayer, updateTacMirrorLines } from './board.js';
 import {
   renderTacManage,
   setTacManageSel,
@@ -269,6 +269,7 @@ function tacAnimRestorePair(obj) {
   tacAnimPlace(obj, obj);
   const partner = tacAnimPartner(obj);
   if (partner) tacAnimPlace(partner, partner);
+  updateTacMirrorLines();
 }
 
 // 停止播放；restore=true 时把 DOM 位置还原到造物真实坐标
@@ -327,6 +328,7 @@ function tacTimelineApply(t) {
     const { x, y } = pair ? tacMirrorReflection(pair.aq, pair.bq)(pos) : pos;
     tacAnimSetElPos(kind, ref, x, y);
   });
+  updateTacMirrorLines();
 }
 
 function tacTimelineSyncUI(total) {
@@ -384,6 +386,7 @@ function tacTimelineStop(restore) {
   tacTimeline.playing = false;
   if (restore) {
     tacTimelineEntries().forEach((e) => tacAnimSetElPos(e.kind, e.ref, e.obj.x, e.obj.y));
+    updateTacMirrorLines();
   }
   if (wasPlaying || restore) renderTacTimeline();
 }
@@ -436,6 +439,7 @@ function tacAnimPlayStart() {
     const livePair = tacAnimMirrorPair(pair?.bq ?? obj);
     tacAnimPlace(livePair?.bq ?? pair?.bq ?? obj, pos);
     if (livePair) tacAnimPlace(livePair.mi, tacMirrorReflection(livePair.aq, livePair.bq)(pos));
+    updateTacMirrorLines();
     if (pos.done) { tacAnimStop(false); return; }
     tacAnimPlay.raf = requestAnimationFrame(step);
   };
