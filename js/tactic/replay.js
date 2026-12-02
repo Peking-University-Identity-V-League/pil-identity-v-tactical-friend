@@ -198,6 +198,8 @@ function elapsedTime(replay, at) {
   return Math.round((at - replay.playbackStart) * 1000) / 1000;
 }
 
+const interpolatedRoleObjects = new Set(['cueBall', 'swarmOfInsects', 'sculpture', 'sculptureOfNobility']);
+
 function floorIndex(points, target, timestamp = point => point[0]) {
   let lo = 0, hi = points.length;
   while (lo < hi) {
@@ -722,7 +724,7 @@ function render() {
       const index = floorIndex(positions, time);
       const [sampleTime, x, y] = positions[index];
       const next = positions[index + 1];
-      if ((node.type === 'cueBall' || node.type === 'swarmOfInsects') && next && next[0] > sampleTime) {
+      if (interpolatedRoleObjects.has(node.type) && next && next[0] > sampleTime) {
         const amount = (time - sampleTime) / (next[0] - sampleTime);
         point = [x + amount * (next[1] - x), y + amount * (next[2] - y)];
       } else point = [x, y];

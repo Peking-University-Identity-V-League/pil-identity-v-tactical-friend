@@ -202,6 +202,26 @@ function files({ zoneSelection = true, attachments = false, cageEvents = [], swa
     ] } }],
     [1007, { et: 1055, destroy_uid: 30 }],
   ] : [];
+  const statueSpawn = (time, uid, unitType, xy, component) => [time, { et: 10999, data: {
+    func: 'create_unit_client', args: [{ info: {
+      unit_type: unitType, uid, owner_uid: 1, pos: world(xy),
+      combat: { components: { [component]: { shadow_instance_id: uid + 100 } } },
+    } }],
+  } }];
+  const statueEvents = sculptor ? [
+    statueSpawn(1005.6, 41, 312, [390, 500], 151),
+    statueSpawn(1005.6, 42, 313, [550, 500], 151),
+    [1006.4, { et: 10999, data: { func: 'handle_statue_event', args: [{
+      key: 'sync_statue_pos', uid2pos: { 41: world([465, 500]), 42: world([475, 500]) },
+    }] } }],
+    statueSpawn(1006.5, 43, 314, [470, 500], '.unit_character.butcher.sculptor.StatueComponent'),
+    [1006.5, { et: 1055, destroy_uid: 41 }],
+    [1006.5, { et: 1055, destroy_uid: 42 }],
+    [1006.9, { et: 10999, data: { func: 'handle_statue_event', id: 143, args: [{
+      key: 'change_direction', position: world([580, 500]),
+    }] } }],
+    [1007.3, { et: 1055, destroy_uid: 43 }],
+  ] : [];
   const mirrorEvents = bloodyQueen ? [
     [1005.5, { et: 439, key: 'create', info: {
       uid: 30, unit_type: 246, owner_uid: 1, pos: world([650, 700]), direction: [1, 0, 0], duration: 13,
@@ -254,7 +274,7 @@ function files({ zoneSelection = true, attachments = false, cageEvents = [], swa
         battle_event: [
           ...intro, ...moves, ...cipherEvents, ...gateEvents, ...attachmentEvents, ...cageEvents,
           ...swarmEvents, ...backstepEvents, ...eliminationEvents, ...foolsGoldEvents, ...propEvents, ...dashEvents, ...musicboxEvents,
-          ...graveyardEvents, ...mirrorEvents, ...harpoonEvents,
+          ...graveyardEvents, ...statueEvents, ...mirrorEvents, ...harpoonEvents,
         ]
           .sort((a, b) => a[0] - b[0]) }],
     },
@@ -809,6 +829,44 @@ test('the graveyard range is centered on the landed chisel until it is destroyed
   await expect(range).toBeHidden();
   await seek('6.5');
   await expect(range).toBeVisible();
+});
+
+test('statues move from their recorded positions and are replaced by the combined statue', async ({ page }, testInfo) => {
+  await tool(page, 'replay');
+  const folder = await writeReplayFolder(testInfo, 'statues', files({ sculptor: true }));
+  await page.locator('#tacReplayFolder').setInputFiles(folder);
+  await page.locator('#tacReplayStart').click();
+  await expect(page.locator('#tacReplayTimeline')).toBeVisible();
+  const statues = page.locator('.tac-replay-sculpture:visible');
+  const combined = page.locator('.tac-replay-sculptureOfNobility');
+  const seek = value => page.locator('#tacReplayScrub').evaluate((input, time) => {
+    input.value = time;
+    input.dispatchEvent(new Event('input'));
+  }, value);
+  const xOf = locator => locator.evaluate(el => parseFloat(el.style.left));
+
+  await seek('5.55');
+  await expect(statues).toHaveCount(0);
+  await seek('5.6');
+  await expect(statues).toHaveCount(2);
+  const starting = await xOf(statues.first());
+  await seek('6');
+  const middle = await xOf(statues.first());
+  await seek('6.4');
+  expect(middle).toBeGreaterThan(starting);
+  expect(middle).toBeLessThan(await xOf(statues.first()));
+  await expect(combined).toBeHidden();
+  await seek('6.5');
+  await expect(statues).toHaveCount(0);
+  await expect(combined).toBeVisible();
+  const startCombined = await xOf(combined);
+  expect(Math.abs(startCombined - 470 / 12.6)).toBeLessThan(1.5);
+  await seek('6.8');
+  expect(await xOf(combined)).toBeGreaterThan(startCombined);
+  await seek('7.3');
+  await expect(combined).toBeHidden();
+  await seek('6.4');
+  await expect(statues).toHaveCount(2);
 });
 
 test('the Bloody Queen and her image stay linked to the recorded mirror until it is destroyed', async ({ page }, testInfo) => {

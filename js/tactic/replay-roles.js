@@ -440,6 +440,7 @@ function projectMirrorAxis(project, time, direction) {
 export function createRoleObjectRecorder(isUid, isPosition) {
   const objects = new Map();
   const harpoonByComponent = new Map();
+  const statueByComponent = new Map();
   const cueZones = new Map();
   const cueZonesByRpc = new Map();
   const cueBallsByRpc = new Map();
@@ -470,6 +471,25 @@ export function createRoleObjectRecorder(isUid, isPosition) {
     const previous = object.moves?.at(-1)?.pos ?? object.pos;
     if (keep || pos.some((value, axis) => value !== previous[axis])) (object.moves ??= []).push({ time, pos });
   };
+  function createStatue(info, time) {
+    const type = info.unit_type === 314 ? 'sculptureOfNobility' : 'sculpture';
+    create(type, info, time);
+    if (objects.get(info.uid)?.type !== type) return;
+    const components = info.combat?.components;
+    const component = (components?.[151] ?? components?.['.unit_character.butcher.sculptor.StatueComponent'])?.shadow_instance_id;
+    if (isUid(component)) statueByComponent.set(component, info.uid);
+  }
+  function moveStatue(uid, pos, time) {
+    const type = objects.get(uid)?.type;
+    if (type === 'sculpture' || type === 'sculptureOfNobility') move(active(type, uid, time), pos, time, true);
+  }
+  function readStatue(component, packet, time) {
+    if (packet?.key === 'sync_statue_pos') {
+      for (const [uid, pos] of Object.entries(packet.uid2pos ?? {})) moveStatue(Number(uid), pos, time);
+    } else if (packet?.key === 'change_direction' || packet?.key === 'do_attract') {
+      moveStatue(statueByComponent.get(component), packet.position, time);
+    }
+  }
   function recordCatMotion(cat, time, pos, dir) {
     const previous = cat.motion.at(-1);
     const nextPos = isPosition(pos) ? pos : previous.pos.map((value, axis) =>
@@ -794,11 +814,19 @@ export function createRoleObjectRecorder(isUid, isPosition) {
         return;
       }
       if (et === 10999) {
-        const { func, args } = event.data ?? {};
+        const { func, args, id } = event.data ?? {};
         const arg = args?.[0];
         if (event.data) readCueist(event.data, time);
         if (func === 'handle_harpoon_event' || (func === 'create_unit_client' && arg?.info?.unit_type === 422)) {
           readHarpoon(event.data, arg, time);
+          return;
+        }
+        if (func === 'create_unit_client' && [312, 313, 314].includes(arg?.info?.unit_type)) {
+          createStatue(arg.info, time);
+          return;
+        }
+        if (func === 'handle_statue_event') {
+          readStatue(id, arg, time);
           return;
         }
         if (func === 'create_unit_client' && arg?.info?.unit_type === 315) {
@@ -820,7 +848,10 @@ export function createRoleObjectRecorder(isUid, isPosition) {
         return;
       }
       if (et === 1055) {
-        end('hieroglyphicGraveyard', event.destroy_uid, time);
+        const type = objects.get(event.destroy_uid)?.type;
+        if (type === 'sculpture' || type === 'sculptureOfNobility' || type === 'hieroglyphicGraveyard') {
+          end(type, event.destroy_uid, time);
+        }
         return;
       }
       if (et === 104 && op === 0 && info?.unit_type === 450) {

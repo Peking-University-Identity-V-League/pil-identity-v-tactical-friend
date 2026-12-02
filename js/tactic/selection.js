@@ -25,13 +25,16 @@ import {
 } from './analysis-carry.js';
 import { tacPathSelectPoint, tacPathState } from './analysis-path.js';
 import {
+  renderTacAnimDots,
   setTacAnimArmed,
   setTacDragAnimDot,
   tacAnimArmed,
+  tacAnimCommit,
   tacAnimDefaultSpeed,
   tacAnimEnsure,
+  tacAnimOf,
+  tacAnimPartner,
   tacAnimPlay,
-  tacAnimPushUndo,
   tacAnimRouteSegment,
   tacAnimStop,
   tacAnimTargetOf,
@@ -554,13 +557,12 @@ export function bindMapSelection() {
       // 拖动编号路径点
       const dotEl = e.target.closest('.tac-anim-dot');
       const animObj = tacAnimTargetOf(tacManageSel);
-      if (dotEl && animObj && animObj.anim) {
-        setTacDragAnimDot({ ptIdx: +dotEl.dataset.pt, prev: structuredClone(animObj.anim) });
-        // 拖动使相邻两段的旧路径失效：立即清除，拖动中显示直线，松手后再按需重算
-        if (animObj.anim.paths) {
-          delete animObj.anim.paths[tacDragAnimDot.ptIdx - 1];
-          delete animObj.anim.paths[tacDragAnimDot.ptIdx];
-        }
+      if (dotEl) {
+        const obj = dotEl.classList.contains('tac-anim-peer') ? tacAnimPartner(animObj) : animObj;
+        const prev = tacAnimOf(obj);
+        if (!prev) return;
+        const anim = structuredClone(prev);
+        setTacDragAnimDot({ obj, ptIdx: +dotEl.dataset.pt, prev, anim, x: e.clientX, y: e.clientY, moved: false });
         tacMapWrap.setPointerCapture(e.pointerId);
         return;
       }
@@ -587,7 +589,7 @@ export function bindMapSelection() {
       }
       // 空地图：添加状态下为选中造物追加路径点（首点自动取造物当前位置，t=0）
       if (animObj && tacAnimArmed) {
-        const prev = animObj.anim ? structuredClone(animObj.anim) : null;
+        const prev = structuredClone(tacAnimOf(animObj));
         const anim = tacAnimEnsure(animObj);
         if (!anim.points.length) {
           anim.points.push({ x: animObj.x, y: animObj.y });
@@ -605,7 +607,7 @@ export function bindMapSelection() {
             anim.times.push((anim.times[anim.times.length - 1] ?? 0) + 3);
           }
         }
-        tacAnimPushUndo(animObj, prev);
+        tacAnimCommit(animObj, anim, prev);
         renderTacBoard();
         // 勾选自动规划最优路线：异步补上与前一点的最优路径（粉色虚线随之改为最优路径）
         if (tacDrawSettings.animAutoRoute && anim.points.length >= 2) {
@@ -844,15 +846,18 @@ export function bindMapSelection() {
     tacUpdateCoordsTip(p, e);
 
     if (tacDragAnimDot) {
-      const obj = tacAnimTargetOf(tacManageSel);
-      const pt = obj && obj.anim && obj.anim.points[tacDragAnimDot.ptIdx];
-      if (!pt) { setTacDragAnimDot(null); return; }
-      obj.anim.points[tacDragAnimDot.ptIdx] = { x: p.x, y: p.y };
-      const dot = tacMapWrap.querySelector(`.tac-anim-dot[data-pt="${tacDragAnimDot.ptIdx}"]`);
-      if (dot) {
-        dot.style.left = `${p.x * 100}%`;
-        dot.style.top = `${p.y * 100}%`;
+      const { anim, ptIdx } = tacDragAnimDot;
+      if (!tacDragAnimDot.moved) {
+        if (Math.hypot(e.clientX - tacDragAnimDot.x, e.clientY - tacDragAnimDot.y) < 2) return;
+        tacDragAnimDot.moved = true;
+        // 拖动使相邻两段的旧路径失效，松手后再按需重算。
+        if (anim.paths) {
+          delete anim.paths[ptIdx - 1];
+          delete anim.paths[ptIdx];
+        }
       }
+      anim.points[ptIdx] = { x: p.x, y: p.y };
+      renderTacAnimDots();
       renderTacArrows();
       return;
     }
@@ -971,6 +976,7 @@ export function bindMapSelection() {
                   tkEl.style.top = `${bqTk.y * 100}%`;
                 }
               }
+              renderTacAnimDots();
               renderTacArrows();
             }
           }
@@ -1051,16 +1057,20 @@ export function bindMapSelection() {
     }
     const changed = tacDrawing || tacDrag || tacDragItem || tacDragText || tacDragMeasure || tacDragAnimDot;
     if (tacDragAnimDot) {
-      const obj = tacAnimTargetOf(tacManageSel);
-      const ptIdx = tacDragAnimDot.ptIdx;
-      if (obj) tacAnimPushUndo(obj, tacDragAnimDot.prev);
+      const { obj, ptIdx, prev, anim, moved } = tacDragAnimDot;
       setTacDragAnimDot(null);
-      renderTacBoard();
-      // 勾选自动规划最优路线：拖动结束后重算被改动点相邻的两段
-      const anim = obj && obj.anim;
-      if (anim && tacDrawSettings.animAutoRoute) {
-        if (ptIdx - 1 >= 0) tacAnimRouteSegment(obj, ptIdx - 1);
-        if (ptIdx + 1 < anim.points.length) tacAnimRouteSegment(obj, ptIdx);
+      if (moved) {
+        tacAnimCommit(obj, anim, prev);
+        renderTacBoard();
+        if (tacDrawSettings.animAutoRoute) {
+          if (ptIdx - 1 >= 0) tacAnimRouteSegment(obj, ptIdx - 1);
+          if (ptIdx + 1 < anim.points.length) tacAnimRouteSegment(obj, ptIdx);
+        }
+      } else if (obj !== tacAnimTargetOf(tacManageSel)) {
+        tacSelected = obj.tid ?? null;
+        tacSelectedItem = obj.tid == null ? tacBoard().items.indexOf(obj) : null;
+        setTacManageSel(obj.tid == null ? { type: 'item', idx: tacSelectedItem } : { type: 'role', tid: obj.tid });
+        renderTacBoard();
       }
     }
     if (tacDrawing) {
@@ -1098,8 +1108,6 @@ export function bindMapSelection() {
     setTacDragText(null);
     tacDragMeasure = null;
     if (tacDragAnimDot) {
-      const obj = tacAnimTargetOf(tacManageSel);
-      if (obj && tacDragAnimDot.prev) obj.anim = tacDragAnimDot.prev;
       setTacDragAnimDot(null);
       renderTacBoard();
     }

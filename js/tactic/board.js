@@ -77,7 +77,7 @@ import {
   tacDedOnMapSwitch,
 } from './analysis-carry.js';
 import { renderTacPathPoints } from './analysis-path.js';
-import { renderTacAnimDots, renderTacTimeline, tacAnimTargetOf } from './animation.js';
+import { renderTacAnimDots, renderTacTimeline, tacAdoptLegacyMirrorAnimations, tacAnimOf, tacAnimVisibleTargets } from './animation.js';
 import {
   setTacSelectedText,
   setTacTextPlacing,
@@ -89,7 +89,7 @@ import {
   tacSelectedText,
   updateTacTextUi,
 } from './drawing.js';
-import { tacManageSel, tacSortedEntries } from './manage.js';
+import { tacSortedEntries } from './manage.js';
 import {
   chainTotalNode,
   measureNode,
@@ -115,6 +115,7 @@ import {
   tacItemByIid,
   tacItemMetersToPercent,
   tacLinkPartner,
+  tacMirrorParts,
   tacRangeEntries,
   tacRingSvg,
   tacSameLinkable,
@@ -1117,12 +1118,37 @@ function switchTacSpawnDuoHunter(step) {
   saveRegionSel();
 }
 
+const tacMirrorLines = [];
+
+function tacMirrorLineAnchor(obj) {
+  const selector = obj.tid != null ? `.tac-token[data-tid="${obj.tid}"]`
+    : `:is(.tac-item-circle, .tac-item-pin)[data-idx="${tacBoard().items.indexOf(obj)}"]`;
+  return { obj, el: tacMapWrap.querySelector(selector) };
+}
+
+export function updateTacMirrorLines() {
+  if (!tacMirrorLines.length) return;
+  const { width, height } = tacArrowSvg.viewBox.baseVal;
+  // Read the displayed positions, which animation changes without editing the board.
+  const setEndpoint = (line, i, { obj, el }) => {
+    const x = el ? parseFloat(el.style.left) / 100 : obj.x;
+    const y = el ? parseFloat(el.style.top) / 100 : obj.y;
+    line.setAttribute(`x${i}`, x * width);
+    line.setAttribute(`y${i}`, y * height);
+  };
+  for (const { line, from, water } of tacMirrorLines) {
+    setEndpoint(line, 1, from);
+    setEndpoint(line, 2, water);
+  }
+}
+
 function renderTacArrows() {
   const W = tacRot.clientWidth || tacMapWrap.clientWidth;
   const H = tacRot.clientHeight || tacMapWrap.clientHeight;
   if (!W || !H) return;
   tacArrowSvg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   tacArrowSvg.innerHTML = '';
+  tacMirrorLines.length = 0;
 
 
   // 同种连线（移行/音符/雕像）：按显式配对渲染；祭司通道等无 linkMaxM 的按创建顺序两两成对
@@ -1179,25 +1205,25 @@ function renderTacArrows() {
 
 
   {
-    const drawLine = (a, b) => {
+    const drawLine = (from, water, kind) => {
       const line = document.createElementNS(TAC_SVG_NS, 'line');
-      line.setAttribute('x1', a.x * W); line.setAttribute('y1', a.y * H);
-      line.setAttribute('x2', b.x * W); line.setAttribute('y2', b.y * H);
+      line.dataset.mirrorLink = kind;
       line.setAttribute('stroke', '#7dd3fc');
       line.setAttribute('stroke-width', 2);
       line.setAttribute('stroke-linecap', 'round');
+      tacMirrorLines.push({ line, from: tacMirrorLineAnchor(from), water });
       tacArrowSvg.appendChild(line);
     };
     // 每一对相连的红夫人/水镜都画线（多对互不干扰）
     tacBoard().items.forEach((aq) => {
       if (aq.kind !== 'aquaMirror' || aq.linkTid == null || aq.linkShow === false) return;
-      const tk = tacTokenByTid(aq.linkTid);
-      if (!tk || tk.linkShow === false) return;
-      drawLine(tk, aq);
-      const mi = tacBoard().items.find((it) => it.kind === 'mirrorImage'
-        && (it.aqIid == null || it.aqIid === aq.iid));
-      if (mi) drawLine(mi, aq);
+      const pair = tacMirrorParts(aq);
+      if (!pair || pair.bq.linkShow === false) return;
+      const water = tacMirrorLineAnchor(aq);
+      drawLine(pair.bq, water, 'queen');
+      if (pair.mi) drawLine(pair.mi, water, 'image');
     });
+    updateTacMirrorLines();
   }
 
 
@@ -1347,9 +1373,9 @@ function renderTacArrows() {
 
   // 动画路径折线：显示当前选中造物的路径（可用「隐藏动画线」关闭）
   if (!tacDrawSettings.hideAnimPath) {
-    const animObj = tacAnimTargetOf(tacManageSel);
-    const anim = animObj && animObj.anim;
-    if (anim && (anim.points || []).length >= 2) {
+    tacAnimVisibleTargets().forEach((obj, index) => {
+      const anim = tacAnimOf(obj);
+      if (!(anim?.points?.length >= 2)) return;
       // 「自动规划最优路线」的段沿最优路径绘制，其余段仍为直线；逐段拼接并去重共享端点
       const pts = [];
       for (let i = 0; i + 1 < anim.points.length; i++) {
@@ -1359,19 +1385,22 @@ function renderTacArrows() {
         });
       }
       const poly = document.createElementNS(TAC_SVG_NS, 'polyline');
+      poly.classList.add('tac-anim-path');
+      if (index) poly.classList.add('tac-anim-peer');
       poly.setAttribute('points', pts.join(' '));
       poly.setAttribute('fill', 'none');
-      poly.setAttribute('stroke', '#f472b6');
+      poly.setAttribute('stroke', index ? '#38bdf8' : '#f472b6');
       poly.setAttribute('stroke-width', 2.5);
       poly.setAttribute('stroke-dasharray', '8 6');
       poly.setAttribute('stroke-linejoin', 'round');
       poly.setAttribute('stroke-linecap', 'round');
       tacArrowSvg.appendChild(poly);
-    }
+    });
   }
 }
 
 function renderTacBoard() {
+  tacAdoptLegacyMirrorAnimations();
   tacSave();
   tacMapWrap.querySelectorAll('.tac-token, .tac-role-circle, .tac-item-circle, .tac-item-pin, .tac-measure-dot, .tac-anim-dot, .tac-text')
     .forEach((el) => el.remove());

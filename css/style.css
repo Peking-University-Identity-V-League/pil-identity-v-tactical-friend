@@ -3108,6 +3108,7 @@ details.ded-card[open] > summary .arrow { transform: rotate(90deg); }
   touch-action: none;
   user-select: none;
 }
+.tac-anim-dot.tac-anim-peer { z-index: 6; background: #0284c7; box-shadow: 0 0 6px #38bdf8; }
 .tac-mode-anim .tac-anim-dot { pointer-events: auto; cursor: grab; }
 .tac-mode-anim .tac-anim-dot:active { cursor: grabbing; }
 .tac-anim-btn {

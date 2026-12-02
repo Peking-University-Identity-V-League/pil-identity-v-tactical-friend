@@ -1,4 +1,4 @@
-import { test, expect, tool, clickPoint, pickRole, read } from './helpers.js';
+import { test, expect, tool, clickPoint, drag, pickRole, point, read } from './helpers.js';
 
 // 范围描述行删除×、水镜重复子按钮修复、连线状态行、显示连线共享、镜像管理共享。
 
@@ -27,6 +27,123 @@ async function placeItem(page, role, kind, x, y) {
 }
 
 const state = (page) => read(page).then((r) => r.board);
+
+test('mirror animation reflects planned paths, survives mode changes and edits in both directions', async ({ page }) => {
+  await placeRole(page, 'bloodyQueen', 0.3, 0.3);
+  await tool(page, 'anim');
+  await clickPoint(page, 0.3, 0.3);
+  await clickPoint(page, 0.6, 0.3);
+  await page.locator('label:has(input[data-ar])').click();
+  await clickPoint(page, 0.65, 0.55);
+  await expect.poll(async () => (await state(page)).tokens[0].anim.paths[1]?.length).toBeGreaterThan(2);
+  await page.locator('label:has(input[data-ar])').click();
+
+  await placeItem(page, 'bloodyQueen', 'aquaMirror', 0.5, 0.3);
+  await tool(page, 'select');
+  await clickPoint(page, 0.3, 0.3);
+  await mirrorBox(page).locator('input[data-mq="show"]').check();
+
+  const dots = page.locator('.tac-anim-dot.tac-anim-peer');
+  const path = page.locator('.tac-anim-path:not(.tac-anim-peer)');
+  const reflectedPath = page.locator('.tac-anim-path.tac-anim-peer');
+  const xy = (locator) => locator.evaluate((el) => [parseFloat(el.style.left) / 100, parseFloat(el.style.top) / 100]);
+  const assertLinks = async () => {
+    const endpoints = await page.locator('#tacArrowSvg').evaluate((svg) => {
+      const { width, height } = svg.viewBox.baseVal;
+      const map = svg.closest('#tacMapWrap');
+      const position = (selector) => {
+        const { left, top } = map.querySelector(selector).style;
+        return [parseFloat(left) * width / 100, parseFloat(top) * height / 100];
+      };
+      const water = position('[data-idx][title="水镜"]');
+      return Array.from(svg.querySelectorAll('line[data-mirror-link]'), (line) => {
+        const from = line.dataset.mirrorLink === 'queen' ? '.tac-token' : '[data-idx][title="镜像"]';
+        const actual = ['x1', 'y1', 'x2', 'y2'].map((attr) => Number(line.getAttribute(attr)));
+        return [actual, [...position(from), ...water]];
+      });
+    });
+    expect(endpoints).toHaveLength(2);
+    for (const [actual, expected] of endpoints) {
+      actual.forEach((value, index) => expect(value).toBeCloseTo(expected[index], 8));
+    }
+  };
+  const pathPoints = (locator) => locator.evaluate((el) => el.getAttribute('points').split(' ')
+    .map((pair) => pair.split(',').map(Number)));
+  const assertPaths = async (fixed) => {
+    const [original, projected, size, board] = await Promise.all([
+      pathPoints(path), pathPoints(reflectedPath), page.locator('#tacArrowSvg').evaluate((el) => {
+        const { width, height } = el.viewBox.baseVal;
+        return [width, height];
+      }), state(page),
+    ]);
+    const water = board.items.find((item) => item.kind === 'aquaMirror');
+    const [cx, cy] = [water.x * size[0], water.y * size[1]];
+    expect(original.length).toBeGreaterThan(3);
+    expect(projected).toHaveLength(original.length);
+    for (const [i, [x, y]] of original.entries()) {
+      expect(projected[i][0]).toBeCloseTo(2 * cx - x, 2);
+      expect(projected[i][1]).toBeCloseTo(fixed ? y : 2 * cy - y, 2);
+    }
+  };
+  await expect(dots).toHaveCount(3);
+  await assertPaths(false);
+  await mirrorBox(page).locator('[data-mq="fix"]').click();
+  await assertPaths(true);
+
+  await tool(page, 'anim');
+  const [x, y] = await xy(dots.last());
+  await drag(page, await point(page, x, y), await point(page, 0.68, 0.43));
+  let queen = (await state(page)).tokens[0];
+  expect(queen.anim.points[2].x).toBeCloseTo(0.32, 3);
+  expect(queen.anim.points[2].y).toBeCloseTo(0.43, 3);
+  const tracks = page.locator('.tac-timeline-track');
+  await expect(tracks).toHaveCount(2);
+  await tracks.last().click();
+  await clickPoint(page, 0.71, 0.54);
+  queen = (await state(page)).tokens[0];
+  expect(queen.anim.points[3].x).toBeCloseTo(0.29, 3);
+  expect(queen.anim.points[3].y).toBeCloseTo(0.54, 3);
+  await page.locator('#tacUndoBtn').click();
+  expect((await state(page)).tokens[0].anim.points).toHaveLength(3);
+  await page.locator('#tacTimelineScrub').evaluate((el) => {
+    el.value = 4.5;
+    el.dispatchEvent(new Event('input'));
+  });
+  const image = page.locator('#tacMapWrap [data-idx][title="镜像"]');
+  const icon = page.locator('.tac-token').first();
+  const [hunter, mirror] = await Promise.all([xy(icon), xy(image)]);
+  const water = (await state(page)).items.find((item) => item.kind === 'aquaMirror');
+  expect(hunter[0] + mirror[0]).toBeCloseTo(2 * water.x, 5);
+  expect(hunter[1]).toBeCloseTo(mirror[1], 4);
+  await assertLinks();
+  const play = page.locator('.tac-anim-play-btn');
+  await play.click();
+  await expect.poll(async () => (await xy(icon))[0]).toBeGreaterThan(0.33);
+  await assertLinks();
+  await play.click();
+  await expect.poll(async () => (await xy(icon))[0]).toBeCloseTo(0.3, 3);
+  await assertLinks();
+  const timeInputs = page.locator('.tac-anim-pt input.tac-anim-num');
+  for (const [i, time] of [[1, '0.2'], [2, '0.4']]) {
+    await timeInputs.nth(i).evaluate((el, value) => {
+      el.value = value;
+      el.dispatchEvent(new Event('change'));
+    }, time);
+  }
+  await page.locator('.tac-anim-play-btn').click();
+  await expect.poll(async () => (await xy(icon))[0]).toBeCloseTo(0.32, 3);
+  await expect.poll(async () => (await xy(image))[0]).toBeCloseTo(0.68, 3);
+  await assertLinks();
+
+  await tool(page, 'select');
+  await clickPoint(page, 0.3, 0.3);
+  await mirrorBox(page).locator('[data-mq="fix"]').click();
+  expect((await xy(dots.last()))[1]).toBeCloseTo(0.17, 3);
+  await mirrorBox(page).locator('[data-mq="show"]').uncheck();
+  await expect(dots).toHaveCount(0);
+  await mirrorBox(page).locator('[data-mq="show"]').check();
+  await expect(dots).toHaveCount(3);
+});
 
 test('range desc lines have hover delete × that removes range and un-highlights sub button', async ({ page }) => {
   await placeRole(page, 'bloodyQueen', 0.3, 0.3);
