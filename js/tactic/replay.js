@@ -32,6 +32,7 @@ let layer;
 let rosterNodes = [];
 let markerNodes = [];
 let roleObjectNodes = [];
+let cueTrackNodes = [];
 let eventNodes = [];
 let cipherRows = [];
 let pending = null;
@@ -387,9 +388,15 @@ function makeRoleObjectPins(replay, svg) {
       if (width == null) return [];
     }
     const { el } = makePin('tac-replay-item tac-replay-' + object.type, item.icon, item.name);
+    const styleRange = node => {
+      if (item.color) node.style.setProperty('--ic', item.color);
+      if (item.fill) node.style.setProperty('--ic-fill', item.fill);
+      if (item.glow) node.style.setProperty('--ic-glow', item.glow);
+    };
+    if (width != null) styleRange(el);
     let range;
     const size = item.ranges?.options?.[0]?.size_m;
-    const radius = ['thurible', 'umbrella', 'hieroglyphicGraveyard'].includes(object.type) ? size
+    const radius = ['thurible', 'umbrella', 'hieroglyphicGraveyard', 'cueBall'].includes(object.type) ? size
       : object.rangeScale > 0 ? size?.max * object.rangeScale : null;
     if (radius > 0) {
       const diameter = tacItemMetersToPercent(radius, replay.mapId);
@@ -397,7 +404,7 @@ function makeRoleObjectPins(replay, svg) {
         range = document.createElement('span');
         range.className = 'tac-replay-pin tac-replay-item-range tac-replay-' + object.type + '-range';
         range.style.width = diameter + '%';
-        if (item.color) range.style.setProperty('--replay-item-range-color', item.color);
+        styleRange(range);
         range.hidden = true;
         layer.append(range);
       }
@@ -459,7 +466,34 @@ function mirrorImagePoint(image, at) {
 
 const svgPoint = ([x, y]) => (x * 1000).toFixed(2) + ',' + (y * 1000).toFixed(2);
 
-function drawMirrorLink(line, from, to) {
+function makeCueTrackNodes(tracks, svg) {
+  const def = TAC_ITEM_TYPES.contactPoint;
+  const pins = new Map(roleObjectNodes.filter(node => node.type === 'contactPoint').map(node => [node.uid, node]));
+  return tracks.map(track => {
+    const line = document.createElementNS(TAC_SVG_NS, 'path');
+    const close = document.createElementNS(TAC_SVG_NS, 'path');
+    for (const path of [line, close]) {
+      path.classList.add('tac-replay-cue-track');
+      path.setAttribute('stroke', def.linkColor);
+      path.style.strokeWidth = def.linkWidth + 'px';
+      svg.prepend(path);
+    }
+    close.setAttribute('stroke-dasharray', '8 6');
+    return { ...track, pins, line, close };
+  });
+}
+
+function renderCueTrack({ history, end, pins, line, close }, at) {
+  const [start, closed, ids] = history[floorIndex(history, at)];
+  const points = at >= start && (end === null || at < end)
+    ? ids.map(id => pins.get(id)).filter(node => node && !node.el.hidden).map(node => node.xy) : [];
+  if (points.length > 1) line.setAttribute('d', 'M' + points.map(svgPoint).join('L'));
+  else line.removeAttribute('d');
+  if (closed && points.length >= 3 && points.length === ids.length) drawReplayLink(close, points.at(-1), points[0]);
+  else close.removeAttribute('d');
+}
+
+function drawReplayLink(line, from, to) {
   if (from && to && usable(from) && usable(to)) {
     line.setAttribute('d', 'M' + svgPoint(from) + 'L' + svgPoint(to));
   } else {
@@ -513,6 +547,7 @@ function installSession(replay) {
   layer.append(svg);
   tacLayer().append(layer);
   roleObjectNodes = makeRoleObjectPins(replay, svg);
+  cueTrackNodes = makeCueTrackNodes(replay.cueTracks ?? [], svg);
 
   const zones = MAPS_DATA[replay.mapId].zones;
   const playersByCamp = ['survivor', 'hunter'].flatMap(camp => replay.players.filter(player => player.camp === camp));
@@ -658,19 +693,28 @@ function render() {
     const { el, start, end, positions, xy, range, rangeStart = start, line, owner, mirror } = node;
     const mirrorAlive = mirror && time >= mirror.start && (mirror.end === null || time < mirror.end);
     const present = time >= start && (end === null || time < end) && (node.type !== 'mirrorImage' || mirrorAlive);
-    const point = present && mirror ? mirrorImagePoint(node, time)
-      : present && positions ? positions[floorIndex(positions, time)].slice(1) : xy;
+    let point = present && mirror ? mirrorImagePoint(node, time) : xy;
+    if (present && positions) {
+      const index = floorIndex(positions, time);
+      const [sampleTime, x, y] = positions[index];
+      const next = positions[index + 1];
+      if (node.type === 'cueBall' && next && next[0] > sampleTime) {
+        const amount = (time - sampleTime) / (next[0] - sampleTime);
+        point = [x + amount * (next[1] - x), y + amount * (next[2] - y)];
+      } else point = [x, y];
+    }
     el.hidden = !present || !usable(point);
     if (!el.hidden && (positions || mirror)) movePin(el, point);
     if (line) {
       const from = mirror?.xy ?? (owner && selected.has(owner.uid) ? positionAt(owner, time) : null);
-      drawMirrorLink(line, from, el.hidden ? null : point);
+      drawReplayLink(line, from, el.hidden ? null : point);
     }
     if (node.abyss) renderAbyss(node, time);
     if (!range) continue;
     range.hidden = el.hidden || time < rangeStart;
     if (!range.hidden) movePin(range, point);
   }
+  for (const track of cueTrackNodes) renderCueTrack(track, time);
   layer.classList.toggle('tac-replay-circle', tacDisplay.replayCircle);
   layer.style.setProperty('--replay-role-size', tacDisplay.replayRoleSize + '%');
   layer.classList.toggle('tac-replay-item-circle', tacDisplay.replayItemCircle);
@@ -896,6 +940,7 @@ export function bindReplay(onAdd) {
     rosterNodes = [];
     markerNodes = [];
     roleObjectNodes = [];
+    cueTrackNodes = [];
     eventNodes = [];
     cipherRows = [];
     $('Players').replaceChildren();

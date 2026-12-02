@@ -749,6 +749,8 @@ test('the umbrella and scaled music boxes follow their lifetimes and the dancer 
   await expect(slow).toBeVisible();
   await expect(umbrella).toBeVisible();
   for (const range of [fastRange, slowRange, umbrellaRange]) await expect(range).toBeVisible();
+  await expect(fastRange).toHaveCSS('background-color', 'rgba(244, 114, 182, 0.22)');
+  await expect(slowRange).toHaveCSS('background-color', 'rgba(96, 165, 250, 0.22)');
   expect(await width(slowRange) / await width(fastRange)).toBeCloseTo(0.7);
   await seek('6.4');
   const start = await x(dancer);
@@ -964,6 +966,7 @@ test('Goatman cages appear at the recorded size and disappear independently when
   await seek('6.5');
   await expect(visible).toHaveCount(3);
   await expect(cages.first()).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(cages.first()).toHaveCSS('border-top-color', 'rgb(226, 232, 240)');
   const cageIcon = cages.first().locator('.tac-replay-badge');
   const roleIcon = page.locator('.tac-replay-player:visible .tac-replay-badge').first();
   const iconWidth = locator => locator.evaluate(el => el.getBoundingClientRect().width);

@@ -201,6 +201,7 @@ function createNaiadDashReader(isUid, isPosition, lastPosition) {
 
 export function createRoleMovementReader(isUid, isPosition, lastPosition) {
   const swarmRiders = new Map();
+  const cueistTrackOwners = new Map();
   const readGeishaDash = createGeishaDashReader(isPosition, lastPosition);
   const readUndeadSprint = createUndeadSprintReader(isPosition);
   const readAirbagMovement = createAirbagMovementReader(lastPosition);
@@ -209,6 +210,15 @@ export function createRoleMovementReader(isUid, isPosition, lastPosition) {
   return (event, time, record) => {
     readAirbagMovement(event, time, record);
     readNaiadDash(event, time, record);
+    if (event.et === 10999) {
+      const { func, id, eid, args } = event.data ?? {};
+      if (func === 'on_sync_create_dynamic_component' && args?.[0] === 147
+          && isUid(eid) && isUid(args[2]?.shadow_instance_id)) {
+        cueistTrackOwners.set(args[2].shadow_instance_id, eid);
+      } else if (func === 'on_sync_move' && cueistTrackOwners.has(id) && isPosition(args?.[0]?.p)) {
+        record(time, cueistTrackOwners.get(id), args[0].p, 4, args[0].dir, { keep: true, gap: false });
+      }
+    }
     if (event.et === 439 && event.key === 'exchange') {
       record(time, event.self_uid, event.target_position, 4, event.target_direction, { keep: true, gap: true });
       return;
@@ -295,6 +305,10 @@ function projectMirrorAxis(project, time, direction) {
 export function createRoleObjectRecorder(isUid, isPosition) {
   const objects = new Map();
   const harpoonByComponent = new Map();
+  const cueZones = new Map();
+  const cueZonesByRpc = new Map();
+  const cueBallsByRpc = new Map();
+  const cueBallsByTrack = new Map();
   const create = (type, info, time, extra = {}, key = info.uid) => {
     if (!isUid(info.uid) || !isPosition(info.pos) || objects.has(key) || objects.size >= 1024) return;
     objects.set(key, { type, uid: key, pos: info.pos, start: time, end: null, ...extra });
@@ -312,6 +326,56 @@ export function createRoleObjectRecorder(isUid, isPosition) {
     const previous = object.moves?.at(-1)?.pos ?? object.pos;
     if (pos.some((value, axis) => value !== previous[axis])) (object.moves ??= []).push({ time, pos });
   };
+  function readCueist({ func, id, args }, time) {
+    const arg = args?.[0];
+    const instance = arg?.entity_id;
+    if (func === 'on_server_create_instance' && Number.isSafeInteger(instance)) {
+      if (arg.unit_type === 1131 && isUid(arg.shadow_instance_id) && cueZones.size < 128) {
+        const zone = { end: null, history: [] };
+        cueZones.set(instance, zone);
+        cueZonesByRpc.set(arg.shadow_instance_id, zone);
+      } else if (arg.unit_type === 1129) {
+        create('contactPoint', { uid: Math.abs(instance), pos: arg.pos }, time, {}, `cueist-point:${instance}`);
+      } else if (arg.unit_type === 1130 && isUid(arg.shadow_instance_id)) {
+        const ball = { instance, duration: arg.life_time, key: null };
+        cueBallsByRpc.set(arg.shadow_instance_id, ball);
+        const track = arg.components?.[147]?.shadow_instance_id;
+        if (isUid(track)) cueBallsByTrack.set(track, ball);
+      }
+    } else if (func === 'on_server_destroy_instance' && Number.isSafeInteger(arg)) {
+      end('contactPoint', `cueist-point:${arg}`, time);
+      const zone = cueZones.get(arg);
+      if (zone) zone.end ??= time;
+      for (const ball of cueBallsByRpc.values()) {
+        if (ball.instance === arg) end('cueBall', ball.key, time);
+      }
+    } else if (func === 'sync_server_data') {
+      const zone = cueZonesByRpc.get(id);
+      if (zone && Array.isArray(arg?.point_list) && arg.point_list.length <= 4
+          && arg.point_list.every(Number.isSafeInteger)) {
+        const points = arg.point_list.map(uid => `cueist-point:${uid}`);
+        const closed = arg.is_build === true;
+        const previous = zone.history.at(-1);
+        if (!previous || previous[1] !== closed || previous[2].join() !== points.join()) {
+          zone.history.push([time, closed, points]);
+        }
+      }
+    } else if (func === 'on_sync_move') {
+      const ball = cueBallsByTrack.get(id);
+      if (ball) move(active('cueBall', ball.key, time), arg?.p, time);
+    } else {
+      const ball = cueBallsByRpc.get(id);
+      if (!ball) return;
+      if (func === 'start_upline' && isPosition(arg)) {
+        end('cueBall', ball.key, time);
+        ball.key = `cueist-ball:${ball.instance}:${time}`;
+        const endTime = Number.isFinite(ball.duration) && ball.duration > 0 ? time + ball.duration : null;
+        create('cueBall', { uid: Math.abs(ball.instance), pos: arg }, time, { end: endTime }, ball.key);
+      } else if (func === 'recall_civi' || func === 'catch_timeout') {
+        end('cueBall', ball.key, time);
+      }
+    }
+  }
   const isMirrorDirection = direction => isPosition(direction) && Math.hypot(direction[0], direction[2]) > 0;
   function readMirror(event, time) {
     const { key, info } = event;
@@ -370,6 +434,7 @@ export function createRoleObjectRecorder(isUid, isPosition) {
       if (et === 10999) {
         const { func, args } = event.data ?? {};
         const arg = args?.[0];
+        if (event.data) readCueist(event.data, time);
         if (func === 'handle_harpoon_event' || (func === 'create_unit_client' && arg?.info?.unit_type === 422)) {
           readHarpoon(event.data, arg, time);
           return;
@@ -466,6 +531,9 @@ export function createRoleObjectRecorder(isUid, isPosition) {
       const args = event.args;
       if (args?.unit_type !== 1100 || args.will_cast === false || !Number.isFinite(args.radius) || args.radius <= 0) return;
       create('cage', args, time, { radiusM: args.radius / cageUnitsPerMeter });
+    },
+    cueTracks() {
+      return [...cueZones.values()].filter(zone => zone.history.length);
     },
     toMap(project) {
       return [...objects.values()].filter(object => !object.waitingForLanding).map(({ pos, moves, directions, duration, ...object }) => {
