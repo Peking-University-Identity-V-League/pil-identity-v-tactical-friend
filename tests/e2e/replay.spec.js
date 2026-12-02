@@ -401,8 +401,10 @@ test('replay folder import checks files, jumps to a cipher event and transfers s
   await expect(page.locator('#tacReplayEvents')).not.toContainText('ReplayPlayer');
   const play = timeline.locator('#tacReplayPlay');
   const timelineSpeed = timeline.getByRole('combobox', { name: '倍速' });
-  await cardSpeed.selectOption('2');
+  await expect(cardSpeed).toHaveValue('2');
   await expect(timelineSpeed).toHaveValue('2');
+  await cardSpeed.selectOption('4');
+  await expect(timelineSpeed).toHaveValue('4');
   await timelineSpeed.selectOption('1');
   await expect(cardSpeed).toHaveValue('1');
   await expect(play).toHaveText('▶');

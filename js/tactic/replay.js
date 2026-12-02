@@ -393,6 +393,14 @@ function makeRoleObjectPins(replay, svg) {
       if (item.fill) node.style.setProperty('--ic-fill', item.fill);
       if (item.glow) node.style.setProperty('--ic-glow', item.glow);
     };
+    const makeRange = className => {
+      const node = document.createElement('span');
+      node.className = 'tac-replay-pin tac-replay-item-range ' + className;
+      styleRange(node);
+      node.hidden = true;
+      layer.append(node);
+      return node;
+    };
     if (width != null) styleRange(el);
     let range;
     const size = item.ranges?.options?.[0]?.size_m;
@@ -401,19 +409,22 @@ function makeRoleObjectPins(replay, svg) {
     if (radius > 0) {
       const diameter = tacItemMetersToPercent(radius, replay.mapId);
       if (diameter != null) {
-        range = document.createElement('span');
-        range.className = 'tac-replay-pin tac-replay-item-range tac-replay-' + object.type + '-range';
+        range = makeRange('tac-replay-' + object.type + '-range');
         range.style.width = diameter + '%';
-        styleRange(range);
-        range.hidden = true;
-        layer.append(range);
       }
     }
+    const catRanges = Object.entries(object.catFields ?? {}).filter(([, samples]) => samples.length)
+      .map(([kind, samples]) => {
+        const el = makeRange(`tac-replay-cat-${kind}-range`);
+        const option = kind === 'alert' ? 0 : 1;
+        el.title = item.ranges.options[option].label;
+        return { el, samples };
+      });
     movePin(el, object.xy);
     if (width != null) el.style.width = width + '%';
     el.hidden = true;
     layer.append(el);
-    const node = { ...object, el, range };
+    const node = { ...object, el, range, catRanges };
     if (object.type === 'spearfishing') {
       node.owner = replay.players.find(player => player.uid === object.ownerUid);
       if (node.owner) {
@@ -695,7 +706,19 @@ function render() {
     const mirrorAlive = mirror && time >= mirror.start && (mirror.end === null || time < mirror.end);
     const present = time >= start && (end === null || time < end) && (node.type !== 'mirrorImage' || mirrorAlive);
     let point = present && mirror ? mirrorImagePoint(node, time) : xy;
-    if (present && positions) {
+    if (present && node.catMotion) {
+      const samples = node.catMotion;
+      const index = floorIndex(samples, time);
+      const [sampleTime, x, y, vx, vy, rider] = samples[index];
+      const next = samples[index + 1];
+      const attached = rider == null ? null : session.players.find(player => player.uid === rider);
+      const elapsed = time - sampleTime;
+      if (attached) point = positionAt(attached, time);
+      else if ((vx || vy) && next && next[5] == null && next[0] > sampleTime) {
+        const f = elapsed / (next[0] - sampleTime);
+        point = [x + f * (next[1] - x), y + f * (next[2] - y)];
+      } else point = [x + elapsed * vx, y + elapsed * vy];
+    } else if (present && positions) {
       const index = floorIndex(positions, time);
       const [sampleTime, x, y] = positions[index];
       const next = positions[index + 1];
@@ -704,13 +727,23 @@ function render() {
         point = [x + amount * (next[1] - x), y + amount * (next[2] - y)];
       } else point = [x, y];
     }
-    el.hidden = !present || !usable(point);
-    if (!el.hidden && (positions || mirror)) movePin(el, point);
+    el.hidden = !present || !point || !usable(point);
+    if (!el.hidden && (positions || mirror || node.catMotion)) movePin(el, point);
     if (line) {
       const from = mirror?.xy ?? (owner && selected.has(owner.uid) ? positionAt(owner, time) : null);
       drawReplayLink(line, from, el.hidden ? null : point);
     }
     if (node.abyss) renderAbyss(node, time);
+    for (const { el: circle, samples } of node.catRanges) {
+      const [start, base, growth, until] = samples[floorIndex(samples, time)];
+      const radius = base + growth * Math.max(0, Math.min(time, until) - start);
+      const width = tacItemMetersToPercent(radius, session.mapId);
+      circle.hidden = el.hidden || time < start || !(width > 0);
+      if (!circle.hidden) {
+        circle.style.width = width + '%';
+        movePin(circle, point);
+      }
+    }
     if (!range) continue;
     range.hidden = el.hidden || time < rangeStart;
     if (!range.hidden) movePin(range, point);

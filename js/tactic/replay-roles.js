@@ -229,6 +229,31 @@ function createQueenBeeDashReader(isPosition) {
   };
 }
 
+function createDiscipleDashReader(isPosition, lastPosition) {
+  const isCatwalk = skill => skill === 2815 || skill === 2819;
+  let dash;
+  return (event, time, record) => {
+    const { et, opt, uid, skill_id: skill, params, data } = event;
+    if (et === 202 && event.op === 1 && isCatwalk(params?.new_state_args?.skill_id)) {
+      record(time, uid, params.server_pos, 4, null, { keep: true });
+    } else if (et === 54 && isCatwalk(skill)) {
+      if (opt === 8 && event.args?.will_cast !== false) {
+        dash = { uid, skill, start: time, component: null };
+        record(time, uid, lastPosition(uid), 4, null, { keep: true });
+      } else if ((opt === 4 || opt === 5) && dash?.uid === uid && dash.skill === skill) {
+        dash = null;
+      }
+    } else if (dash && time - dash.start <= 2 && et === 10999 && data?.func === 'handle_dir_sync_event') {
+      const move = data.args?.[0];
+      // The setup RPC names the skill; subsequent position packets only identify its component.
+      if (move?.rotate_by_cam_cond?.[1] === dash.skill && Number.isSafeInteger(data.id)) dash.component = data.id;
+      if (dash.component === null || data.id !== dash.component) return;
+      const pos = move?.args?.check_type === 201 ? move.pos : move?.server_pos;
+      if (isPosition(pos)) record(time, dash.uid, pos, 4, worldDirection(move.dir), { keep: true, gap: false });
+    }
+  };
+}
+
 export function createRoleMovementReader(isUid, isPosition, lastPosition) {
   const swarmRiders = new Map();
   const cueistTrackOwners = new Map();
@@ -238,10 +263,12 @@ export function createRoleMovementReader(isUid, isPosition, lastPosition) {
   const readGoatmanBackstep = createGoatmanBackstepReader(isUid, isPosition, lastPosition);
   const readNaiadDash = createNaiadDashReader(isUid, isPosition, lastPosition);
   const readQueenBeeDash = createQueenBeeDashReader(isPosition);
+  const readDiscipleDash = createDiscipleDashReader(isPosition, lastPosition);
   return (event, time, record) => {
     readAirbagMovement(event, time, record);
     readNaiadDash(event, time, record);
     readQueenBeeDash(event, time, record);
+    readDiscipleDash(event, time, record);
     if (event.et === 1110 && event.opt === 1) {
       // Wheel movement has a separate position and heading broadcast.
       record(time, event.uid, event.target_pos, 3, event.target_dir);
@@ -329,7 +356,21 @@ export function readRoleChairTransfer(event) {
 }
 
 // The sample's two recorded radii, 106.65 and 177.75, correspond to 9 m and 15 m.
-const cageUnitsPerMeter = 11.85;
+const worldUnitsPerMeter = 11.85;
+
+function catFieldRadius(sample, time) {
+  const [start, radius, growth, until] = sample;
+  return radius + growth * Math.max(0, Math.min(time, until) - start);
+}
+
+function initialCatField(time, info, params) {
+  const radius = info?.field_radius;
+  if (!Number.isFinite(radius) || radius <= 0) return [];
+  const [, growth, , growSeconds] = typeof params === 'string' ? params.split(',').map(Number) : [];
+  const growing = info.state === 1 && Number.isFinite(growth) && growth >= 0
+    && Number.isFinite(growSeconds) && growSeconds > 0;
+  return [[time, radius, growing ? growth : 0, growing ? time + growSeconds : time]];
+}
 
 function projectMirrorAxis(project, time, direction) {
   const [x, , z] = direction;
@@ -349,6 +390,8 @@ export function createRoleObjectRecorder(isUid, isPosition) {
   const followers = new Map();
   let queenBeeSwarm;
   let breakingWheel;
+  let disciple;
+  let unsplitCat;
   const create = (type, info, time, extra = {}, key = info.uid) => {
     if (!isUid(info.uid) || !isPosition(info.pos) || objects.has(key) || objects.size >= 1024) return;
     objects.set(key, { type, uid: key, pos: info.pos, start: time, end: null, ...extra });
@@ -370,6 +413,82 @@ export function createRoleObjectRecorder(isUid, isPosition) {
     const previous = object.moves?.at(-1)?.pos ?? object.pos;
     if (keep || pos.some((value, axis) => value !== previous[axis])) (object.moves ??= []).push({ time, pos });
   };
+  function recordCatMotion(cat, time, pos, dir) {
+    const previous = cat.motion.at(-1);
+    const nextPos = isPosition(pos) ? pos : previous.pos.map((value, axis) =>
+      value + (time - previous.time) * previous.velocity[axis]);
+    const direction = worldDirection(dir);
+    if (isPosition(direction)) cat.direction = direction;
+    const velocity = cat.moving ? cat.direction.map(value => value * cat.speed) : [0, 0, 0];
+    const sample = { time, pos: nextPos, velocity, rider: cat.rider };
+    if (previous?.time === time) cat.motion[cat.motion.length - 1] = sample;
+    else cat.motion.push(sample);
+  }
+  function readDiscipleObjects({ et, opt, uid, pos, dir, data }, time) {
+    if (disciple === undefined) return;
+    if (et === 32 && opt === 6 && isPosition(pos)) {
+      const cat = active('cat', uid, time);
+      if (cat) recordCatMotion(cat, time, pos, dir);
+      return;
+    }
+    const { func, args } = data ?? {};
+    const packet = args?.[0];
+    if (et !== 10999 || packet?.et !== 1066) return;
+    const { info, cat_uid: catUid, st_id: state, st_args: stateArgs } = packet;
+    if (func === 'handle_joan_event' && packet.opt === 1 && info?.owner_uid === disciple) {
+      if (info.unit_type === 268) {
+        const duration = info.left_time ?? info.duration;
+        const endTime = Number.isFinite(duration) && duration > 0 ? time + duration : null;
+        create('guide', info, time, { end: endTime });
+      } else if ([266, 267].includes(info.unit_type) && isPosition(info.pos)) {
+        const cat = {
+          motion: [], moving: true, rider: null, direction: [0, 0, 0],
+          speed: Number.isFinite(info.speed) && info.speed > 0 ? info.speed : 0,
+          catFields: {
+            alert: initialCatField(time, info.attach_field_info, info.creature_params1),
+            paralysis: initialCatField(time, info.stun_field_info, info.creature_params2),
+          },
+        };
+        recordCatMotion(cat, time, info.pos, info.direction);
+        create('cat', info, time, cat);
+        if (info.unit_type === 266) unsplitCat = info.uid;
+        else {
+          const parent = active('cat', unsplitCat, time);
+          if (parent) {
+            recordCatMotion(parent, time, info.pos);
+            end('cat', unsplitCat, time);
+          }
+          unsplitCat = null;
+        }
+      }
+    } else if (func === 'handle_cat_mark_event' && packet.opt === 2) {
+      end('guide', catUid, time);
+    } else if (func === 'handle_joan_cat_event') {
+      const cat = active('cat', catUid ?? packet.uid, time);
+      if (!cat) return;
+      if (packet.opt === 2) end('cat', catUid, time);
+      else if (packet.opt === 4) {
+        if ((state === 4 || state === 5) && isUid(stateArgs?.attach_uid)) {
+          cat.rider = stateArgs.attach_uid;
+          for (const field of Object.values(cat.catFields)) {
+            const previous = field.at(-1);
+            if (previous?.[2] > 0) field.push([time, catFieldRadius(previous, time), 0, time]);
+          }
+        } else if (state === 1 || state === 2 || state === 3) cat.rider = null;
+        const moving = state === 3 || state === 2 && cat.uid === unsplitCat;
+        if (moving !== cat.moving || cat.rider !== cat.motion.at(-1).rider) {
+          cat.moving = moving;
+          recordCatMotion(cat, time);
+        }
+      } else if (packet.opt === 7 || packet.opt === 8) {
+        const isAlert = packet.opt === 7;
+        const field = isAlert ? cat.catFields.alert : cat.catFields.paralysis;
+        const info = isAlert ? packet.attach_field_info : packet.stun_field_info;
+        const radius = info?.field_radius;
+        if (Number.isFinite(radius) && radius >= 0) field.push([time, radius, 0, time]);
+      }
+    }
+  }
   function updateFollower(follower, state, time) {
     follower.state = state;
     if (state < 1 || state > 4) {
@@ -589,6 +708,8 @@ export function createRoleObjectRecorder(isUid, isPosition) {
           queenBeeSwarm ??= { uid: entity.uid, owner: hunter, cast: -Infinity, deployed: null, key: null };
         } else if (entity.unit_type === 1 && entity.uid === hunter && entity.pid === 102) {
           breakingWheel ??= { uid: hunter, rolling: false, spikes: new Set(), appearance: [] };
+        } else if (entity.unit_type === 1 && entity.uid === hunter && entity.pid === 95) {
+          disciple = hunter;
         }
       }
     },
@@ -596,6 +717,7 @@ export function createRoleObjectRecorder(isUid, isPosition) {
       const { et, opt, op, info } = event;
       readFollowers(event, time);
       readQueenBeeSwarm(event, time);
+      readDiscipleObjects(event, time);
       if (et === 1110 || et === 1111) {
         readBreakingWheel(event, time);
         return;
@@ -710,7 +832,7 @@ export function createRoleObjectRecorder(isUid, isPosition) {
       if (et !== 54 || event.skill_id !== 14014 || (opt !== 5 && opt !== 8)) return;
       const args = event.args;
       if (args?.unit_type !== 1100 || args.will_cast === false || !Number.isFinite(args.radius) || args.radius <= 0) return;
-      create('cage', args, time, { radiusM: args.radius / cageUnitsPerMeter });
+      create('cage', args, time, { radiusM: args.radius / worldUnitsPerMeter });
     },
     appearanceFor(uid) {
       return breakingWheel?.uid === uid ? breakingWheel.appearance : null;
@@ -719,11 +841,23 @@ export function createRoleObjectRecorder(isUid, isPosition) {
       return [...cueZones.values()].filter(zone => zone.history.length);
     },
     toMap(project) {
-      return [...objects.values()].filter(object => !object.waitingForLanding).map(({ pos, moves, directions, duration, ...object }) => {
+      return [...objects.values()].filter(object => !object.waitingForLanding).map(({
+        pos, moves, directions, duration, motion, catFields, moving, rider, direction, speed, ...object
+      }) => {
         const xy = project(pos);
         if (directions) {
           if (object.end === null && Number.isFinite(duration) && duration > 0) object.end = object.start + duration;
           object.axes = directions.map(([time, direction]) => projectMirrorAxis(project, time, direction));
+        }
+        if (motion) {
+          const origin = project([0, 0, 0]);
+          object.catMotion = motion.map(({ time, pos, velocity, rider }) => {
+            const [dx, dy] = project(velocity);
+            return [time, ...project(pos), dx - origin[0], dy - origin[1], rider];
+          });
+          object.catFields = Object.fromEntries(Object.entries(catFields).map(([kind, field]) =>
+            [kind, field.map(([time, radius, growth, until]) =>
+              [time, radius / worldUnitsPerMeter, growth / worldUnitsPerMeter, until])]));
         }
         return moves?.length ? {
           ...object, xy, positions: [[object.start, ...xy], ...moves.sort((a, b) => a.time - b.time)
