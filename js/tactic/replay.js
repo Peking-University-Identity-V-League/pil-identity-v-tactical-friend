@@ -453,6 +453,15 @@ function makeRoleObjectPins(replay, svg) {
         node.owner = replay.players.find(player => player.uid === object.ownerUid);
       }
     }
+    if (object.type === 'warp' && object.warpPeerUid != null) {
+      const line = document.createElementNS(TAC_SVG_NS, 'path');
+      line.classList.add('tac-replay-warp-link');
+      line.setAttribute('stroke', item.linkColor);
+      line.setAttribute('stroke-linecap', 'round');
+      line.style.strokeWidth = item.linkWidth + 'px';
+      svg.prepend(line);
+      node.warpLine = line;
+    }
     return [node];
   });
   for (const image of nodes.filter(node => node.type === 'mirrorImage')) {
@@ -460,6 +469,8 @@ function makeRoleObjectPins(replay, svg) {
     const owner = image.mirror?.owner;
     if (owner) image.ownerAtCreation = positionAt(owner, image.start);
   }
+  const warps = new Map(nodes.filter(node => node.type === 'warp').map(node => [node.uid, node]));
+  for (const warp of warps.values()) warp.warpPeer = warps.get(warp.warpPeerUid);
   return nodes;
 }
 
@@ -742,6 +753,7 @@ function render() {
       const from = mirror?.xy ?? (owner && selected.has(owner.uid) ? positionAt(owner, time) : null);
       drawReplayLink(line, from, el.hidden ? null : point);
     }
+    if (node.warpLine) drawReplayLink(node.warpLine, node.warpPeer?.xy, el.hidden ? null : point);
     if (node.abyss) renderAbyss(node, time);
     for (const { el: circle, samples } of node.catRanges) {
       const [start, base, growth, until] = samples[floorIndex(samples, time)];

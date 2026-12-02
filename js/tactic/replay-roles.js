@@ -439,6 +439,7 @@ function projectMirrorAxis(project, time, direction) {
 
 export function createRoleObjectRecorder(isUid, isPosition) {
   const objects = new Map();
+  const warpsByComponent = new Map();
   const harpoonByComponent = new Map();
   const statueByComponent = new Map();
   const ostracons = new Map();
@@ -474,6 +475,28 @@ export function createRoleObjectRecorder(isUid, isPosition) {
     const previous = object.moves?.at(-1)?.pos ?? object.pos;
     if (keep || pos.some((value, axis) => value !== previous[axis])) (object.moves ??= []).push({ time, pos });
   };
+  function readWarp(component, packet, time) {
+    if (!isUid(component)) return;
+    const closePair = () => {
+      for (const uid of warpsByComponent.get(component) ?? []) end('warp', uid, time);
+      warpsByComponent.delete(component);
+    };
+    if (packet?.key === 'destroy') {
+      closePair();
+    } else if (packet?.key === 'create') {
+      const { info_far: far, info_aside: aside } = packet;
+      if (far?.unit_type !== 10070 || aside?.unit_type !== 10070 || !isUid(far.owner_uid)
+        || far.owner_uid !== aside.owner_uid || far.uid === aside.uid || objects.size > 1022
+        || ![far, aside].every(info => isUid(info.uid) && isPosition(info.pos) && !objects.has(info.uid))) return;
+      closePair();
+      const durations = [far, aside].map(info => info.remaining_time ?? info.duration)
+        .filter(seconds => Number.isFinite(seconds) && seconds >= 0);
+      const endTime = durations.length ? time + Math.min(...durations) : null;
+      create('warp', far, time, { end: endTime, warpPeerUid: aside.uid });
+      create('warp', aside, time, { end: endTime });
+      warpsByComponent.set(component, [far.uid, aside.uid]);
+    }
+  }
   function readFreezingFog({ opt, info, uid, hit_params: hit }, time) {
     if (opt === 2 && info?.id === 57 && info.unit_type === 16 && info.owner_uid === ripper && isUid(ripper)) {
       create('freezingFog', { uid: info.uid, pos: info.position }, time);
@@ -887,6 +910,10 @@ export function createRoleObjectRecorder(isUid, isPosition) {
       if (et === 10999) {
         const { func, args, id } = event.data ?? {};
         const arg = args?.[0];
+        if (func === 'handle_wormhole_event') {
+          readWarp(id, arg, time);
+          return;
+        }
         if (event.data) readCueist(event.data, time);
         if (func === 'handle_harpoon_event' || (func === 'create_unit_client' && arg?.info?.unit_type === 422)) {
           readHarpoon(event.data, arg, time);
