@@ -441,6 +441,8 @@ export function createRoleObjectRecorder(isUid, isPosition) {
   const objects = new Map();
   const harpoonByComponent = new Map();
   const statueByComponent = new Map();
+  const ostracons = new Map();
+  let yithian;
   const cueZones = new Map();
   const cueZonesByRpc = new Map();
   const cueBallsByRpc = new Map();
@@ -489,6 +491,47 @@ export function createRoleObjectRecorder(isUid, isPosition) {
     } else if (packet?.key === 'change_direction' || packet?.key === 'do_attract') {
       moveStatue(statueByComponent.get(component), packet.position, time);
     }
+  }
+  function showYithian(time, pos, riderUid = null) {
+    yithian.key = `yithian:${yithian.uid}:${time}:${riderUid ?? 'free'}`;
+    create('yithian', { uid: yithian.uid, pos }, time, { riderUid }, yithian.key);
+  }
+  function readYithian(event, time) {
+    if (!yithian) return;
+    const { func, args } = event.data ?? {};
+    const packet = args?.[0];
+    if (func === 'handle_phantom_ghost_event') {
+      const { opt, unit_info: info, possess_uid: rider } = packet ?? {};
+      if (opt === 13 && info?.unit_type === 1066 && info.owner_uid === yithian.owner && isUid(info._id)) {
+        create('corruptedOstracon', info, time);
+        if (objects.get(info.uid)?.type === 'corruptedOstracon') ostracons.set(info._id, info.uid);
+      } else if (opt === 14) {
+        end('corruptedOstracon', ostracons.get(packet._id), time);
+        ostracons.delete(packet._id);
+      } else if (opt === 26 && yithian.rider !== (rider ?? null)) {
+        end('yithian', yithian.key, time);
+        yithian.key = null;
+        yithian.rider = isUid(rider) ? rider : null;
+        if (yithian.rider !== null && yithian.pos) showYithian(time, yithian.pos, yithian.rider);
+      }
+      return;
+    }
+    if (yithian.rider !== null) return;
+    const joystick = func === 'handle_joystick_move_self_event' || func === 'handle_joystick_move_all_event';
+    const uid = joystick ? packet?.uid : event.uid;
+    if (uid !== yithian.uid) return;
+    const sync = event.et === 442 && event.key === 'sync_position_and_direction' && event.sync_position;
+    const pos = sync ? event.position : joystick ? packet.pos : event.et === 201 ? event.pos : null;
+    if (!isPosition(pos)) return;
+    // The preallocated ghost is moved below the map when it returns to its owner.
+    if (pos[1] < -900) {
+      end('yithian', yithian.key, time);
+      yithian.key = null;
+      return;
+    }
+    yithian.pos = pos;
+    if (!yithian.key) showYithian(time, pos);
+    else move(active('yithian', yithian.key, time), pos, time, true);
   }
   function recordCatMotion(cat, time, pos, dir) {
     const previous = cat.motion.at(-1);
@@ -792,6 +835,12 @@ export function createRoleObjectRecorder(isUid, isPosition) {
           disciple = hunter;
         } else if (entity.unit_type === 22 && entity.owner_uid === hunter) {
           create('tentacles', entity, 0);
+        } else if (entity.unit_type === 1065 && entity.pid === 137 && entity.owner_uid === hunter && !yithian) {
+          yithian = { uid: entity.uid, owner: hunter, key: null, pos: null, rider: null };
+          if (isPosition(entity.pos) && entity.pos[1] >= -900) {
+            yithian.pos = entity.pos;
+            showYithian(0, entity.pos);
+          }
         }
       }
     },
@@ -800,6 +849,7 @@ export function createRoleObjectRecorder(isUid, isPosition) {
       readFollowers(event, time);
       readQueenBeeSwarm(event, time);
       readDiscipleObjects(event, time);
+      readYithian(event, time);
       if (et === 1110 || et === 1111) {
         readBreakingWheel(event, time);
         return;

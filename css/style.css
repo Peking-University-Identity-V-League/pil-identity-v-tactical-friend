@@ -5481,6 +5481,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
 }
 .tac-replay-player { width: var(--replay-role-size, 4%); z-index: 2; }
 .tac-replay-item { width: calc(var(--replay-item-size, 3) * 1%); }
+.tac-replay-yithian-attached { z-index: 3; transform: translate(25%, -88%); }
 .tac-replay-layer .tac-replay-abyss {
   stroke: #7dd3fc;
   stroke-dasharray: 6 6;

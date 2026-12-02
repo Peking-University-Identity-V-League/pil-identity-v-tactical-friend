@@ -406,7 +406,7 @@ function makeRoleObjectPins(replay, svg) {
     if (width != null) styleRange(el);
     let range;
     const size = item.ranges?.options?.[0]?.size_m;
-    const radius = ['thurible', 'umbrella', 'hieroglyphicGraveyard', 'cueBall'].includes(object.type) ? size
+    const radius = ['thurible', 'umbrella', 'hieroglyphicGraveyard', 'cueBall', 'corruptedOstracon'].includes(object.type) ? size
       : object.rangeScale > 0 ? size?.max * object.rangeScale : null;
     if (radius > 0) {
       const diameter = tacItemMetersToPercent(radius, replay.mapId);
@@ -427,6 +427,10 @@ function makeRoleObjectPins(replay, svg) {
     el.hidden = true;
     layer.append(el);
     const node = { ...object, el, range, catRanges };
+    if (object.type === 'yithian' && object.riderUid != null) {
+      node.rider = replay.players.find(player => player.uid === object.riderUid);
+      el.classList.add('tac-replay-yithian-attached');
+    }
     if (object.type === 'spearfishing') {
       node.owner = replay.players.find(player => player.uid === object.ownerUid);
       if (node.owner) {
@@ -708,7 +712,9 @@ function render() {
     const mirrorAlive = mirror && time >= mirror.start && (mirror.end === null || time < mirror.end);
     const present = time >= start && (end === null || time < end) && (node.type !== 'mirrorImage' || mirrorAlive);
     let point = present && mirror ? mirrorImagePoint(node, time) : xy;
-    if (present && node.catMotion) {
+    if (present && node.rider) {
+      point = positionAt(node.rider, time);
+    } else if (present && node.catMotion) {
       const samples = node.catMotion;
       const index = floorIndex(samples, time);
       const [sampleTime, x, y, vx, vy, rider] = samples[index];
@@ -724,13 +730,14 @@ function render() {
       const index = floorIndex(positions, time);
       const [sampleTime, x, y] = positions[index];
       const next = positions[index + 1];
-      if (interpolatedRoleObjects.has(node.type) && next && next[0] > sampleTime) {
+      const interpolate = interpolatedRoleObjects.has(node.type) || (node.type === 'yithian' && next?.[0] - sampleTime <= 0.25);
+      if (interpolate && next && next[0] > sampleTime) {
         const amount = (time - sampleTime) / (next[0] - sampleTime);
         point = [x + amount * (next[1] - x), y + amount * (next[2] - y)];
       } else point = [x, y];
     }
     el.hidden = !present || !point || !usable(point);
-    if (!el.hidden && (positions || mirror || node.catMotion)) movePin(el, point);
+    if (!el.hidden && (positions || mirror || node.catMotion || node.rider)) movePin(el, point);
     if (line) {
       const from = mirror?.xy ?? (owner && selected.has(owner.uid) ? positionAt(owner, time) : null);
       drawReplayLink(line, from, el.hidden ? null : point);
