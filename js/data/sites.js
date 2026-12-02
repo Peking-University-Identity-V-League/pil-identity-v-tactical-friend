@@ -104,7 +104,7 @@ export const MORE_SITE_CATEGORIES = [
       {
         img: 'assets/sites/site_data_11.webp',
         nameKey: 'ui.moreSites.site_data_11.name',
-        url: 'https://v.douyin.com/E8rdvYo91ig',
+        url: 'https://unrivaled-smakager-94d55e.netlify.app',
         source: 'https://v.douyin.com/E8rdvYo91ig',
       },
     ],
@@ -301,8 +301,8 @@ export const MORE_SITE_CATEGORIES = [
         img: 'assets/sites/site_resource_4.webp',
         nameKey: 'ui.moreSites.site_resource_4.name',
         recommend: true,
-        url: 'https://id5.ttutils.com',
-        source: 'https://xhslink.cn/o/3NL1AqsIqeK',
+        url: 'https://xhslink.cn/o/3NL1AqsIqeK',
+        source: 'https://id5.ttutils.com',
       },
       {
         img: 'assets/sites/site_resource_6.webp',
