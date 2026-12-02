@@ -271,7 +271,7 @@ body.has-tabs .header-title { display: none; }
 .header-title { text-align: center; min-width: 0; }
 
 /* 冻结顶栏显示当前页签的工具按钮组，窄屏可横向滚动 */
-:is(.tac-top-tools, .cipher-analysis-tools) {
+:is(.tac-top-tools, .cipher-analysis-tools, .more-sites-tools) {
   display: none;
   align-items: center;
   gap: 6px;
@@ -280,11 +280,12 @@ body.has-tabs .header-title { display: none; }
   overflow-x: auto;
   scrollbar-width: none;
 }
-:is(.tac-top-tools, .cipher-analysis-tools)::-webkit-scrollbar { display: none; }
+:is(.tac-top-tools, .cipher-analysis-tools, .more-sites-tools)::-webkit-scrollbar { display: none; }
 body.tab-tactic .tac-top-tools,
-body.tab-cipher-analysis .cipher-analysis-tools { display: flex; }
-body.tab-cipher-analysis .header-right { margin-inline-start: auto; }
-:is(.tac-top-tools, .cipher-analysis-tools) .tac-tool {
+body.tab-cipher-analysis .cipher-analysis-tools,
+body.tab-more-sites .more-sites-tools { display: flex; }
+body:is(.tab-cipher-analysis, .tab-more-sites) .header-right { margin-inline-start: auto; }
+:is(.tac-top-tools, .cipher-analysis-tools, .more-sites-tools) .tac-tool {
   flex: none;
   padding: 7px 12px;
   border-radius: 9px;
@@ -2635,7 +2636,7 @@ details.ded-card[open] > summary .arrow { transform: rotate(90deg); }
   padding: 19px;
   box-shadow: var(--shadow-lg);
 }
-.more-sites-panel > summary .ded-sec-title { margin: 0; }
+.more-sites-panel > .ded-sec-title { margin: 0; }
 .more-sites-note {
   margin: 12px 0 0;
   font-size: 12px;
@@ -2683,27 +2684,46 @@ details.ded-card[open] > summary .arrow { transform: rotate(90deg); }
   top: 6px;
   display: grid;
   place-items: center;
-  min-height: 23px;
-  font-size: 11px;
-  font-weight: 800;
+  font-weight: 900;
   line-height: 1;
-  box-shadow: 0 1px 4px #0005;
 }
 .site-card-number {
   left: 6px;
-  width: 23px;
-  border: 1px solid #fff9;
+  width: 32px;
+  height: 32px;
+  border: 1px solid #fff1a6;
   border-radius: 50%;
-  background: #1c2330e8;
-  color: #fff;
+  background: #ffd34f;
+  color: #352600;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 2px 6px #0006;
 }
 .site-card-recommendation {
   right: 6px;
-  padding: 0 6px;
-  border: 1px solid #ffe7a7;
-  border-radius: 999px;
-  background: #ffdc82;
-  color: #443211;
+  min-height: 40px;
+  max-width: calc(100% - 46px);
+  padding: 9px 13px;
+  background: #ffd34f;
+  color: #fff;
+  font-size: 14px;
+  text-align: center;
+  overflow-wrap: anywhere;
+  --site-burst-shape: polygon(
+    0 30%, 12% 25%, 9% 7%, 27% 15%, 35% 0, 48% 11%,
+    61% 0, 70% 14%, 87% 4%, 87% 23%, 100% 29%, 94% 49%,
+    100% 68%, 87% 74%, 91% 93%, 73% 86%, 64% 100%, 51% 90%,
+    38% 100%, 29% 87%, 12% 96%, 14% 77%, 0 70%, 6% 50%
+  );
+  clip-path: var(--site-burst-shape);
+}
+.site-card-recommendation::before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  z-index: -1;
+  background: #cb192f;
+  clip-path: var(--site-burst-shape);
 }
 .site-card-img {
   width: 100%;
@@ -2778,6 +2798,7 @@ details.ded-card[open] > summary .arrow { transform: rotate(90deg); }
 }
 @media (max-width: 480px) {
   .site-card { padding: 8px; }
+  .site-card-recommendation { padding-inline: 8px; font-size: 12px; }
   .site-card-name { font-size: 12px; }
   .site-card-url { font-size: 10px; }
 }

@@ -2,7 +2,7 @@ import { test, expect, tab, switchMap, read } from './helpers.js';
 
 test('cipher analysis keeps its selected tool, shares the cipher group and handles maps without deduction', async ({ page }) => {
   await expect(page.locator('#tabBar .tab-btn')).toHaveCount(3);
-  const toolbar = page.locator('#appHeader .header-right > #cipherAnalysisTools:has(+ #themeToggle)');
+  const toolbar = page.locator('#appHeader .header-right > #cipherAnalysisTools:has(~ #themeToggle)');
   await expect(toolbar).toBeHidden();
   await tab(page, 'cipherAnalysis');
   await expect(toolbar).toBeVisible();
