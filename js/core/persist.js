@@ -207,8 +207,8 @@ export const tacDisplay = {
   boxesBasement: false,
   phoneBooths: false, phoneBoothSize: TAC_DISPLAY_DEFAULT.phoneBoothSize,
   springBoxes: false, springBoxRange: false, springBoxSize: TAC_DISPLAY_DEFAULT.springBoxSize,
-  replayCircle: true, replayRoleSize: TAC_DISPLAY_DEFAULT.replayIconSize,
-  replayDirection: false, replayTrail: true, replayTrailSeconds: 8,
+  replayCircle: false, replayRoleSize: TAC_DISPLAY_DEFAULT.replayIconSize,
+  replayDirection: true, replayTrail: true, replayTrailSeconds: 8,
   replayItemCircle: false, replayItemIconSize: TAC_DISPLAY_DEFAULT.replayItemIconSize,
 
   showCoords: false,

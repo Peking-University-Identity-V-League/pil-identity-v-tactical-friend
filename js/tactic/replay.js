@@ -32,6 +32,7 @@ let layer;
 let rosterNodes = [];
 let markerNodes = [];
 let roleObjectNodes = [];
+let cueTrackNodes = [];
 let eventNodes = [];
 let cipherRows = [];
 let pending = null;
@@ -387,26 +388,43 @@ function makeRoleObjectPins(replay, svg) {
       if (width == null) return [];
     }
     const { el } = makePin('tac-replay-item tac-replay-' + object.type, item.icon, item.name);
+    const styleRange = node => {
+      if (item.color) node.style.setProperty('--ic', item.color);
+      if (item.fill) node.style.setProperty('--ic-fill', item.fill);
+      if (item.glow) node.style.setProperty('--ic-glow', item.glow);
+    };
+    const makeRange = className => {
+      const node = document.createElement('span');
+      node.className = 'tac-replay-pin tac-replay-item-range ' + className;
+      styleRange(node);
+      node.hidden = true;
+      layer.append(node);
+      return node;
+    };
+    if (width != null) styleRange(el);
     let range;
     const size = item.ranges?.options?.[0]?.size_m;
-    const radius = ['thurible', 'umbrella', 'hieroglyphicGraveyard'].includes(object.type) ? size
+    const radius = ['thurible', 'umbrella', 'hieroglyphicGraveyard', 'cueBall'].includes(object.type) ? size
       : object.rangeScale > 0 ? size?.max * object.rangeScale : null;
     if (radius > 0) {
       const diameter = tacItemMetersToPercent(radius, replay.mapId);
       if (diameter != null) {
-        range = document.createElement('span');
-        range.className = 'tac-replay-pin tac-replay-item-range tac-replay-' + object.type + '-range';
+        range = makeRange('tac-replay-' + object.type + '-range');
         range.style.width = diameter + '%';
-        if (item.color) range.style.setProperty('--replay-item-range-color', item.color);
-        range.hidden = true;
-        layer.append(range);
       }
     }
+    const catRanges = Object.entries(object.catFields ?? {}).filter(([, samples]) => samples.length)
+      .map(([kind, samples]) => {
+        const el = makeRange(`tac-replay-cat-${kind}-range`);
+        const option = kind === 'alert' ? 0 : 1;
+        el.title = item.ranges.options[option].label;
+        return { el, samples };
+      });
     movePin(el, object.xy);
     if (width != null) el.style.width = width + '%';
     el.hidden = true;
     layer.append(el);
-    const node = { ...object, el, range };
+    const node = { ...object, el, range, catRanges };
     if (object.type === 'spearfishing') {
       node.owner = replay.players.find(player => player.uid === object.ownerUid);
       if (node.owner) {
@@ -459,7 +477,34 @@ function mirrorImagePoint(image, at) {
 
 const svgPoint = ([x, y]) => (x * 1000).toFixed(2) + ',' + (y * 1000).toFixed(2);
 
-function drawMirrorLink(line, from, to) {
+function makeCueTrackNodes(tracks, svg) {
+  const def = TAC_ITEM_TYPES.contactPoint;
+  const pins = new Map(roleObjectNodes.filter(node => node.type === 'contactPoint').map(node => [node.uid, node]));
+  return tracks.map(track => {
+    const line = document.createElementNS(TAC_SVG_NS, 'path');
+    const close = document.createElementNS(TAC_SVG_NS, 'path');
+    for (const path of [line, close]) {
+      path.classList.add('tac-replay-cue-track');
+      path.setAttribute('stroke', def.linkColor);
+      path.style.strokeWidth = def.linkWidth + 'px';
+      svg.prepend(path);
+    }
+    close.setAttribute('stroke-dasharray', '8 6');
+    return { ...track, pins, line, close };
+  });
+}
+
+function renderCueTrack({ history, end, pins, line, close }, at) {
+  const [start, closed, ids] = history[floorIndex(history, at)];
+  const points = at >= start && (end === null || at < end)
+    ? ids.map(id => pins.get(id)).filter(node => node && !node.el.hidden).map(node => node.xy) : [];
+  if (points.length > 1) line.setAttribute('d', 'M' + points.map(svgPoint).join('L'));
+  else line.removeAttribute('d');
+  if (closed && points.length >= 3 && points.length === ids.length) drawReplayLink(close, points.at(-1), points[0]);
+  else close.removeAttribute('d');
+}
+
+function drawReplayLink(line, from, to) {
   if (from && to && usable(from) && usable(to)) {
     line.setAttribute('d', 'M' + svgPoint(from) + 'L' + svgPoint(to));
   } else {
@@ -513,6 +558,7 @@ function installSession(replay) {
   layer.append(svg);
   tacLayer().append(layer);
   roleObjectNodes = makeRoleObjectPins(replay, svg);
+  cueTrackNodes = makeCueTrackNodes(replay.cueTracks ?? [], svg);
 
   const zones = MAPS_DATA[replay.mapId].zones;
   const playersByCamp = ['survivor', 'hunter'].flatMap(camp => replay.players.filter(player => player.camp === camp));
@@ -520,7 +566,8 @@ function installSession(replay) {
   const survivorColors = ['#38bdf8', '#6de8aa', '#f3c153', '#c597ff'];
   let survivorIndex = 0;
   rosterNodes = replay.players.map(player => {
-    const pin = makePin('tac-replay-player', TAC_ROLES[player.role]?.icon ?? COMMON_ICON_URL[player.camp], labelPlayer(player));
+    const icon = TAC_ROLES[player.role]?.icon ?? COMMON_ICON_URL[player.camp];
+    const pin = makePin('tac-replay-player', icon, labelPlayer(player));
     const bearing = document.createElement('span');
     bearing.className = 'tac-replay-bearing';
     bearing.hidden = true;
@@ -532,7 +579,7 @@ function installSession(replay) {
     pin.el.style.setProperty('--replay-player', color);
     svg.append(path);
     layer.append(pin.el);
-    return { player, path, bearing, ...pin };
+    return { player, path, bearing, icon, ...pin };
   });
   markerNodes = replay.ciphers.map(cipher => {
     const pin = makePin('tac-replay-cipher', COMMON_ICON_URL.cipherMachine, cipher.name);
@@ -658,19 +705,50 @@ function render() {
     const { el, start, end, positions, xy, range, rangeStart = start, line, owner, mirror } = node;
     const mirrorAlive = mirror && time >= mirror.start && (mirror.end === null || time < mirror.end);
     const present = time >= start && (end === null || time < end) && (node.type !== 'mirrorImage' || mirrorAlive);
-    const point = present && mirror ? mirrorImagePoint(node, time)
-      : present && positions ? positions[floorIndex(positions, time)].slice(1) : xy;
-    el.hidden = !present || !usable(point);
-    if (!el.hidden && (positions || mirror)) movePin(el, point);
+    let point = present && mirror ? mirrorImagePoint(node, time) : xy;
+    if (present && node.catMotion) {
+      const samples = node.catMotion;
+      const index = floorIndex(samples, time);
+      const [sampleTime, x, y, vx, vy, rider] = samples[index];
+      const next = samples[index + 1];
+      const attached = rider == null ? null : session.players.find(player => player.uid === rider);
+      const elapsed = time - sampleTime;
+      if (attached) point = positionAt(attached, time);
+      else if ((vx || vy) && next && next[5] == null && next[0] > sampleTime) {
+        const f = elapsed / (next[0] - sampleTime);
+        point = [x + f * (next[1] - x), y + f * (next[2] - y)];
+      } else point = [x + elapsed * vx, y + elapsed * vy];
+    } else if (present && positions) {
+      const index = floorIndex(positions, time);
+      const [sampleTime, x, y] = positions[index];
+      const next = positions[index + 1];
+      if ((node.type === 'cueBall' || node.type === 'swarmOfInsects') && next && next[0] > sampleTime) {
+        const amount = (time - sampleTime) / (next[0] - sampleTime);
+        point = [x + amount * (next[1] - x), y + amount * (next[2] - y)];
+      } else point = [x, y];
+    }
+    el.hidden = !present || !point || !usable(point);
+    if (!el.hidden && (positions || mirror || node.catMotion)) movePin(el, point);
     if (line) {
       const from = mirror?.xy ?? (owner && selected.has(owner.uid) ? positionAt(owner, time) : null);
-      drawMirrorLink(line, from, el.hidden ? null : point);
+      drawReplayLink(line, from, el.hidden ? null : point);
     }
     if (node.abyss) renderAbyss(node, time);
+    for (const { el: circle, samples } of node.catRanges) {
+      const [start, base, growth, until] = samples[floorIndex(samples, time)];
+      const radius = base + growth * Math.max(0, Math.min(time, until) - start);
+      const width = tacItemMetersToPercent(radius, session.mapId);
+      circle.hidden = el.hidden || time < start || !(width > 0);
+      if (!circle.hidden) {
+        circle.style.width = width + '%';
+        movePin(circle, point);
+      }
+    }
     if (!range) continue;
     range.hidden = el.hidden || time < rangeStart;
     if (!range.hidden) movePin(range, point);
   }
+  for (const track of cueTrackNodes) renderCueTrack(track, time);
   layer.classList.toggle('tac-replay-circle', tacDisplay.replayCircle);
   layer.style.setProperty('--replay-role-size', tacDisplay.replayRoleSize + '%');
   layer.classList.toggle('tac-replay-item-circle', tacDisplay.replayItemCircle);
@@ -705,11 +783,16 @@ function render() {
       }
     }
   }
-  for (const { player, el, path, bearing } of rosterNodes) {
+  for (const { player, el, img, path, bearing, icon } of rosterNodes) {
     const xy = selected.has(player.uid) ? positionAt(player, time) : null;
     el.hidden = !xy || !usable(xy);
     if (el.hidden) { path.removeAttribute('d'); continue; }
     movePin(el, xy);
+    if (player.appearance?.length) {
+      const [start, type] = player.appearance[floorIndex(player.appearance, time)];
+      const src = (start <= time && TAC_ITEM_TYPES[type]?.icon) || icon;
+      if (img.getAttribute('src') !== src) img.src = src;
+    }
     const heading = tacDisplay.replayDirection ? player.headings[floorIndex(player.headings, time)] : null;
     bearing.hidden = !heading || heading[0] > time;
     if (!bearing.hidden) bearing.style.transform = `rotate(${heading[1]}deg)`;
@@ -896,6 +979,7 @@ export function bindReplay(onAdd) {
     rosterNodes = [];
     markerNodes = [];
     roleObjectNodes = [];
+    cueTrackNodes = [];
     eventNodes = [];
     cipherRows = [];
     $('Players').replaceChildren();

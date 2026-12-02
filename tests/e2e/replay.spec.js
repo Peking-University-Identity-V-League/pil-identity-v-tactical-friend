@@ -213,14 +213,17 @@ function files({ zoneSelection = true, attachments = false, cageEvents = [], swa
     [1006.5, { et: 439, key: 'exchange', self_uid: 1, mirror_image_uid: 31, target_position: world([570, 660]) }],
     [1007, { et: 439, key: 'destroy', mirror_uid: 30 }],
   ] : [];
+  const planted = naiad === 'planted';
+  const harpoonComponent = planted ? '154' : '.unit_character.butcher.mermaid.HarpoonComponent';
   const harpoonEvents = naiad ? [
-    [1005.5, { et: 10999, data: { func: 'create_unit_client', args: [{ info: {
-      uid: 30, unit_type: 422, owner_uid: 1, pos: world([550, 700]),
-      combat: { components: { '.unit_character.butcher.mermaid.HarpoonComponent': { shadow_instance_id: 31 } } },
+    [planted ? 1006 : 1005.5, { et: 10999, data: { func: 'create_unit_client', args: [{ info: {
+      uid: 30, unit_type: 422, owner_uid: 1, pos: world(planted ? [660, 700] : [550, 700]),
+      combat: { components: { [harpoonComponent]: { shadow_instance_id: 31 } } },
     } }] } }],
     move(1005.7, 1, [550, 725]),
     [1006, { et: 10999, data: { func: 'handle_harpoon_event', id: 31,
-      args: [{ opt: 0, to_state: 2, args: { pos: world([660, 700]) } }] } }],
+      args: [planted ? { opt: 0, to_state: 7, args: {} }
+        : { opt: 0, to_state: 2, args: { pos: world([660, 700]) } }] } }],
     move(1006.1, 1, [580, 735]),
     [1006.2, { et: 54, uid: 1, opt: 8, skill_id: 3331, args: { will_cast: true } }],
     [1006.7, { et: 54, uid: 1, opt: 4, skill_id: 3331 }],
@@ -401,8 +404,10 @@ test('replay folder import checks files, jumps to a cipher event and transfers s
   await expect(page.locator('#tacReplayEvents')).not.toContainText('ReplayPlayer');
   const play = timeline.locator('#tacReplayPlay');
   const timelineSpeed = timeline.getByRole('combobox', { name: '倍速' });
-  await cardSpeed.selectOption('2');
+  await expect(cardSpeed).toHaveValue('2');
   await expect(timelineSpeed).toHaveValue('2');
+  await cardSpeed.selectOption('4');
+  await expect(timelineSpeed).toHaveValue('4');
   await timelineSpeed.selectOption('1');
   await expect(cardSpeed).toHaveValue('1');
   await expect(play).toHaveText('▶');
@@ -749,6 +754,8 @@ test('the umbrella and scaled music boxes follow their lifetimes and the dancer 
   await expect(slow).toBeVisible();
   await expect(umbrella).toBeVisible();
   for (const range of [fastRange, slowRange, umbrellaRange]) await expect(range).toBeVisible();
+  await expect(fastRange).toHaveCSS('background-color', 'rgba(244, 114, 182, 0.22)');
+  await expect(slowRange).toHaveCSS('background-color', 'rgba(96, 165, 250, 0.22)');
   expect(await width(slowRange) / await width(fastRange)).toBeCloseTo(0.7);
   await seek('6.4');
   const start = await x(dancer);
@@ -845,48 +852,50 @@ test('the Bloody Queen and her image stay linked to the recorded mirror until it
   await expect(links).toHaveCount(2);
 });
 
-test('Naiad draws her path from the landed harpoon and closes it when she recalls it', async ({ page }, testInfo) => {
-  await tool(page, 'replay');
-  const folder = await writeReplayFolder(testInfo, 'naiad', files({ naiad: true }));
-  await page.locator('#tacReplayFolder').setInputFiles(folder);
-  await page.locator('#tacReplayStart').click();
-  await expect(page.locator('#tacReplayTimeline')).toBeVisible();
-  const pin = page.locator('.tac-replay-spearfishing');
-  const abyss = page.locator('.tac-replay-abyss');
-  const hunter = page.locator('.tac-replay-player[title$="ReplayPlayer1"]');
-  const seek = value => page.locator('#tacReplayScrub').evaluate((input, time) => {
-    input.value = time;
-    input.dispatchEvent(new Event('input'));
-  }, value);
-  const hunterX = () => hunter.evaluate(el => parseFloat(el.style.left));
+for (const [label, naiad] of [['landed harpoon', true], ['already planted harpoon with component 154', 'planted']]) {
+  test(`Naiad draws her path from the ${label} and closes it when she recalls it`, async ({ page }, testInfo) => {
+    await tool(page, 'replay');
+    const folder = await writeReplayFolder(testInfo, 'naiad', files({ naiad }));
+    await page.locator('#tacReplayFolder').setInputFiles(folder);
+    await page.locator('#tacReplayStart').click();
+    await expect(page.locator('#tacReplayTimeline')).toBeVisible();
+    const pin = page.locator('.tac-replay-spearfishing');
+    const abyss = page.locator('.tac-replay-abyss');
+    const hunter = page.locator('.tac-replay-player[title$="ReplayPlayer1"]');
+    const seek = value => page.locator('#tacReplayScrub').evaluate((input, time) => {
+      input.value = time;
+      input.dispatchEvent(new Event('input'));
+    }, value);
+    const hunterX = () => hunter.evaluate(el => parseFloat(el.style.left));
 
-  await seek('5.9');
-  await expect(pin).toBeHidden();
-  await expect(page.locator('.tac-replay-abyss[d]')).toHaveCount(0);
-  await seek('6');
-  await expect(pin).toBeVisible();
-  const path = await abyss.getAttribute('d');
-  const pinX = await pin.evaluate(el => parseFloat(el.style.left));
-  expect(Math.abs(pinX - 660 / 12.6)).toBeLessThan(1.5);
-  expect(Number(path.match(/^M([^,]+)/)[1]) / 10).toBeCloseTo(pinX, 2);
-  await seek('6.2');
-  const startX = await hunterX();
-  await seek('6.5');
-  expect(await hunterX()).toBeGreaterThan(startX + 1);
-  await seek('6.8');
-  expect((await abyss.getAttribute('d')).length).toBeGreaterThan(path.length);
-  await expect(abyss).not.toHaveClass(/is-closed/);
-  await seek('6.95');
-  await expect(abyss).toHaveClass(/is-closed/);
-  await expect(abyss).toHaveAttribute('d', /Z$/);
-  const closed = await abyss.getAttribute('d');
-  await seek('7.4');
-  await expect(pin).toBeHidden();
-  await expect(abyss).toHaveAttribute('d', closed);
-  await seek('6.2');
-  await expect(pin).toBeVisible();
-  await expect(abyss).not.toHaveClass(/is-closed/);
-});
+    await seek('5.9');
+    await expect(pin).toBeHidden();
+    await expect(page.locator('.tac-replay-abyss[d]')).toHaveCount(0);
+    await seek('6');
+    await expect(pin).toBeVisible();
+    const path = await abyss.getAttribute('d');
+    const pinX = await pin.evaluate(el => parseFloat(el.style.left));
+    expect(Math.abs(pinX - 660 / 12.6)).toBeLessThan(1.5);
+    expect(Number(path.match(/^M([^,]+)/)[1]) / 10).toBeCloseTo(pinX, 2);
+    await seek('6.2');
+    const startX = await hunterX();
+    await seek('6.5');
+    expect(await hunterX()).toBeGreaterThan(startX + 1);
+    await seek('6.8');
+    expect((await abyss.getAttribute('d')).length).toBeGreaterThan(path.length);
+    await expect(abyss).not.toHaveClass(/is-closed/);
+    await seek('6.95');
+    await expect(abyss).toHaveClass(/is-closed/);
+    await expect(abyss).toHaveAttribute('d', /Z$/);
+    const closed = await abyss.getAttribute('d');
+    await seek('7.4');
+    await expect(pin).toBeHidden();
+    await expect(abyss).toHaveAttribute('d', closed);
+    await seek('6.2');
+    await expect(pin).toBeVisible();
+    await expect(abyss).not.toHaveClass(/is-closed/);
+  });
+}
 
 for (const [title, skill] of [['Geisha dash', 1612], ['Geisha upgraded dash', 1617], ['Undead sprint', 3212], ['Undead enhanced sprint', 3216]]) {
   test(`${title} interpolates the recorded movement and reaches its endpoint`, async ({ page }, testInfo) => {
@@ -964,6 +973,7 @@ test('Goatman cages appear at the recorded size and disappear independently when
   await seek('6.5');
   await expect(visible).toHaveCount(3);
   await expect(cages.first()).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(cages.first()).toHaveCSS('border-top-color', 'rgb(226, 232, 240)');
   const cageIcon = cages.first().locator('.tac-replay-badge');
   const roleIcon = page.locator('.tac-replay-player:visible .tac-replay-badge').first();
   const iconWidth = locator => locator.evaluate(el => el.getBoundingClientRect().width);
@@ -1096,16 +1106,15 @@ test('demo button imports the bundled reference replay', async ({ page }) => {
   const trail = settings.getByRole('checkbox', { name: '轨迹线', exact: true });
   const size = settings.getByRole('slider', { name: '图标大小' });
   const trailLength = settings.getByRole('slider', { name: '轨迹线长度' });
-  await expect(circle).toBeChecked();
-  await expect(direction).not.toBeChecked();
-  await expect(arrow).toBeHidden();
+  await expect(circle).not.toBeChecked();
+  await expect(direction).toBeChecked();
   await expect(trail).toBeChecked();
   await expect(size).toHaveValue('4');
   await expect(trailLength).toHaveValue('8');
   const badge = toyMerchant.locator('.tac-replay-badge');
-  await expect(badge).toHaveCSS('border-radius', '50%');
-  await circle.uncheck();
   await expect(badge).toHaveCSS('border-radius', '0px');
+  await circle.check();
+  await expect(badge).toHaveCSS('border-radius', '50%');
   const setRange = (control, value) => control.evaluate((input, newValue) => {
     input.value = newValue;
     input.dispatchEvent(new Event('input'));
@@ -1115,9 +1124,11 @@ test('demo button imports the bundled reference replay', async ({ page }) => {
   await settings.getByRole('checkbox', { name: '默认' }).check();
   await expect(size).toHaveValue('4');
   await expect(page.locator('.tac-replay-layer')).toHaveCSS('--replay-role-size', '4%');
-  await direction.check();
   await seekToPoint('21');
   await expect(arrow).toBeVisible();
+  await direction.uncheck();
+  await expect(arrow).toBeHidden();
+  await direction.check();
   const middleHeading = await arrow.evaluate(icon => icon.style.transform);
   await seekToPoint('26.5');
   expect(await arrow.evaluate(icon => icon.style.transform)).not.toBe(middleHeading);

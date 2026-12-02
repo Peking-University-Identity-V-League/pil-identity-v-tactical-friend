@@ -727,6 +727,7 @@ export async function parseReplay(files, maps, {
           talents, points: [{ time: 0, pos: e.pos, priority: 0 }], directions: [], attachments: [], end: null }];
       }));
       if (players.size !== 5 || [...players.values()].filter(p => p.camp === 'hunter').length !== 1) throw new ReplayError('roster');
+      roleObjects.readInitialEntities(sceneEntities, entities.find(e => e.unit_type === 1).uid);
       ciphers = entities.filter(e => e.unit_type === 3);
       cipherUids = new Set(ciphers.map(cipher => cipher.uid));
       calibration = matchCipherGroup(ciphers, map);
@@ -830,7 +831,9 @@ export async function parseReplay(files, maps, {
   const roster = [...players.values()].map(({ points, directions, attachments, hangTime, ...player }) => {
     const { track, chairVisibility } = applyPositionAttachments(
       tracks.get(player.uid), attachments, tracks, chairAnchors, duration);
+    const appearance = roleObjects.appearanceFor(player.uid);
     return { ...player, track, headings: normalizeDirections(directions, toMap, map.size),
+      ...(appearance?.length ? { appearance } : {}),
       chairVisibility: chairVisibility.map(([start, end, chair]) =>
       [start, end, realChairByUid.get(chair) ?? chair]) };
   });
@@ -871,6 +874,7 @@ export async function parseReplay(files, maps, {
     ciphers: ciphers.map((c, i) => ({ uid: c.uid, id: targets[i].id, name: targets[i].name,
       xy: targets[i].location.map((coord, axis) => coord / map.size[axis]), ...cipherTracks.get(c.uid) })),
     staticPoints, doors, events, hasZoneSelection, roleObjects: roleObjects.toMap(toMap),
+    cueTracks: roleObjects.cueTracks(),
     layouts: { ...identifyLayouts(staticPoints, map, dungeon), spawnGroup },
   };
 }
