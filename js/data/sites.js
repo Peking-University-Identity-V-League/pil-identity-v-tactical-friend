@@ -92,7 +92,6 @@ export const MORE_SITE_CATEGORIES = [
       {
         img: 'assets/sites/site_data_10.webp',
         nameKey: 'ui.moreSites.site_data_10.name',
-        recommend: true,
         url: 'https://website.homeworkkun.top/WIKI/%E5%9C%B0%E5%9B%BE',
         source: 'https://website.homeworkkun.top',
       },
@@ -132,14 +131,12 @@ export const MORE_SITE_CATEGORIES = [
       {
         img: 'assets/sites/site_competition_11.webp',
         nameKey: 'ui.moreSites.site_competition_11.name',
-        recommend: true,
         url: 'https://487isagentleman.app.workbuddy.link/?sharecode=A3BP2VVX6W',
         source: 'https://space.bilibili.com/400556700',
       },
       {
         img: 'assets/sites/site_competition_12.webp',
         nameKey: 'ui.moreSites.site_competition_12.name',
-        recommend: true,
         url: 'https://www.bilibili.com/video/BV1GR4B6PEg6',
         source: 'https://www.bilibili.com/video/BV1GR4B6PEg6',
       },
@@ -206,8 +203,14 @@ export const MORE_SITE_CATEGORIES = [
     id: 'banpick',
     titleKey: 'ui.moreSites.category.banpick.title',
     labelKey: 'ui.moreSites.category.banpick.label',
-    noteKey: 'ui.moreSites.note',
+    noteKey: 'ui.moreSites.category.banpick.note',
     sites: [
+      {
+        img: 'assets/sites/site_banpick_1.webp',
+        nameKey: 'ui.moreSites.site_banpick_1.name',
+        url: 'https://www.bilibili.com/video/BV1E5z7B5EoL',
+        source: 'https://www.bilibili.com/video/BV1E5z7B5EoL',
+      },
       {
         img: 'assets/sites/site_banpick_3.webp',
         nameKey: 'ui.moreSites.site_banpick_3.name',
@@ -216,29 +219,23 @@ export const MORE_SITE_CATEGORIES = [
         source: 'https://www.bilibili.com/video/BV166GP6yE1v',
       },
       {
-        img: 'assets/sites/site_banpick_5.webp',
-        nameKey: 'ui.moreSites.site_banpick_5.name',
-        url: 'https://idv-ban-team-1hn4.zai.site',
-        source: 'https://xhslink.cn/o/3zfoui8fM2g',
-      },
-      {
-        img: 'assets/sites/site_banpick_1.webp',
-        nameKey: 'ui.moreSites.site_banpick_1.name',
-        url: 'https://www.bilibili.com/video/BV1E5z7B5EoL',
-        source: 'https://www.bilibili.com/video/BV1E5z7B5EoL',
-      },
-      {
         img: 'assets/sites/site_banpick_4.webp',
         nameKey: 'ui.moreSites.site_banpick_4.name',
         url: 'https://www.doubao.com/building/render/a20f2f6c55600?a=',
         source: 'https://www.bilibili.com/video/BV1bsnv6vE1X',
       },
       {
-        img: 'assets/sites/site_banpick_6.webp',
-        nameKey: 'ui.moreSites.site_banpick_6.name',
-        url: 'https://v.douyin.com/6MyK-l0diH4',
-        source: 'https://v.douyin.com/6MyK-l0diH4',
+        img: 'assets/sites/site_banpick_5.webp',
+        nameKey: 'ui.moreSites.site_banpick_5.name',
+        url: 'https://idv-ban-team-1hn4.zai.site',
+        source: 'https://xhslink.cn/o/3zfoui8fM2g',
       },
+      // {
+      //   img: 'assets/sites/site_banpick_6.webp',
+      //   nameKey: 'ui.moreSites.site_banpick_6.name',
+      //   url: 'https://v.douyin.com/6MyK-l0diH4',
+      //   source: 'https://v.douyin.com/6MyK-l0diH4',
+      // },
       {
         img: 'assets/sites/site_banpick_7.webp',
         nameKey: 'ui.moreSites.site_banpick_7.name',

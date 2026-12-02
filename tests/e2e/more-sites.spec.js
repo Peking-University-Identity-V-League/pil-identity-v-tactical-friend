@@ -55,6 +55,10 @@ test('more sites highlights its tab and groups sites into six desktop columns', 
   await expect(first.locator('.site-card-img')).toHaveAttribute('src', firstDataSite.img);
   await expect(first.locator('.site-card-name')).toHaveText('作业君的小工具');
   await expect(first.locator('.site-card-recommendation')).toHaveText('推荐');
+  await expect(first.locator('.site-card-number')).toHaveCSS('background-color', 'rgb(255, 211, 79)');
+  await expect(first.locator('.site-card-number')).toHaveCSS('width', '32px');
+  await expect(first.locator('.site-card-recommendation')).toHaveCSS('background-color', 'rgb(203, 25, 47)');
+  await expect(first.locator('.site-card-recommendation')).toHaveCSS('clip-path', /^polygon\(/);
   await expect(first.locator('.site-card-url')).toHaveText('website.homeworkkun.top');
   await expect(first.locator('.site-btn-source')).toHaveAttribute('href', firstDataSite.source);
   await expect(first.locator('.site-btn-go')).toHaveAttribute('href', 'https://website.homeworkkun.top');
