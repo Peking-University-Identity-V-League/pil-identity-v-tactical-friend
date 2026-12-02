@@ -213,14 +213,17 @@ function files({ zoneSelection = true, attachments = false, cageEvents = [], swa
     [1006.5, { et: 439, key: 'exchange', self_uid: 1, mirror_image_uid: 31, target_position: world([570, 660]) }],
     [1007, { et: 439, key: 'destroy', mirror_uid: 30 }],
   ] : [];
+  const planted = naiad === 'planted';
+  const harpoonComponent = planted ? '154' : '.unit_character.butcher.mermaid.HarpoonComponent';
   const harpoonEvents = naiad ? [
-    [1005.5, { et: 10999, data: { func: 'create_unit_client', args: [{ info: {
-      uid: 30, unit_type: 422, owner_uid: 1, pos: world([550, 700]),
-      combat: { components: { '.unit_character.butcher.mermaid.HarpoonComponent': { shadow_instance_id: 31 } } },
+    [planted ? 1006 : 1005.5, { et: 10999, data: { func: 'create_unit_client', args: [{ info: {
+      uid: 30, unit_type: 422, owner_uid: 1, pos: world(planted ? [660, 700] : [550, 700]),
+      combat: { components: { [harpoonComponent]: { shadow_instance_id: 31 } } },
     } }] } }],
     move(1005.7, 1, [550, 725]),
     [1006, { et: 10999, data: { func: 'handle_harpoon_event', id: 31,
-      args: [{ opt: 0, to_state: 2, args: { pos: world([660, 700]) } }] } }],
+      args: [planted ? { opt: 0, to_state: 7, args: {} }
+        : { opt: 0, to_state: 2, args: { pos: world([660, 700]) } }] } }],
     move(1006.1, 1, [580, 735]),
     [1006.2, { et: 54, uid: 1, opt: 8, skill_id: 3331, args: { will_cast: true } }],
     [1006.7, { et: 54, uid: 1, opt: 4, skill_id: 3331 }],
@@ -849,48 +852,50 @@ test('the Bloody Queen and her image stay linked to the recorded mirror until it
   await expect(links).toHaveCount(2);
 });
 
-test('Naiad draws her path from the landed harpoon and closes it when she recalls it', async ({ page }, testInfo) => {
-  await tool(page, 'replay');
-  const folder = await writeReplayFolder(testInfo, 'naiad', files({ naiad: true }));
-  await page.locator('#tacReplayFolder').setInputFiles(folder);
-  await page.locator('#tacReplayStart').click();
-  await expect(page.locator('#tacReplayTimeline')).toBeVisible();
-  const pin = page.locator('.tac-replay-spearfishing');
-  const abyss = page.locator('.tac-replay-abyss');
-  const hunter = page.locator('.tac-replay-player[title$="ReplayPlayer1"]');
-  const seek = value => page.locator('#tacReplayScrub').evaluate((input, time) => {
-    input.value = time;
-    input.dispatchEvent(new Event('input'));
-  }, value);
-  const hunterX = () => hunter.evaluate(el => parseFloat(el.style.left));
+for (const [label, naiad] of [['landed harpoon', true], ['already planted harpoon with component 154', 'planted']]) {
+  test(`Naiad draws her path from the ${label} and closes it when she recalls it`, async ({ page }, testInfo) => {
+    await tool(page, 'replay');
+    const folder = await writeReplayFolder(testInfo, 'naiad', files({ naiad }));
+    await page.locator('#tacReplayFolder').setInputFiles(folder);
+    await page.locator('#tacReplayStart').click();
+    await expect(page.locator('#tacReplayTimeline')).toBeVisible();
+    const pin = page.locator('.tac-replay-spearfishing');
+    const abyss = page.locator('.tac-replay-abyss');
+    const hunter = page.locator('.tac-replay-player[title$="ReplayPlayer1"]');
+    const seek = value => page.locator('#tacReplayScrub').evaluate((input, time) => {
+      input.value = time;
+      input.dispatchEvent(new Event('input'));
+    }, value);
+    const hunterX = () => hunter.evaluate(el => parseFloat(el.style.left));
 
-  await seek('5.9');
-  await expect(pin).toBeHidden();
-  await expect(page.locator('.tac-replay-abyss[d]')).toHaveCount(0);
-  await seek('6');
-  await expect(pin).toBeVisible();
-  const path = await abyss.getAttribute('d');
-  const pinX = await pin.evaluate(el => parseFloat(el.style.left));
-  expect(Math.abs(pinX - 660 / 12.6)).toBeLessThan(1.5);
-  expect(Number(path.match(/^M([^,]+)/)[1]) / 10).toBeCloseTo(pinX, 2);
-  await seek('6.2');
-  const startX = await hunterX();
-  await seek('6.5');
-  expect(await hunterX()).toBeGreaterThan(startX + 1);
-  await seek('6.8');
-  expect((await abyss.getAttribute('d')).length).toBeGreaterThan(path.length);
-  await expect(abyss).not.toHaveClass(/is-closed/);
-  await seek('6.95');
-  await expect(abyss).toHaveClass(/is-closed/);
-  await expect(abyss).toHaveAttribute('d', /Z$/);
-  const closed = await abyss.getAttribute('d');
-  await seek('7.4');
-  await expect(pin).toBeHidden();
-  await expect(abyss).toHaveAttribute('d', closed);
-  await seek('6.2');
-  await expect(pin).toBeVisible();
-  await expect(abyss).not.toHaveClass(/is-closed/);
-});
+    await seek('5.9');
+    await expect(pin).toBeHidden();
+    await expect(page.locator('.tac-replay-abyss[d]')).toHaveCount(0);
+    await seek('6');
+    await expect(pin).toBeVisible();
+    const path = await abyss.getAttribute('d');
+    const pinX = await pin.evaluate(el => parseFloat(el.style.left));
+    expect(Math.abs(pinX - 660 / 12.6)).toBeLessThan(1.5);
+    expect(Number(path.match(/^M([^,]+)/)[1]) / 10).toBeCloseTo(pinX, 2);
+    await seek('6.2');
+    const startX = await hunterX();
+    await seek('6.5');
+    expect(await hunterX()).toBeGreaterThan(startX + 1);
+    await seek('6.8');
+    expect((await abyss.getAttribute('d')).length).toBeGreaterThan(path.length);
+    await expect(abyss).not.toHaveClass(/is-closed/);
+    await seek('6.95');
+    await expect(abyss).toHaveClass(/is-closed/);
+    await expect(abyss).toHaveAttribute('d', /Z$/);
+    const closed = await abyss.getAttribute('d');
+    await seek('7.4');
+    await expect(pin).toBeHidden();
+    await expect(abyss).toHaveAttribute('d', closed);
+    await seek('6.2');
+    await expect(pin).toBeVisible();
+    await expect(abyss).not.toHaveClass(/is-closed/);
+  });
+}
 
 for (const [title, skill] of [['Geisha dash', 1612], ['Geisha upgraded dash', 1617], ['Undead sprint', 3212], ['Undead enhanced sprint', 3216]]) {
   test(`${title} interpolates the recorded movement and reaches its endpoint`, async ({ page }, testInfo) => {

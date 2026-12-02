@@ -254,6 +254,61 @@ function createDiscipleDashReader(isPosition, lastPosition) {
   };
 }
 
+function createSurvivorRushReader(isUid, isPosition, lastPosition) {
+  const dashes = new Map();
+  return (event, time, record) => {
+    const { et, opt, uid, skill_id: skill, args, data } = event;
+    if (et === 54 && (skill === 3130 || skill === 3003) && isUid(uid)) {
+      if (opt === 8 && args?.will_cast !== false) {
+        const pos = lastPosition(uid) ?? args?.pos;
+        if (!isPosition(pos)) return;
+        dashes.set(uid, { uid, pos, time, component: null, kind: skill === 3130 ? 'minder_rush' : 'sprint' });
+        record(time, uid, pos, 4, worldDirection(args?.dir), { keep: true });
+      } else if (opt === 4 || opt === 5) {
+        const dash = dashes.get(uid);
+        if (dash?.kind === 'sprint' && !dash.collision && dash.component !== null) dash.end = time;
+        else dashes.delete(uid);
+      }
+      return;
+    }
+    if (et === 8889 && event.key === 'qianfeng_sprint' && dashes.get(uid)?.kind === 'sprint') {
+      record(time, uid, event.server_pos, 4, worldDirection(event.server_dir), { keep: true, gap: false });
+      dashes.get(uid).collision = true;
+      return;
+    }
+    if (!dashes.size || et !== 10999 || data?.func !== 'handle_dir_sync_event' || !isUid(data.id)) return;
+    const move = data.args?.[0];
+    const kind = move?.args?.sync_type;
+    if (!isPosition(move?.pos)) return;
+    if (kind === 'sprint' && move.args.check_type === 304) {
+      for (const dash of dashes.values()) {
+        if (dash.component !== data.id || dash.end == null) continue;
+        // A sprint without a collision sends its final position in a separate sync.
+        if (time - dash.end <= 0.25) {
+          record(dash.end, dash.uid, move.pos, 4, worldDirection(move.dir), { keep: true, gap: false });
+        }
+        dashes.delete(dash.uid);
+        break;
+      }
+      return;
+    }
+    if (!((kind === 'sprint' && move.args.check_type === 301)
+      || (kind === 'minder_rush' && move.args.check_type === 801))) return;
+    let nearest, distance = 45;
+    for (const dash of dashes.values()) {
+      if (dash.kind !== kind || dash.end != null) continue;
+      if (dash.component === data.id) { nearest = dash; break; }
+      if (dash.component !== null || time - dash.time > 0.5) continue;
+      // Position packets omit the player UID. Match their first sample to the nearby cast origin.
+      const delta = Math.hypot(...move.pos.map((value, axis) => value - dash.pos[axis]));
+      if (delta < distance) { nearest = dash; distance = delta; }
+    }
+    if (!nearest) return;
+    nearest.component = data.id;
+    record(time, nearest.uid, move.pos, 4, worldDirection(move.dir), { keep: true, gap: false });
+  };
+}
+
 export function createRoleMovementReader(isUid, isPosition, lastPosition) {
   const swarmRiders = new Map();
   const cueistTrackOwners = new Map();
@@ -264,11 +319,13 @@ export function createRoleMovementReader(isUid, isPosition, lastPosition) {
   const readNaiadDash = createNaiadDashReader(isUid, isPosition, lastPosition);
   const readQueenBeeDash = createQueenBeeDashReader(isPosition);
   const readDiscipleDash = createDiscipleDashReader(isPosition, lastPosition);
+  const readSurvivorRush = createSurvivorRushReader(isUid, isPosition, lastPosition);
   return (event, time, record) => {
     readAirbagMovement(event, time, record);
     readNaiadDash(event, time, record);
     readQueenBeeDash(event, time, record);
     readDiscipleDash(event, time, record);
+    readSurvivorRush(event, time, record);
     if (event.et === 1110 && event.opt === 1) {
       // Wheel movement has a separate position and heading broadcast.
       record(time, event.uid, event.target_pos, 3, event.target_dir);
@@ -669,7 +726,8 @@ export function createRoleObjectRecorder(isUid, isPosition) {
   function readHarpoon({ func, id }, arg, time) {
     if (func === 'create_unit_client' && arg?.info?.unit_type === 422) {
       const info = arg.info;
-      const component = info.combat?.components?.['.unit_character.butcher.mermaid.HarpoonComponent']?.shadow_instance_id;
+      const components = info.combat?.components;
+      const component = (components?.[154] ?? components?.['.unit_character.butcher.mermaid.HarpoonComponent'])?.shadow_instance_id;
       if (!isUid(component) || !isUid(info.owner_uid)) return;
       create('spearfishing', info, time, {
         ownerUid: info.owner_uid, throwTime: time, waitingForLanding: true,
@@ -680,9 +738,11 @@ export function createRoleObjectRecorder(isUid, isPosition) {
     const uid = harpoonByComponent.get(id) ?? arg?.uid;
     const harpoon = active('spearfishing', uid, time);
     if (!harpoon) return;
-    if (arg?.opt === 0 && arg.to_state === 2 && harpoon.waitingForLanding && isPosition(arg.args?.pos)) {
+    const landing = arg?.to_state === 2 ? arg.args?.pos : arg?.to_state === 7 ? arg.args?.pos ?? harpoon.pos : null;
+    if (arg?.opt === 0 && harpoon.waitingForLanding && isPosition(landing)) {
+      // State 7 starts with the harpoon already planted at its spawn coordinates.
       harpoon.start = time;
-      harpoon.pos = arg.args.pos;
+      harpoon.pos = landing;
       delete harpoon.waitingForLanding;
     } else if (arg?.opt === 0 && arg.to_state === 4) {
       harpoon.recallTime ??= time;
@@ -710,6 +770,8 @@ export function createRoleObjectRecorder(isUid, isPosition) {
           breakingWheel ??= { uid: hunter, rolling: false, spikes: new Set(), appearance: [] };
         } else if (entity.unit_type === 1 && entity.uid === hunter && entity.pid === 95) {
           disciple = hunter;
+        } else if (entity.unit_type === 22 && entity.owner_uid === hunter) {
+          create('tentacles', entity, 0);
         }
       }
     },
@@ -763,6 +825,14 @@ export function createRoleObjectRecorder(isUid, isPosition) {
       }
       if (et === 104 && op === 0 && info?.unit_type === 450) {
         create('catapult', info, time);
+        return;
+      }
+      if (et === 104 && op === 0 && info?.unit_type === 22) {
+        create('tentacles', info, time);
+        return;
+      }
+      if (et === 104 && op === 3) {
+        end('tentacles', event.uid, time);
         return;
       }
       if (et === 1236 && opt === 12) {
