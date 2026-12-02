@@ -4,10 +4,19 @@
 // name 走语言包；url（前往）与 source（来源）是数据，不入语言包。
 // recommend: true 时显示推荐标识。
 
+const defaultSiteUrl = 'https://www.bilibili.com/toy/pil-tactical-friend';
+export const DEFAULT_SITE = {
+  img: 'assets/sites/site_default.webp',
+  nameKey: 'ui.moreSites.site_default.name',
+  url: defaultSiteUrl,
+  source: defaultSiteUrl,
+};
+
 export const MORE_SITE_CATEGORIES = [
   {
     id: 'pil',
     titleKey: 'ui.moreSites.category.pil.title',
+    labelKey: 'ui.moreSites.category.pil.label',
     noteKey: 'ui.moreSites.category.pil.note',
     sites: [
       {
@@ -196,6 +205,7 @@ export const MORE_SITE_CATEGORIES = [
   {
     id: 'banpick',
     titleKey: 'ui.moreSites.category.banpick.title',
+    labelKey: 'ui.moreSites.category.banpick.label',
     noteKey: 'ui.moreSites.note',
     sites: [
       {

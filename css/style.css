@@ -271,7 +271,7 @@ body.has-tabs .header-title { display: none; }
 .header-title { text-align: center; min-width: 0; }
 
 /* 冻结顶栏显示当前页签的工具按钮组，窄屏可横向滚动 */
-:is(.tac-top-tools, .cipher-analysis-tools) {
+:is(.tac-top-tools, .cipher-analysis-tools, .more-sites-tools) {
   display: none;
   align-items: center;
   gap: 6px;
@@ -280,11 +280,12 @@ body.has-tabs .header-title { display: none; }
   overflow-x: auto;
   scrollbar-width: none;
 }
-:is(.tac-top-tools, .cipher-analysis-tools)::-webkit-scrollbar { display: none; }
+:is(.tac-top-tools, .cipher-analysis-tools, .more-sites-tools)::-webkit-scrollbar { display: none; }
 body.tab-tactic .tac-top-tools,
-body.tab-cipher-analysis .cipher-analysis-tools { display: flex; }
-body.tab-cipher-analysis .header-right { margin-inline-start: auto; }
-:is(.tac-top-tools, .cipher-analysis-tools) .tac-tool {
+body.tab-cipher-analysis .cipher-analysis-tools,
+body.tab-more-sites .more-sites-tools { display: flex; }
+body:is(.tab-cipher-analysis, .tab-more-sites) .header-right { margin-inline-start: auto; }
+:is(.tac-top-tools, .cipher-analysis-tools, .more-sites-tools) .tac-tool {
   flex: none;
   padding: 7px 12px;
   border-radius: 9px;
@@ -2635,7 +2636,7 @@ details.ded-card[open] > summary .arrow { transform: rotate(90deg); }
   padding: 19px;
   box-shadow: var(--shadow-lg);
 }
-.more-sites-panel > summary .ded-sec-title { margin: 0; }
+.more-sites-panel > .ded-sec-title { margin: 0; }
 .more-sites-note {
   margin: 12px 0 0;
   font-size: 12px;

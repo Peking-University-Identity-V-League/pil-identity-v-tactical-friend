@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { test, expect, tab } from './helpers.js';
-import { MORE_SITE_CATEGORIES } from '../../js/data/sites.js';
+import { DEFAULT_SITE, MORE_SITE_CATEGORIES } from '../../js/data/sites.js';
 
 const labels = JSON.parse(readFileSync(new URL('../../locales/zh-CN.json', import.meta.url), 'utf8'));
 
@@ -15,7 +15,12 @@ test('more sites highlights its tab and groups sites into six desktop columns', 
   await expect(page.locator('#cipherAnalysisView')).toBeHidden();
 
   const categories = page.locator('#moreSitesCategories .more-sites-panel');
-  await expect(categories.locator('summary .ded-sec-zh')).toHaveText(MORE_SITE_CATEGORIES.map(({ titleKey }) => labels[titleKey]));
+  const titles = MORE_SITE_CATEGORIES.map(({ titleKey }) => labels[titleKey]);
+  await expect(categories.locator('h2 .ded-sec-zh')).toHaveText(titles);
+  const toolbar = page.locator('#appHeader .header-right > #moreSitesTools:has(+ #themeToggle)');
+  await expect(toolbar.locator('button')).toHaveText(MORE_SITE_CATEGORIES.map(({ labelKey, titleKey }) => labels[labelKey || titleKey]));
+  await expect(toolbar.locator('[aria-controls="more-sites-pil"]')).toHaveText('PIL');
+  await expect(toolbar.locator('[aria-controls="more-sites-banpick"]')).toHaveText('禁选');
   const pil = page.locator('[data-site-category="pil"]');
   await expect(pil.locator('.more-sites-note')).toHaveText('北京大学第五人格赛事（PIL）出品的网站');
   await expect(pil.locator('.site-btn-go[href="https://pkuidv.com"]')).toHaveCount(1);
@@ -37,14 +42,13 @@ test('more sites highlights its tab and groups sites into six desktop columns', 
   const matchGrid = page.locator('[data-site-category="match"] .site-grid');
   expect(await matchGrid.evaluate(grid => getComputedStyle(grid).gridTemplateColumns.split(' ').length)).toBe(6);
 
-  await expect(pil).toHaveJSProperty('open', true);
-  await pil.locator('summary').click();
-  await expect(pil).toHaveJSProperty('open', false);
-  await expect(pil.locator('.more-sites-note')).toBeHidden();
-  await expect(pil.locator('.site-grid')).toBeHidden();
-  await expect(matchGrid).toBeVisible();
-  await pil.locator('summary').click();
+  await expect(categories.locator('summary')).toHaveCount(0);
   await expect(pil.locator('.site-grid')).toBeVisible();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await toolbar.locator('[aria-controls="more-sites-match"]').click();
+  await expect.poll(() => page.locator('#more-sites-match').evaluate(panel =>
+    Math.round(panel.getBoundingClientRect().top - document.getElementById('appHeader').getBoundingClientRect().bottom)
+  )).toBe(12);
 
   const first = page.locator('[data-site-category="data"] .site-card').first();
   const firstDataSite = MORE_SITE_CATEGORIES.find(({ id }) => id === 'data').sites[0];
@@ -70,9 +74,38 @@ test('more sites highlights its tab and groups sites into six desktop columns', 
   // 切走再切回，页签状态正常
   await tab(page, 'tactic');
   await expect(page.locator('#moreSitesView')).toBeHidden();
+  await expect(toolbar).toBeHidden();
   await tab(page, 'moreSites');
   await expect(page.locator('#moreSitesView')).toBeVisible();
   await expect(page.locator('.tab-btn[data-tab="moreSites"]')).toHaveClass(/active/);
   await page.setViewportSize({ width: 600, height: 900 });
   expect(await matchGrid.evaluate(grid => getComputedStyle(grid).gridTemplateColumns.split(' ').length)).toBe(2);
+});
+
+test('more sites falls back for missing fields and images that fail to load', async ({ page }) => {
+  await page.route('**/assets/sites/missing-preview.webp', route => route.fulfill({ status: 404 }));
+  await tab(page, 'moreSites');
+  await page.evaluate(async () => {
+    const { MORE_SITE_CATEGORIES } = await import('/js/data/sites.js');
+    const { renderMoreSites } = await import('/js/more-sites.js');
+    MORE_SITE_CATEGORIES[0].sites.push(
+      { img: '', url: ' ', source: null },
+      { img: 'assets/sites/missing-preview.webp', nameKey: 'ui.moreSites.site_pil1.name', url: 'https://pkuidv.com' },
+    );
+    renderMoreSites();
+  });
+  const cards = page.locator('[data-site-category="pil"] .site-card');
+  const empty = cards.nth(-2);
+  const brokenPreview = cards.last();
+  await expect(empty.locator('.site-card-name')).toHaveText('未命名网站');
+  await expect(empty.locator('.site-btn-go')).toHaveAttribute('href', DEFAULT_SITE.url);
+  await expect(empty.locator('.site-btn-source')).toHaveAttribute('href', DEFAULT_SITE.source);
+  await expect(brokenPreview.locator('.site-card-name')).toHaveText(labels['ui.moreSites.site_pil1.name']);
+  await expect(brokenPreview.locator('.site-btn-go')).toHaveAttribute('href', 'https://pkuidv.com');
+  for (const card of [empty, brokenPreview]) {
+    const preview = card.locator('.site-card-img');
+    await preview.evaluate(img => { img.loading = 'eager'; });
+    await expect(preview).toHaveAttribute('src', DEFAULT_SITE.img);
+    expect(await preview.evaluate(async img => { await img.decode(); return img.naturalWidth; })).toBeGreaterThan(0);
+  }
 });
