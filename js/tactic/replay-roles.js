@@ -242,6 +242,11 @@ export function createRoleMovementReader(isUid, isPosition, lastPosition) {
     readAirbagMovement(event, time, record);
     readNaiadDash(event, time, record);
     readQueenBeeDash(event, time, record);
+    if (event.et === 1110 && event.opt === 1) {
+      // Wheel movement has a separate position and heading broadcast.
+      record(time, event.uid, event.target_pos, 3, event.target_dir);
+      return;
+    }
     if (event.et === 10999) {
       const { func, id, eid, args } = event.data ?? {};
       if (func === 'on_sync_create_dynamic_component' && args?.[0] === 147
@@ -343,6 +348,7 @@ export function createRoleObjectRecorder(isUid, isPosition) {
   const cueBallsByTrack = new Map();
   const followers = new Map();
   let queenBeeSwarm;
+  let breakingWheel;
   const create = (type, info, time, extra = {}, key = info.uid) => {
     if (!isUid(info.uid) || !isPosition(info.pos) || objects.has(key) || objects.size >= 1024) return;
     objects.set(key, { type, uid: key, pos: info.pos, start: time, end: null, ...extra });
@@ -436,6 +442,38 @@ export function createRoleObjectRecorder(isUid, isPosition) {
       }
       move(active('swarmOfInsects', swarm.key, time), arg.pos, time);
     }
+  }
+  function readBreakingWheel({ et, opt, uid, info, pos, state }, time) {
+    const wheel = breakingWheel;
+    if (!wheel) return;
+    if (et === 1111) {
+      if (opt === 1 && info?.unit_type === 276 && info.owner_uid === wheel.uid) {
+        create('nailBoard', info, time, { waitingForLanding: info.state !== 4 });
+      } else if (opt === 6 && state === 4 && isPosition(pos)) {
+        const board = active('nailBoard', uid, time);
+        if (board?.waitingForLanding) {
+          board.pos = pos;
+          board.start = time;
+          delete board.waitingForLanding;
+        }
+      } else if (opt === 2) {
+        end('nailBoard', info?.uid, time);
+      } else if (opt === 5 && info?.uid === wheel.uid && (info.skill_id === 11303 || info.skill_id === 11203)) {
+        // The form switch equips a different set of skills.
+        wheel.rolling = info.skill_id === 11303;
+        if (!wheel.rolling) wheel.spikes.clear();
+      } else return;
+    } else if (et === 1110 && opt === 3 && wheel.rolling && info?.unit_type === 277
+      && info.owner_uid === wheel.uid && isUid(info.uid)) {
+      wheel.spikes.add(info.uid);
+    } else if (et === 1110 && opt === 4) {
+      if (!wheel.spikes.delete(info?.uid)) return;
+    } else return;
+    const icon = wheel.rolling ? (wheel.spikes.size ? 'wheelOfImpalement' : 'wheelForm') : null;
+    const last = wheel.appearance.at(-1);
+    if ((last?.[1] ?? null) === icon) return;
+    if (last?.[0] === time) last[1] = icon;
+    else wheel.appearance.push([time, icon]);
   }
   function readCueist({ func, id, args }, time) {
     const arg = args?.[0];
@@ -549,6 +587,8 @@ export function createRoleObjectRecorder(isUid, isPosition) {
           }
         } else if (entity.unit_type === 1222 && entity.owner_uid === hunter) {
           queenBeeSwarm ??= { uid: entity.uid, owner: hunter, cast: -Infinity, deployed: null, key: null };
+        } else if (entity.unit_type === 1 && entity.uid === hunter && entity.pid === 102) {
+          breakingWheel ??= { uid: hunter, rolling: false, spikes: new Set(), appearance: [] };
         }
       }
     },
@@ -556,6 +596,10 @@ export function createRoleObjectRecorder(isUid, isPosition) {
       const { et, opt, op, info } = event;
       readFollowers(event, time);
       readQueenBeeSwarm(event, time);
+      if (et === 1110 || et === 1111) {
+        readBreakingWheel(event, time);
+        return;
+      }
       if (et === 138 && opt === 'create_dead_forest_trap' && info?.unit_type === 290) {
         const key = isUid(info.owner_uid) && isUid(info.mf_id) ? `field:${info.owner_uid}:${info.mf_id}` : info.uid;
         create('trap', info, time, {}, key);
@@ -667,6 +711,9 @@ export function createRoleObjectRecorder(isUid, isPosition) {
       const args = event.args;
       if (args?.unit_type !== 1100 || args.will_cast === false || !Number.isFinite(args.radius) || args.radius <= 0) return;
       create('cage', args, time, { radiusM: args.radius / cageUnitsPerMeter });
+    },
+    appearanceFor(uid) {
+      return breakingWheel?.uid === uid ? breakingWheel.appearance : null;
     },
     cueTracks() {
       return [...cueZones.values()].filter(zone => zone.history.length);

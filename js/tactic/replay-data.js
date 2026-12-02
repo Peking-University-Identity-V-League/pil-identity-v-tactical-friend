@@ -831,7 +831,9 @@ export async function parseReplay(files, maps, {
   const roster = [...players.values()].map(({ points, directions, attachments, hangTime, ...player }) => {
     const { track, chairVisibility } = applyPositionAttachments(
       tracks.get(player.uid), attachments, tracks, chairAnchors, duration);
+    const appearance = roleObjects.appearanceFor(player.uid);
     return { ...player, track, headings: normalizeDirections(directions, toMap, map.size),
+      ...(appearance?.length ? { appearance } : {}),
       chairVisibility: chairVisibility.map(([start, end, chair]) =>
       [start, end, realChairByUid.get(chair) ?? chair]) };
   });

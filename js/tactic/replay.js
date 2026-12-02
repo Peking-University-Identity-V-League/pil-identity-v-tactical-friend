@@ -555,7 +555,8 @@ function installSession(replay) {
   const survivorColors = ['#38bdf8', '#6de8aa', '#f3c153', '#c597ff'];
   let survivorIndex = 0;
   rosterNodes = replay.players.map(player => {
-    const pin = makePin('tac-replay-player', TAC_ROLES[player.role]?.icon ?? COMMON_ICON_URL[player.camp], labelPlayer(player));
+    const icon = TAC_ROLES[player.role]?.icon ?? COMMON_ICON_URL[player.camp];
+    const pin = makePin('tac-replay-player', icon, labelPlayer(player));
     const bearing = document.createElement('span');
     bearing.className = 'tac-replay-bearing';
     bearing.hidden = true;
@@ -567,7 +568,7 @@ function installSession(replay) {
     pin.el.style.setProperty('--replay-player', color);
     svg.append(path);
     layer.append(pin.el);
-    return { player, path, bearing, ...pin };
+    return { player, path, bearing, icon, ...pin };
   });
   markerNodes = replay.ciphers.map(cipher => {
     const pin = makePin('tac-replay-cipher', COMMON_ICON_URL.cipherMachine, cipher.name);
@@ -749,11 +750,16 @@ function render() {
       }
     }
   }
-  for (const { player, el, path, bearing } of rosterNodes) {
+  for (const { player, el, img, path, bearing, icon } of rosterNodes) {
     const xy = selected.has(player.uid) ? positionAt(player, time) : null;
     el.hidden = !xy || !usable(xy);
     if (el.hidden) { path.removeAttribute('d'); continue; }
     movePin(el, xy);
+    if (player.appearance?.length) {
+      const [start, type] = player.appearance[floorIndex(player.appearance, time)];
+      const src = (start <= time && TAC_ITEM_TYPES[type]?.icon) || icon;
+      if (img.getAttribute('src') !== src) img.src = src;
+    }
     const heading = tacDisplay.replayDirection ? player.headings[floorIndex(player.headings, time)] : null;
     bearing.hidden = !heading || heading[0] > time;
     if (!bearing.hidden) bearing.style.transform = `rotate(${heading[1]}deg)`;

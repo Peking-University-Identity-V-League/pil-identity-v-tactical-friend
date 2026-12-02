@@ -1099,16 +1099,15 @@ test('demo button imports the bundled reference replay', async ({ page }) => {
   const trail = settings.getByRole('checkbox', { name: '轨迹线', exact: true });
   const size = settings.getByRole('slider', { name: '图标大小' });
   const trailLength = settings.getByRole('slider', { name: '轨迹线长度' });
-  await expect(circle).toBeChecked();
-  await expect(direction).not.toBeChecked();
-  await expect(arrow).toBeHidden();
+  await expect(circle).not.toBeChecked();
+  await expect(direction).toBeChecked();
   await expect(trail).toBeChecked();
   await expect(size).toHaveValue('4');
   await expect(trailLength).toHaveValue('8');
   const badge = toyMerchant.locator('.tac-replay-badge');
-  await expect(badge).toHaveCSS('border-radius', '50%');
-  await circle.uncheck();
   await expect(badge).toHaveCSS('border-radius', '0px');
+  await circle.check();
+  await expect(badge).toHaveCSS('border-radius', '50%');
   const setRange = (control, value) => control.evaluate((input, newValue) => {
     input.value = newValue;
     input.dispatchEvent(new Event('input'));
@@ -1118,9 +1117,11 @@ test('demo button imports the bundled reference replay', async ({ page }) => {
   await settings.getByRole('checkbox', { name: '默认' }).check();
   await expect(size).toHaveValue('4');
   await expect(page.locator('.tac-replay-layer')).toHaveCSS('--replay-role-size', '4%');
-  await direction.check();
   await seekToPoint('21');
   await expect(arrow).toBeVisible();
+  await direction.uncheck();
+  await expect(arrow).toBeHidden();
+  await direction.check();
   const middleHeading = await arrow.evaluate(icon => icon.style.transform);
   await seekToPoint('26.5');
   expect(await arrow.evaluate(icon => icon.style.transform)).not.toBe(middleHeading);
