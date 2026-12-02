@@ -582,9 +582,32 @@ function tacMirrorParts(aq = null) {
   const bq = (aq && aq.linkTid != null
     ? board.tokens.find((t) => t.tid === aq.linkTid) : null) || null;
   if (!aq || !bq) return null;
-  const miIdx = board.items.findIndex((it) => it.kind === 'mirrorImage'
-    && (it.aqIid == null || it.aqIid === aq.iid));
+  let miIdx = board.items.findIndex((it) => it.kind === 'mirrorImage' && it.aqIid === aq.iid);
+  if (miIdx < 0) {
+    const mirrors = board.items.filter((it) => it.kind === 'aquaMirror');
+    const visible = mirrors.filter((it) => it.showMirror);
+    if ((visible.length === 1 && visible[0] === aq) || (visible.length === 0 && mirrors.length === 1)) {
+      miIdx = board.items.findIndex((it) => it.kind === 'mirrorImage' && it.aqIid == null);
+    }
+  }
   return { bq, aq, mi: miIdx >= 0 ? board.items[miIdx] : null, miIdx };
+}
+
+function tacMirrorAxis(aq, bq) {
+  const [width, height] = MAPS_DATA[S.currentMapId].mapSize;
+  const dx = (bq.x - aq.x) * width, dy = (bq.y - aq.y) * height;
+  const length = Math.hypot(dx, dy);
+  return { x: aq.x, y: aq.y, nx: length ? dx / length : 1, ny: length ? dy / length : 0 };
+}
+
+export function tacMirrorReflection(aq, bq) {
+  if (!aq.fixedMirror) return ({ x, y }) => ({ x: 2 * aq.x - x, y: 2 * aq.y - y });
+  const [width, height] = MAPS_DATA[S.currentMapId].mapSize;
+  const axis = aq.mirrorAxis ?? tacMirrorAxis(aq, bq);
+  return ({ x, y }) => {
+    const dot = (x - axis.x) * width * axis.nx + (y - axis.y) * height * axis.ny;
+    return { x: x - 2 * dot * axis.nx / width, y: y - 2 * dot * axis.ny / height };
+  };
 }
 
 function tacSyncMirror(moved = null, targetAq = null) {
@@ -602,8 +625,6 @@ function tacSyncMirror(moved = null, targetAq = null) {
     return changed;
   }
 
-  const W = tacMapWrap.clientWidth || 1;
-  const H = tacMapWrap.clientHeight || 1;
   if (!mi) {
     mi = {
       iid: ++board.itemSeq,
@@ -613,23 +634,15 @@ function tacSyncMirror(moved = null, targetAq = null) {
     };
     board.items.push(mi);
     changed = true;
-    return changed;
   }
+  if (mi.aqIid == null) mi.aqIid = aq.iid;
 
   if (aq.fixedMirror) {
     if (!aq.mirrorAxis) {
-      const dx = (bq.x - aq.x) * W, dy = (bq.y - aq.y) * H;
-      const len = Math.hypot(dx, dy) || 1;
-
-      aq.mirrorAxis = { x: aq.x, y: aq.y, nx: dx / len, ny: dy / len };
+      aq.mirrorAxis = tacMirrorAxis(aq, bq);
       changed = true;
     }
-    const ax = aq.mirrorAxis.x * W, ay = aq.mirrorAxis.y * H;
-    const reflect = (q) => {
-      const px = q.x * W, py = q.y * H;
-      const dot = (px - ax) * aq.mirrorAxis.nx + (py - ay) * aq.mirrorAxis.ny;
-      return { x: (px - 2 * dot * aq.mirrorAxis.nx) / W, y: (py - 2 * dot * aq.mirrorAxis.ny) / H };
-    };
+    const reflect = tacMirrorReflection(aq, bq);
     if (moved === 'bq') {
       const r = reflect(bq);
       mi.x = clamp01(r.x); mi.y = clamp01(r.y); changed = true;
@@ -646,8 +659,9 @@ function tacSyncMirror(moved = null, targetAq = null) {
     aq.y = clamp01((bq.y + mi.y) / 2);
     changed = true;
   } else {
-    mi.x = clamp01(2 * aq.x - bq.x);
-    mi.y = clamp01(2 * aq.y - bq.y);
+    const r = tacMirrorReflection(aq, bq)(bq);
+    mi.x = clamp01(r.x);
+    mi.y = clamp01(r.y);
     changed = true;
   }
   return changed;

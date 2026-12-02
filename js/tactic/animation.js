@@ -27,13 +27,13 @@ import {
 } from './manage.js';
 import { tacRouteBetween } from './measure.js';
 import { tacTool } from './panel.js';
-import { tacTokenByTid } from './roles-items.js';
+import { tacMirrorParts, tacMirrorReflection, tacTokenByTid } from './roles-items.js';
 import { setTacSelected, setTacSelectedItem, tacUndoStack } from './selection.js';
 
-// 动画路径点拖拽：{ ptIdx, prev }，prev 为拖动前的 anim 快照（供撤销）
+// 动画路径点拖拽：只预览草稿，松手后再写入棋盘。
 let tacDragAnimDot = null;
 
-// 播放中的动画：{ kind:'role'|'item', ref, raf }；只改 DOM 位置，不写回造物坐标
+// 播放中的动画：{ obj, raf }；只改 DOM 位置，不写回造物坐标。
 let tacAnimPlay = null;
 
 // 动画工具下是否处于「添加路径点」状态：进入动画工具自动开启，可手动取消
@@ -55,9 +55,58 @@ function tacAnimTargetOf(sel) {
   return sel.type === 'role' ? tacTokenByTid(sel.tid) : (tacBoard().items[sel.idx] || null);
 }
 
+function tacAnimMirrorPair(obj) {
+  if (obj?.role !== 'bloodyQueen') return null;
+  const aq = tacBoard().items.find((item) => item.kind === 'aquaMirror' && item.showMirror
+    && (obj.kind === 'mirrorImage'
+      ? (obj.aqIid == null || item.iid === obj.aqIid) : item.linkTid === obj.tid));
+  if (!aq) return null;
+  const pair = tacMirrorParts(aq);
+  return pair?.mi && (pair.bq === obj || pair.mi === obj) ? pair : null;
+}
+
+export function tacAnimPartner(obj) {
+  const pair = tacAnimMirrorPair(obj);
+  return pair ? (pair.bq === obj ? pair.mi : pair.bq) : null;
+}
+
+export function tacAnimVisibleTargets() {
+  const selected = tacAnimTargetOf(tacManageSel);
+  return [selected, tacAnimPartner(selected)].filter(Boolean);
+}
+
+function tacReflectAnimation(anim, { aq, bq }) {
+  if (!anim) return null;
+  const reflect = tacMirrorReflection(aq, bq);
+  const reflected = structuredClone(anim);
+  reflected.points = (anim.points || []).map(reflect);
+  if (anim.paths) reflected.paths = anim.paths.map((path) => path?.map(reflect));
+  return reflected;
+}
+
+export function tacAnimOf(obj) {
+  if (!obj) return null;
+  if (tacDragAnimDot?.obj === obj) return tacDragAnimDot.anim;
+  const pair = tacAnimMirrorPair(obj);
+  if (pair && tacDragAnimDot?.obj === (pair.bq === obj ? pair.mi : pair.bq)) {
+    return tacReflectAnimation(tacDragAnimDot.anim, pair);
+  }
+  return pair?.mi === obj ? tacReflectAnimation(pair.bq.anim, pair) : obj.anim;
+}
+
+// Linked animations are stored on the queen. Adopt an older mirror-only animation once.
+export function tacAdoptLegacyMirrorAnimations() {
+  for (const item of tacBoard().items) {
+    if (item.kind !== 'mirrorImage' || !item.anim) continue;
+    const pair = tacAnimMirrorPair(item);
+    if (!pair) continue;
+    if (!pair.bq.anim?.points?.length) pair.bq.anim = tacReflectAnimation(item.anim, pair);
+    delete item.anim;
+  }
+}
+
 function tacAnimEnsure(obj) {
-  if (!obj.anim) obj.anim = { mode: 'time', points: [], times: [], speeds: [], paths: [] };
-  const a = obj.anim;
+  const a = tacAnimOf(obj) ?? { mode: 'time' };
   a.points ||= [];
   a.times ||= [];
   a.speeds ||= [];
@@ -71,8 +120,22 @@ function tacAnimPushUndo(obj, prev) {
   else tacUndoStack.push({ type: 'anim', kind: 'item', idx: tacBoard().items.indexOf(obj), prev });
 }
 
+function tacSetAnimation(obj, anim, pair = tacAnimMirrorPair(obj)) {
+  const fromMirror = pair?.mi === obj;
+  const owner = fromMirror ? pair.bq : obj;
+  if (anim) owner.anim = fromMirror ? tacReflectAnimation(anim, pair) : anim;
+  else delete owner.anim;
+}
+
+export function tacAnimCommit(obj, anim, prev) {
+  const pair = tacAnimMirrorPair(obj);
+  if (pair?.mi === obj) tacAnimPushUndo(pair.bq, pair.bq.anim ? structuredClone(pair.bq.anim) : null);
+  else tacAnimPushUndo(obj, prev);
+  tacSetAnimation(obj, anim, pair);
+}
+
 async function tacAnimRouteSegment(animObj, segIdx) {
-  const anim = animObj && animObj.anim;
+  const anim = tacAnimOf(animObj);
   if (!anim || segIdx < 0 || segIdx + 1 >= (anim.points || []).length) return;
   const from = { ...anim.points[segIdx] };
   const to = { ...anim.points[segIdx + 1] };
@@ -80,11 +143,15 @@ async function tacAnimRouteSegment(animObj, segIdx) {
   const pts = await tacRouteBetween(from, to, vault);
   if (!pts) return;
   // 计算期间造物可能已被继续编辑：返回后校验该段端点未变，变了则丢弃，避免覆盖后续操作
-  const cur = animObj.anim;
+  const board = tacBoard();
+  if (!(animObj.tid != null ? board.tokens : board.items).includes(animObj)) return;
+  if (tacDragAnimDot && (tacDragAnimDot.obj === animObj || tacDragAnimDot.obj === tacAnimPartner(animObj))) return;
+  const cur = tacAnimOf(animObj);
   if (!cur || segIdx + 1 >= (cur.points || []).length) return;
   const near = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) < 1e-6;
   if (!near(cur.points[segIdx], from) || !near(cur.points[segIdx + 1], to)) return;
-  cur.paths[segIdx] = pts;
+  (cur.paths ??= [])[segIdx] = pts;
+  tacSetAnimation(animObj, cur);
   renderTacBoard();
 }
 
@@ -114,8 +181,8 @@ function tacAnimDefaultSpeed(obj) {
 }
 
 // 段时长函数：段上有加成 buff 时，用与测算卡片同款的 simulateMovement 计算实际时长
-function tacAnimSegDurFn(obj) {
-  const speeds = (obj.anim && obj.anim.speeds) || [];
+function tacAnimSegDurFn(anim) {
+  const speeds = anim?.speeds || [];
   if (!speeds.some((s) => s && s.buffs && s.buffs.length)) return null;
   return (i, lenM, v) => {
     const buffs = speeds[i] && speeds[i].buffs;
@@ -192,25 +259,32 @@ function tacAnimSetElPos(kind, ref, x, y) {
   });
 }
 
+function tacAnimPlace(obj, { x, y }) {
+  if (obj.tid != null) tacAnimSetElPos('role', obj.tid, x, y);
+  else tacAnimSetElPos('item', tacBoard().items.indexOf(obj), x, y);
+}
+
+function tacAnimRestorePair(obj) {
+  if (!obj) return;
+  tacAnimPlace(obj, obj);
+  const partner = tacAnimPartner(obj);
+  if (partner) tacAnimPlace(partner, partner);
+}
+
 // 停止播放；restore=true 时把 DOM 位置还原到造物真实坐标
 function tacAnimStop(restore) {
   if (!tacAnimPlay) return;
   cancelAnimationFrame(tacAnimPlay.raf);
-  const { kind, ref } = tacAnimPlay;
+  const { obj } = tacAnimPlay;
   tacAnimPlay = null;
-  if (restore) {
-    const obj = kind === 'role' ? tacTokenByTid(ref) : tacBoard().items[ref];
-    if (obj) tacAnimSetElPos(kind, ref, obj.x, obj.y);
-  }
+  if (restore) tacAnimRestorePair(obj);
   renderTacManage(); // 播放/停止合并按钮的文字随播放状态刷新
 }
 
 // 重置按钮：无论是否播完，都把选中造物的 DOM 位置还原到真实坐标
 function tacAnimReset() {
-  const sel = tacManageSel;
   tacAnimStop(true);
-  const obj = tacAnimTargetOf(sel);
-  if (obj) tacAnimSetElPos(sel.type, sel.type === 'role' ? sel.tid : sel.idx, obj.x, obj.y);
+  tacAnimRestorePair(tacAnimTargetOf(tacManageSel));
 }
 
 /* ---- 全局时间轴：所有动画造物在统一时钟 T 下协同定位（只改 DOM，不存档） ---- */
@@ -219,16 +293,14 @@ const tacTimeline = { t: 0, playing: false, raf: 0 };
 // 当前地图上所有带有效动画的造物
 function tacTimelineEntries() {
   const out = [];
-  tacBoard().tokens.forEach((tk) => {
-    if (tk.anim && (tk.anim.points || []).length >= 2) {
-      out.push({ kind: 'role', ref: tk.tid, obj: tk, name: tacInstDispName(tk) });
-    }
-  });
-  tacBoard().items.forEach((it, idx) => {
-    if (it.anim && (it.anim.points || []).length >= 2) {
-      out.push({ kind: 'item', ref: idx, obj: it, name: tacInstDispName(it) });
-    }
-  });
+  const board = tacBoard();
+  const add = (kind, ref, obj) => {
+    const pair = obj.kind === 'mirrorImage' ? tacAnimMirrorPair(obj) : null;
+    const anim = pair ? pair.bq.anim : obj.anim;
+    if (anim?.points?.length >= 2) out.push({ kind, ref, obj, anim, pair, name: tacInstDispName(obj) });
+  };
+  board.tokens.forEach((obj) => add('role', obj.tid, obj));
+  board.items.forEach((obj, idx) => add('item', idx, obj));
   return out;
 }
 
@@ -237,7 +309,7 @@ function tacTimelineTotal(entries) {
   const geom = tacAnimGeom();
   let total = 0;
   (entries || tacTimelineEntries()).forEach((e) => {
-    const { end } = animDuration(e.obj.anim, geom, tacAnimSegDurFn(e.obj));
+    const { end } = animDuration(e.anim, geom, tacAnimSegDurFn(e.anim));
     if (end > total) total = end;
   });
   return total;
@@ -248,9 +320,12 @@ function tacTimelineApply(t) {
   const geom = tacAnimGeom();
   const entries = tacTimelineEntries();
   const positions = animAllPositions(entries.map((e) => (
-    { anim: e.obj.anim, segDurFn: tacAnimSegDurFn(e.obj) })), geom, t);
+    { anim: e.anim, segDurFn: tacAnimSegDurFn(e.anim) })), geom, t);
   positions.forEach((pos, i) => {
-    if (pos) tacAnimSetElPos(entries[i].kind, entries[i].ref, pos.x, pos.y);
+    if (!pos) return;
+    const { pair, kind, ref } = entries[i];
+    const { x, y } = pair ? tacMirrorReflection(pair.aq, pair.bq)(pos) : pos;
+    tacAnimSetElPos(kind, ref, x, y);
   });
 }
 
@@ -279,7 +354,7 @@ function renderTacTimeline() {
     const lane = document.createElement('div');
     lane.className = 'tac-timeline-lane';
     if (total > 0) {
-      animSegments(e.obj.anim, geom, tacAnimSegDurFn(e.obj)).forEach((s) => {
+      animSegments(e.anim, geom, tacAnimSegDurFn(e.anim)).forEach((s) => {
         if (s.dur <= 0) return;
         const bar = document.createElement('div');
         bar.className = 'tac-timeline-bar';
@@ -343,41 +418,47 @@ function tacTimelineToggle() {
 
 function tacAnimPlayStart() {
   const obj = tacAnimTargetOf(tacManageSel);
-  if (!obj || !obj.anim || (obj.anim.points || []).length < 2) return;
+  const pair = tacAnimMirrorPair(obj);
+  const anim = (pair?.bq ?? obj)?.anim;
+  if (!(anim?.points?.length >= 2)) return;
   tacAnimStop(true);
   tacTimelineStop(true); // 与全局播放互斥
   const geom = tacAnimGeom();
-  const fn = tacAnimSegDurFn(obj);
-  const { start, end } = animDuration(obj.anim, geom, fn);
+  const fn = tacAnimSegDurFn(anim);
+  const { start, end } = animDuration(anim, geom, fn);
   if (end <= start) return;
-  const kind = tacManageSel.type;
-  const ref = kind === 'role' ? tacManageSel.tid : tacManageSel.idx;
   const t0 = performance.now();
   const step = (now) => {
     if (!tacAnimPlay) return;
     const t = start + (now - t0) / 1000;
-    const pos = animPositionAt(obj.anim, geom, t, fn);
+    const pos = animPositionAt(anim, geom, t, fn);
     if (!pos) { tacAnimStop(true); return; }
-    tacAnimSetElPos(kind, ref, pos.x, pos.y);
+    const livePair = tacAnimMirrorPair(pair?.bq ?? obj);
+    tacAnimPlace(livePair?.bq ?? pair?.bq ?? obj, pos);
+    if (livePair) tacAnimPlace(livePair.mi, tacMirrorReflection(livePair.aq, livePair.bq)(pos));
     if (pos.done) { tacAnimStop(false); return; }
     tacAnimPlay.raf = requestAnimationFrame(step);
   };
-  tacAnimPlay = { kind, ref, raf: requestAnimationFrame(step) };
+  tacAnimPlay = { obj: pair?.bq ?? obj, raf: requestAnimationFrame(step) };
 }
 
 // 地图上的编号路径点（renderTacBoard 调用；可用「隐藏时刻点」关闭）
 function renderTacAnimDots() {
+  tacMapWrap.querySelectorAll('.tac-anim-dot').forEach((dot) => dot.remove());
   if (tacDrawSettings.hideAnimDots) return;
-  const obj = tacAnimTargetOf(tacManageSel);
-  if (!obj || !obj.anim) return;
-  (obj.anim.points || []).forEach((pt, i) => {
-    const dot = document.createElement('div');
-    dot.className = 'tac-anim-dot';
-    dot.dataset.pt = i;
-    dot.style.left = `${pt.x * 100}%`;
-    dot.style.top = `${pt.y * 100}%`;
-    dot.textContent = i + 1;
-    tacLayer().appendChild(dot);
+  const layer = tacLayer();
+  tacAnimVisibleTargets().forEach((obj, targetIndex) => {
+    (tacAnimOf(obj)?.points || []).forEach((pt, i) => {
+      const dot = document.createElement('div');
+      dot.className = 'tac-anim-dot';
+      dot.dataset.pt = i;
+      if (targetIndex) dot.classList.add('tac-anim-peer');
+      dot.style.left = `${pt.x * 100}%`;
+      dot.style.top = `${pt.y * 100}%`;
+      dot.textContent = i + 1;
+      dot.title = tacInstDispName(obj);
+      layer.appendChild(dot);
+    });
   });
 }
 
@@ -385,7 +466,7 @@ function renderTacAnimDots() {
 function buildTacAnimBox(settings, obj) {
   const geom = tacAnimGeom();
   const box = tacManageBox(settings, "ui.tac.anim.title");
-  const hasAnim = obj.anim && Array.isArray(obj.anim.points) && obj.anim.points.length;
+  const hasAnim = tacAnimOf(obj)?.points?.length;
   // 添加路径点：状态按钮 + 状态文字（仅动画工具可加点；进入工具默认开启，可取消）
   if (tacTool === 'anim') {
     const armRow = document.createElement('div');
@@ -455,16 +536,16 @@ function buildTacAnimBox(settings, obj) {
     b.textContent = translate(m === 'time' ? "ui.tac.anim.mode.time" : "ui.tac.anim.mode.speed");
     b.addEventListener('click', () => {
       if (!anim || anim.mode === m) return;
-      const prev = structuredClone(obj.anim);
-      tacAnimConvertMode(anim, geom, m, tacAnimSegDurFn(obj));
-      tacAnimPushUndo(obj, prev);
+      const prev = structuredClone(anim);
+      tacAnimConvertMode(anim, geom, m, tacAnimSegDurFn(anim));
+      tacAnimCommit(obj, anim, prev);
       rerun();
     });
     modeRow.appendChild(b);
   });
   box.appendChild(modeRow);
 
-  const segDurFn = anim ? tacAnimSegDurFn(obj) : null;
+  const segDurFn = anim ? tacAnimSegDurFn(anim) : null;
   const segs = anim ? animSegments(anim, geom, segDurFn) : [];
   const round2 = (v) => Math.round(v * 100) / 100;
 
@@ -486,9 +567,9 @@ function buildTacAnimBox(settings, obj) {
       input.step = 0.5;
       input.value = round2(anim.times[i] ?? 0); // 显示两位小数，存储保持全精度
       input.addEventListener('change', () => {
-        const prev = structuredClone(obj.anim);
+        const prev = structuredClone(anim);
         anim.times[i] = Math.max(0, parseFloat(input.value) || 0);
-        tacAnimPushUndo(obj, prev);
+        tacAnimCommit(obj, anim, prev);
         rerun();
       });
       row.appendChild(input);
@@ -521,9 +602,9 @@ function buildTacAnimBox(settings, obj) {
         if (sel.value === 'custom') return;
         const g = groups.find((gg) => String(gg.speed) === sel.value);
         if (!g) return;
-        const prev = structuredClone(obj.anim);
+        const prev = structuredClone(anim);
         anim.speeds[i - 1] = { name: g.name, speed: g.speed, buffs: seg.buffs };
-        tacAnimPushUndo(obj, prev);
+        tacAnimCommit(obj, anim, prev);
         rerun();
       });
       row.appendChild(sel);
@@ -536,10 +617,10 @@ function buildTacAnimBox(settings, obj) {
       num.addEventListener('change', () => {
         const v = parseFloat(num.value);
         if (!(v > 0)) return;
-        const prev = structuredClone(obj.anim);
+        const prev = structuredClone(anim);
         const g = groups.find((gg) => Math.abs(gg.speed - v) < 1e-9);
         anim.speeds[i - 1] = { name: g ? g.name : translate("common.custom"), speed: v, buffs: seg.buffs };
-        tacAnimPushUndo(obj, prev);
+        tacAnimCommit(obj, anim, prev);
         rerun();
       });
       row.appendChild(num);
@@ -566,9 +647,9 @@ function buildTacAnimBox(settings, obj) {
         x.className = 'tac-anim-chip-x';
         x.textContent = '✕';
         x.addEventListener('click', () => {
-          const prev = structuredClone(obj.anim);
+          const prev = structuredClone(anim);
           seg.buffs.splice(bi, 1);
-          tacAnimPushUndo(obj, prev);
+          tacAnimCommit(obj, anim, prev);
           rerun();
         });
         chip.appendChild(x);
@@ -619,7 +700,7 @@ function buildTacAnimBox(settings, obj) {
           const entry = { type: o.type, key: o.key, name: def.name + lvName,
             mult: def.levels ? def.levels[lv] : def.mult, duration: def.duration || 0 };
           if (def.postMult) entry.postMult = true;
-          const prev = structuredClone(obj.anim);
+          const prev = structuredClone(anim);
           seg.buffs ||= [];
           seg.buffs.push(entry);
           if (def.extra) {
@@ -628,7 +709,7 @@ function buildTacAnimBox(settings, obj) {
             if (def.extra.postMult) ex.postMult = true;
             seg.buffs.push(ex);
           }
-          tacAnimPushUndo(obj, prev);
+          tacAnimCommit(obj, anim, prev);
           rerun();
         });
         buffLine.appendChild(addBtn);
@@ -643,7 +724,7 @@ function buildTacAnimBox(settings, obj) {
       del.className = 'tac-manage-del';
       del.textContent = translate("common.delete");
       del.addEventListener('click', () => {
-        const prev = structuredClone(obj.anim);
+        const prev = structuredClone(anim);
         anim.points.splice(i, 1);
         anim.times.splice(i, 1);
         if (anim.points.length) anim.speeds.splice(i === 0 ? 0 : i - 1, 1);
@@ -658,7 +739,7 @@ function buildTacAnimBox(settings, obj) {
           }
           anim.paths = np;
         }
-        tacAnimPushUndo(obj, prev);
+        tacAnimCommit(obj, anim, prev);
         rerun();
       });
       row.appendChild(del);
@@ -690,9 +771,8 @@ function buildTacAnimBox(settings, obj) {
   clearBtn.textContent = translate("ui.tac.anim.clear");
   clearBtn.addEventListener('click', () => {
     tacAnimStop(true);
-    const prev = structuredClone(obj.anim);
-    delete obj.anim;
-    tacAnimPushUndo(obj, prev);
+    const prev = structuredClone(anim);
+    tacAnimCommit(obj, null, prev);
     rerun();
   });
   ctl.appendChild(clearBtn);
@@ -744,7 +824,6 @@ export {
   tacAnimGeom,
   tacAnimPlay,
   tacAnimPlayStart,
-  tacAnimPushUndo,
   tacAnimReset,
   tacAnimRouteSegment,
   tacAnimStop,

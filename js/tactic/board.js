@@ -77,7 +77,7 @@ import {
   tacDedOnMapSwitch,
 } from './analysis-carry.js';
 import { renderTacPathPoints } from './analysis-path.js';
-import { renderTacAnimDots, renderTacTimeline, tacAnimTargetOf } from './animation.js';
+import { renderTacAnimDots, renderTacTimeline, tacAdoptLegacyMirrorAnimations, tacAnimOf, tacAnimVisibleTargets } from './animation.js';
 import {
   setTacSelectedText,
   setTacTextPlacing,
@@ -89,7 +89,7 @@ import {
   tacSelectedText,
   updateTacTextUi,
 } from './drawing.js';
-import { tacManageSel, tacSortedEntries } from './manage.js';
+import { tacSortedEntries } from './manage.js';
 import {
   chainTotalNode,
   measureNode,
@@ -1347,9 +1347,9 @@ function renderTacArrows() {
 
   // 动画路径折线：显示当前选中造物的路径（可用「隐藏动画线」关闭）
   if (!tacDrawSettings.hideAnimPath) {
-    const animObj = tacAnimTargetOf(tacManageSel);
-    const anim = animObj && animObj.anim;
-    if (anim && (anim.points || []).length >= 2) {
+    tacAnimVisibleTargets().forEach((obj, index) => {
+      const anim = tacAnimOf(obj);
+      if (!(anim?.points?.length >= 2)) return;
       // 「自动规划最优路线」的段沿最优路径绘制，其余段仍为直线；逐段拼接并去重共享端点
       const pts = [];
       for (let i = 0; i + 1 < anim.points.length; i++) {
@@ -1359,19 +1359,22 @@ function renderTacArrows() {
         });
       }
       const poly = document.createElementNS(TAC_SVG_NS, 'polyline');
+      poly.classList.add('tac-anim-path');
+      if (index) poly.classList.add('tac-anim-peer');
       poly.setAttribute('points', pts.join(' '));
       poly.setAttribute('fill', 'none');
-      poly.setAttribute('stroke', '#f472b6');
+      poly.setAttribute('stroke', index ? '#38bdf8' : '#f472b6');
       poly.setAttribute('stroke-width', 2.5);
       poly.setAttribute('stroke-dasharray', '8 6');
       poly.setAttribute('stroke-linejoin', 'round');
       poly.setAttribute('stroke-linecap', 'round');
       tacArrowSvg.appendChild(poly);
-    }
+    });
   }
 }
 
 function renderTacBoard() {
+  tacAdoptLegacyMirrorAnimations();
   tacSave();
   tacMapWrap.querySelectorAll('.tac-token, .tac-role-circle, .tac-item-circle, .tac-item-pin, .tac-measure-dot, .tac-anim-dot, .tac-text')
     .forEach((el) => el.remove());
