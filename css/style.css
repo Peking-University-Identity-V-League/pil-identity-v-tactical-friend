@@ -2704,17 +2704,26 @@ details.ded-card[open] > summary .arrow { transform: rotate(90deg); }
   min-height: 40px;
   max-width: calc(100% - 46px);
   padding: 9px 13px;
-  background: #cb192f;
+  background: #ffd34f;
   color: #fff;
   font-size: 14px;
   text-align: center;
   overflow-wrap: anywhere;
-  clip-path: polygon(
+  --site-burst-shape: polygon(
     0 30%, 12% 25%, 9% 7%, 27% 15%, 35% 0, 48% 11%,
     61% 0, 70% 14%, 87% 4%, 87% 23%, 100% 29%, 94% 49%,
     100% 68%, 87% 74%, 91% 93%, 73% 86%, 64% 100%, 51% 90%,
     38% 100%, 29% 87%, 12% 96%, 14% 77%, 0 70%, 6% 50%
   );
+  clip-path: var(--site-burst-shape);
+}
+.site-card-recommendation::before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  z-index: -1;
+  background: #cb192f;
+  clip-path: var(--site-burst-shape);
 }
 .site-card-img {
   width: 100%;

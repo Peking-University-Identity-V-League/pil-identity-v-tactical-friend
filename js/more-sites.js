@@ -84,7 +84,7 @@ function buildCategory({ id, titleKey, noteKey, sites }) {
   title.append(localizedTitle, englishTitle);
   const note = document.createElement('p');
   note.className = 'more-sites-note';
-  note.textContent = translate(noteKey);
+  note.textContent = translate(noteKey?.trim() || 'ui.moreSites.note');
   panel.append(title, note);
   if (sites.length) {
     const grid = document.createElement('div');

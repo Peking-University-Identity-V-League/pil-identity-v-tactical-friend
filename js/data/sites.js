@@ -52,7 +52,6 @@ export const MORE_SITE_CATEGORIES = [
   {
     id: 'data',
     titleKey: 'ui.moreSites.category.data.title',
-    noteKey: 'ui.moreSites.note',
     sites: [
       {
         img: 'assets/sites/site_data_1.webp',
@@ -100,7 +99,6 @@ export const MORE_SITE_CATEGORIES = [
     {
     id: 'competition',
     titleKey: 'ui.moreSites.category.competition.title',
-    noteKey: 'ui.moreSites.note',
     sites: [
       {
         img: 'assets/sites/site_competition_1.webp',
@@ -145,7 +143,6 @@ export const MORE_SITE_CATEGORIES = [
   {
     id: 'match',
     titleKey: 'ui.moreSites.category.match.title',
-    noteKey: 'ui.moreSites.note',
     sites: [
       {
         img: 'assets/sites/site_match_3.webp',
@@ -178,6 +175,12 @@ export const MORE_SITE_CATEGORIES = [
         nameKey: 'ui.moreSites.site_match_12.name',
         url: 'https://idvmap.funnytools.top',
         source: 'https://www.bilibili.com/video/BV1tfth63EoK',
+      },
+      {
+        img: 'assets/sites/site_match_13.webp',
+        nameKey: 'ui.moreSites.site_match_13.name',
+        url: 'https://okwgit.github.io/Okw-IdentityV-tools',
+        source: 'https://xhslink.cn/o/3cBUz2mbnpn',
       },
       {
         img: 'assets/sites/site_match_16.webp',
@@ -259,7 +262,6 @@ export const MORE_SITE_CATEGORIES = [
     {
     id: 'resource',
     titleKey: 'ui.moreSites.category.resource.title',
-    noteKey: 'ui.moreSites.note',
     sites: [
       {
         img: 'assets/sites/site_resource_1.webp',
@@ -335,7 +337,6 @@ export const MORE_SITE_CATEGORIES = [
   {
     id: 'entertainment',
     titleKey: 'ui.moreSites.category.entertainment.title',
-    noteKey: 'ui.moreSites.note',
     sites: [
       {
         img: 'assets/sites/site_entertainment_10.webp',

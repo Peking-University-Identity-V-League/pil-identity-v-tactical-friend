@@ -1324,6 +1324,7 @@
   "ui.moreSites.category.match.title": "Công cụ trong trận",
   "ui.moreSites.category.banpick.title": "Cấm và chọn",
   "ui.moreSites.category.banpick.label": "Cấm chọn",
+  "ui.moreSites.category.banpick.note": "{@ui.moreSites.note} Các công cụ trong mục này được sắp xếp theo thứ tự ra đời.",
   "ui.moreSites.category.resource.title": "Tài nguyên",
   "ui.moreSites.category.entertainment.title": "Giải trí",
   "ui.moreSites.site_pil1.name": "Trang web chính thức của giải đấu Identity V Đại học Bắc Kinh",

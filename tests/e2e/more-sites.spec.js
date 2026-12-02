@@ -23,6 +23,8 @@ test('more sites highlights its tab and groups sites into six desktop columns', 
   await expect(toolbar.locator('[aria-controls="more-sites-banpick"]')).toHaveText('禁选');
   const pil = page.locator('[data-site-category="pil"]');
   await expect(pil.locator('.more-sites-note')).toHaveText('北京大学第五人格赛事（PIL）出品的网站');
+  await expect(page.locator('[data-site-category="data"] .more-sites-note')).toHaveText(labels['ui.moreSites.note']);
+  await expect(page.locator('[data-site-category="banpick"] .more-sites-note')).toHaveText(labels['ui.moreSites.category.banpick.note']);
   await expect(pil.locator('.site-btn-go[href="https://pkuidv.com"]')).toHaveCount(1);
   await expect(pil.locator('.site-btn-go[href="https://pkuidv.com/lottery"]')).toHaveCount(1);
   const previews = await categories.locator('.site-card-img').evaluateAll(images => Promise.all(images.map(async img => {
@@ -57,7 +59,9 @@ test('more sites highlights its tab and groups sites into six desktop columns', 
   await expect(first.locator('.site-card-recommendation')).toHaveText('推荐');
   await expect(first.locator('.site-card-number')).toHaveCSS('background-color', 'rgb(255, 211, 79)');
   await expect(first.locator('.site-card-number')).toHaveCSS('width', '32px');
-  await expect(first.locator('.site-card-recommendation')).toHaveCSS('background-color', 'rgb(203, 25, 47)');
+  await expect(first.locator('.site-card-recommendation')).toHaveCSS('background-color', 'rgb(255, 211, 79)');
+  expect(await first.locator('.site-card-recommendation').evaluate(badge =>
+    getComputedStyle(badge, '::before').backgroundColor)).toBe('rgb(203, 25, 47)');
   await expect(first.locator('.site-card-recommendation')).toHaveCSS('clip-path', /^polygon\(/);
   await expect(first.locator('.site-card-url')).toHaveText('website.homeworkkun.top');
   await expect(first.locator('.site-btn-source')).toHaveAttribute('href', firstDataSite.source);
