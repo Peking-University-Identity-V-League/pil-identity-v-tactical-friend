@@ -68,17 +68,24 @@ export const MORE_SITE_CATEGORIES = [
         source: 'https://website.homeworkkun.top',
       },
       {
-        img: 'assets/sites/site_data_3.webp',
-        nameKey: 'ui.moreSites.site_data_3.name',
+        img: 'assets/sites/site_data_4.webp',
+        nameKey: 'ui.moreSites.site_data_4.name',
         recommend: true,
         url: 'https://website.homeworkkun.top/%E8%83%9C%E7%8E%87%E6%95%B0%E6%8D%AE',
+        source: 'https://website.homeworkkun.top',
+      },
+      {
+        img: 'assets/sites/site_data_5.webp',
+        nameKey: 'ui.moreSites.site_data_5.name',
+        recommend: true,
+        url: 'https://website.homeworkkun.top/WIKI/%E8%AE%A1%E7%AE%97%E5%99%A8',
         source: 'https://website.homeworkkun.top',
       },
       {
         img: 'assets/sites/site_data_6.webp',
         nameKey: 'ui.moreSites.site_data_6.name',
         recommend: true,
-        url: 'https://website.homeworkkun.top/WIKI/%E8%AE%A1%E7%AE%97%E5%99%A8',
+        url: 'https://website.homeworkkun.top/WIKI/%E5%9F%BA%E7%A1%80%E6%95%B0%E6%8D%AE%E6%8E%92%E5%90%8D',
         source: 'https://website.homeworkkun.top',
       },
       {
@@ -93,6 +100,12 @@ export const MORE_SITE_CATEGORIES = [
         nameKey: 'ui.moreSites.site_data_10.name',
         url: 'https://website.homeworkkun.top/WIKI/%E5%9C%B0%E5%9B%BE',
         source: 'https://website.homeworkkun.top',
+      },
+      {
+        img: 'assets/sites/site_data_11.webp',
+        nameKey: 'ui.moreSites.site_data_11.name',
+        url: 'https://v.douyin.com/E8rdvYo91ig',
+        source: 'https://v.douyin.com/E8rdvYo91ig',
       },
     ],
   },
@@ -285,6 +298,13 @@ export const MORE_SITE_CATEGORIES = [
         source: 'https://xhslink.cn/o/1dmku06LAXm',
       },
       {
+        img: 'assets/sites/site_resource_4.webp',
+        nameKey: 'ui.moreSites.site_resource_4.name',
+        recommend: true,
+        url: 'https://id5.ttutils.com',
+        source: 'https://xhslink.cn/o/3NL1AqsIqeK',
+      },
+      {
         img: 'assets/sites/site_resource_6.webp',
         nameKey: 'ui.moreSites.site_resource_6.name',
         url: 'https://idvmusic.homeworkkun.top',
@@ -299,6 +319,12 @@ export const MORE_SITE_CATEGORIES = [
       {
         img: 'assets/sites/site_resource_8.webp',
         nameKey: 'ui.moreSites.site_resource_8.name',
+        url: 'https://xhslink.cn/o/3NL1AqsIqeK',
+        source: 'https://xhslink.cn/o/3NL1AqsIqeK',
+      }, 
+      {
+        img: 'assets/sites/site_resource_10.webp',
+        nameKey: 'ui.moreSites.site_resource_10.name',
         url: 'https://4mjn51dag8kt5.doubao.link/app/app_17jj7f6ejem',
         source: 'https://v.douyin.com/BY6SadnAAsM',
       },
@@ -339,10 +365,23 @@ export const MORE_SITE_CATEGORIES = [
     titleKey: 'ui.moreSites.category.entertainment.title',
     sites: [
       {
-        img: 'assets/sites/site_entertainment_10.webp',
-        nameKey: 'ui.moreSites.site_entertainment_10.name',
+        img: 'assets/sites/site_entertainment_3.webp',
+        nameKey: 'ui.moreSites.site_entertainment_3.name',
+        url: 'https://xhslink.cn/o/3NL1AqsIqeK',
+        source: 'https://xhslink.cn/o/3NL1AqsIqeK',
+      }, 
+      {
+        img: 'assets/sites/site_entertainment_6.webp',
+        nameKey: 'ui.moreSites.site_entertainment_6.name',
+        recommend: true,
         url: 'https://website.homeworkkun.top/WIKI/%E5%9B%BE%E7%89%87%E8%8E%B7%E5%8F%96/cangtou',
         source: 'https://website.homeworkkun.top',
+      }, 
+      {
+        img: 'assets/sites/site_entertainment_9.webp',
+        nameKey: 'ui.moreSites.site_entertainment_9.name',
+        url: 'https://xhslink.cn/o/1TogdudZCIW',
+        source: 'https://xhslink.cn/o/1TogdudZCIW',
       }, 
       {
         img: 'assets/sites/site_entertainment_11.webp',
