@@ -698,7 +698,7 @@ function render() {
       const index = floorIndex(positions, time);
       const [sampleTime, x, y] = positions[index];
       const next = positions[index + 1];
-      if (node.type === 'cueBall' && next && next[0] > sampleTime) {
+      if ((node.type === 'cueBall' || node.type === 'swarmOfInsects') && next && next[0] > sampleTime) {
         const amount = (time - sampleTime) / (next[0] - sampleTime);
         point = [x + amount * (next[1] - x), y + amount * (next[2] - y)];
       } else point = [x, y];

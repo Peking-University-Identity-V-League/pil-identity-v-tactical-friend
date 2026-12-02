@@ -199,6 +199,36 @@ function createNaiadDashReader(isUid, isPosition, lastPosition) {
   };
 }
 
+function createQueenBeeDashReader(isPosition) {
+  let dash;
+  return (event, time, record) => {
+    const { et, opt, uid, skill_id: skill, data } = event;
+    if (et === 54 && skill === 15118) {
+      if (opt === 8 && event.args?.will_cast !== false) {
+        dash = { uid, time };
+      } else if (dash?.uid === uid && (opt === 4 || opt === 5)) {
+        // The position RPCs bracket the dash, but don't carry the player's UID.
+        if (dash.end && time - dash.end.time <= 0.03) {
+          record(dash.start.time, uid, dash.start.pos, 4, dash.start.dir, { keep: true });
+          record(dash.end.time, uid, dash.end.pos, 4, dash.end.dir, { keep: true, gap: false });
+        }
+        dash = null;
+      }
+    } else if (dash && time - dash.time <= 2 && et === 10999 && data?.func === 'handle_dir_sync_event') {
+      const sync = data.args?.[0];
+      const dir = worldDirection(sync?.dir);
+      if (sync?.include_self !== true || !isPosition(sync.pos) || !isPosition(dir)) return;
+      const sample = { time, pos: sync.pos, dir };
+      if (!dash.start && time - dash.time <= 0.03) {
+        dash.start = sample;
+        dash.component = data.id;
+      } else if (dash.start && data.id === dash.component) {
+        dash.end = sample;
+      }
+    }
+  };
+}
+
 export function createRoleMovementReader(isUid, isPosition, lastPosition) {
   const swarmRiders = new Map();
   const cueistTrackOwners = new Map();
@@ -207,9 +237,11 @@ export function createRoleMovementReader(isUid, isPosition, lastPosition) {
   const readAirbagMovement = createAirbagMovementReader(lastPosition);
   const readGoatmanBackstep = createGoatmanBackstepReader(isUid, isPosition, lastPosition);
   const readNaiadDash = createNaiadDashReader(isUid, isPosition, lastPosition);
+  const readQueenBeeDash = createQueenBeeDashReader(isPosition);
   return (event, time, record) => {
     readAirbagMovement(event, time, record);
     readNaiadDash(event, time, record);
+    readQueenBeeDash(event, time, record);
     if (event.et === 10999) {
       const { func, id, eid, args } = event.data ?? {};
       if (func === 'on_sync_create_dynamic_component' && args?.[0] === 147
@@ -309,6 +341,8 @@ export function createRoleObjectRecorder(isUid, isPosition) {
   const cueZonesByRpc = new Map();
   const cueBallsByRpc = new Map();
   const cueBallsByTrack = new Map();
+  const followers = new Map();
+  let queenBeeSwarm;
   const create = (type, info, time, extra = {}, key = info.uid) => {
     if (!isUid(info.uid) || !isPosition(info.pos) || objects.has(key) || objects.size >= 1024) return;
     objects.set(key, { type, uid: key, pos: info.pos, start: time, end: null, ...extra });
@@ -321,11 +355,88 @@ export function createRoleObjectRecorder(isUid, isPosition) {
     const object = objects.get(uid);
     return object?.type === type && time >= object.start && (object.end === null || time < object.end) ? object : null;
   };
-  const move = (object, pos, time) => {
+  const move = (object, pos, time, keep = false) => {
     if (!object || !isPosition(pos)) return;
+    if (object.moves?.at(-1)?.time === time) {
+      object.moves.at(-1).pos = pos;
+      return;
+    }
     const previous = object.moves?.at(-1)?.pos ?? object.pos;
-    if (pos.some((value, axis) => value !== previous[axis])) (object.moves ??= []).push({ time, pos });
+    if (keep || pos.some((value, axis) => value !== previous[axis])) (object.moves ??= []).push({ time, pos });
   };
+  function updateFollower(follower, state, time) {
+    follower.state = state;
+    if (state < 1 || state > 4) {
+      end('follower', follower.key, time);
+      follower.key = null;
+      return;
+    }
+    if (!follower.key && follower.pos) {
+      follower.key = `follower:${follower.uid}:${time}`;
+      create('follower', follower, time, {}, follower.key);
+    }
+    move(active('follower', follower.key, time), follower.pos, time);
+  }
+  function readFollowers(event, time) {
+    if (!followers.size) return;
+    if (event.et === 122 && event.key === 'sync_yidhra_puppets_state') {
+      for (const follower of followers.values()) {
+        const state = event.uid2state?.[follower.uid];
+        if (!Number.isInteger(state)) continue;
+        const pos = event.uid2pos?.[follower.uid];
+        // Periodic positions can lag behind a follower under direct control.
+        if (state >= 1 && state <= 4 && isPosition(pos) && time - follower.lastMove > 1) follower.pos = pos;
+        updateFollower(follower, state, time);
+      }
+      return;
+    }
+    const { func, args } = event.data ?? {};
+    const joystick = func === 'handle_joystick_move_self_event' || func === 'handle_joystick_move_all_event';
+    const follower = followers.get(joystick ? args?.[0]?.uid : event.uid);
+    if (!follower) return;
+    if (event.et === 122 && event.key === 'update_puppet_state' && Number.isInteger(event.state)) {
+      updateFollower(follower, event.state, time);
+      return;
+    }
+    const pos = joystick ? args[0].pos : event.et === 32 && event.opt === 6 ? event.pos
+      : event.key === 'sync_position_and_direction' && event.sync_position ? event.position : null;
+    if (isPosition(pos)) {
+      follower.pos = pos;
+      follower.lastMove = time;
+      if (follower.state >= 1 && follower.state <= 4) updateFollower(follower, follower.state, time);
+    }
+  }
+  function readQueenBeeSwarm(event, time) {
+    const swarm = queenBeeSwarm;
+    if (!swarm) return;
+    if (event.et === 54 && event.uid === swarm.owner && event.skill_id === 15111 && event.opt === 8
+      && event.args?.will_cast !== false) swarm.cast = time;
+    if (event.et !== 10999) return;
+    const { func, id, args } = event.data ?? {};
+    const arg = args?.[0];
+    if (func === 'change_state_client' && isUid(id)) {
+      if (arg === 2 && time - swarm.cast <= 0.03) swarm.stateComponent ??= id;
+      if (id !== swarm.stateComponent) return;
+      if (arg === 2) {
+        swarm.deployed = time;
+        const object = active('swarmOfInsects', swarm.key, time);
+        if (object) move(object, object.moves?.at(-1)?.pos ?? object.pos, time, true);
+      } else if (arg === 4 || arg === 5) {
+        // The swarm and its owner share a position in the merged state.
+        end('swarmOfInsects', swarm.key, time);
+        swarm.key = null;
+        swarm.deployed = null;
+      }
+    } else if (func === 'sync_path_move_pos' && isUid(id) && swarm.deployed !== null && isPosition(arg?.pos)) {
+      swarm.positionComponent ??= id;
+      if (id !== swarm.positionComponent) return;
+      if (!swarm.key) {
+        swarm.key = `swarm:${swarm.uid}:${swarm.deployed}`;
+        create('swarmOfInsects', { uid: swarm.uid, pos: arg.pos }, swarm.deployed, {}, swarm.key);
+      }
+      move(active('swarmOfInsects', swarm.key, time), arg.pos, time);
+    }
+  }
   function readCueist({ func, id, args }, time) {
     const arg = args?.[0];
     const instance = arg?.entity_id;
@@ -425,8 +536,31 @@ export function createRoleObjectRecorder(isUid, isPosition) {
     }
   }
   return {
+    readInitialEntities(entities, hunter) {
+      for (const entity of entities) {
+        if (!isUid(entity?.uid)) continue;
+        if (entity.unit_type === 236 && entity.master_uid === hunter) {
+          const state = entity.yidhra_puppet_state;
+          const follower = { uid: entity.uid, key: null, pos: null, lastMove: -Infinity };
+          followers.set(entity.uid, follower);
+          if (state >= 1 && state <= 4 && isPosition(entity.pos)) {
+            follower.pos = entity.pos;
+            updateFollower(follower, state, 0);
+          }
+        } else if (entity.unit_type === 1222 && entity.owner_uid === hunter) {
+          queenBeeSwarm ??= { uid: entity.uid, owner: hunter, cast: -Infinity, deployed: null, key: null };
+        }
+      }
+    },
     read(event, time) {
       const { et, opt, op, info } = event;
+      readFollowers(event, time);
+      readQueenBeeSwarm(event, time);
+      if (et === 138 && opt === 'create_dead_forest_trap' && info?.unit_type === 290) {
+        const key = isUid(info.owner_uid) && isUid(info.mf_id) ? `field:${info.owner_uid}:${info.mf_id}` : info.uid;
+        create('trap', info, time, {}, key);
+        return;
+      }
       if (et === 439) {
         readMirror(event, time);
         return;
@@ -514,12 +648,14 @@ export function createRoleObjectRecorder(isUid, isPosition) {
         } else if (event.key === 'add' && (info?.type === 3 || info?.type === 4) && isUid(event.uid)) {
           const type = info.type === 3 ? 'fastMusicbox' : 'slowMusicbox';
           const rangeScale = Number.isFinite(info.size_rate) && info.size_rate > 0 ? info.size_rate : null;
-          create(type, { uid: info.mfid, pos: info.position }, time, { rangeScale }, `musicbox:${event.uid}:${info.mfid}`);
+          create(type, { uid: info.mfid, pos: info.position }, time, { rangeScale }, `field:${event.uid}:${info.mfid}`);
+        } else if (event.key === 'add' && info?.type === 10 && info.outline_unit_type === 30 && isUid(event.uid)) {
+          create('witchMark', { uid: info.mfid, pos: info.position }, time, {}, `field:${event.uid}:${info.mfid}`);
         } else if (event.key === 'del') {
           // Field IDs are scoped to their owner. Other skills can use the same number.
-          const key = `musicbox:${event.uid}:${event.mfid}`;
-          const box = objects.get(key);
-          if (box) end(box.type, key, time);
+          const key = `field:${event.uid}:${event.mfid}`;
+          const field = objects.get(key);
+          if (field) end(field.type, key, time);
         }
         return;
       }
