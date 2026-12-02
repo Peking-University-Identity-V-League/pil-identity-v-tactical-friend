@@ -443,6 +443,7 @@ export function createRoleObjectRecorder(isUid, isPosition) {
   const statueByComponent = new Map();
   const ostracons = new Map();
   let yithian;
+  let ripper;
   const cueZones = new Map();
   const cueZonesByRpc = new Map();
   const cueBallsByRpc = new Map();
@@ -473,6 +474,20 @@ export function createRoleObjectRecorder(isUid, isPosition) {
     const previous = object.moves?.at(-1)?.pos ?? object.pos;
     if (keep || pos.some((value, axis) => value !== previous[axis])) (object.moves ??= []).push({ time, pos });
   };
+  function readFreezingFog({ opt, info, uid, hit_params: hit }, time) {
+    if (opt === 2 && info?.id === 57 && info.unit_type === 16 && info.owner_uid === ripper && isUid(ripper)) {
+      create('freezingFog', { uid: info.uid, pos: info.position }, time);
+    } else if (opt === 1) {
+      const fog = active('freezingFog', uid, time);
+      if (!fog) return;
+      // The replay can encode the projectile center as "<x, y, z>" at impact.
+      const air = hit?.air_pos;
+      const pos = typeof air === 'string' && air.startsWith('<') && air.endsWith('>')
+        ? air.slice(1, -1).split(',').map(part => part.trim() ? Number(part) : NaN) : air;
+      move(fog, isPosition(pos) ? pos : hit?.hit_point, time);
+      end('freezingFog', uid, time);
+    }
+  }
   function createStatue(info, time) {
     const type = info.unit_type === 314 ? 'sculptureOfNobility' : 'sculpture';
     create(type, info, time);
@@ -835,6 +850,8 @@ export function createRoleObjectRecorder(isUid, isPosition) {
           disciple = hunter;
         } else if (entity.unit_type === 22 && entity.owner_uid === hunter) {
           create('tentacles', entity, 0);
+        } else if (entity.unit_type === 1 && entity.uid === hunter && entity.pid === 30) {
+          ripper = hunter;
         } else if (entity.unit_type === 1065 && entity.pid === 137 && entity.owner_uid === hunter && !yithian) {
           yithian = { uid: entity.uid, owner: hunter, key: null, pos: null, rider: null };
           if (isPosition(entity.pos) && entity.pos[1] >= -900) {
@@ -850,6 +867,10 @@ export function createRoleObjectRecorder(isUid, isPosition) {
       readQueenBeeSwarm(event, time);
       readDiscipleObjects(event, time);
       readYithian(event, time);
+      if (et === 206) {
+        readFreezingFog(event, time);
+        return;
+      }
       if (et === 1110 || et === 1111) {
         readBreakingWheel(event, time);
         return;
