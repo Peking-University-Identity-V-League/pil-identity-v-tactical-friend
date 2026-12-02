@@ -440,6 +440,10 @@ function projectMirrorAxis(project, time, direction) {
 export function createRoleObjectRecorder(isUid, isPosition) {
   const objects = new Map();
   const warpsByComponent = new Map();
+  const magnetsByComponent = new Map();
+  const latestMagnetByController = new Map();
+  const violinNotesByComponent = new Map();
+  const violinChordsByComponent = new Map();
   const harpoonByComponent = new Map();
   const statueByComponent = new Map();
   const ostracons = new Map();
@@ -496,6 +500,78 @@ export function createRoleObjectRecorder(isUid, isPosition) {
       create('warp', aside, time, { end: endTime });
       warpsByComponent.set(component, [far.uid, aside.uid]);
     }
+  }
+  function readMagnet(component, packet, time) {
+    if (!isUid(component)) return;
+    const { opt, info, state, state_args: args } = packet ?? {};
+    if (opt === 1 && info?.unit_type === 237 && isUid(info.uid) && typeof info.pos_flag === 'boolean') {
+      const components = info.combat?.components;
+      const legacy = components && Object.keys(components).find(key => key.endsWith('.MagnetComponent'));
+      const rpc = (components?.[216] ?? components?.[legacy])?.shadow_instance_id;
+      if (!isUid(rpc)) return;
+      const type = info.pos_flag ? 'meteoriteMagnetN' : 'meteoriteMagnetS';
+      const magnet = { uid: info.uid, type, grounded: false };
+      magnetsByComponent.set(rpc, magnet);
+      latestMagnetByController.set(component, magnet);
+      if (info.state === 3) {
+        create(type, info, time);
+        magnet.grounded = true;
+      }
+    } else if (opt === 4 || opt === 2) {
+      const magnet = magnetsByComponent.get(component);
+      if (!magnet) return;
+      if (opt === 4 && state === 3 && isPosition(args?.land_pos)) {
+        create(magnet.type, { uid: magnet.uid, pos: args.land_pos }, time);
+        magnet.grounded = true;
+      } else if (opt === 2 || state === 4) {
+        end(magnet.type, magnet.uid, time);
+        if (opt === 2) {
+          magnet.removed = time;
+          magnetsByComponent.delete(component);
+        }
+      }
+    } else if (opt === 5 || opt === 8) {
+      const magnet = latestMagnetByController.get(component);
+      if (!magnet || magnet.grounded) return;
+      if (opt === 5 && isUid(packet.target_uid) && packet.pos_flag === (magnet.type === 'meteoriteMagnetN')) {
+        magnet.hit = time;
+      } else if (opt === 8 && time - magnet.hit <= 0.05 && time - magnet.removed <= 0.05) {
+        // A direct hit reports a contact point but leaves no magnet on the ground.
+        create(magnet.type, { uid: magnet.uid, pos: packet.pos }, time, { end: time + 0.5 });
+      }
+    }
+  }
+  function createViolinObject(info, time) {
+    const isNote = info.unit_type === 272;
+    const components = info.combat?.components;
+    const name = isNote ? 'ViolinNoteComponent' : 'ViolinChordComponent';
+    const component = Object.entries(components ?? {}).find(([key]) => key.endsWith(name))?.[1]?.shadow_instance_id;
+    if (!isUid(component)) return;
+    if (isNote) {
+      create('musicNote', info, time, { waitingForLanding: info.cur_state === 1 });
+      if (objects.get(info.uid)?.type === 'musicNote') violinNotesByComponent.set(component, info.uid);
+    } else if (isUid(info.note1_uid) && isUid(info.note2_uid) && info.note1_uid !== info.note2_uid) {
+      violinChordsByComponent.set(component, { first: info.note1_uid, second: info.note2_uid,
+        duration: info.total_duration, start: null, end: null });
+    }
+  }
+  function readViolinObject(component, packet, time) {
+    const uid = violinNotesByComponent.get(component);
+    if (uid != null) {
+      const note = active('musicNote', uid, time);
+      if (note?.waitingForLanding && packet?.opt === 13 && isPosition(packet.info?.pos)) {
+        note.pos = packet.info.pos;
+        note.start = time;
+        delete note.waitingForLanding;
+      } else if (packet?.opt === 2) {
+        end('musicNote', uid, time);
+        violinNotesByComponent.delete(component);
+      }
+    }
+    const chord = violinChordsByComponent.get(component);
+    if (!chord) return;
+    if (packet?.opt === 4) chord.start ??= time;
+    else if (packet?.opt === 5) chord.end ??= time;
   }
   function readFreezingFog({ opt, info, uid, hit_params: hit }, time) {
     if (opt === 2 && info?.id === 57 && info.unit_type === 16 && info.owner_uid === ripper && isUid(ripper)) {
@@ -914,6 +990,18 @@ export function createRoleObjectRecorder(isUid, isPosition) {
           readWarp(id, arg, time);
           return;
         }
+        if (func === 'handle_magnet_event') {
+          readMagnet(id, arg, time);
+          return;
+        }
+        if (func === 'create_unit_client' && [272, 273].includes(arg?.info?.unit_type)) {
+          createViolinObject(arg.info, time);
+          return;
+        }
+        if (func === 'handle_battle_event' && (violinNotesByComponent.has(id) || violinChordsByComponent.has(id))) {
+          readViolinObject(id, arg, time);
+          return;
+        }
         if (event.data) readCueist(event.data, time);
         if (func === 'handle_harpoon_event' || (func === 'create_unit_client' && arg?.info?.unit_type === 422)) {
           readHarpoon(event.data, arg, time);
@@ -1040,6 +1128,13 @@ export function createRoleObjectRecorder(isUid, isPosition) {
       return [...cueZones.values()].filter(zone => zone.history.length);
     },
     toMap(project) {
+      for (const { first, second, start, end, duration } of violinChordsByComponent.values()) {
+        if (start === null) continue;
+        const note = objects.get(first);
+        if (note?.type !== 'musicNote' || objects.get(second)?.type !== 'musicNote') continue;
+        const until = end ?? (Number.isFinite(duration) && duration > 0 ? start + duration : null);
+        note.noteLink = { peerUid: second, start, end: until };
+      }
       return [...objects.values()].filter(object => !object.waitingForLanding).map(({
         pos, moves, directions, duration, motion, catFields, moving, rider, direction, speed, ...object
       }) => {
