@@ -439,13 +439,23 @@ function projectMirrorAxis(project, time, direction) {
 
 export function createRoleObjectRecorder(isUid, isPosition) {
   const objects = new Map();
+  const warpsByComponent = new Map();
+  const magnetsByComponent = new Map();
+  const latestMagnetByController = new Map();
+  const violinNotesByComponent = new Map();
+  const violinChordsByComponent = new Map();
   const harpoonByComponent = new Map();
   const statueByComponent = new Map();
+  const ostracons = new Map();
+  let yithian;
+  let ripper;
   const cueZones = new Map();
   const cueZonesByRpc = new Map();
   const cueBallsByRpc = new Map();
   const cueBallsByTrack = new Map();
   const followers = new Map();
+  const appearances = new Map();
+  const graveKeepers = new Set();
   let queenBeeSwarm;
   let breakingWheel;
   let disciple;
@@ -458,6 +468,14 @@ export function createRoleObjectRecorder(isUid, isPosition) {
     const object = objects.get(uid);
     if (object?.type === type && time >= object.start && (object.end === null || time < object.end)) object.end = time;
   };
+  function setAppearance(uid, time, icon) {
+    const history = appearances.get(uid) ?? [];
+    const last = history.at(-1);
+    if ((last?.[1] ?? null) === icon) return;
+    if (last?.[0] === time) last[1] = icon;
+    else history.push([time, icon]);
+    appearances.set(uid, history);
+  }
   const active = (type, uid, time) => {
     const object = objects.get(uid);
     return object?.type === type && time >= object.start && (object.end === null || time < object.end) ? object : null;
@@ -471,6 +489,114 @@ export function createRoleObjectRecorder(isUid, isPosition) {
     const previous = object.moves?.at(-1)?.pos ?? object.pos;
     if (keep || pos.some((value, axis) => value !== previous[axis])) (object.moves ??= []).push({ time, pos });
   };
+  function readWarp(component, packet, time) {
+    if (!isUid(component)) return;
+    const closePair = () => {
+      for (const uid of warpsByComponent.get(component) ?? []) end('warp', uid, time);
+      warpsByComponent.delete(component);
+    };
+    if (packet?.key === 'destroy') {
+      closePair();
+    } else if (packet?.key === 'create') {
+      const { info_far: far, info_aside: aside } = packet;
+      if (far?.unit_type !== 10070 || aside?.unit_type !== 10070 || !isUid(far.owner_uid)
+        || far.owner_uid !== aside.owner_uid || far.uid === aside.uid || objects.size > 1022
+        || ![far, aside].every(info => isUid(info.uid) && isPosition(info.pos) && !objects.has(info.uid))) return;
+      closePair();
+      const durations = [far, aside].map(info => info.remaining_time ?? info.duration)
+        .filter(seconds => Number.isFinite(seconds) && seconds >= 0);
+      const endTime = durations.length ? time + Math.min(...durations) : null;
+      create('warp', far, time, { end: endTime, warpPeerUid: aside.uid });
+      create('warp', aside, time, { end: endTime });
+      warpsByComponent.set(component, [far.uid, aside.uid]);
+    }
+  }
+  function readMagnet(component, packet, time) {
+    if (!isUid(component)) return;
+    const { opt, info, state, state_args: args } = packet ?? {};
+    if (opt === 1 && info?.unit_type === 237 && isUid(info.uid) && typeof info.pos_flag === 'boolean') {
+      const components = info.combat?.components;
+      const legacy = components && Object.keys(components).find(key => key.endsWith('.MagnetComponent'));
+      const rpc = (components?.[216] ?? components?.[legacy])?.shadow_instance_id;
+      if (!isUid(rpc)) return;
+      const type = info.pos_flag ? 'meteoriteMagnetN' : 'meteoriteMagnetS';
+      const magnet = { uid: info.uid, type, grounded: false };
+      magnetsByComponent.set(rpc, magnet);
+      latestMagnetByController.set(component, magnet);
+      if (info.state === 3) {
+        create(type, info, time);
+        magnet.grounded = true;
+      }
+    } else if (opt === 4 || opt === 2) {
+      const magnet = magnetsByComponent.get(component);
+      if (!magnet) return;
+      if (opt === 4 && state === 3 && isPosition(args?.land_pos)) {
+        create(magnet.type, { uid: magnet.uid, pos: args.land_pos }, time);
+        magnet.grounded = true;
+      } else if (opt === 2 || state === 4) {
+        end(magnet.type, magnet.uid, time);
+        if (opt === 2) {
+          magnet.removed = time;
+          magnetsByComponent.delete(component);
+        }
+      }
+    } else if (opt === 5 || opt === 8) {
+      const magnet = latestMagnetByController.get(component);
+      if (!magnet || magnet.grounded) return;
+      if (opt === 5 && isUid(packet.target_uid) && packet.pos_flag === (magnet.type === 'meteoriteMagnetN')) {
+        magnet.hit = time;
+      } else if (opt === 8 && time - magnet.hit <= 0.05 && time - magnet.removed <= 0.05) {
+        // A direct hit reports a contact point but leaves no magnet on the ground.
+        create(magnet.type, { uid: magnet.uid, pos: packet.pos }, time, { end: time + 0.5 });
+      }
+    }
+  }
+  function createViolinObject(info, time) {
+    const isNote = info.unit_type === 272;
+    const components = info.combat?.components;
+    const name = isNote ? 'ViolinNoteComponent' : 'ViolinChordComponent';
+    const component = Object.entries(components ?? {}).find(([key]) => key.endsWith(name))?.[1]?.shadow_instance_id;
+    if (!isUid(component)) return;
+    if (isNote) {
+      create('musicNote', info, time, { waitingForLanding: info.cur_state === 1 });
+      if (objects.get(info.uid)?.type === 'musicNote') violinNotesByComponent.set(component, info.uid);
+    } else if (isUid(info.note1_uid) && isUid(info.note2_uid) && info.note1_uid !== info.note2_uid) {
+      violinChordsByComponent.set(component, { first: info.note1_uid, second: info.note2_uid,
+        duration: info.total_duration, start: null, end: null });
+    }
+  }
+  function readViolinObject(component, packet, time) {
+    const uid = violinNotesByComponent.get(component);
+    if (uid != null) {
+      const note = active('musicNote', uid, time);
+      if (note?.waitingForLanding && packet?.opt === 13 && isPosition(packet.info?.pos)) {
+        note.pos = packet.info.pos;
+        note.start = time;
+        delete note.waitingForLanding;
+      } else if (packet?.opt === 2) {
+        end('musicNote', uid, time);
+        violinNotesByComponent.delete(component);
+      }
+    }
+    const chord = violinChordsByComponent.get(component);
+    if (!chord) return;
+    if (packet?.opt === 4) chord.start ??= time;
+    else if (packet?.opt === 5) chord.end ??= time;
+  }
+  function readFreezingFog({ opt, info, uid, hit_params: hit }, time) {
+    if (opt === 2 && info?.id === 57 && info.unit_type === 16 && info.owner_uid === ripper && isUid(ripper)) {
+      create('freezingFog', { uid: info.uid, pos: info.position }, time);
+    } else if (opt === 1) {
+      const fog = active('freezingFog', uid, time);
+      if (!fog) return;
+      // The replay can encode the projectile center as "<x, y, z>" at impact.
+      const air = hit?.air_pos;
+      const pos = typeof air === 'string' && air.startsWith('<') && air.endsWith('>')
+        ? air.slice(1, -1).split(',').map(part => part.trim() ? Number(part) : NaN) : air;
+      move(fog, isPosition(pos) ? pos : hit?.hit_point, time);
+      end('freezingFog', uid, time);
+    }
+  }
   function createStatue(info, time) {
     const type = info.unit_type === 314 ? 'sculptureOfNobility' : 'sculpture';
     create(type, info, time);
@@ -489,6 +615,47 @@ export function createRoleObjectRecorder(isUid, isPosition) {
     } else if (packet?.key === 'change_direction' || packet?.key === 'do_attract') {
       moveStatue(statueByComponent.get(component), packet.position, time);
     }
+  }
+  function showYithian(time, pos, riderUid = null) {
+    yithian.key = `yithian:${yithian.uid}:${time}:${riderUid ?? 'free'}`;
+    create('yithian', { uid: yithian.uid, pos }, time, { riderUid }, yithian.key);
+  }
+  function readYithian(event, time) {
+    if (!yithian) return;
+    const { func, args } = event.data ?? {};
+    const packet = args?.[0];
+    if (func === 'handle_phantom_ghost_event') {
+      const { opt, unit_info: info, possess_uid: rider } = packet ?? {};
+      if (opt === 13 && info?.unit_type === 1066 && info.owner_uid === yithian.owner && isUid(info._id)) {
+        create('corruptedOstracon', info, time);
+        if (objects.get(info.uid)?.type === 'corruptedOstracon') ostracons.set(info._id, info.uid);
+      } else if (opt === 14) {
+        end('corruptedOstracon', ostracons.get(packet._id), time);
+        ostracons.delete(packet._id);
+      } else if (opt === 26 && yithian.rider !== (rider ?? null)) {
+        end('yithian', yithian.key, time);
+        yithian.key = null;
+        yithian.rider = isUid(rider) ? rider : null;
+        if (yithian.rider !== null && yithian.pos) showYithian(time, yithian.pos, yithian.rider);
+      }
+      return;
+    }
+    if (yithian.rider !== null) return;
+    const joystick = func === 'handle_joystick_move_self_event' || func === 'handle_joystick_move_all_event';
+    const uid = joystick ? packet?.uid : event.uid;
+    if (uid !== yithian.uid) return;
+    const sync = event.et === 442 && event.key === 'sync_position_and_direction' && event.sync_position;
+    const pos = sync ? event.position : joystick ? packet.pos : event.et === 201 ? event.pos : null;
+    if (!isPosition(pos)) return;
+    // The preallocated ghost is moved below the map when it returns to its owner.
+    if (pos[1] < -900) {
+      end('yithian', yithian.key, time);
+      yithian.key = null;
+      return;
+    }
+    yithian.pos = pos;
+    if (!yithian.key) showYithian(time, pos);
+    else move(active('yithian', yithian.key, time), pos, time, true);
   }
   function recordCatMotion(cat, time, pos, dir) {
     const previous = cat.motion.at(-1);
@@ -666,10 +833,7 @@ export function createRoleObjectRecorder(isUid, isPosition) {
       if (!wheel.spikes.delete(info?.uid)) return;
     } else return;
     const icon = wheel.rolling ? (wheel.spikes.size ? 'wheelOfImpalement' : 'wheelForm') : null;
-    const last = wheel.appearance.at(-1);
-    if ((last?.[1] ?? null) === icon) return;
-    if (last?.[0] === time) last[1] = icon;
-    else wheel.appearance.push([time, icon]);
+    setAppearance(wheel.uid, time, icon);
   }
   function readCueist({ func, id, args }, time) {
     const arg = args?.[0];
@@ -787,11 +951,22 @@ export function createRoleObjectRecorder(isUid, isPosition) {
         } else if (entity.unit_type === 1222 && entity.owner_uid === hunter) {
           queenBeeSwarm ??= { uid: entity.uid, owner: hunter, cast: -Infinity, deployed: null, key: null };
         } else if (entity.unit_type === 1 && entity.uid === hunter && entity.pid === 102) {
-          breakingWheel ??= { uid: hunter, rolling: false, spikes: new Set(), appearance: [] };
+          breakingWheel ??= { uid: hunter, rolling: false, spikes: new Set() };
+        } else if (entity.unit_type === 2 && entity.pid === 96) {
+          graveKeepers.add(entity.uid);
+          if (Array.isArray(entity.state?.states) && entity.state.states.includes(124)) setAppearance(entity.uid, 0, 'shovel');
         } else if (entity.unit_type === 1 && entity.uid === hunter && entity.pid === 95) {
           disciple = hunter;
         } else if (entity.unit_type === 22 && entity.owner_uid === hunter) {
           create('tentacles', entity, 0);
+        } else if (entity.unit_type === 1 && entity.uid === hunter && entity.pid === 30) {
+          ripper = hunter;
+        } else if (entity.unit_type === 1065 && entity.pid === 137 && entity.owner_uid === hunter && !yithian) {
+          yithian = { uid: entity.uid, owner: hunter, key: null, pos: null, rider: null };
+          if (isPosition(entity.pos) && entity.pos[1] >= -900) {
+            yithian.pos = entity.pos;
+            showYithian(0, entity.pos);
+          }
         }
       }
     },
@@ -800,6 +975,23 @@ export function createRoleObjectRecorder(isUid, isPosition) {
       readFollowers(event, time);
       readQueenBeeSwarm(event, time);
       readDiscipleObjects(event, time);
+      readYithian(event, time);
+      if (et === 202 && event.state_id === 124 && graveKeepers.has(event.uid)) {
+        if (op === 0 || op === 1) setAppearance(event.uid, time, op === 0 ? 'shovel' : null);
+      }
+      if (et === 425) {
+        // The fragrance marker belongs to the item, regardless of the user’s character.
+        if (event.key === 'create_image' && info?.unit_type === 212 && info.skill_id === 3015) {
+          create('euphoriaPerfume', { uid: info.uid, pos: info.image_position }, time);
+        } else if (event.key === 'destroy_image') {
+          end('euphoriaPerfume', event.uid, time);
+        }
+        return;
+      }
+      if (et === 206) {
+        readFreezingFog(event, time);
+        return;
+      }
       if (et === 1110 || et === 1111) {
         readBreakingWheel(event, time);
         return;
@@ -816,6 +1008,22 @@ export function createRoleObjectRecorder(isUid, isPosition) {
       if (et === 10999) {
         const { func, args, id } = event.data ?? {};
         const arg = args?.[0];
+        if (func === 'handle_wormhole_event') {
+          readWarp(id, arg, time);
+          return;
+        }
+        if (func === 'handle_magnet_event') {
+          readMagnet(id, arg, time);
+          return;
+        }
+        if (func === 'create_unit_client' && [272, 273].includes(arg?.info?.unit_type)) {
+          createViolinObject(arg.info, time);
+          return;
+        }
+        if (func === 'handle_battle_event' && (violinNotesByComponent.has(id) || violinChordsByComponent.has(id))) {
+          readViolinObject(id, arg, time);
+          return;
+        }
         if (event.data) readCueist(event.data, time);
         if (func === 'handle_harpoon_event' || (func === 'create_unit_client' && arg?.info?.unit_type === 422)) {
           readHarpoon(event.data, arg, time);
@@ -936,12 +1144,19 @@ export function createRoleObjectRecorder(isUid, isPosition) {
       create('cage', args, time, { radiusM: args.radius / worldUnitsPerMeter });
     },
     appearanceFor(uid) {
-      return breakingWheel?.uid === uid ? breakingWheel.appearance : null;
+      return appearances.get(uid);
     },
     cueTracks() {
       return [...cueZones.values()].filter(zone => zone.history.length);
     },
     toMap(project) {
+      for (const { first, second, start, end, duration } of violinChordsByComponent.values()) {
+        if (start === null) continue;
+        const note = objects.get(first);
+        if (note?.type !== 'musicNote' || objects.get(second)?.type !== 'musicNote') continue;
+        const until = end ?? (Number.isFinite(duration) && duration > 0 ? start + duration : null);
+        note.noteLink = { peerUid: second, start, end: until };
+      }
       return [...objects.values()].filter(object => !object.waitingForLanding).map(({
         pos, moves, directions, duration, motion, catFields, moving, rider, direction, speed, ...object
       }) => {
