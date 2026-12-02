@@ -35,7 +35,6 @@ test('more sites highlights its tab and groups sites into six desktop columns', 
   }
 
   const matchGrid = page.locator('[data-site-category="match"] .site-grid');
-  const cards = matchGrid.locator('.site-card');
   expect(await matchGrid.evaluate(grid => getComputedStyle(grid).gridTemplateColumns.split(' ').length)).toBe(6);
 
   await expect(pil).toHaveJSProperty('open', true);
@@ -47,13 +46,13 @@ test('more sites highlights its tab and groups sites into six desktop columns', 
   await pil.locator('summary').click();
   await expect(pil.locator('.site-grid')).toBeVisible();
 
-  const first = cards.first();
-  const firstMatchSite = MORE_SITE_CATEGORIES.find(({ id }) => id === 'match').sites[0];
-  await expect(first.locator('.site-card-img')).toHaveAttribute('src', firstMatchSite.img);
+  const first = page.locator('[data-site-category="data"] .site-card').first();
+  const firstDataSite = MORE_SITE_CATEGORIES.find(({ id }) => id === 'data').sites[0];
+  await expect(first.locator('.site-card-img')).toHaveAttribute('src', firstDataSite.img);
   await expect(first.locator('.site-card-name')).toHaveText('作业君的小工具');
   await expect(first.locator('.site-card-recommendation')).toHaveText('推荐');
   await expect(first.locator('.site-card-url')).toHaveText('website.homeworkkun.top');
-  await expect(first.locator('.site-btn-source')).toHaveAttribute('href', firstMatchSite.source);
+  await expect(first.locator('.site-btn-source')).toHaveAttribute('href', firstDataSite.source);
   await expect(first.locator('.site-btn-go')).toHaveAttribute('href', 'https://website.homeworkkun.top');
   await expect(first.locator('.site-btn-go')).toHaveAttribute('title', '前往 https://website.homeworkkun.top');
 
