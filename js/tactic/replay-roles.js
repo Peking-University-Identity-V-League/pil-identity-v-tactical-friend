@@ -454,6 +454,8 @@ export function createRoleObjectRecorder(isUid, isPosition) {
   const cueBallsByRpc = new Map();
   const cueBallsByTrack = new Map();
   const followers = new Map();
+  const appearances = new Map();
+  const graveKeepers = new Set();
   let queenBeeSwarm;
   let breakingWheel;
   let disciple;
@@ -466,6 +468,14 @@ export function createRoleObjectRecorder(isUid, isPosition) {
     const object = objects.get(uid);
     if (object?.type === type && time >= object.start && (object.end === null || time < object.end)) object.end = time;
   };
+  function setAppearance(uid, time, icon) {
+    const history = appearances.get(uid) ?? [];
+    const last = history.at(-1);
+    if ((last?.[1] ?? null) === icon) return;
+    if (last?.[0] === time) last[1] = icon;
+    else history.push([time, icon]);
+    appearances.set(uid, history);
+  }
   const active = (type, uid, time) => {
     const object = objects.get(uid);
     return object?.type === type && time >= object.start && (object.end === null || time < object.end) ? object : null;
@@ -823,10 +833,7 @@ export function createRoleObjectRecorder(isUid, isPosition) {
       if (!wheel.spikes.delete(info?.uid)) return;
     } else return;
     const icon = wheel.rolling ? (wheel.spikes.size ? 'wheelOfImpalement' : 'wheelForm') : null;
-    const last = wheel.appearance.at(-1);
-    if ((last?.[1] ?? null) === icon) return;
-    if (last?.[0] === time) last[1] = icon;
-    else wheel.appearance.push([time, icon]);
+    setAppearance(wheel.uid, time, icon);
   }
   function readCueist({ func, id, args }, time) {
     const arg = args?.[0];
@@ -944,7 +951,10 @@ export function createRoleObjectRecorder(isUid, isPosition) {
         } else if (entity.unit_type === 1222 && entity.owner_uid === hunter) {
           queenBeeSwarm ??= { uid: entity.uid, owner: hunter, cast: -Infinity, deployed: null, key: null };
         } else if (entity.unit_type === 1 && entity.uid === hunter && entity.pid === 102) {
-          breakingWheel ??= { uid: hunter, rolling: false, spikes: new Set(), appearance: [] };
+          breakingWheel ??= { uid: hunter, rolling: false, spikes: new Set() };
+        } else if (entity.unit_type === 2 && entity.pid === 96) {
+          graveKeepers.add(entity.uid);
+          if (Array.isArray(entity.state?.states) && entity.state.states.includes(124)) setAppearance(entity.uid, 0, 'shovel');
         } else if (entity.unit_type === 1 && entity.uid === hunter && entity.pid === 95) {
           disciple = hunter;
         } else if (entity.unit_type === 22 && entity.owner_uid === hunter) {
@@ -966,6 +976,18 @@ export function createRoleObjectRecorder(isUid, isPosition) {
       readQueenBeeSwarm(event, time);
       readDiscipleObjects(event, time);
       readYithian(event, time);
+      if (et === 202 && event.state_id === 124 && graveKeepers.has(event.uid)) {
+        if (op === 0 || op === 1) setAppearance(event.uid, time, op === 0 ? 'shovel' : null);
+      }
+      if (et === 425) {
+        // The fragrance marker belongs to the item, regardless of the user’s character.
+        if (event.key === 'create_image' && info?.unit_type === 212 && info.skill_id === 3015) {
+          create('euphoriaPerfume', { uid: info.uid, pos: info.image_position }, time);
+        } else if (event.key === 'destroy_image') {
+          end('euphoriaPerfume', event.uid, time);
+        }
+        return;
+      }
       if (et === 206) {
         readFreezingFog(event, time);
         return;
@@ -1122,7 +1144,7 @@ export function createRoleObjectRecorder(isUid, isPosition) {
       create('cage', args, time, { radiusM: args.radius / worldUnitsPerMeter });
     },
     appearanceFor(uid) {
-      return breakingWheel?.uid === uid ? breakingWheel.appearance : null;
+      return appearances.get(uid);
     },
     cueTracks() {
       return [...cueZones.values()].filter(zone => zone.history.length);
