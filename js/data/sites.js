@@ -51,18 +51,60 @@ export const MORE_SITE_CATEGORIES = [
     ],
   },
   {
+    id: 'official',
+    titleKey: 'ui.moreSites.category.official.title',
+    noteKey: 'ui.moreSites.category.official.note',
+    sites: [
+      {
+        id: 1,
+        recommend: true,
+        url: 'https://id5.163.com/index.html',
+        source: 'https://id5.163.com',
+        time: '2018-04-12',
+      },
+      {
+        id: 3,
+        recommend: true,
+        url: 'https://id5.163.com/nrzx/role.html',
+        source: 'https://id5.163.com/index.html',
+        time: '2018-04-12',
+      },
+      {
+        id: 6,
+        recommend: true,
+        url: 'https://id5.163.com/nrzx/picture.html',
+        source: 'https://id5.163.com/index.html',
+        time: '2018-04-12',
+      },
+      {
+        id: 7,
+        recommend: true,
+        url: 'https://id5.163.com/nrzx/music.html',
+        source: 'https://id5.163.com/index.html',
+        time: '2018-04-12',
+      },
+    ],
+  },
+  {
     id: 'data',
     titleKey: 'ui.moreSites.category.data.title',
     sites: [
       {
         id: 1,
         recommend: true,
+        url: 'https://wiki.biligame.com/dwrg/%E9%A6%96%E9%A1%B5',
+        source: 'https://space.bilibili.com/37323315',
+        time: '2020-01-01',
+      },
+      {
+        id: 2,
+        recommend: true,
         url: 'https://website.homeworkkun.top',
         source: 'https://website.homeworkkun.top',
         time: '2025-01-01',
       },
       {
-        id: 2,
+        id: 3,
         recommend: true,
         url: 'https://website.homeworkkun.top/WIKI/%E8%A7%92%E8%89%B2%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA',
         source: 'https://website.homeworkkun.top',
@@ -403,6 +445,7 @@ export const MORE_SITE_CATEGORIES = [
     sites: [
       {
         id: 1,
+        recommend: true,
         url: 'https://www.bilibili.com/toy/dwrgdraw',
         source: 'https://www.bilibili.com/video/BV1YxhU6BEei',
         time: '2026-09-25',
@@ -421,6 +464,7 @@ export const MORE_SITE_CATEGORIES = [
       }, 
       {
         id: 15,
+        recommend: true,
         url: 'https://glittery-naiad-14df9f.netlify.app',
         source: 'https://www.bilibili.com/video/BV1oiHG6QEZt',
         time: '2026-10-25',
