@@ -1312,6 +1312,7 @@
   "ui.moreSites.title": "🌐 More Sites",
   "ui.moreSites.note": "The Identity V community has produced many excellent fan-made tools. Though unaffiliated with this site, they are worth recommending. If they help you, following the creators on their own sites is the warmest response.",
   "ui.moreSites.go": "Go",
+  "ui.moreSites.releaseDate": "Release date: {date}",
   "ui.moreSites.recommended": "Recommended",
   "ui.moreSites.source": "Source",
   "ui.moreSites.site_default.name": "Unnamed Site",

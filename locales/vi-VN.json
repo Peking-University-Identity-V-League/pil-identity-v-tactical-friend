@@ -1313,6 +1313,7 @@
   "ui.moreSites.title": "🌐 Thêm trang web",
   "ui.moreSites.note": "Cộng đồng người chơi Identity V đã tạo ra nhiều công cụ tuyệt vời bằng tình yêu. Dù không liên kết với trang này, chúng vẫn đáng được giới thiệu. Nếu chúng giúp ích cho bạn, hãy ghé trang gốc theo dõi và cổ vũ — đó là sự đáp lại ấm áp nhất cho tác giả.",
   "ui.moreSites.go": "Đến",
+  "ui.moreSites.releaseDate": "Ngày phát hành: {date}",
   "ui.moreSites.recommended": "Đề xuất",
   "ui.moreSites.source": "Nguồn",
   "ui.moreSites.site_default.name": "Trang web chưa có tên",

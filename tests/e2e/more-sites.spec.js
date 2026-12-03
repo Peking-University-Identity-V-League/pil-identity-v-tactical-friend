@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { test, expect, tab } from './helpers.js';
 import { DEFAULT_SITE, MORE_SITE_CATEGORIES } from '../../js/data/sites.js';
 
@@ -27,13 +27,13 @@ test('more sites highlights its tab and groups sites into six desktop columns', 
   await expect(page.locator('[data-site-category="banpick"] .more-sites-note')).toHaveText(labels['ui.moreSites.category.banpick.note']);
   await expect(pil.locator('.site-btn-go[href="https://pkuidv.com"]')).toHaveCount(1);
   await expect(pil.locator('.site-btn-go[href="https://pkuidv.com/lottery"]')).toHaveCount(1);
-  const previews = await categories.locator('.site-card-img').evaluateAll(images => Promise.all(images.map(async img => {
-    img.loading = 'eager';
-    await img.decode();
-    return { src: img.getAttribute('src'), width: img.naturalWidth };
-  })));
-  expect(previews.map(({ src }) => src)).toEqual(MORE_SITE_CATEGORIES.flatMap(({ sites }) => sites.map(site => site.img)));
-  expect(previews.every(({ src, width }) => src.endsWith('.webp') && width > 0)).toBe(true);
+  const expectedPreviews = MORE_SITE_CATEGORIES.flatMap(({ id, sites }) => sites.map(site =>
+    ['webp', 'jpg', 'png'].map(extension => `assets/sites/site_${id}_${site.id}.${extension}`)
+      .find(path => existsSync(new URL(`../../${path}`, import.meta.url))) ?? DEFAULT_SITE.img));
+  const previews = categories.locator('.site-card-img');
+  await previews.evaluateAll(images => images.forEach(img => { img.loading = 'eager'; }));
+  await expect.poll(() => previews.evaluateAll(images => images.map(img =>
+    img.complete && img.naturalWidth > 0 ? img.getAttribute('src') : null))).toEqual(expectedPreviews);
   for (const { id, sites } of MORE_SITE_CATEGORIES) {
     const group = page.locator(`[data-site-category="${id}"]`);
     await expect(group.locator('.site-card')).toHaveCount(sites.length);
@@ -54,7 +54,9 @@ test('more sites highlights its tab and groups sites into six desktop columns', 
 
   const first = page.locator('[data-site-category="data"] .site-card').first();
   const firstDataSite = MORE_SITE_CATEGORIES.find(({ id }) => id === 'data').sites[0];
-  await expect(first.locator('.site-card-img')).toHaveAttribute('src', firstDataSite.img);
+  await expect(first.locator('.site-card-img')).toHaveAttribute('src', `assets/sites/site_data_${firstDataSite.id}.webp`);
+  await expect(first.locator('.site-card-date')).toHaveText(`发布日期：${DEFAULT_SITE.time}`);
+  await expect(pil.locator('.site-card-url + .site-card-date').first()).toHaveText('发布日期：2026-10-27');
   await expect(first.locator('.site-card-name')).toHaveText('作业君的小工具');
   await expect(first.locator('.site-card-recommendation')).toHaveText('推荐');
   await expect(first.locator('.site-card-number')).toHaveCSS('background-color', 'rgb(255, 211, 79)');
@@ -74,7 +76,7 @@ test('more sites highlights its tab and groups sites into six desktop columns', 
     const links = categories.locator(cls);
     await expect(links).toHaveCount(configuredSites.length);
     for (const [index, site] of configuredSites.entries()) {
-      await expect(links.nth(index)).toHaveAttribute('href', site[key]);
+      await expect(links.nth(index)).toHaveAttribute('href', site[key]?.trim() || DEFAULT_SITE[key]);
       await expect(links.nth(index)).toHaveAttribute('target', '_blank');
     }
   }
@@ -91,14 +93,20 @@ test('more sites highlights its tab and groups sites into six desktop columns', 
 });
 
 test('more sites falls back for missing fields and images that fail to load', async ({ page }) => {
-  await page.route('**/assets/sites/missing-preview.webp', route => route.fulfill({ status: 404 }));
+  const previewBody = readFileSync(new URL('../../assets/sites/site_default.webp', import.meta.url));
+  await page.route(/\/assets\/sites\/site_pil_[23]\.(webp|jpg|png)$/, route => {
+    const path = new URL(route.request().url()).pathname;
+    return /_2\.jpg$|_3\.png$/.test(path)
+      ? route.fulfill({ contentType: 'image/webp', body: previewBody })
+      : route.fulfill({ status: 404 });
+  });
   await tab(page, 'moreSites');
   await page.evaluate(async () => {
     const { MORE_SITE_CATEGORIES } = await import('/js/data/sites.js');
     const { renderMoreSites } = await import('/js/more-sites.js');
     MORE_SITE_CATEGORIES[0].sites.push(
-      { img: '', url: ' ', source: null },
-      { img: 'assets/sites/missing-preview.webp', nameKey: 'ui.moreSites.site_pil1.name', url: 'https://pkuidv.com' },
+      { url: ' ', source: null },
+      { id: 999, url: 'https://pkuidv.com' },
     );
     renderMoreSites();
   });
@@ -108,12 +116,21 @@ test('more sites falls back for missing fields and images that fail to load', as
   await expect(empty.locator('.site-card-name')).toHaveText('未命名网站');
   await expect(empty.locator('.site-btn-go')).toHaveAttribute('href', DEFAULT_SITE.url);
   await expect(empty.locator('.site-btn-source')).toHaveAttribute('href', DEFAULT_SITE.source);
-  await expect(brokenPreview.locator('.site-card-name')).toHaveText(labels['ui.moreSites.site_pil1.name']);
+  await expect(brokenPreview.locator('.site-card-name')).toHaveText('未命名网站');
   await expect(brokenPreview.locator('.site-btn-go')).toHaveAttribute('href', 'https://pkuidv.com');
   for (const card of [empty, brokenPreview]) {
     const preview = card.locator('.site-card-img');
     await preview.evaluate(img => { img.loading = 'eager'; });
     await expect(preview).toHaveAttribute('src', DEFAULT_SITE.img);
+    expect(await preview.evaluate(async img => { await img.decode(); return img.naturalWidth; })).toBeGreaterThan(0);
+  }
+  for (const file of ['site_pil_2.jpg', 'site_pil_3.png']) {
+    const card = cards.filter({ has: page.locator('.site-card-name', {
+      hasText: labels[`ui.moreSites.${file.split('.')[0]}.name`],
+    }) });
+    const preview = card.locator('.site-card-img');
+    await preview.evaluate(img => { img.loading = 'eager'; });
+    await expect(preview).toHaveAttribute('src', 'assets/sites/' + file);
     expect(await preview.evaluate(async img => { await img.decode(); return img.naturalWidth; })).toBeGreaterThan(0);
   }
 });
