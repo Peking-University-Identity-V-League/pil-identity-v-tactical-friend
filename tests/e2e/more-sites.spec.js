@@ -55,7 +55,7 @@ test('more sites highlights its tab and groups sites into six desktop columns', 
   const first = page.locator('[data-site-category="data"] .site-card').first();
   const firstDataSite = MORE_SITE_CATEGORIES.find(({ id }) => id === 'data').sites[0];
   await expect(first.locator('.site-card-img')).toHaveAttribute('src', `assets/sites/site_data_${firstDataSite.id}.webp`);
-  await expect(first.locator('.site-card-date')).toHaveText(`发布日期：${DEFAULT_SITE.time}`);
+  await expect(first.locator('.site-card-date')).toHaveText(`发布日期：${firstDataSite.time || DEFAULT_SITE.time}`);
   await expect(pil.locator('.site-card-url + .site-card-date').first()).toHaveText('发布日期：2026-10-27');
   await expect(first.locator('.site-card-name')).toHaveText('作业君的小工具');
   await expect(first.locator('.site-card-recommendation')).toHaveText('推荐');
@@ -114,6 +114,7 @@ test('more sites falls back for missing fields and images that fail to load', as
   const empty = cards.nth(-2);
   const brokenPreview = cards.last();
   await expect(empty.locator('.site-card-name')).toHaveText('未命名网站');
+  await expect(empty.locator('.site-card-date')).toHaveText(`发布日期：${DEFAULT_SITE.time}`);
   await expect(empty.locator('.site-btn-go')).toHaveAttribute('href', DEFAULT_SITE.url);
   await expect(empty.locator('.site-btn-source')).toHaveAttribute('href', DEFAULT_SITE.source);
   await expect(brokenPreview.locator('.site-card-name')).toHaveText('未命名网站');
