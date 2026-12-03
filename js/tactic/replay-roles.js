@@ -440,6 +440,7 @@ function projectMirrorAxis(project, time, direction) {
 export function createRoleObjectRecorder(isUid, isPosition) {
   const objects = new Map();
   const warpsByComponent = new Map();
+  const thrownPickaxes = new Set();
   const magnetsByComponent = new Map();
   const latestMagnetByController = new Map();
   const violinNotesByComponent = new Map();
@@ -595,6 +596,17 @@ export function createRoleObjectRecorder(isUid, isPosition) {
         ? air.slice(1, -1).split(',').map(part => part.trim() ? Number(part) : NaN) : air;
       move(fog, isPosition(pos) ? pos : hit?.hit_point, time);
       end('freezingFog', uid, time);
+    }
+  }
+  function readFoolsGold({ opt, info, uid, state, pos }, time) {
+    if (opt === 1 && info?.unit_type === 86 && isUid(info.uid)) {
+      thrownPickaxes.add(info.uid);
+    } else if (opt === 3 && thrownPickaxes.has(uid)) {
+      // These two states report a resting pickaxe on the ground or embedded in a wall.
+      if (state === 32 || state === 34) create('pickaxe', { uid, pos }, time);
+      else if (state === 96) end('pickaxe', uid, time);
+    } else if (opt === 2 && thrownPickaxes.delete(info?.uid)) {
+      end('pickaxe', info.uid, time);
     }
   }
   function createStatue(info, time) {
@@ -990,6 +1002,10 @@ export function createRoleObjectRecorder(isUid, isPosition) {
       }
       if (et === 206) {
         readFreezingFog(event, time);
+        return;
+      }
+      if (et === 140) {
+        readFoolsGold(event, time);
         return;
       }
       if (et === 1110 || et === 1111) {
