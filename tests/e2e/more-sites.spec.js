@@ -22,7 +22,7 @@ test('more sites highlights its tab and groups sites into six desktop columns', 
   await expect(toolbar.locator('[aria-controls="more-sites-pil"]')).toHaveText('PIL');
   await expect(toolbar.locator('[aria-controls="more-sites-banpick"]')).toHaveText('禁选');
   const pil = page.locator('[data-site-category="pil"]');
-  await expect(pil.locator('.more-sites-note')).toHaveText('北京大学第五人格赛事（PIL）出品的网站');
+  await expect(pil.locator('.more-sites-note')).toHaveText(labels['ui.moreSites.category.pil.note']);
   await expect(page.locator('[data-site-category="data"] .more-sites-note')).toHaveText(labels['ui.moreSites.note']);
   await expect(page.locator('[data-site-category="banpick"] .more-sites-note')).toHaveText(labels['ui.moreSites.category.banpick.note']);
   await expect(pil.locator('.site-btn-go[href="https://pkuidv.com"]')).toHaveCount(1);
@@ -52,23 +52,26 @@ test('more sites highlights its tab and groups sites into six desktop columns', 
     Math.round(panel.getBoundingClientRect().top - document.getElementById('appHeader').getBoundingClientRect().bottom)
   )).toBe(12);
 
-  const first = page.locator('[data-site-category="data"] .site-card').first();
-  const firstDataSite = MORE_SITE_CATEGORIES.find(({ id }) => id === 'data').sites[0];
-  await expect(first.locator('.site-card-img')).toHaveAttribute('src', `assets/sites/site_data_${firstDataSite.id}.webp`);
-  await expect(first.locator('.site-card-date')).toHaveText(`发布日期：${firstDataSite.time || DEFAULT_SITE.time}`);
+  const toolkitUrl = 'https://website.homeworkkun.top';
+  const toolkit = page.locator('[data-site-category="data"] .site-card').filter({
+    has: page.locator(`.site-btn-go[href="${toolkitUrl}"]`),
+  });
+  const toolkitSite = MORE_SITE_CATEGORIES.find(({ id }) => id === 'data').sites.find(({ url }) => url === toolkitUrl);
+  await expect(toolkit.locator('.site-card-img')).toHaveAttribute('src', `assets/sites/site_data_${toolkitSite.id}.webp`);
+  await expect(toolkit.locator('.site-card-date')).toHaveText(`发布日期：${toolkitSite.time || DEFAULT_SITE.time}`);
   await expect(pil.locator('.site-card-url + .site-card-date').first()).toHaveText('发布日期：2026-10-27');
-  await expect(first.locator('.site-card-name')).toHaveText('作业君的小工具');
-  await expect(first.locator('.site-card-recommendation')).toHaveText('推荐');
-  await expect(first.locator('.site-card-number')).toHaveCSS('background-color', 'rgb(255, 211, 79)');
-  await expect(first.locator('.site-card-number')).toHaveCSS('width', '32px');
-  await expect(first.locator('.site-card-recommendation')).toHaveCSS('background-color', 'rgb(255, 211, 79)');
-  expect(await first.locator('.site-card-recommendation').evaluate(badge =>
+  await expect(toolkit.locator('.site-card-name')).toHaveText('作业君的小工具');
+  await expect(toolkit.locator('.site-card-recommendation')).toHaveText('推荐');
+  await expect(toolkit.locator('.site-card-number')).toHaveCSS('background-color', 'rgb(255, 211, 79)');
+  await expect(toolkit.locator('.site-card-number')).toHaveCSS('width', '32px');
+  await expect(toolkit.locator('.site-card-recommendation')).toHaveCSS('background-color', 'rgb(255, 211, 79)');
+  expect(await toolkit.locator('.site-card-recommendation').evaluate(badge =>
     getComputedStyle(badge, '::before').backgroundColor)).toBe('rgb(203, 25, 47)');
-  await expect(first.locator('.site-card-recommendation')).toHaveCSS('clip-path', /^polygon\(/);
-  await expect(first.locator('.site-card-url')).toHaveText('website.homeworkkun.top');
-  await expect(first.locator('.site-btn-source')).toHaveAttribute('href', firstDataSite.source);
-  await expect(first.locator('.site-btn-go')).toHaveAttribute('href', 'https://website.homeworkkun.top');
-  await expect(first.locator('.site-btn-go')).toHaveAttribute('title', '前往 https://website.homeworkkun.top');
+  await expect(toolkit.locator('.site-card-recommendation')).toHaveCSS('clip-path', /^polygon\(/);
+  await expect(toolkit.locator('.site-card-url')).toHaveText('website.homeworkkun.top');
+  await expect(toolkit.locator('.site-btn-source')).toHaveAttribute('href', toolkitSite.source);
+  await expect(toolkit.locator('.site-btn-go')).toHaveAttribute('href', toolkitUrl);
+  await expect(toolkit.locator('.site-btn-go')).toHaveAttribute('title', `前往 ${toolkitUrl}`);
 
   // 每张卡片都有 来源 / 前往 两个外链按钮
   const configuredSites = MORE_SITE_CATEGORIES.flatMap(({ sites }) => sites);
