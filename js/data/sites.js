@@ -53,6 +53,7 @@ export const MORE_SITE_CATEGORIES = [
   {
     id: 'official',
     titleKey: 'ui.moreSites.category.official.title',
+    labelKey: 'ui.moreSites.category.official.label',
     noteKey: 'ui.moreSites.category.official.note',
     sites: [
       {
