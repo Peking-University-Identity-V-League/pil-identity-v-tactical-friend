@@ -73,14 +73,21 @@ export const MORE_SITE_CATEGORIES = [
       {
         id: 6,
         recommend: true,
-        url: 'https://id5.163.com/nrzx/picture.html',
+        url: 'https://id5.163.com/nrzx/music.html',
         source: 'https://id5.163.com/index.html',
         time: '2018-04-12',
       },
       {
         id: 7,
         recommend: true,
-        url: 'https://id5.163.com/nrzx/music.html',
+        url: 'https://id5.163.com/nrzx/picture.html',
+        source: 'https://id5.163.com/index.html',
+        time: '2018-04-12',
+      },
+      {
+        id: 8,
+        recommend: true,
+        url: 'https://id5.163.com/nrzx/video.html',
         source: 'https://id5.163.com/index.html',
         time: '2018-04-12',
       },
@@ -328,8 +335,8 @@ export const MORE_SITE_CATEGORIES = [
       // },
       {
         id: 7,
-        url: 'https://v.douyin.com/4sY1hV1yLdI',
-        source: 'https://v.douyin.com/4sY1hV1yLdI',
+        url: 'https://v.douyin.com/F2EzV05nelA',
+        source: 'https://v.douyin.com/F2EzV05nelA',
         time: '2026-11-24',
       },
       {
