@@ -444,8 +444,10 @@ export function bindMapSelection() {
     if (e.button !== 0) return;
 
     if (tacZoomState.pan) {
+      const { width } = tacMapWrap.getBoundingClientRect();
+      const screenScale = width / (tacZoomState.scale * tacMapWrap.clientWidth) || 1;
       setTacPanDrag({ startX: e.clientX, startY: e.clientY,
-        baseTx: tacZoomState.tx, baseTy: tacZoomState.ty });
+        baseTx: tacZoomState.tx, baseTy: tacZoomState.ty, screenScale });
       tacMapWrap.classList.add('grabbing');
       tacMapWrap.setPointerCapture(e.pointerId);
       return;
@@ -812,8 +814,8 @@ export function bindMapSelection() {
   tacMapWrap.addEventListener('pointermove', (e) => {
 
     if (tacPanDrag) {
-      tacZoomState.tx = tacPanDrag.baseTx + (e.clientX - tacPanDrag.startX);
-      tacZoomState.ty = tacPanDrag.baseTy + (e.clientY - tacPanDrag.startY);
+      tacZoomState.tx = tacPanDrag.baseTx + (e.clientX - tacPanDrag.startX) / tacPanDrag.screenScale;
+      tacZoomState.ty = tacPanDrag.baseTy + (e.clientY - tacPanDrag.startY) / tacPanDrag.screenScale;
       tacApplyZoom();
       return;
     }
@@ -1197,8 +1199,8 @@ export function bindMapSelection() {
     e.preventDefault();
     const r = tacMapWrap.getBoundingClientRect();
 
-    const ax = (e.clientX - r.left) / (tacZoomState.scale * tacMapWrap.clientWidth);
-    const ay = (e.clientY - r.top) / (tacZoomState.scale * tacMapWrap.clientHeight);
+    const ax = (e.clientX - r.left) / r.width;
+    const ay = (e.clientY - r.top) / r.height;
     tacZoomStep(dir, ax, ay);
   }, { passive: false });
 

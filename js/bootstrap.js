@@ -1,6 +1,6 @@
 import './core/polyfills.js';
 import { changeLocale, getActiveLocale, initializeI18n, SUPPORTED_LOCALE_LIST, translate } from './core/i18n.js';
-import { homeView } from './core/dom.js';
+import { homeView, tacticView } from './core/dom.js';
 import { S } from './core/state.js';
 import { initUpdatesUI } from './updates-ui.js';
 
@@ -18,6 +18,8 @@ function localeDisplayName(locale) {
 
 async function startApplication() {
   await initializeI18n();
+  initThemeToggle();
+  bindLandscapeLayout();
   initUpdatesUI();
   await import('./main.js');
 
@@ -113,6 +115,9 @@ function initThemeToggle() {
   const btn = document.getElementById('themeToggle');
   if (!btn) return;
   const root = document.documentElement;
+  const header = btn.parentElement;
+  const footer = document.querySelector('.footer-lang');
+  const portrait = window.matchMedia('(orientation: portrait) and (max-width: 768px)');
   const apply = (theme) => {
     root.dataset.theme = theme;
     const toDark = theme !== 'dark';
@@ -120,6 +125,11 @@ function initThemeToggle() {
     btn.title = translate(toDark ? 'ui.theme.toDark' : 'ui.theme.toLight');
     btn.setAttribute('aria-label', btn.title);
   };
+  const moveButton = () => {
+    (portrait.matches ? footer : header).appendChild(btn);
+  };
+  portrait.addEventListener('change', moveButton);
+  moveButton();
   apply(root.dataset.theme === 'light' ? 'light' : 'dark');
   btn.addEventListener('click', () => {
     const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
@@ -127,7 +137,36 @@ function initThemeToggle() {
     apply(next);
   });
 }
-initThemeToggle();
+
+function bindLandscapeLayout() {
+  if (!globalThis.CSS?.supports('zoom', '0.5')) return;
+  const landscape = window.matchMedia('(orientation: landscape) and (max-height: 500px) and (pointer: coarse)');
+  const root = document.documentElement;
+  const container = document.querySelector('.main-container');
+  const workspace = tacticView.querySelector('.tac-workspace');
+  const grid = workspace.querySelector('.content-grid');
+  const desktopWidth = 1440;
+  root.style.setProperty('--tac-desktop-width', `${desktopWidth}px`);
+  // 用变换缩放交互区，使触点和地图边界都使用视口坐标；外层按缩放后的高度占位。
+  const fitHeight = () => {
+    if (tacticView.classList.contains('tac-scaled')) {
+      workspace.style.setProperty('--tac-workspace-height', `${grid.getBoundingClientRect().height}px`);
+    }
+  };
+  const fit = () => {
+    const style = getComputedStyle(container);
+    const width = container.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    const scaled = landscape.matches && width > 0 && width < desktopWidth;
+    if (scaled) root.style.setProperty('--landscape-scale', String(Math.floor(width / desktopWidth * 10000) / 10000));
+    root.classList.toggle('mobile-landscape-scaled', scaled);
+    tacticView.classList.toggle('tac-scaled', scaled);
+    fitHeight();
+  };
+  new ResizeObserver(fit).observe(container);
+  new ResizeObserver(fitHeight).observe(grid);
+  landscape.addEventListener('change', fit);
+  fit();
+}
 
 // 软键盘遮挡：iOS 键盘不压缩布局窗口，靠 visualViewport 把焦点输入框滚回可视区
 if (window.visualViewport) {

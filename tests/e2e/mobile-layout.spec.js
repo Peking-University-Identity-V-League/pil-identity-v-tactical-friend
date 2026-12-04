@@ -1,7 +1,17 @@
 import { test, expect } from '@playwright/test';
+import { files, writeReplayFolder } from '../fixtures/replay.js';
 
-// 验证：手机横屏下顶栏保持单行、右侧卡片列收窄为两栏布局（抽屉方案已放弃）；
-// 竖屏布局不受影响。
+async function expectOneLine(container, selector) {
+  const layout = await container.locator(selector).evaluateAll(nodes => nodes.map(node => {
+    const { x, y, width, height } = node.getBoundingClientRect();
+    return { left: x, right: x + width, center: y + height / 2 };
+  }));
+  expect(layout.length).toBeGreaterThan(1);
+  for (const [index, box] of layout.entries()) {
+    expect(Math.abs(box.center - layout[0].center)).toBeLessThan(2);
+    if (index > 0) expect(box.left).toBeGreaterThanOrEqual(layout[index - 1].right - 1);
+  }
+}
 
 // 与 helpers.js 一致：拦截外部图片请求，保证全量并行时测试离线确定，
 // 否则真实 CDN 加载在资源紧张时会把 click/goto 拖过 30s 超时（偶发失败）。
@@ -17,15 +27,156 @@ test.beforeEach(async ({ page }) => {
 test.describe('portrait phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
-  test('portrait: normal two-column layout untouched', async ({ page }) => {
+  test('portrait: tactic keeps a compact single-column layout and supports touch placement', async ({ page }) => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
     await page.locator('.home-card').first().click();
-    await page.waitForTimeout(300);
-    const pos = await page.locator('#tacPanel').evaluate((el) => getComputedStyle(el).position);
-    expect(pos).not.toBe('fixed');
+    await expect(page.locator('#tacCipherList .tac-cipher-row').first()).toBeVisible();
+    await expect(page.locator('#tacticView')).not.toHaveClass(/tac-scaled/);
+    const header = page.locator('#appHeader');
+    expect((await header.boundingBox()).height).toBeLessThan(80);
+    const tools = header.locator('#tacTopTools');
+    expect(await tools.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
+    const map = page.locator('#tacMapWrap');
+    const bounds = await map.boundingBox();
+    expect(bounds.width).toBeGreaterThan(350);
+    expect((await page.locator('#tacPanel').boundingBox()).y).toBeGreaterThan(bounds.y + bounds.height);
+    await expect(page.locator('#tacManageCard')).toHaveCSS('padding-top', '10px');
+    const footer = page.locator('.footer');
+    await expect(footer.locator('#themeToggle')).toHaveCSS('border-radius', '50%');
+    expect((await footer.boundingBox()).height).toBeLessThan(165);
+
+    await tools.locator('[data-tool="roles"]').tap();
+    await page.locator('.tac-role[data-role="doctor"]').tap();
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    const mapAfterScroll = await map.boundingBox();
+    const x = mapAfterScroll.x + mapAfterScroll.width * 0.4;
+    const y = mapAfterScroll.y + mapAfterScroll.height * 0.55;
+    await page.touchscreen.tap(x, y);
+    const role = map.locator('.tac-token[data-role="doctor"]');
+    await expect(role).toBeVisible();
+    const placed = await role.boundingBox();
+    expect(Math.abs(placed.y + placed.height / 2 - y)).toBeLessThan(2);
+    await tools.locator('[data-tool="select"]').tap();
+    const info = page.locator('.tac-manage-info');
+    await expectOneLine(info, '.tac-manage-count, .tac-manage-hint');
+    await expectOneLine(info, '.tac-manage-order-actions button');
+    expect((await info.locator('.tac-manage-order-actions').boundingBox()).y)
+      .toBeGreaterThan((await info.locator('.tac-manage-count').boundingBox()).y);
   });
 
-  test('portrait: cipher analysis tools stay in the header before the theme button', async ({ page }) => {
+  test('portrait: cipher settings and progress controls each fit on one line', async ({ page }) => {
+    await page.goto('/');
+    await page.locator('.home-card').filter({ hasText: '湖景村' }).tap();
+    const card = page.locator('#tacCipherCard');
+    const settings = card.locator('.tac-manage-entry');
+    await expect(card.locator('#tacCipherCardDuo')).toBeVisible();
+    await expectOneLine(settings, '#tacCipherCardShow, #tacCipherCardPrev, #tacCipherCardText, #tacCipherCardNext, #tacCipherCardAll, #tacCipherCardDuo, #tacCipherCardSize, #tacCipherCardSizeDef');
+    const settingsWidth = await settings.evaluate(el => el.scrollWidth - el.clientWidth);
+    expect(settingsWidth).toBeLessThanOrEqual(1);
+    await expect(card.locator('.tac-settings-scrollbar')).toBeHidden();
+    const group = card.locator('#tacCipherCardText');
+    const originalGroup = await group.textContent();
+    await card.locator('#tacCipherCardNext').tap();
+    await expect(group).not.toHaveText(originalGroup);
+
+    const row = card.locator('.tac-cipher-row').first();
+    await row.locator('.tac-display-toggle').tap();
+    const slider = row.locator('.tac-cipher-row-slider');
+    await expect(slider).toBeEnabled();
+    const bounds = await slider.boundingBox();
+    await slider.tap({ position: { x: bounds.width * 0.75, y: bounds.height / 2 } });
+    await expect(row.locator('.tac-cipher-row-val')).toHaveText(/^[1-9]\d*%$/);
+    await expectOneLine(row, ':scope > *');
+    await page.setViewportSize({ width: 320, height: 640 });
+    expect(await settings.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    await expectOneLine(row, ':scope > *');
+  });
+
+  test('portrait: overflowing settings have a visible scrollbar that follows horizontal scrolling', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.addInitScript(() => localStorage.setItem('identityV.locale', 'vi-VN'));
+    await page.goto('/');
+    await page.locator('.home-card').nth(3).tap();
+    const row = page.locator('#tacCipherCard .tac-settings-scroller');
+    const scrollbar = page.locator('#tacCipherCard .tac-settings-scrollbar');
+    await expect(scrollbar).toBeVisible();
+    await scrollbar.press('End');
+    await expect.poll(() => row.evaluate(el => el.scrollWidth - el.clientWidth - el.scrollLeft)).toBeLessThanOrEqual(1);
+    await row.evaluate(el => { el.scrollLeft = 0; });
+    await expect(scrollbar).toHaveValue('0');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  });
+
+  test('portrait: carry and display cards use compact shared settings rows', async ({ page }) => {
+    await page.goto('/');
+    await page.locator('.home-card').filter({ hasText: '湖景村' }).tap();
+    const tools = page.locator('#tacTopTools');
+    await tools.locator('[data-tool="deduce"]').tap();
+    const carry = page.locator('#tacCarryCard');
+    await expect(carry).toBeVisible();
+    const rows = carry.locator('.tac-display-list .tac-manage-entry:visible');
+    await expect(rows).toHaveCount(2);
+    for (const row of await rows.all()) {
+      await expectOneLine(row, 'input, .switch-btn, .tac-manage-name, .tac-display-text');
+    }
+    await carry.locator('#tacCarryShowChairs').tap();
+    await expect(carry.locator('#tacCarryShowChairs')).toBeChecked();
+    await carry.locator('#tacCarryBoxBasement').tap();
+    await expect(carry.locator('#tacCarryBoxBasement')).toBeChecked();
+
+    await tools.locator('[data-tool="display"]').tap();
+    const display = page.locator('#tacDisplayCard');
+    await expect(display.locator('#tacShowChairs')).toBeChecked();
+    await expect(display.locator('#tacShowBoxBasement')).toBeChecked();
+    for (const row of await display.locator('.tac-manage-entry:visible').filter({ has: page.locator('.tac-display-row') }).all()) {
+      await expectOneLine(row, 'input:visible, .switch-btn:visible, .tac-manage-name:visible, .tac-display-text:visible');
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  });
+
+  test('portrait: cipher progress labels follow the map width in tactic and replay', async ({ page }, testInfo) => {
+    await page.goto('/');
+    await page.locator('.home-card').first().click();
+    const row = page.locator('#tacCipherList .tac-cipher-row').first();
+    await row.locator('input[type="checkbox"]').check();
+    await row.locator('.tac-cipher-row-slider').fill('91');
+    const expectMapLabel = async (label, value) => {
+      await expect(label).toBeVisible();
+      await expect(label).toHaveText(value);
+      const size = await label.evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+      expect(size).toBeGreaterThanOrEqual(8);
+      expect(size).toBeLessThanOrEqual(11);
+    };
+    await expectMapLabel(page.locator('.tac-cipher-pct'), '91%');
+    await expect(row.locator('.tac-cipher-row-val')).toHaveText('91%');
+
+    const tools = page.locator('#tacTopTools');
+    const footer = page.locator('.footer');
+    await tools.locator('[data-tool="anim"]').tap();
+    await expect(page.locator('#tacTimeline')).toBeVisible();
+    await expect(footer).toBeHidden();
+    await tools.locator('[data-tool="replay"]').tap();
+    await expect(footer).toBeVisible();
+    await page.locator('#tacReplayFolder').setInputFiles(await writeReplayFolder(testInfo, 'cipher-progress', files()));
+    await page.locator('#tacReplayStart').click();
+    const timeline = page.locator('#tacReplayTimeline');
+    await expect(timeline).toBeVisible();
+    await expect(footer).toBeHidden();
+    const bar = await timeline.boundingBox();
+    expect(bar.height).toBeLessThan(42);
+    expect(bar.y + bar.height).toBeCloseTo(844, 0);
+    await page.locator('#tacReplayScrub').evaluate(input => {
+      input.value = '5.51';
+      input.dispatchEvent(new Event('input'));
+    });
+    await expectMapLabel(page.locator('.tac-replay-cipher-pct').first(), '25%');
+    const replayCipher = page.locator('#tacReplayCiphers li').first();
+    await expectOneLine(replayCipher, ':scope > *');
+    await tools.locator('[data-tool="select"]').tap();
+    await expect(footer).toBeVisible();
+  });
+
+  test('portrait: analysis tools stay in the header and theme is centered with the footer buttons', async ({ page }) => {
     await page.goto('/');
     await page.locator('.home-card').first().click();
     await page.locator('[data-tab="cipherAnalysis"]').click();
@@ -34,38 +185,213 @@ test.describe('portrait phone', () => {
     await expect(page.locator('#selectView')).toBeVisible();
     await toolbar.locator('[data-analysis-tool="deduce"]').click();
     await expect(page.locator('#deduceView')).toBeVisible();
-    const tools = await toolbar.boundingBox();
-    const theme = await page.locator('#themeToggle').boundingBox();
-    expect(tools.x + tools.width).toBeLessThan(theme.x);
-    expect(theme.x + theme.width).toBeLessThanOrEqual(390);
+    await expect(page.locator('#appHeader #themeToggle')).toHaveCount(0);
+    const footer = page.locator('.footer-lang');
+    await expect(footer.locator('button:visible')).toHaveText(['简体中文▴', '更新公告', '🌙']);
+    const theme = footer.locator('#themeToggle');
+    await expect(theme).toHaveCSS('border-radius', '50%');
+    await expect(theme).toHaveCSS('width', '34px');
+    await expect(theme).toHaveCSS('height', '34px');
+    const buttons = await footer.locator('button:visible').evaluateAll(nodes => nodes.map(node => {
+      const { x, y, width, height } = node.getBoundingClientRect();
+      return { x, right: x + width, centerY: y + height / 2 };
+    }));
+    expect((buttons[0].x + buttons[2].right) / 2).toBeCloseTo(195, 0);
+    expect(buttons.every(button => Math.abs(button.centerY - buttons[0].centerY) < 1)).toBe(true);
+    await theme.click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await expect(theme).toHaveText('☀️');
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expect(page.locator('#appHeader #themeToggle')).toHaveText('☀️');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   });
+});
+
+test('narrow portrait view puts the round theme toggle in the footer without touch detection', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  expect(await page.evaluate(() => matchMedia('(pointer: fine)').matches)).toBe(true);
+  const theme = page.locator('.footer-lang > #themeToggle');
+  await expect(theme).toBeVisible();
+  await expect(theme).toHaveText('🌙');
+  await expect(theme).toHaveCSS('border-radius', '50%');
+  await expect(page.locator('#appHeader #themeToggle')).toHaveCount(0);
 });
 
 test.describe('landscape layout', () => {
   test.use({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
 
-  test('landscape: single-line top bar, narrowed two-column layout', async ({ page }) => {
+  test('landscape: home map picker uses three scaled desktop columns', async ({ page }) => {
+    await page.goto('/');
+    const maps = page.locator('#homeMapGrid');
+    const cards = maps.locator('.home-card');
+    for (const [width, height] of [[844, 390], [667, 375]]) {
+      await page.setViewportSize({ width, height });
+      await expect.poll(() => maps.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(3);
+      const first = await cards.nth(0).boundingBox();
+      const third = await cards.nth(2).boundingBox();
+      const fourth = await cards.nth(3).boundingBox();
+      expect(third.y).toBeCloseTo(first.y, 0);
+      expect(fourth.y).toBeGreaterThan(first.y);
+      expect(third.x + third.width).toBeLessThanOrEqual(width);
+      expect(first.width).toBeGreaterThan(width * 0.3);
+      await expect(cards.first().locator('.home-card-enter')).toBeVisible();
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect.poll(() => maps.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(2);
+    await expect(cards.first().locator('.home-card-enter')).toBeHidden();
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expect(cards.first().locator('.home-card-enter')).toBeVisible();
+    await cards.nth(2).tap();
+    await expect(page.locator('#tacticView')).toBeVisible();
+  });
+
+  test('landscape: desktop workspace fits the viewport and resets on rotation', async ({ page }) => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
     await page.locator('.home-card').first().click();
-    await page.waitForTimeout(300);
-    // 顶栏单行
-    const topH = await page.locator('.view.active .top-bar').first().evaluate((el) => el.offsetHeight);
-    expect(topH).toBeLessThan(60);
-    // 两栏布局：右侧卡片列收窄
-    const cols = await page.locator('#tacticView .content-grid').evaluate((el) =>
-      getComputedStyle(el).gridTemplateColumns.split(' ').map((v) => parseFloat(v)));
-    expect(cols).toHaveLength(2);
-    expect(cols[1]).toBeLessThanOrEqual(380);
-    // 面板在文档流中（非抽屉）
-    const panel = page.locator('#tacPanel');
-    const pos = await panel.evaluate((el) => getComputedStyle(el).position);
-    expect(pos).not.toBe('fixed');
-    await expect(panel).toBeVisible();
-    // 抽屉开关与遮罩已移除
-    await expect(page.locator('#drawerToggle')).toHaveCount(0);
-    await expect(page.locator('#drawerScrim')).toHaveCount(0);
-    // 无横向溢出
-    const scrollW = await page.evaluate(() => document.documentElement.scrollWidth);
-    expect(scrollW).toBeLessThanOrEqual(844 + 1);
+    const tactic = page.locator('#tacticView');
+    const workspace = tactic.locator('.content-grid');
+    const footer = page.locator('.footer');
+    const footerLanguage = footer.locator('.footer-lang');
+    const footerBrand = footer.locator('.footer-center');
+    const footerContact = footer.locator('.footer-contact');
+    await expect(tactic).toHaveClass(/tac-scaled/);
+    await expect(page.locator('#tacMapTitleEn')).toBeVisible();
+    for (const [width, height] of [[844, 390], [667, 375]]) {
+      await page.setViewportSize({ width, height });
+      await expect.poll(() => workspace.evaluate(el => el.getBoundingClientRect().width - el.parentElement.clientWidth))
+        .toBeGreaterThan(-2);
+      const layout = await workspace.evaluate(el => ({
+        width: el.offsetWidth,
+        columns: getComputedStyle(el).gridTemplateColumns.split(' ').map(parseFloat),
+        scale: el.getBoundingClientRect().width / el.offsetWidth,
+        right: el.getBoundingClientRect().right,
+        scrollWidth: document.documentElement.scrollWidth,
+      }));
+      expect(layout.width).toBe(1440);
+      expect(layout.columns).toHaveLength(2);
+      expect(layout.columns[0]).toBeCloseTo(824, 0);
+      expect(layout.columns[1]).toBeCloseTo(600, 0);
+      expect(layout.scale).toBeCloseTo((width - 20) / 1440, 2);
+      expect(layout.right).toBeLessThanOrEqual(width);
+      expect(layout.scrollWidth).toBeLessThanOrEqual(width + 1);
+      const header = page.locator('#appHeader');
+      for (const bar of [header, footer]) {
+        const zoom = await bar.evaluate(el => Number(getComputedStyle(el).zoom));
+        expect(zoom).toBeCloseTo(layout.scale, 4);
+      }
+      await expect(header).toHaveCSS('flex-wrap', 'nowrap');
+      await expect(header.locator('#themeToggle')).toBeVisible();
+      expect((await header.boundingBox()).height).toBeLessThan(46);
+      await expect(footerLanguage).toHaveCSS('position', 'absolute');
+      await expect(footerContact).toHaveCSS('position', 'absolute');
+      const language = await footerLanguage.boundingBox();
+      const brand = await footerBrand.locator('.footer-line-pil').evaluate(line => {
+        const range = document.createRange();
+        range.selectNodeContents(line);
+        const { left, right } = range.getBoundingClientRect();
+        return { left, right };
+      });
+      const center = await footerBrand.boundingBox();
+      const contact = await footerContact.boundingBox();
+      expect(language.y + language.height / 2).toBeCloseTo(center.y + center.height / 2, 0);
+      expect(contact.y + contact.height / 2).toBeCloseTo(center.y + center.height / 2, 0);
+      expect(language.x + language.width).toBeLessThan(brand.left);
+      expect(contact.x).toBeGreaterThan(brand.right);
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(tactic).not.toHaveClass(/tac-scaled/);
+    await expect(workspace).toHaveCSS('transform', 'none');
+    await expect(page.locator('#appHeader')).toHaveCSS('zoom', '1');
+    await expect(page.locator('.footer #themeToggle')).toBeVisible();
+    await expect(footerLanguage).toHaveCSS('position', 'static');
+    expect((await workspace.boundingBox()).width).toBeLessThan(390);
+  });
+
+  test('landscape: touch places roles at different map heights after scrolling', async ({ page }) => {
+    await page.goto('/');
+    await page.locator('.home-card').first().click();
+    await expect(page.locator('#tacticView')).toHaveClass(/tac-scaled/);
+    await page.locator('#tacTopTools [data-tool="roles"]').tap();
+    const map = page.locator('#tacMapWrap');
+    for (const [role, fraction, scrollTop] of [['doctor', 0.27, 0], ['lawyer', 0.77, 160]]) {
+      await page.locator(`.tac-role[data-role="${role}"]`).tap();
+      await page.evaluate(top => window.scrollTo({ top, behavior: 'instant' }), scrollTop);
+      const bounds = await map.boundingBox();
+      const x = bounds.x + bounds.width * 0.38;
+      const y = bounds.y + bounds.height * fraction;
+      await page.touchscreen.tap(x, y);
+      const token = map.locator(`.tac-token[data-role="${role}"]`);
+      await expect(token).toBeVisible();
+      const placed = await token.boundingBox();
+      expect(Math.abs(placed.x + placed.width / 2 - x)).toBeLessThan(2);
+      expect(Math.abs(placed.y + placed.height / 2 - y)).toBeLessThan(2);
+    }
+  });
+
+  test('landscape: map hit testing, dragging, zoom and fixed timelines work at workspace scale', async ({ page }, testInfo) => {
+    await page.goto('/');
+    await page.locator('.home-card').first().click();
+    await expect(page.locator('#tacticView')).toHaveClass(/tac-scaled/);
+    const tool = name => page.locator(`#tacTopTools [data-tool="${name}"]`).click();
+    const map = page.locator('#tacMapWrap');
+    const spot = async (x, y) => {
+      const box = await map.boundingBox();
+      return { x: box.x + x * box.width, y: box.y + y * box.height };
+    };
+    const point = () => page.evaluate(async () => {
+      const { tacBoard } = await import('/js/core/persist.js');
+      const { x, y } = tacBoard().tokens[0];
+      return [x, y];
+    });
+    await tool('roles');
+    await page.locator('.tac-role[data-role="doctor"]').tap();
+    const from = await spot(0.25, 0.25);
+    await page.touchscreen.tap(from.x, from.y);
+    await expect(page.locator('.tac-token')).toHaveCount(1);
+    const [placedX, placedY] = await point();
+    expect(placedX).toBeCloseTo(0.25, 2);
+    expect(placedY).toBeCloseTo(0.25, 2);
+    await tool('select');
+    const to = await spot(0.5, 0.3);
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 6 });
+    await page.mouse.up();
+    const [x, y] = await point();
+    expect(x).toBeCloseTo(0.5, 2);
+    expect(y).toBeCloseTo(0.3, 2);
+
+    await page.locator('#tacZoomLock').click();
+    const zoomAnchor = await spot(0.42, 0.35);
+    await page.mouse.move(zoomAnchor.x, zoomAnchor.y);
+    await page.mouse.wheel(0, -100);
+    await expect(page.locator('#tacZoomVal')).toHaveText('125%');
+    const afterZoom = await spot(0.42, 0.35);
+    expect(Math.abs(afterZoom.x - zoomAnchor.x)).toBeLessThan(1);
+    expect(Math.abs(afterZoom.y - zoomAnchor.y)).toBeLessThan(1);
+    await page.locator('#tacZoomPan').click();
+    const beforePan = await map.boundingBox();
+    await page.mouse.move(zoomAnchor.x, zoomAnchor.y);
+    await page.mouse.down();
+    await page.mouse.move(zoomAnchor.x + 15, zoomAnchor.y, { steps: 6 });
+    await page.mouse.up();
+    expect(Math.abs((await map.boundingBox()).x - beforePan.x - 15)).toBeLessThan(1);
+
+    const expectFixedBar = async selector => {
+      const timeline = page.locator(selector);
+      await expect(timeline).toBeVisible();
+      await expect(timeline).toHaveCSS('position', 'fixed');
+      await expect(timeline).toHaveCSS('zoom', '1');
+      const box = await timeline.boundingBox();
+      expect(box.width).toBe(844);
+      expect(box.y + box.height).toBeCloseTo(390, 0);
+    };
+    await tool('anim');
+    await expectFixedBar('#tacTimeline');
+    await tool('replay');
+    await page.locator('#tacReplayFolder').setInputFiles(await writeReplayFolder(testInfo, 'landscape', files()));
+    await page.locator('#tacReplayStart').click();
+    await expectFixedBar('#tacReplayTimeline');
   });
 });
