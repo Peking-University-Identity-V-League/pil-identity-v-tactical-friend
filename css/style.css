@@ -3133,20 +3133,30 @@ details.ded-card[open] > summary .arrow { transform: rotate(90deg); }
   width: 18px;
   height: 18px;
   transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
   border-radius: 50%;
+  pointer-events: none;
+  touch-action: none;
+  user-select: none;
+}
+.tac-anim-dot-marker {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
   background: #f472b6;
   border: 2px solid rgba(0, 0, 0, 0.7);
   box-shadow: 0 0 6px rgba(244, 114, 182, 0.9);
   color: #fff;
   font-size: 11px;
   font-weight: 800;
-  line-height: 14px;
-  text-align: center;
+  line-height: 1;
   pointer-events: none;
-  touch-action: none;
-  user-select: none;
 }
-.tac-anim-dot.tac-anim-peer { z-index: 6; background: #0284c7; box-shadow: 0 0 6px #38bdf8; }
+.tac-anim-dot.tac-anim-peer { z-index: 6; }
+.tac-anim-peer .tac-anim-dot-marker { background: #0284c7; box-shadow: 0 0 6px #38bdf8; }
 .tac-mode-anim .tac-anim-dot { pointer-events: auto; cursor: grab; }
 .tac-mode-anim .tac-anim-dot:active { cursor: grabbing; }
 .tac-anim-btn {
@@ -5612,6 +5622,25 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
 /* 两点最优路径规划：A/B 端点文字与「牵气球起点」「起点」同字号 */
 .tac-path-label {
   font-size: 11px;
+}
+@media (orientation: portrait) and (max-width: 768px) {
+  .tac-map-wrap { --tac-analysis-label-offset: 9px; }
+  .tac-map-wrap :is(.tac-carry-point, .tac-path-point, .tac-path-fix) {
+    width: 7px;
+    height: 7px;
+    border-width: 1px;
+    box-shadow: none;
+  }
+  :is(.tac-carry-time-start, .tac-path-label) { font-size: 8px; }
+  .tac-anim-dot .tac-anim-dot-marker {
+    width: 11px;
+    height: 11px;
+    border-width: 1px;
+    box-shadow: none;
+    font-size: 7px;
+  }
+  .tac-anim-path { stroke-width: 1.25px; stroke-dasharray: 4 3; }
+  .tac-zone { box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.15); }
 }
 
 /* 狂欢之椅推算：模式切换与普通切换一致，使用北大红 */

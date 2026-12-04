@@ -291,6 +291,48 @@ test.describe('portrait phone', () => {
     expect(await headWidth()).toBeCloseTo(6, 2);
   });
 
+  test('portrait: analysis markers and zone grids use compact map overlays', async ({ page }) => {
+    await page.goto('/');
+    await page.locator('.home-card').first().click();
+    const tools = page.locator('#tacTopTools');
+    await tools.locator('[data-tool="deduce"]').tap();
+    const map = page.locator('#tacMapWrap');
+    const pickPoint = async (id, x) => {
+      await page.locator(id).tap();
+      await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+      const bounds = await map.boundingBox();
+      await page.touchscreen.tap(bounds.x + bounds.width * x, bounds.y + bounds.height * 0.52);
+    };
+    await pickPoint('#tacPathPickA', 0.22);
+    await pickPoint('#tacPathPickB', 0.67);
+    await expect(map.locator('.tac-path-point.a')).toHaveCSS('width', '7px');
+    await expect(map.locator('.tac-path-point.b')).toHaveCSS('width', '7px');
+    await expect(map.locator('.tac-path-label').first()).toHaveCSS('font-size', '8px');
+    await page.locator('#tacCarryModePoint').tap();
+    await pickPoint('#tacCarryPickBtn', 0.47);
+    await expect(map.locator('.tac-carry-point')).toHaveCSS('width', '7px');
+    await expect(map.locator('.tac-carry-time-start')).toHaveCSS('font-size', '8px');
+
+    await tools.locator('[data-tool="display"]').tap();
+    await page.locator('#tacShowZones').check();
+    await expect(map.locator('.tac-zone').first()).toHaveCSS('box-shadow', /0\.5px/);
+    await page.locator('[data-tab="cipherAnalysis"]').tap();
+    await page.locator('[data-analysis-tool="region"]').tap();
+    await expect(page.locator('#mapCanvas')).toBeVisible();
+    const gridWidths = await page.evaluate(async () => {
+      const { canvasCtx, drawCanvas } = await import('/js/cipher-analysis/region.js');
+      const widths = [];
+      const strokeRect = canvasCtx.strokeRect;
+      canvasCtx.strokeRect = function (...rect) {
+        widths.push(this.lineWidth);
+        strokeRect.apply(this, rect);
+      };
+      try { drawCanvas(); } finally { canvasCtx.strokeRect = strokeRect; }
+      return [...new Set(widths)];
+    });
+    expect(gridWidths).toEqual([1]);
+  });
+
   test('portrait: all toolbars align left and the theme is centered with the footer buttons', async ({ page }) => {
     await page.goto('/');
     await page.locator('.home-card').first().click();

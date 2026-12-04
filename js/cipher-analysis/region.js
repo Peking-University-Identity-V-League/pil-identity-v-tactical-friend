@@ -21,6 +21,7 @@ export let canvasWidth = 0
 
 export let canvasHeight = 0
 
+const portraitLayout = window.matchMedia?.('(orientation: portrait) and (max-width: 768px)')
 
 export function setMapContainerHeight() {
   
@@ -130,7 +131,7 @@ export function drawCanvas() {
   ctx.drawImage(mapImage, 0, 0, canvasWidth, canvasHeight)
 
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)'
-  ctx.lineWidth = 3
+  ctx.lineWidth = portraitLayout?.matches ? 1 : 3
   zones.forEach(zone => {
     ctx.strokeRect(
       zone.x * canvasWidth,

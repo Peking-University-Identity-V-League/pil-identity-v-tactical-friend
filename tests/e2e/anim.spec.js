@@ -98,6 +98,15 @@ test('anim: dragging a waypoint updates its position', async ({ page }) => {
   const token = (await read(page)).board.tokens[0];
   expect(token.anim.points[2].x).toBeLessThan(0.6);
   expect(token.anim.points[2].y).toBeLessThan(0.6);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(dot).toHaveCSS('width', '18px');
+  await expect(dot.locator('.tac-anim-dot-marker')).toHaveCSS('width', '11px');
+  await expect(page.locator('.tac-anim-path')).toHaveCSS('stroke-width', '1.25px');
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+  expect(await dot.evaluate(node => {
+    const rect = node.getBoundingClientRect();
+    return document.elementFromPoint(rect.right - 2, rect.y + rect.height / 2) === node;
+  })).toBe(true);
 });
 
 test('anim: dots and path stay visible in select tool; hide toggles live in anim tool', async ({ page }) => {

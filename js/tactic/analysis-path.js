@@ -148,7 +148,7 @@ function renderTacPathPoints() {
     label.style.top = dot.style.top;
     label.style.color = A ? '#ff5252' : '#328bff';
     // rotate 之后 translateY，保证文字正立且标签位于圆点正上方
-    label.style.transform = `translate(-50%, -50%) rotate(${tacUpRot()}deg) translateY(-15px)`;
+    label.style.transform = `translate(-50%, -50%) rotate(${tacUpRot()}deg) translateY(calc(-1 * var(--tac-analysis-label-offset, 15px)))`;
     tacLayer().appendChild(label);
   }
   // 起终点自动修正标记：修正后位置画空心圆环 + 文字标签（数据随结果 cache 按图保存/恢复）
@@ -169,7 +169,7 @@ function renderTacPathPoints() {
     fl.style.left = ring.style.left;
     fl.style.top = ring.style.top;
     fl.style.color = A ? '#ff5252' : '#328bff';
-    fl.style.transform = `translate(-50%, -50%) rotate(${tacUpRot()}deg) translateY(15px)`;
+    fl.style.transform = `translate(-50%, -50%) rotate(${tacUpRot()}deg) translateY(var(--tac-analysis-label-offset, 15px))`;
     tacLayer().appendChild(fl);
   }
 }

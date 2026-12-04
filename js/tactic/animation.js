@@ -459,7 +459,10 @@ function renderTacAnimDots() {
       if (targetIndex) dot.classList.add('tac-anim-peer');
       dot.style.left = `${pt.x * 100}%`;
       dot.style.top = `${pt.y * 100}%`;
-      dot.textContent = i + 1;
+      const marker = document.createElement('span');
+      marker.className = 'tac-anim-dot-marker';
+      marker.textContent = i + 1;
+      dot.appendChild(marker);
       dot.title = tacInstDispName(obj);
       layer.appendChild(dot);
     });
