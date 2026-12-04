@@ -3112,11 +3112,19 @@ details.ded-card[open] > summary .arrow { transform: rotate(90deg); }
   height: 12px;
   transform: translate(-50%, -50%);
   border-radius: 50%;
-  background: #fbbf24;
-  border: 2px solid rgba(0, 0, 0, 0.7);
-  box-shadow: 0 0 6px rgba(251, 191, 36, 0.9);
   pointer-events: none; 
   touch-action: none;
+}
+.tac-measure-dot::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  border-radius: inherit;
+  background: var(--tac-endpoint-color, #fbbf24);
+  border: 2px solid rgba(0, 0, 0, 0.7);
+  box-shadow: 0 0 6px var(--tac-endpoint-color, #fbbf24);
+  pointer-events: none;
 }
 .tac-mode-measure .tac-measure-dot { pointer-events: auto; cursor: grab; }
 .tac-anim-dot {
@@ -5232,6 +5240,11 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
   #tacCipherList { zoom: .8; }
   .tac-cipher-card-body .tac-cipher-row { gap: 6px; }
   .tac-measure-stroke { --tac-measure-scale: .55; }
+  .tac-measure-dot::before {
+    inset: 3px;
+    border-width: 1px;
+    box-shadow: 0 0 2px var(--tac-endpoint-color, #fbbf24);
+  }
   .tac-measure-label, .tac-chain-label.tac-measure-selected {
     font-size: 8px;
     font-size: clamp(7px, 2.3cqw, 10px);

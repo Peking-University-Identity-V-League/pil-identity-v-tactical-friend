@@ -17,15 +17,15 @@ import { TAC_SVG_NS } from '../data/tactic-data.js';
 import { renderTacBoard } from './board.js';
 import { setTacPlaceItem, setTacPlaceRole, tacUndoStack } from './selection.js';
 
-export function arrowNode(a, W, H, idx) {
+export function arrowNode(a, W, H, idx, strokeWidth = a.width) {
   const x1 = a.x1 * W, y1 = a.y1 * H;
   const x2 = a.x2 * W, y2 = a.y2 * H;
   const dx = x2 - x1, dy = y2 - y1;
   const len = Math.hypot(dx, dy) || 1;
   const ux = dx / len, uy = dy / len;
   const px = -uy, py = ux;
-  const headLen = Math.min(a.width * 4.2, len * 0.8);
-  const headW = a.width * 3;
+  const headLen = Math.min(strokeWidth * 4.2, len * 0.8);
+  const headW = strokeWidth * 3;
   const bx = x2 - ux * headLen, by = y2 - uy * headLen;
 
   const g = document.createElementNS(TAC_SVG_NS, 'g');
@@ -41,7 +41,7 @@ export function arrowNode(a, W, H, idx) {
   line.setAttribute('x1', x1); line.setAttribute('y1', y1);
   line.setAttribute('x2', bx); line.setAttribute('y2', by);
   line.setAttribute('stroke', a.color);
-  line.setAttribute('stroke-width', a.width);
+  line.setAttribute('stroke-width', strokeWidth);
   line.setAttribute('stroke-linecap', 'round');
 
   const head = document.createElementNS(TAC_SVG_NS, 'polygon');
@@ -55,7 +55,7 @@ export function arrowNode(a, W, H, idx) {
 }
 
 
-export function circleNode(a, W, H, idx) {
+export function circleNode(a, W, H, idx, strokeWidth = a.width) {
   const x1 = a.x1 * W, y1 = a.y1 * H;
   const x2 = a.x2 * W, y2 = a.y2 * H;
   const cx = (x1 + x2) / 2, cy = (y1 + y2) / 2;
@@ -76,15 +76,15 @@ export function circleNode(a, W, H, idx) {
   ring.setAttribute('rx', rx); ring.setAttribute('ry', ry);
   ring.setAttribute('fill', 'none');
   ring.setAttribute('stroke', a.color);
-  ring.setAttribute('stroke-width', a.width);
-  ring.setAttribute('stroke-dasharray', `${a.width * 3} ${a.width * 2}`);
+  ring.setAttribute('stroke-width', strokeWidth);
+  ring.setAttribute('stroke-dasharray', `${strokeWidth * 3} ${strokeWidth * 2}`);
 
   g.append(hit, ring);
   return g;
 }
 
 
-export function rectNode(a, W, H, idx) {
+export function rectNode(a, W, H, idx, strokeWidth = a.width) {
   const x1 = a.x1 * W, y1 = a.y1 * H;
   const x2 = a.x2 * W, y2 = a.y2 * H;
   const x = Math.min(x1, x2), y = Math.min(y1, y2);
@@ -105,15 +105,15 @@ export function rectNode(a, W, H, idx) {
   box.setAttribute('width', w); box.setAttribute('height', h);
   box.setAttribute('fill', 'none');
   box.setAttribute('stroke', a.color);
-  box.setAttribute('stroke-width', a.width);
-  box.setAttribute('stroke-dasharray', `${a.width * 3} ${a.width * 2}`);
+  box.setAttribute('stroke-width', strokeWidth);
+  box.setAttribute('stroke-dasharray', `${strokeWidth * 3} ${strokeWidth * 2}`);
 
   g.append(hit, box);
   return g;
 }
 
 
-export function lineNode(a, W, H, idx) {
+export function lineNode(a, W, H, idx, strokeWidth = a.width) {
   const x1 = a.x1 * W, y1 = a.y1 * H;
   const x2 = a.x2 * W, y2 = a.y2 * H;
 
@@ -130,7 +130,7 @@ export function lineNode(a, W, H, idx) {
   line.setAttribute('x1', x1); line.setAttribute('y1', y1);
   line.setAttribute('x2', x2); line.setAttribute('y2', y2);
   line.setAttribute('stroke', a.color);
-  line.setAttribute('stroke-width', a.width);
+  line.setAttribute('stroke-width', strokeWidth);
   line.setAttribute('stroke-linecap', 'round');
 
   g.append(hit, line);
@@ -138,11 +138,12 @@ export function lineNode(a, W, H, idx) {
 }
 
 
-export function shapeNode(a, W, H, idx) {
-  if (a.shape === 'line') return lineNode(a, W, H, idx);
-  if (a.shape === 'circle') return circleNode(a, W, H, idx);
-  if (a.shape === 'rect') return rectNode(a, W, H, idx);
-  return arrowNode(a, W, H, idx);
+export function shapeNode(a, W, H, idx, scale = 1) {
+  const strokeWidth = a.width * scale;
+  if (a.shape === 'line') return lineNode(a, W, H, idx, strokeWidth);
+  if (a.shape === 'circle') return circleNode(a, W, H, idx, strokeWidth);
+  if (a.shape === 'rect') return rectNode(a, W, H, idx, strokeWidth);
+  return arrowNode(a, W, H, idx, strokeWidth);
 }
 
 let tacArrowColor = '#ef4444';

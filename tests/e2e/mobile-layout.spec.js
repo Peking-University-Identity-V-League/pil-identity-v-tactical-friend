@@ -252,6 +252,43 @@ test.describe('portrait phone', () => {
     expect(await label.evaluate(node => parseFloat(getComputedStyle(node).fontSize))).toBeLessThanOrEqual(10);
     await expect(label).toHaveCSS('stroke-width', '1.75px');
     expect(await segment.locator(':scope > :first-child').evaluate(node => parseFloat(getComputedStyle(node).strokeWidth))).toBeGreaterThanOrEqual(16);
+    await page.locator('#tacDrawSettingsToggle').tap();
+    await page.locator('#tacShowEndpoints').check();
+    const endpoint = map.locator('.tac-measure-dot').first();
+    await expect(endpoint).not.toHaveClass(/hidden-endpoint/);
+    await expect(endpoint).toHaveCSS('width', '12px');
+    expect(await endpoint.evaluate(node => {
+      const marker = getComputedStyle(node, '::before');
+      return [marker.width, marker.borderTopWidth];
+    })).toEqual(['6px', '1px']);
+  });
+
+  test('portrait: drawn shapes use thin strokes and keep their hit areas', async ({ page }) => {
+    await page.goto('/');
+    await page.locator('.home-card').first().click();
+    await page.locator('#tacTopTools [data-tool="draw"]').tap();
+    const svg = page.locator('#tacArrowSvg');
+    const shapes = ['line', 'arrow', 'circle', 'rect'];
+    for (const [index, shape] of shapes.entries()) {
+      await page.locator(`.tac-shape[data-shape="${shape}"]`).tap();
+      const map = page.locator('#tacMapWrap');
+      await map.scrollIntoViewIfNeeded();
+      const { x, y, width, height } = await map.boundingBox();
+      await page.mouse.move(x + width * 0.25, y + height * 0.25);
+      await page.mouse.down();
+      await page.mouse.move(x + width * 0.55, y + height * 0.55, { steps: 4 });
+      await page.mouse.up();
+      const drawing = svg.locator(`g[data-idx="${index}"]`);
+      await expect(drawing.locator(':scope > :nth-child(2)')).toHaveAttribute('stroke-width', '1.1');
+      await expect(drawing.locator(':scope > :first-child')).toHaveAttribute('stroke-width', '16');
+    }
+    const arrow = svg.locator('g[data-idx="1"] polygon');
+    const headWidth = () => arrow.evaluate(node => Math.hypot(node.points[1].x - node.points[2].x, node.points[1].y - node.points[2].y));
+    expect(await headWidth()).toBeCloseTo(3.3, 2);
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expect(svg.locator('g[data-idx] > :nth-child(2)')).toHaveCount(4);
+    await expect(svg.locator('g[data-idx="0"] > :nth-child(2)')).toHaveAttribute('stroke-width', '2');
+    expect(await headWidth()).toBeCloseTo(6, 2);
   });
 
   test('portrait: all toolbars align left and the theme is centered with the footer buttons', async ({ page }) => {
