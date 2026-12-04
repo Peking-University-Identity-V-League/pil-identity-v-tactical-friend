@@ -139,7 +139,7 @@ function layoutCategories(categories) {
 }
 
 function categoryScrollTop(panel, header) {
-  const top = window.scrollY + panel.getBoundingClientRect().top - header.offsetHeight - CATEGORY_GAP;
+  const top = window.scrollY + panel.getBoundingClientRect().top - header.getBoundingClientRect().height - CATEGORY_GAP;
   const end = document.scrollingElement.scrollHeight - window.innerHeight;
   return Math.max(0, Math.min(top, end));
 }
@@ -169,7 +169,7 @@ export function rememberMoreSitesPosition() {
   }
 
   let current = panels[0];
-  const cutoff = header.offsetHeight + CATEGORY_GAP + 1;
+  const cutoff = header.getBoundingClientRect().height + CATEGORY_GAP + 1;
   let closestTop = -Infinity;
   for (const panel of panels) {
     const top = panel.getBoundingClientRect().top;
