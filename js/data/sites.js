@@ -204,6 +204,12 @@ export const MORE_SITE_CATEGORIES = [
       },
       {
         id: 34,
+        url: 'https://xhslink.cn/o/7w8EuDLaYzv',
+        source: 'https://xhslink.cn/o/7w8EuDLaYzv',
+        time: '2026-08-12',
+      },
+      {
+        id: 35,
         url: 'https://v.douyin.com/pELLMj1M_hQ',
         source: 'https://v.douyin.com/pELLMj1M_hQ',
         time: '2026-12-02',
@@ -293,6 +299,12 @@ export const MORE_SITE_CATEGORIES = [
         url: 'https://idv.ethan0ne.com/tools/copycat-notes',
         source: 'https://idv.ethan0ne.com',
         time: '2026-02-12',
+      }, 
+      {
+        id: 34,
+        url: 'https://xhslink.cn/o/AHOpM3tsy1m',
+        source: 'https://xhslink.cn/o/AHOpM3tsy1m',
+        time: '2026-12-02',
       }, 
     ],
   },
@@ -445,6 +457,12 @@ export const MORE_SITE_CATEGORIES = [
         source: 'https://idv.ethan0ne.com',
         time: '2026-02-12',
       }, 
+      {
+        id: 51,
+        url: 'https://www.bilibili.com/video/BV1KgWR6tEGG',
+        source: 'https://www.bilibili.com/video/BV1KgWR6tEGG',
+        time: '2026-11-12',
+      }, 
     ],
   },
   {
@@ -515,6 +533,12 @@ export const MORE_SITE_CATEGORIES = [
         time: '2026-10-18',
       }, 
       {
+        id: 33,
+        url: 'https://xhslink.cn/o/4FMN9egGcWK',
+        source: 'https://xhslink.cn/o/4FMN9egGcWK',
+        time: '2026-11-27',
+      }, 
+      {
         id: 41,
         url: 'https://www.bilibili.com/video/BV1gCJD6yESK',
         source: 'https://www.bilibili.com/video/BV1gCJD6yESK',
@@ -531,6 +555,12 @@ export const MORE_SITE_CATEGORIES = [
         url: 'https://xhslink.cn/o/5syrmsgIvbb',
         source: 'https://xhslink.cn/o/5syrmsgIvbb',
         time: '2026-11-19',
+      },
+      {
+        id: 61,
+        url: 'https://xhslink.cn/o/ASmdAl4ZP1J',
+        source: 'https://xhslink.cn/o/ASmdAl4ZP1J',
+        time: '2026-11-22',
       },
     ],
   },
