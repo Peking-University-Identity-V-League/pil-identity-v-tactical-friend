@@ -4,6 +4,8 @@ import { DEFAULT_SITE, MORE_SITE_CATEGORIES } from './data/sites.js';
 const CATEGORY_STORAGE_KEY = 'pil-more-sites-category';
 const CATEGORY_GAP = 12;
 let lastCategory = null;
+let scrollTarget = null;
+let categoryObserver;
 try { lastCategory = localStorage.getItem(CATEGORY_STORAGE_KEY); } catch {}
 
 // 「更多网站」界面：按 js/data/sites.js 的配置渲染网站卡片。
@@ -109,9 +111,42 @@ function buildCategory({ id, titleKey, noteKey, sites }, assets) {
   return panel;
 }
 
-function scrollToCategory(panel, header, behavior) {
+function layoutCategories(categories) {
+  if (!(categories.offsetWidth > 0)) return;
+  const styles = getComputedStyle(categories);
+  if (styles.getPropertyValue('--more-sites-columns').trim() !== '2') return;
+
+  // Keep DOM and keyboard order, while placing each panel below the shorter column.
+  const gap = parseFloat(styles.rowGap);
+  const width = categories.getBoundingClientRect().width;
+  const panels = Array.from(categories.children);
+  const panelHeights = panels.map(panel => panel.getBoundingClientRect().height);
+  const heights = [0, 0];
+  panels.forEach((panel, index) => {
+    const column = heights[0] <= heights[1] ? 0 : 1;
+    panel.style.setProperty('--more-sites-top', `${heights[column]}px`);
+    panel.style.setProperty('--more-sites-left', `${column * (width + gap) / 2}px`);
+    heights[column] += panelHeights[index] + gap;
+  });
+  categories.style.setProperty('--more-sites-height', `${Math.max(0, Math.max(...heights) - gap)}px`);
+}
+
+function categoryScrollTop(panel, header) {
   const top = window.scrollY + panel.getBoundingClientRect().top - header.offsetHeight - CATEGORY_GAP;
-  window.scrollTo({ top, behavior });
+  const end = document.scrollingElement.scrollHeight - window.innerHeight;
+  return Math.max(0, Math.min(top, end));
+}
+
+function saveCategory(category) {
+  if (category === lastCategory) return;
+  lastCategory = category;
+  try { localStorage.setItem(CATEGORY_STORAGE_KEY, category); } catch {}
+}
+
+function scrollToCategory(panel, header, behavior) {
+  scrollTarget = panel;
+  saveCategory(panel.dataset.siteCategory);
+  window.scrollTo({ top: categoryScrollTop(panel, header), behavior });
 }
 
 export function rememberMoreSitesPosition() {
@@ -119,23 +154,31 @@ export function rememberMoreSitesPosition() {
   const panels = document.getElementById('moreSitesCategories')?.children;
   const header = document.getElementById('appHeader');
   if (!panels?.length || !header) return;
+  // Side-by-side cards can share a scroll destination. Keep the explicitly chosen one.
+  if (scrollTarget?.isConnected && Math.abs(window.scrollY - categoryScrollTop(scrollTarget, header)) <= 1) {
+    saveCategory(scrollTarget.dataset.siteCategory);
+    return;
+  }
 
   let current = panels[0];
   const cutoff = header.offsetHeight + CATEGORY_GAP + 1;
+  let closestTop = -Infinity;
   for (const panel of panels) {
-    if (panel.getBoundingClientRect().top > cutoff) break;
-    current = panel;
+    const top = panel.getBoundingClientRect().top;
+    if (top <= cutoff && (top > closestTop || (top === closestTop && panel.dataset.siteCategory === lastCategory))) {
+      current = panel;
+      closestTop = top;
+    }
   }
   const scrollEnd = document.scrollingElement.scrollHeight - window.innerHeight;
   if (scrollEnd > 0 && window.scrollY >= scrollEnd - 1) current = panels[panels.length - 1];
 
-  const category = current.dataset.siteCategory;
-  if (category === lastCategory) return;
-  lastCategory = category;
-  try { localStorage.setItem(CATEGORY_STORAGE_KEY, category); } catch {}
+  saveCategory(current.dataset.siteCategory);
 }
 
 export function restoreMoreSitesPosition() {
+  const categories = document.getElementById('moreSitesCategories');
+  if (categories) layoutCategories(categories);
   if (!lastCategory) return;
   const panel = document.getElementById(`more-sites-${lastCategory}`);
   const header = document.getElementById('appHeader');
@@ -164,6 +207,11 @@ export function renderMoreSites() {
   const assets = typeof assetManifest === 'string' && assetManifest.trim() ? JSON.parse(assetManifest) : {};
   const panels = MORE_SITE_CATEGORIES.map(category => buildCategory(category, assets));
   categories.replaceChildren(...panels);
+  categoryObserver?.disconnect();
+  categoryObserver = new ResizeObserver(() => layoutCategories(categories));
+  categoryObserver.observe(categories);
+  for (const panel of panels) categoryObserver.observe(panel);
+  layoutCategories(categories);
   toolbar.replaceChildren(...MORE_SITE_CATEGORIES.map((category, index) =>
     buildCategoryButton(panels[index], category, header)));
 }

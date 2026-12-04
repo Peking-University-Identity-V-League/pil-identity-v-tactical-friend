@@ -2629,8 +2629,9 @@ details.ded-card[open] > summary .arrow { transform: rotate(90deg); }
 
 /* ———— 更多网站界面 ———— */
 .more-sites-categories {
+  --more-sites-gap: 14px;
   display: grid;
-  gap: 14px;
+  gap: var(--more-sites-gap);
 }
 .more-sites-panel {
   padding: 19px;
@@ -2645,9 +2646,22 @@ details.ded-card[open] > summary .arrow { transform: rotate(90deg); }
 }
 .site-grid {
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px 10px;
   margin-top: 16px;
+}
+@media (min-width: 1024px) {
+  .more-sites-categories {
+    --more-sites-columns: 2;
+    position: relative;
+    height: var(--more-sites-height, auto);
+  }
+  .more-sites-panel {
+    position: absolute;
+    top: var(--more-sites-top, 0px);
+    left: var(--more-sites-left, 0px);
+    width: calc((100% - var(--more-sites-gap)) / 2);
+  }
 }
 .site-card {
   display: grid;

@@ -4,7 +4,7 @@ import { DEFAULT_SITE, MORE_SITE_CATEGORIES } from '../../js/data/sites.js';
 
 const labels = JSON.parse(readFileSync(new URL('../../locales/zh-CN.json', import.meta.url), 'utf8'));
 
-test('more sites highlights its tab and groups sites into eight desktop columns', async ({ page }) => {
+test('more sites highlights its tab and groups sites into four columns per desktop card', async ({ page }) => {
   const tacticTab = page.locator('.tab-btn[data-tab="tactic"]');
   const activeBackground = await tacticTab.evaluate(button => getComputedStyle(button).backgroundImage);
   expect(activeBackground).not.toBe('none');
@@ -42,7 +42,7 @@ test('more sites highlights its tab and groups sites into eight desktop columns'
   }
 
   const matchGrid = page.locator('[data-site-category="match"] .site-grid');
-  expect(await matchGrid.evaluate(grid => getComputedStyle(grid).gridTemplateColumns.split(' ').length)).toBe(8);
+  expect(await matchGrid.evaluate(grid => getComputedStyle(grid).gridTemplateColumns.split(' ').length)).toBe(4);
 
   await expect(categories.locator('summary')).toHaveCount(0);
   await expect(pil.locator('.site-grid')).toBeVisible();
@@ -95,6 +95,38 @@ test('more sites highlights its tab and groups sites into eight desktop columns'
   expect(await matchGrid.evaluate(grid => getComputedStyle(grid).gridTemplateColumns.split(' ').length)).toBe(3);
 });
 
+test('more sites places each category in the shorter column and returns to a single column on mobile', async ({ page }) => {
+  await tab(page, 'moreSites');
+  const categories = page.locator('#moreSitesCategories');
+  const geometry = () => categories.evaluate(container => {
+    const { left, top, width, height } = container.getBoundingClientRect();
+    const panels = [...container.children].map(panel => {
+      const rect = panel.getBoundingClientRect();
+      return { left: rect.left - left, top: rect.top - top, height: rect.height };
+    });
+    return { panels, width, height, gap: parseFloat(getComputedStyle(container).rowGap) };
+  });
+  await expect.poll(async () => (await geometry()).panels[1].left).toBeGreaterThan(0);
+  const { panels, width, height, gap } = await geometry();
+  const columns = [0, 0];
+  for (const panel of panels) {
+    const column = columns[0] <= columns[1] ? 0 : 1;
+    expect(panel.left).toBeCloseTo(column * (width + gap) / 2, 1);
+    expect(panel.top).toBeCloseTo(columns[column], 1);
+    columns[column] += panel.height + gap;
+  }
+  expect(height).toBeCloseTo(Math.max(...columns) - gap, 1);
+
+  await page.setViewportSize({ width: 390, height: 900 });
+  const mobile = await geometry();
+  let top = 0;
+  for (const panel of mobile.panels) {
+    expect(panel.left).toBe(0);
+    expect(panel.top).toBeCloseTo(top, 1);
+    top += panel.height + mobile.gap;
+  }
+});
+
 test('more sites aligns corresponding card fields when titles wrap', async ({ page }) => {
   await tab(page, 'moreSites');
   await page.locator('#footerLangBtn').click();
@@ -106,7 +138,7 @@ test('more sites aligns corresponding card fields when titles wrap', async ({ pa
   await names.first().evaluate(name => { name.textContent = 'Essence'; });
   await names.nth(1).evaluate(name => { name.textContent = 'Identity V Crossover Essences Archive'; });
 
-  for (const [width, columns] of [[1600, 8], [390, 3], [320, 3]]) {
+  for (const [width, columns] of [[1600, 4], [390, 3], [320, 3]]) {
     await page.setViewportSize({ width, height: 900 });
     const row = await cards.evaluateAll((list, columns) => list.slice(0, columns).map(card => ({
       top: card.getBoundingClientRect().top,
@@ -133,7 +165,7 @@ test('more sites resumes the category reached by scrolling after switching tabs 
 
   await competition.evaluate(panel => {
     panel.scrollIntoView({ block: 'start', behavior: 'instant' });
-    window.scrollBy({ top: 150, behavior: 'instant' });
+    window.scrollBy({ top: 25, behavior: 'instant' });
   });
   await expect.poll(gapBelowHeader).toBeLessThan(0);
   await tab(page, 'tactic');
