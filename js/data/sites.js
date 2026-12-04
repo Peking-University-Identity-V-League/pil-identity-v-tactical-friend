@@ -226,6 +226,12 @@ export const MORE_SITE_CATEGORIES = [
         time: '2026-12-02',
       },
       {
+        id: 36,
+        url: 'https://7tffw6rn.hostthis.dev',
+        source: 'https://www.bilibili.com/video/BV1LFkvzEEXR',
+        time: '2026-12-03',
+      },
+      {
         id: 41,
         url: 'https://xhslink.cn/o/1rsOiAiyjwW',
         source: 'https://xhslink.cn/o/1rsOiAiyjwW',

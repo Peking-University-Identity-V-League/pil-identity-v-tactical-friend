@@ -1256,6 +1256,7 @@ function renderTacArrows() {
 
       const poly = document.createElementNS(TAC_SVG_NS, 'polygon');
       poly.setAttribute('points', [`${hx},${hy}`, ...ab.done.map(toPx)].join(' '));
+      poly.classList.add('tac-abyss-outline');
       poly.setAttribute('fill', 'rgba(125, 211, 252, 0.18)');
       poly.setAttribute('stroke', '#7dd3fc');
       poly.setAttribute('stroke-width', 2.5);
@@ -1281,6 +1282,7 @@ function renderTacArrows() {
 
       const poly = document.createElementNS(TAC_SVG_NS, 'polygon');
       poly.setAttribute('points', [`${hx},${hy}`, ...live.map(toPx)].join(' '));
+      poly.classList.add('tac-abyss-outline');
       poly.setAttribute('fill', 'rgba(125, 211, 252, 0.08)');
       poly.setAttribute('stroke', 'rgba(125, 211, 252, 0.65)');
       poly.setAttribute('stroke-width', 2);

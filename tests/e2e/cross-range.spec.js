@@ -54,6 +54,8 @@ test('timeBomb: fill toggles cross fill; selected highlight is circular', async 
   await expect(cross).toHaveCSS('border-radius', '50%');
   await page.locator('#tacSelGlow').uncheck();
   await expect(cross).not.toHaveClass(/selected/);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(rect).toHaveCSS('stroke-width', '1px');
 });
 
 test('dentist: mirror ranges render as annulus with inner/outer desc and fill', async ({ page }) => {
@@ -82,6 +84,8 @@ test('dentist: mirror ranges render as annulus with inner/outer desc and fill', 
   // 多选：再点亮 10档位，出现两个圆环
   await rangeBox(page).locator('.tac-range-sub', { hasText: '10档位口腔镜范围' }).click();
   await expect(page.locator('.tac-role-circle.tac-role-ring')).toHaveCount(2);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(path.first()).toHaveCSS('stroke-width', '1px');
 });
 
 test('remoteControlledBomb: angle box rotates cross and icon', async ({ page }) => {

@@ -144,10 +144,11 @@ test.describe('portrait phone', () => {
       await expect(label).toBeVisible();
       await expect(label).toHaveText(value);
       const size = await label.evaluate(el => parseFloat(getComputedStyle(el).fontSize));
-      expect(size).toBeGreaterThanOrEqual(8);
-      expect(size).toBeLessThanOrEqual(11);
+      expect(size).toBeGreaterThanOrEqual(6);
+      expect(size).toBeLessThanOrEqual(9);
+      return size;
     };
-    await expectMapLabel(page.locator('.tac-cipher-pct'), '91%');
+    const tacticSize = await expectMapLabel(page.locator('.tac-cipher-pct'), '91%');
     await expect(row.locator('.tac-cipher-row-val')).toHaveText('91%');
 
     const tools = page.locator('#tacTopTools');
@@ -157,7 +158,11 @@ test.describe('portrait phone', () => {
     await expect(footer).toBeHidden();
     await tools.locator('[data-tool="replay"]').tap();
     await expect(footer).toBeVisible();
-    await page.locator('#tacReplayFolder').setInputFiles(await writeReplayFolder(testInfo, 'cipher-progress', files()));
+    const cageEvents = [[1005.5, {
+      et: 54, skill_id: 14014, opt: 8, uid: 1,
+      args: { uid: 100, unit_type: 1100, radius: 106.65, pos: [20, 0, 100], will_cast: true },
+    }]];
+    await page.locator('#tacReplayFolder').setInputFiles(await writeReplayFolder(testInfo, 'cipher-progress', files({ cageEvents, backstep: true })));
     await page.locator('#tacReplayStart').click();
     const timeline = page.locator('#tacReplayTimeline');
     await expect(timeline).toBeVisible();
@@ -169,7 +174,16 @@ test.describe('portrait phone', () => {
       input.value = '5.51';
       input.dispatchEvent(new Event('input'));
     });
-    await expectMapLabel(page.locator('.tac-replay-cipher-pct').first(), '25%');
+    expect(await expectMapLabel(page.locator('.tac-replay-cipher-pct').first(), '25%')).toBeCloseTo(tacticSize, 2);
+    const cage = page.locator('.tac-replay-cage');
+    await expect(cage).toBeVisible();
+    await expect(cage).toHaveCSS('border-top-width', '1px');
+    await expect(page.locator('.tac-replay-trail[d]').first()).toHaveCSS('stroke-width', '1px');
+    const heading = await page.locator('.tac-replay-bearing').first().evaluate(el => {
+      const arrow = getComputedStyle(el, '::before');
+      return [arrow.borderTopWidth, arrow.borderLeftWidth];
+    });
+    expect(heading).toEqual(['2px', '4px']);
     const replayCipher = page.locator('#tacReplayCiphers li').first();
     await expectOneLine(replayCipher, ':scope > *');
     await tools.locator('[data-tool="select"]').tap();

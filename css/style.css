@@ -2927,6 +2927,7 @@ details.ded-card[open] > summary .arrow { transform: rotate(90deg); }
 
 
 .tac-map-wrap {
+  --tac-range-stroke: 2px;
   touch-action: pan-y; 
   transform-origin: 0 0; 
   will-change: transform;
@@ -3043,6 +3044,13 @@ details.ded-card[open] > summary .arrow { transform: rotate(90deg); }
 @media (max-width: 768px), (orientation: landscape) and (max-height: 500px) {
   .tac-cipher-pct:not(:where(.tac-scaled *)) {
     font-size: clamp(8px, 2.6cqw, 11px);
+  }
+}
+@media (orientation: portrait) and (max-width: 768px) {
+  .tac-map-wrap { --tac-range-stroke: 1px; }
+  .tac-cipher-pct {
+    font-size: 8px;
+    font-size: clamp(6px, 2cqw, 9px);
   }
 }
 
@@ -4069,7 +4077,7 @@ tr.tac-base-row:hover td { background: rgba(255, 255, 255, 0.05); }
   position: absolute;
   z-index: 1;
   transform: translate(-50%, -50%);
-  border: 2px dashed #fff;
+  border: var(--tac-range-stroke) dashed #fff;
   background: transparent;
   box-sizing: border-box;
   pointer-events: none;
@@ -4082,7 +4090,7 @@ tr.tac-base-row:hover td { background: rgba(255, 255, 255, 0.05); }
   transform: translate(-50%, -50%);
   aspect-ratio: 1;
   border-radius: 50%;
-  border: 2px dashed rgba(255, 213, 79, 0.9);
+  border: var(--tac-range-stroke) dashed rgba(255, 213, 79, 0.9);
   background: radial-gradient(circle closest-side,
     transparent var(--treasure-inner, 75%),
     rgba(255, 213, 79, 0.3) var(--treasure-inner, 75%));
@@ -4779,7 +4787,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
 
 
 :is(.tac-item-circle, .tac-replay-item-range, .tac-replay-cage) {
-  border: 2px dashed var(--ic, #e2e8f0);
+  border: var(--tac-range-stroke) dashed var(--ic, #e2e8f0);
   background: var(--ic-fill);
   box-shadow: 0 0 14px var(--ic-glow), inset 0 0 18px var(--ic-glow);
   border-radius: 50%;
@@ -4814,7 +4822,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
   transform: translate(-50%, -50%);
   aspect-ratio: 1;
   border-radius: 50%;
-  border: 2px dashed var(--rc, #e2e8f0);
+  border: var(--tac-range-stroke) dashed var(--rc, #e2e8f0);
   pointer-events: none;
 }
 .tac-role-circle.filled {
@@ -4838,7 +4846,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
 .tac-role-circle.tac-role-ring .tac-role-ring-svg path {
   fill: var(--rc-fill, none);
   stroke: var(--rc, #e2e8f0);
-  stroke-width: 2;
+  stroke-width: var(--tac-range-stroke);
   stroke-dasharray: 7 5;
   vector-effect: non-scaling-stroke;
 }
@@ -4863,7 +4871,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
 .tac-item-circle.tac-item-cross .tac-item-cross-svg rect {
   fill: var(--ic-fill, none);
   stroke: var(--ic);
-  stroke-width: 2;
+  stroke-width: var(--tac-range-stroke);
   stroke-dasharray: 7 5;
   vector-effect: non-scaling-stroke;
 }
@@ -5698,6 +5706,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
 .tac-replay-yithian-attached { z-index: 3; transform: translate(25%, -88%); }
 .tac-replay-layer .tac-replay-abyss {
   stroke: #7dd3fc;
+  stroke-width: var(--tac-range-stroke);
   stroke-dasharray: 6 6;
 }
 .tac-replay-layer .tac-replay-abyss.is-closed { fill: rgba(125, 211, 252, 0.18); }
@@ -5745,6 +5754,11 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
   border-right: 0;
   border-left: 7px solid var(--replay-player);
   filter: drop-shadow(0 1px 2px #000);
+}
+@media (orientation: portrait) and (max-width: 768px) {
+  .tac-replay-layer .tac-replay-trail { stroke-width: 1px; }
+  .tac-replay-bearing::before { border-block-width: 2px; border-left-width: 4px; }
+  .tac-abyss-outline { stroke-width: var(--tac-range-stroke); }
 }
 #tacReplayTrailSeconds { width: clamp(65px, 26%, 140px); accent-color: var(--scrub-accent); }
 
