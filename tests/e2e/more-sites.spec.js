@@ -17,7 +17,7 @@ test('more sites highlights its tab and groups sites into four columns per deskt
   const categories = page.locator('#moreSitesCategories .more-sites-panel');
   const titles = MORE_SITE_CATEGORIES.map(({ titleKey }) => labels[titleKey]);
   await expect(categories.locator('h2 .ded-sec-zh')).toHaveText(titles);
-  const toolbar = page.locator('#appHeader .header-right > #moreSitesTools:has(+ #themeToggle)');
+  const toolbar = page.locator('#appHeader .header-right > #moreSitesTools:has(~ #themeToggle)');
   await expect(toolbar.locator('button')).toHaveText([
     '全部', ...MORE_SITE_CATEGORIES.map(({ labelKey, titleKey }) => labels[labelKey || titleKey]),
   ]);

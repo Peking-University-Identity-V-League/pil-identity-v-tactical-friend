@@ -5197,7 +5197,13 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
     font-size: 12px;
     letter-spacing: 0;
   }
-  body.has-tabs .header-right { width: 100%; margin-inline-start: 0; justify-content: flex-start; }
+  body.has-tabs .header-right {
+    width: 100%;
+    margin-inline-start: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+  }
   :is(.tac-top-tools, .cipher-analysis-tools, .more-sites-tools) { gap: 4px; }
   :is(.tac-top-tools, .cipher-analysis-tools, .more-sites-tools) .tac-tool {
     min-height: 32px;
@@ -5280,34 +5286,35 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
 
   .tac-settings-scroller { scrollbar-width: none; }
   .tac-settings-scroller::-webkit-scrollbar { display: none; }
-  .tac-settings-scrollbar {
+  .horizontal-scrollbar {
     appearance: none;
     display: block;
+    width: 100%;
     height: 12px;
     margin: 0;
     background: transparent;
     touch-action: none;
   }
-  .tac-settings-scrollbar[hidden] { display: none; }
+  .horizontal-scrollbar[hidden] { display: none; }
   .tac-display-list .tac-settings-scrollbar, .tac-display-group .tac-settings-scrollbar { margin-top: -5px; }
-  .tac-settings-scrollbar::-webkit-slider-runnable-track {
+  .horizontal-scrollbar::-webkit-slider-runnable-track {
     height: 5px;
     border-radius: 3px;
     background: var(--border);
   }
-  .tac-settings-scrollbar::-webkit-slider-thumb {
+  .horizontal-scrollbar::-webkit-slider-thumb {
     appearance: none;
     width: max(24px, var(--scroll-thumb-width, 24px));
     height: 5px;
     border-radius: 3px;
     background: linear-gradient(90deg, var(--primary), var(--secondary));
   }
-  .tac-settings-scrollbar::-moz-range-track {
+  .horizontal-scrollbar::-moz-range-track {
     height: 5px;
     border-radius: 3px;
     background: var(--border);
   }
-  .tac-settings-scrollbar::-moz-range-thumb {
+  .horizontal-scrollbar::-moz-range-thumb {
     width: max(24px, var(--scroll-thumb-width, 24px));
     height: 5px;
     border: 0;

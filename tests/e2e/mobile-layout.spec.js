@@ -33,7 +33,7 @@ test.describe('portrait phone', () => {
     await expect(page.locator('#tacCipherList .tac-cipher-row').first()).toBeVisible();
     await expect(page.locator('#tacticView')).not.toHaveClass(/tac-scaled/);
     const header = page.locator('#appHeader');
-    expect((await header.boundingBox()).height).toBeLessThan(80);
+    expect((await header.boundingBox()).height).toBeLessThan(94);
     const tools = header.locator('#tacTopTools');
     expect(await tools.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
     const map = page.locator('#tacMapWrap');
@@ -325,6 +325,33 @@ test.describe('portrait phone', () => {
     await page.setViewportSize({ width: 844, height: 390 });
     await expect(page.locator('#appHeader #themeToggle')).toHaveText('☀️');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  });
+
+  test('portrait: tactical and more sites toolbars expose a scrollbar while overflowing', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto('/');
+    await page.locator('.home-card').first().click();
+    const header = page.locator('#appHeader');
+    const visibleBar = header.locator('.horizontal-scrollbar:visible');
+    for (const [tab, id] of [['tactic', 'tacTopTools'], ['moreSites', 'moreSitesTools']]) {
+      await header.locator(`[data-tab="${tab}"]`).tap();
+      const tools = header.locator(`#${id}`);
+      const scrollbar = header.locator(`#${id} + .horizontal-scrollbar`);
+      await expect(scrollbar).toBeVisible();
+      await expect(visibleBar).toHaveCount(1);
+      const toolbarBox = await tools.boundingBox();
+      expect((await scrollbar.boundingBox()).y).toBeGreaterThanOrEqual(toolbarBox.y + toolbarBox.height - 1);
+      await scrollbar.press('End');
+      await expect.poll(() => tools.evaluate(el => el.scrollWidth - el.clientWidth - el.scrollLeft)).toBeLessThanOrEqual(1);
+      await tools.evaluate(el => { el.scrollLeft = 0; });
+      await expect(scrollbar).toHaveValue('0');
+    }
+    await header.locator('[data-tab="cipherAnalysis"]').tap();
+    await expect(visibleBar).toHaveCount(0);
+    await header.locator('[data-tab="tactic"]').tap();
+    await expect(visibleBar).toHaveCount(1);
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expect(visibleBar).toHaveCount(0);
   });
 });
 

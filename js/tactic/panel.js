@@ -20,6 +20,7 @@ import {
   tacUndoBtn,
   tacWidthVal,
 } from '../core/dom.js';
+import { bindPortraitScrollbar } from '../core/horizontal-scrollbar.js';
 import { translate } from '../core/i18n.js';
 import { isExternalMap3dEntry, measurementEndpoints, resolveMap3dTarget } from '../core/map-handoff.js';
 import { flushSave, tacBoard, tacSave } from '../core/persist.js';
@@ -207,38 +208,13 @@ export function initializeAnalysisCards() {
 }
 
 function bindSettingsScrollbars() {
-  const portrait = window.matchMedia?.('(orientation: portrait) and (max-width: 768px)');
-  if (!portrait) return;
-  for (const card of [tacCipherCard, tacCarryCard, tacDisplayCard]) {
-    for (const row of card.querySelectorAll('.tac-manage-entry')) {
-      const content = row.querySelector('.tac-display-row');
-      if (!content) continue;
-      row.classList.add('tac-settings-scroller');
-      const scrollbar = document.createElement('input');
-      scrollbar.type = 'range';
-      scrollbar.className = 'tac-settings-scrollbar';
-      scrollbar.min = '0';
-      scrollbar.step = 'any';
-      scrollbar.hidden = true;
-      scrollbar.setAttribute('aria-label', translate('ui.tac.settings.horizontalScroll'));
-      row.after(scrollbar);
-
-      const syncValue = () => { scrollbar.value = row.scrollLeft; };
-      const syncSize = () => {
-        const max = row.scrollWidth - row.clientWidth;
-        scrollbar.hidden = !portrait.matches || row.clientWidth === 0 || max <= 1;
-        if (scrollbar.hidden) return;
-        scrollbar.max = max;
-        scrollbar.style.setProperty('--scroll-thumb-width', `${scrollbar.clientWidth * row.clientWidth / row.scrollWidth}px`);
-        syncValue();
-      };
-      scrollbar.addEventListener('input', () => { row.scrollLeft = scrollbar.valueAsNumber; });
-      row.addEventListener('scroll', syncValue, { passive: true });
-      const resize = new ResizeObserver(syncSize);
-      resize.observe(row);
-      resize.observe(content);
-      portrait.addEventListener('change', syncSize);
-    }
+  const rows = document.querySelectorAll(':is(#tacCipherCard, #tacCarryCard, #tacDisplayCard) .tac-manage-entry');
+  for (const row of rows) {
+    if (!row.querySelector('.tac-display-row')) continue;
+    const scrollbar = bindPortraitScrollbar(row, translate('ui.tac.settings.horizontalScroll'));
+    if (!scrollbar) continue;
+    row.classList.add('tac-settings-scroller');
+    scrollbar.classList.add('tac-settings-scrollbar');
   }
 }
 

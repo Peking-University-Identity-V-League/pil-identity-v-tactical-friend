@@ -1885,5 +1885,6 @@
   "ui.tac.tool.undo": "↩ Undo",
   "ui.theme.toDark": "Switch to dark",
   "ui.theme.toLight": "Switch to light",
+  "ui.toolbar.horizontalScroll": "Scroll toolbar horizontally",
   "ui.title": "Identity V Tactical Friend"
 }
