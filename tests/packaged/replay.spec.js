@@ -1,6 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { copyFile, mkdir, readdir } from 'node:fs/promises';
-import { join } from 'node:path';
+import { files, writeReplayFolder } from '../fixtures/replay.js';
 
 test.use({ viewport: { width: 1600, height: 1400 } });
 
@@ -37,14 +36,15 @@ for (const useWorker of [true, false]) {
     expect(rolePath).toMatch(/^\.\/_assets\/[a-f0-9]{64}\/js\/tactic\/replay-roles\.js$/);
     expect(rolePath.split('/')[2]).not.toBe(workerPath.split('/')[2]);
     await page.locator('.tac-tool[data-tool="replay"]').click();
-    const source = new URL('../../replay_reference/01/', import.meta.url);
-    const folder = testInfo.outputPath('replay');
-    await mkdir(folder, { recursive: true });
-    await Promise.all((await readdir(source)).filter(name => name.endsWith('.json')).map(name =>
-      copyFile(new URL(name, source), join(folder, name.replace(/\.json$/, '.txt')))));
+    const folder = await writeReplayFolder(testInfo, 'replay', files({ props: true }));
     await page.locator('#tacReplayFolder').setInputFiles(folder);
     await page.locator('#tacReplayStart').click();
     await expect(page.locator('#tacReplayTimeline')).toBeVisible({ timeout: 25000 });
+    await page.locator('#tacReplayScrub').evaluate(input => {
+      input.value = '5.8';
+      input.dispatchEvent(new Event('input'));
+    });
+    await expect(page.locator('.tac-replay-catapult')).toBeVisible();
     expect(await page.evaluate(() => window.replayWorkerCompleted === true)).toBe(useWorker);
     expect(errors).toEqual([]);
   });

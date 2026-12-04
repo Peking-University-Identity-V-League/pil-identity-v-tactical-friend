@@ -16,6 +16,7 @@ for (const prefix of ['/tactical-friend', '/zhanshuyanlian']) {
     await page.reload();
     expect(await page.evaluate(() => localStorage.getItem('pil-cache-preservation-test'))).toBe('keep');
     await page.locator('.home-card').first().click();
+    await expect(page.locator('#tacCipherList .tac-cipher-row').first()).toBeVisible();
     await page.locator('[data-map-3d]:visible').first().click();
     await expect(page).toHaveURL(new RegExp(prefix + '/3d/ordnance_factory1\\.html$'));
     await page.waitForFunction(() => window.measureAPI?.stats().ready && window.tacticsAPI?.stats().ready);
