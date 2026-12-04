@@ -7,7 +7,7 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def package(commit='a'*40, content=b'export const value=1;', tamper=None, maps=False, changed_map=False, extra=None):
+def package(commit='a'*40, content=b'export const value=1;', tamper=None, maps=False, changed_map=False, extra=None, raw_images=()):
     hashes = {'js/bootstrap.js': sha(content)}
     policy = 'c'*64
     version = sha(json.dumps({'policy': policy, 'files': hashes}, separators=(',', ':')).encode())
@@ -35,7 +35,7 @@ def package(commit='a'*40, content=b'export const value=1;', tamper=None, maps=F
     for name, data in raw.items():
         files[name] = data
         encodings = {}
-        for enc in ['gz', 'br']:
+        for enc in (() if name in raw_images else ('gz', 'br')):
             # The receiver verifies the declared sidecar hash; Node package
             # validation separately performs real gzip and Brotli round trips.
             compressed = gzip.compress(data, mtime=0)
@@ -81,6 +81,21 @@ class ClientAssetTests(unittest.TestCase):
                 current = (root/'tactical/current').resolve()
                 with self.assertRaises(DeployError): receive('tactical', package('b'*40, tamper=tamper)[0], root)
                 self.assertEqual((root/'tactical/current').resolve(), current)
+
+    def test_site_images_can_be_published_without_compressed_sidecars(self):
+        names = ('assets/sites/site_example.webp', 'assets/home-thumb/0.webp')
+        images = dict.fromkeys(names, b'webp fixture')
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            receive('tactical', package(extra=images, raw_images=names)[0], root)
+            current = (root / 'tactical/current').resolve()
+            for name in names:
+                self.assertEqual((current / name).read_bytes(), images[name])
+                for suffix in ('.gz', '.br'):
+                    self.assertFalse((current / (name + suffix)).exists())
+            with self.assertRaisesRegex(DeployError, 'invalid-client-asset-manifest'):
+                receive('tactical', package('b'*40, raw_images=('index.html',))[0], root)
+            self.assertEqual((root / 'tactical/current').resolve(), current)
 
     def test_tactical_grid_png_sidecars_are_published_and_hash_checked(self):
         name = 'grid-data/map.png'
