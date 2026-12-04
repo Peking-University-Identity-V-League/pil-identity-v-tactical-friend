@@ -1153,7 +1153,7 @@ test('the Entomologist follows recorded swarm positions until she dismounts', as
   expect(await xAt('6')).toBeCloseTo(moving);
 });
 
-test('demo button imports the bundled reference replay', async ({ page }) => {
+test('demo picker imports the chosen bundled reference replay', async ({ page }) => {
   const requests = [];
   page.on('request', request => {
     const path = new URL(request.url()).pathname;
@@ -1161,7 +1161,7 @@ test('demo button imports the bundled reference replay', async ({ page }) => {
   });
   let finishDownload;
   const download = new Promise(resolve => { finishDownload = resolve; });
-  await page.route('**/replay_reference/replay_01.json', async route => {
+  await page.route('**/replay_reference/replay_04.json', async route => {
     await download;
     await route.continue();
   });
@@ -1169,18 +1169,25 @@ test('demo button imports the bundled reference replay', async ({ page }) => {
   await page.locator('#tacReplayHelp').click();
   const dialog = page.getByRole('dialog', { name: '导入须知' });
   const demo = dialog.getByRole('button', { name: '点我体验' });
+  const options = dialog.locator('#tacReplayDemos');
+  await expect(options).toBeHidden();
   await demo.click();
+  await expect(demo).toHaveAttribute('aria-expanded', 'true');
+  await expect(options.getByRole('button')).toHaveText(Array.from({ length: 8 }, (_, i) => `示例0${i + 1}`));
+  expect(requests).toEqual([]);
+  const demo04 = options.getByRole('button', { name: '示例04' });
+  await demo04.click();
   try {
-    await expect(dialog.getByRole('status')).toHaveText('导入中，请稍等……');
+    await expect(dialog.getByRole('status')).toHaveText('正在导入示例04，请稍等……');
     await expect(dialog.getByRole('status')).toBeVisible();
-    await expect(demo).toBeDisabled();
+    await expect(demo04).toBeDisabled();
   } finally {
     finishDownload();
   }
-  await expect(page.locator('#tacReplayPath')).toHaveValue('replay_reference/replay_01.json');
+  await expect(page.locator('#tacReplayPath')).toHaveValue('replay_reference/replay_04.json');
   await expect(dialog).toBeHidden();
   await expect(page.locator('#tacReplayTimeline')).toBeVisible({ timeout: 60000 });
-  expect(requests).toEqual(['/replay_reference/replay_01.json']);
+  expect(requests).toEqual(['/replay_reference/replay_04.json']);
   await expect(page.locator('#tacReplayCiphers li')).not.toHaveCount(0);
   const toyMerchant = page.locator('.tac-replay-player[title^="玩具商"]');
   const seekToPoint = async time => {
@@ -1244,4 +1251,7 @@ test('demo button imports the bundled reference replay', async ({ page }) => {
   await expect(trailLength).toBeDisabled();
   await expect(page.locator('.tac-replay-layer svg path[d]')).toHaveCount(0);
   await expect.poll(async () => (await read(page)).stored?.display?.replayTrail).toBe(false);
+  await page.locator('#tacReplayStart').click();
+  await expect.poll(() => requests).toEqual(Array(2).fill('/replay_reference/replay_04.json'));
+  await expect(page.locator('#tacReplayStart')).toBeEnabled();
 });

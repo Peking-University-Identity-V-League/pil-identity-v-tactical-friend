@@ -18,8 +18,7 @@ import { tacUndoStack } from './selection.js';
 const $ = id => document.getElementById('tacReplay' + id);
 const tr = (key, params) => translate('ui.replay.' + key, params);
 const usable = xy => xy.every(v => Number.isFinite(v) && v >= 0 && v <= 1);
-const demoFileName = 'replay_01.json';
-const demoPath = 'replay_reference/' + demoFileName;
+const demoNumbers = Array.from({ length: 8 }, (_, index) => String(index + 1).padStart(2, '0'));
 
 let session = null;
 let job = null;
@@ -94,6 +93,7 @@ function syncImport() {
   $('Start').disabled = !!job;
   $('FolderButton').disabled = !!job;
   $('Demo').disabled = !!job;
+  $('Demos').disabled = !!job;
   const path = $('Path');
   path.disabled = !!job;
   path.title = path.value;
@@ -109,7 +109,7 @@ function setDemoStatus(text = '') {
   status.hidden = !text;
 }
 
-async function runImport(readReplay, demo = false) {
+async function runImport(readReplay, demo = null) {
   cancelImport();
   pause();
   const help = $('HelpDialog');
@@ -117,14 +117,14 @@ async function runImport(readReplay, demo = false) {
   job = task;
   syncImport();
   $('Status').textContent = tr('status.reading');
-  if (demo) setDemoStatus(tr('import.demoLoading'));
+  if (demo) setDemoStatus(tr('import.demoLoading', { number: demo.number }));
   try {
     const result = await readReplay(task);
     if (job !== task) return;
     installSession(result);
     if (demo) {
-      pending = { demo: true, folder: demoFileName };
-      $('Path').value = demoPath;
+      pending = { demo: demo.number, folder: demo.fileName };
+      $('Path').value = demo.path;
       setDemoStatus();
       if (help.open) help.close();
     }
@@ -132,7 +132,7 @@ async function runImport(readReplay, demo = false) {
     if (active && tacticView.classList.contains('active')) goToReplayMap();
   } catch (error) {
     if (job === task) {
-      const message = demo ? tr('error.invalid', { file: demoFileName })
+      const message = demo ? tr('error.invalid', { file: demo.fileName })
         : tr('error.' + (error.code || 'invalid'), error.params || { file: '' });
       $('Status').textContent = message;
       if (demo && help.open) setDemoStatus(message);
@@ -158,11 +158,13 @@ function importReplay(files) {
   });
 }
 
-function importDemo() {
+function importDemo(number) {
+  const fileName = `replay_${number}.json`;
+  const path = 'replay_reference/' + fileName;
   return runImport(async task => {
     const controller = new AbortController();
     task.stop = () => controller.abort();
-    const response = await fetch(replayAssetUrl(demoPath), { signal: controller.signal });
+    const response = await fetch(replayAssetUrl(path), { signal: controller.signal });
     if (!response.ok) throw new Error('Demo replay request failed');
     const replay = await response.json();
     const map = MAPS_DATA[replay?.mapId];
@@ -174,7 +176,7 @@ function importDemo() {
     replay.ciphers.forEach(cipher => { cipher.name = ciphers.get(cipher.id) ?? tr('cipher.unknownPoint'); });
     replay.doors.forEach(door => { door.name = doors.get(door.game_id) ?? ''; });
     return replay;
-  }, true);
+  }, { number, fileName, path });
 }
 
 function cancelImport() {
@@ -939,7 +941,20 @@ export function bindReplay(onAdd) {
   help.addEventListener('close', () => {
     if (!help.open && job?.fromDialog) cancelImport();
   });
-  $('Demo').addEventListener('click', importDemo);
+  const demoToggle = $('Demo');
+  const demos = $('Demos');
+  for (const number of demoNumbers) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'tac-add-btn';
+    button.textContent = tr('import.demoOption', { number });
+    button.addEventListener('click', () => void importDemo(number));
+    demos.appendChild(button);
+  }
+  demoToggle.addEventListener('click', () => {
+    demos.hidden = !demos.hidden;
+    demoToggle.setAttribute('aria-expanded', String(!demos.hidden));
+  });
   const input = $('Folder');
   const path = $('Path');
   const enteredPath = () => path.value.trim().replace(/^"|"$/g, '');
@@ -967,7 +982,7 @@ export function bindReplay(onAdd) {
       input.click();
       return;
     }
-    if (pending.demo) void importDemo();
+    if (pending.demo) void importDemo(pending.demo);
     else void importReplay(pending.files);
   });
   $('Cancel').addEventListener('click', cancelImport);

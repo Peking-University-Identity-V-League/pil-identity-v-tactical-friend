@@ -5460,6 +5460,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
 .tac-replay-guide-files { white-space: pre-line; font-family: Consolas, 'Courier New', monospace; font-size: 12px; margin-left: 1em; }
 .tac-replay-guide-try { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .tac-replay-guide-try .tac-add-btn { width: auto; min-width: 0; padding: 0 10px; }
+.tac-replay-demos { min-inline-size: 0; margin: 8px 0; padding: 0; border: 0; }
+.tac-replay-demos:not([hidden]) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.tac-replay-demos .tac-add-btn { width: 100%; min-width: 0; padding-inline: 3px; }
 .tac-replay-talent-dialog .tac-manage-name { font-size: 13px; }
 .tac-replay-events li {
   display: grid;

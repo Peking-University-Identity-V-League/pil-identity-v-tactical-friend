@@ -22,6 +22,7 @@ test('an explicit application checkout is packaged without running or resetting 
     await writeFile(join(source, 'replay_reference', '01', 'game_info.json'), replayBytes);
     const demo = Buffer.from('{"version":1}');
     await writeFile(join(source, 'replay_reference', 'replay_01.json'), demo);
+    await writeFile(join(source, 'replay_reference', 'replay_08.json'), demo);
     await writeFile(join(source, 'package.json'), '{"scripts":{"build":"exit 99","postinstall":"exit 99"}}');
     const git = (...args) => execFileSync('git', ['-C', source, ...args], { encoding: 'utf8' }).trim();
     git('init', '-b', 'fixture');
@@ -40,9 +41,11 @@ test('an explicit application checkout is packaged without running or resetting 
     const release = JSON.parse(await readFile(new URL('../dist/__release.json', import.meta.url), 'utf8'));
     assert.equal(release.source_commit, head);
     assert.equal(release.config_revision, 'b'.repeat(40));
-    const example = new URL('../dist/replay_reference/replay_01.json', import.meta.url);
-    assert.deepEqual(await readFile(example), demo);
-    assert.deepEqual(gunzipSync(await readFile(new URL(example.href + '.gz'))), demo);
+    for (const number of ['01', '08']) {
+      const example = new URL(`../dist/replay_reference/replay_${number}.json`, import.meta.url);
+      assert.deepEqual(await readFile(example), demo);
+      assert.deepEqual(gunzipSync(await readFile(new URL(example.href + '.gz'))), demo);
+    }
     await assert.rejects(readFile(new URL('../dist/replay_reference/01/game_info.json', import.meta.url)), { code: 'ENOENT' });
   } finally {
     await rm(source, { recursive: true, force: true });
