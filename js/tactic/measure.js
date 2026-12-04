@@ -302,6 +302,8 @@ function measureNode(m, W, H, idx, chain, sel) {
   if (idx >= 0) g.dataset.midx = idx;
 
   const segWidth = m.width || TAC_MEASURE_DEFAULT[chain ? 'chain' : 'single'].width;
+  g.style.setProperty('--tac-measure-width', `${segWidth}px`);
+  if (sel) g.classList.add('tac-measure-selected');
 
   const hit = document.createElementNS(TAC_SVG_NS, isPath ? 'polyline' : 'line');
   if (isPath) hit.setAttribute('points', ptsStr());
@@ -323,8 +325,7 @@ function measureNode(m, W, H, idx, chain, sel) {
   }
   line.setAttribute('fill', 'none');
   line.setAttribute('stroke', segColor);
-  line.setAttribute('stroke-width', sel ? segWidth + 1 : segWidth);
-  line.setAttribute('stroke-dasharray', `${segWidth * 8 / 3} ${segWidth * 2}`);
+  line.classList.add('tac-measure-stroke');
   line.setAttribute('stroke-linecap', 'round');
   line.setAttribute('stroke-linejoin', 'round');
   line.setAttribute('opacity', sel ? '1' : '0.7');
@@ -338,8 +339,7 @@ function measureNode(m, W, H, idx, chain, sel) {
     gl.setAttribute('points', sub.map((p) => `${p.x},${p.y}`).join(' '));
     gl.setAttribute('fill', 'none');
     gl.setAttribute('stroke', tacBuffSegColor(segColor, pct));
-    gl.setAttribute('stroke-width', sel ? segWidth + 1 : segWidth);
-    gl.setAttribute('stroke-dasharray', `${segWidth * 8 / 3} ${segWidth * 2}`);
+    gl.classList.add('tac-measure-stroke');
     gl.setAttribute('stroke-linecap', 'round');
     gl.setAttribute('stroke-linejoin', 'round');
     gl.setAttribute('opacity', sel ? '1' : '0.85');
@@ -405,9 +405,7 @@ function chainTotalNode(segs, W, H, sel) {
   tacUprightSvgText(text, ctx, cty);
   text.setAttribute('class', 'tac-measure-label tac-chain-label');
   text.style.fill = tacMeasureSegColor(segs[0]);
-  if (sel) text.setAttribute('style',
-    `fill:${text.style.fill};stroke:#1e3a8a;stroke-width:4;`
-      + 'paint-order:stroke;font-size:15px;');
+  if (sel) text.classList.add('tac-measure-selected');
   const cst = tacLineStyle(segs[0]);
   const cparts = [];
   if (cst.showDist) cparts.push(widthM

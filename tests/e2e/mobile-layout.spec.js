@@ -128,6 +128,14 @@ test.describe('portrait phone', () => {
     const display = page.locator('#tacDisplayCard');
     await expect(display.locator('#tacShowChairs')).toBeChecked();
     await expect(display.locator('#tacShowBoxBasement')).toBeChecked();
+    const zones = display.locator('#tacShowZones');
+    const spawn = display.locator('#tacShowSpawns');
+    const zoneBox = await zones.boundingBox();
+    const spawnBox = await spawn.boundingBox();
+    expect(zoneBox.width).toBeCloseTo(spawnBox.width, 1);
+    expect(zoneBox.x).toBeCloseTo(spawnBox.x, 1);
+    await zones.tap();
+    await expect(zones).toBeChecked();
     for (const row of await display.locator('.tac-manage-entry:visible').filter({ has: page.locator('.tac-display-row') }).all()) {
       await expectOneLine(row, 'input:visible, .switch-btn:visible, .tac-manage-name:visible, .tac-display-text:visible');
     }
@@ -220,11 +228,43 @@ test.describe('portrait phone', () => {
     await expect(footer).toBeVisible();
   });
 
-  test('portrait: analysis tools stay in the header and theme is centered with the footer buttons', async ({ page }) => {
+  test('portrait: measurement marks are smaller without reducing the hit area', async ({ page }) => {
     await page.goto('/');
     await page.locator('.home-card').first().click();
+    await page.locator('#tacTopTools [data-tool="measure"]').tap();
+    const map = page.locator('#tacMapWrap');
+    const bounds = await map.boundingBox();
+    for (const [x, y] of [[0.24, 0.28], [0.69, 0.72]]) {
+      await page.touchscreen.tap(bounds.x + bounds.width * x, bounds.y + bounds.height * y);
+    }
+    const segment = map.locator('[data-midx="0"]');
+    const line = segment.locator('.tac-measure-stroke');
+    await expect(line).toBeVisible();
+    const { width, source, dashes } = await line.evaluate(node => ({
+      width: parseFloat(getComputedStyle(node).strokeWidth),
+      source: parseFloat(node.parentElement.style.getPropertyValue('--tac-measure-width')),
+      dashes: getComputedStyle(node).strokeDasharray,
+    }));
+    expect(width).toBeLessThan(source);
+    expect(dashes).not.toBe('none');
+    const label = segment.locator('.tac-measure-label');
+    await expect(label).toHaveText(/m$/);
+    expect(await label.evaluate(node => parseFloat(getComputedStyle(node).fontSize))).toBeLessThanOrEqual(10);
+    await expect(label).toHaveCSS('stroke-width', '1.75px');
+    expect(await segment.locator(':scope > :first-child').evaluate(node => parseFloat(getComputedStyle(node).strokeWidth))).toBeGreaterThanOrEqual(16);
+  });
+
+  test('portrait: all toolbars align left and the theme is centered with the footer buttons', async ({ page }) => {
+    await page.goto('/');
+    await page.locator('.home-card').first().click();
+    const firstToolX = async (group) => (await page.locator(`#appHeader ${group} .tac-tool`).first().boundingBox()).x;
+    const left = await firstToolX('#tacTopTools');
+    await page.locator('[data-tab="moreSites"]').click();
+    await expect(page.locator('#moreSitesTools')).toBeVisible();
+    expect(await firstToolX('#moreSitesTools')).toBeCloseTo(left, 1);
     await page.locator('[data-tab="cipherAnalysis"]').click();
     const toolbar = page.locator('#appHeader #cipherAnalysisTools');
+    expect(await firstToolX('#cipherAnalysisTools')).toBeCloseTo(left, 1);
     await toolbar.locator('[data-analysis-tool="region"]').click();
     await expect(page.locator('#selectView')).toBeVisible();
     await toolbar.locator('[data-analysis-tool="deduce"]').click();
