@@ -136,6 +136,6 @@ export const UPDATE_NOTES = `
 
 - 开发：莲莲有鱼鱼、Hanaov0、热带鱼、念瑄瑾、猪猪
 - PIL赛事运营：晚安、菜耳朵
-- 特别感谢：Steam_LILITALES（越南语翻译与本地化）
+- 特别感谢：Steam_LILITALES（越南战队教练，越南语翻译与本地化）
 
 `;
