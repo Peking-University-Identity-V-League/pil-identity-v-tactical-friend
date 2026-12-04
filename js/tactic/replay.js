@@ -408,7 +408,7 @@ function makeRoleObjectPins(replay, svg) {
     if (width != null) styleRange(el);
     let range;
     const size = item.ranges?.options?.[0]?.size_m;
-    const radius = ['thurible', 'umbrella', 'hieroglyphicGraveyard', 'cueBall', 'corruptedOstracon',
+    const radius = ['thurible', 'umbrella', 'hieroglyphicGraveyard', 'cueBall', 'corruptedOstracon', 'memoryFragment',
       'meteoriteMagnetN', 'meteoriteMagnetS'].includes(object.type) ? size
       : object.rangeScale > 0 ? size?.max * object.rangeScale : null;
     if (radius > 0) {

@@ -369,6 +369,38 @@ function createWarpMovementReader(isUid, isPosition, lastPosition) {
   };
 }
 
+function createAcrobatJumpReader(isUid, isPosition) {
+  const jumps = new Map();
+  let landing;
+  return (event, time, record) => {
+    const { et, op, uid, params, data } = event;
+    if (et === 10999 && data?.func === 'process_root_motion_event') {
+      const motion = data.args?.[0];
+      if (motion?.op === 'sync_end_pos_dir' && isPosition(motion.end_pos)) landing = { time, motion };
+      return;
+    }
+    if (et !== 202 || event.state_id !== 110 || !isUid(uid)) return;
+    if (op === 0 && [3060, 3062, 3063].includes(params?.skill_id)) {
+      const position = params.sync_lb_pos?.pos ?? params.lock_bone_param?.anim_start_pos;
+      if (!isPosition(position)) return;
+      jumps.set(uid, { time, animation: params.anim_name?.[0], plannedEnd: params.natural_final_pos });
+      record(time, uid, position, 4, worldDirection(params.sync_lb_pos?.dir), { keep: true });
+    } else if (op === 1) {
+      const jump = jumps.get(uid);
+      if (!jump) return;
+      jumps.delete(uid);
+      // The root-motion packet has no UID. Match it to the animation leaving the jump state.
+      if (landing && landing.time >= jump.time && landing.time <= time && time - landing.time <= 0.05
+          && jump.animation && landing.motion.anim_name === jump.animation) {
+        record(landing.time, uid, landing.motion.end_pos, 4, worldDirection(landing.motion.end_dir), { keep: true, gap: false });
+        landing = null;
+      } else if (params?.break_flag === false) {
+        record(time, uid, params.sync_lb_pos?.pos ?? jump.plannedEnd, 4, null, { keep: true, gap: false });
+      }
+    }
+  };
+}
+
 export function createRoleMovementReader(isUid, isPosition, lastPosition) {
   const swarmRiders = new Map();
   const cueistTrackOwners = new Map();
@@ -382,7 +414,9 @@ export function createRoleMovementReader(isUid, isPosition, lastPosition) {
   const readSurvivorRush = createSurvivorRushReader(isUid, isPosition, lastPosition);
   const readWarpMovement = createWarpMovementReader(isUid, isPosition, lastPosition);
   const readMemoryFragmentMovement = createMemoryFragmentMovementReader(isUid, isPosition, lastPosition);
+  const readAcrobatJump = createAcrobatJumpReader(isUid, isPosition);
   return (event, time, record) => {
+    readAcrobatJump(event, time, record);
     readWarpMovement(event, time, record);
     readMemoryFragmentMovement(event, time, record);
     readAirbagMovement(event, time, record);
@@ -478,6 +512,7 @@ export function readRoleChairTransfer(event) {
 
 // The sample's two recorded radii, 106.65 and 177.75, correspond to 9 m and 15 m.
 const worldUnitsPerMeter = 11.85;
+const acrobatBombByField = new Map([[15, 'stickyBomb'], [16, 'fireBomb'], [17, 'nitroBomb']]);
 
 function catFieldRadius(sample, time) {
   const [start, radius, growth, until] = sample;
@@ -1240,7 +1275,10 @@ export function createRoleObjectRecorder(isUid, isPosition) {
         return;
       }
       if (et === 422) {
-        if (event.key === 'add' && info?.type === 75) {
+        const bomb = acrobatBombByField.get(info?.type);
+        if (event.key === 'add' && bomb && isUid(event.uid)) {
+          create(bomb, { uid: info.mfid, pos: info.position }, time, {}, `field:${event.uid}:${info.mfid}`);
+        } else if (event.key === 'add' && info?.type === 75) {
           const thurible = active('thurible', info.related_uid, time);
           if (thurible) {
             thurible.rangeStart ??= time;
