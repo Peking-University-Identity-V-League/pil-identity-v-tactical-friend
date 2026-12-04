@@ -750,7 +750,7 @@ function renderTacChairs() {
     startLabel.style.top = dot.style.top;
     startLabel.style.color = '#ff5252';
     // rotate 之后 translateY，保证文字正立且标签位于圆点正上方
-    startLabel.style.transform = `translate(-50%, -50%) rotate(${tacUpRot()}deg) translateY(-15px)`;
+    startLabel.style.transform = `translate(-50%, -50%) rotate(${tacUpRot()}deg) translateY(calc(-1 * var(--tac-analysis-label-offset, 15px)))`;
     tacLayer().appendChild(startLabel);
   }
   // 两点最优路径规划的 A/B 端点标记
