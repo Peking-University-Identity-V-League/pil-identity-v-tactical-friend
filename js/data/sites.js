@@ -208,7 +208,13 @@ export const MORE_SITE_CATEGORIES = [
         time: '2026-11-07',
       },
       {
-        id: 31,
+        id: 32,
+        url: 'https://erinlyv.github.io/IVL_Game',
+        source: 'https://xhslink.cn/o/2ZAcCAgVn5I',
+        time: '2026-06-26',
+      },
+      {
+        id: 33,
         url: 'https://487isagentleman.app.workbuddy.link/?sharecode=A3BP2VVX6W',
         source: 'https://space.bilibili.com/400556700',
         time: '2026-08-03',
