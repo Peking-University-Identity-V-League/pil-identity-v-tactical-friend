@@ -1157,6 +1157,8 @@ export function updateTacMirrorLines() {
   }
 }
 
+const tacPortrait = window.matchMedia?.('(orientation: portrait) and (max-width: 768px)');
+
 function renderTacArrows() {
   const W = tacRot.clientWidth || tacMapWrap.clientWidth;
   const H = tacRot.clientHeight || tacMapWrap.clientHeight;
@@ -1164,6 +1166,8 @@ function renderTacArrows() {
   tacArrowSvg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   tacArrowSvg.innerHTML = '';
   tacMirrorLines.length = 0;
+  const compact = tacPortrait?.matches;
+  const shapeScale = compact ? 0.55 : 1;
 
 
   // 同种连线（移行/音符/雕像）：按显式配对渲染；祭司通道等无 linkMaxM 的按创建顺序两两成对
@@ -1256,6 +1260,7 @@ function renderTacArrows() {
 
       const poly = document.createElementNS(TAC_SVG_NS, 'polygon');
       poly.setAttribute('points', [`${hx},${hy}`, ...ab.done.map(toPx)].join(' '));
+      poly.classList.add('tac-abyss-outline');
       poly.setAttribute('fill', 'rgba(125, 211, 252, 0.18)');
       poly.setAttribute('stroke', '#7dd3fc');
       poly.setAttribute('stroke-width', 2.5);
@@ -1281,6 +1286,7 @@ function renderTacArrows() {
 
       const poly = document.createElementNS(TAC_SVG_NS, 'polygon');
       poly.setAttribute('points', [`${hx},${hy}`, ...live.map(toPx)].join(' '));
+      poly.classList.add('tac-abyss-outline');
       poly.setAttribute('fill', 'rgba(125, 211, 252, 0.08)');
       poly.setAttribute('stroke', 'rgba(125, 211, 252, 0.65)');
       poly.setAttribute('stroke-width', 2);
@@ -1302,7 +1308,7 @@ function renderTacArrows() {
     tacArrowSvg.appendChild(g);
   });
   tacBoard().arrows.forEach((a, i) =>
-    tacArrowSvg.appendChild(shapeNode(a, W, H, i)));
+    tacArrowSvg.appendChild(shapeNode(a, W, H, i, shapeScale)));
 
 
 
@@ -1367,11 +1373,11 @@ function renderTacArrows() {
     const cx = tacMeasurePending.x * W, cy = tacMeasurePending.y * H;
     const ring = document.createElementNS(TAC_SVG_NS, 'circle');
     ring.setAttribute('cx', cx); ring.setAttribute('cy', cy);
-    ring.setAttribute('r', 7); ring.setAttribute('fill', 'none');
-    ring.setAttribute('stroke', st.color); ring.setAttribute('stroke-width', 2);
+    ring.setAttribute('r', compact ? 3 : 7); ring.setAttribute('fill', 'none');
+    ring.setAttribute('stroke', st.color); ring.setAttribute('stroke-width', compact ? 1 : 2);
     const core = document.createElementNS(TAC_SVG_NS, 'circle');
     core.setAttribute('cx', cx); core.setAttribute('cy', cy);
-    core.setAttribute('r', 2.5); core.setAttribute('fill', st.color);
+    core.setAttribute('r', compact ? 1 : 2.5); core.setAttribute('fill', st.color);
     tacArrowSvg.append(ring, core);
     if (tacMeasureHover) {
       tacArrowSvg.appendChild(measureNode(
@@ -1383,7 +1389,7 @@ function renderTacArrows() {
 
   if (tacDrawing) {
     tacArrowSvg.appendChild(shapeNode(
-      { ...tacDrawing, shape: tacDrawShape, color: tacArrowColor, width: tacArrowWidth }, W, H, -1));
+      { ...tacDrawing, shape: tacDrawShape, color: tacArrowColor, width: tacArrowWidth }, W, H, -1, shapeScale));
   }
 
   // 动画路径折线：显示当前选中造物的路径（可用「隐藏动画线」关闭）
@@ -1589,9 +1595,7 @@ function renderTacBoard() {
       dot.dataset.end = end;
       dot.style.left = `${m[kx] * 100}%`;
       dot.style.top = `${m[ky] * 100}%`;
-      const dotColor = tacMeasureSegColor(m);
-      dot.style.background = dotColor;
-      dot.style.boxShadow = `0 0 6px ${dotColor}`;
+      dot.style.setProperty('--tac-endpoint-color', tacMeasureSegColor(m));
       dot.title = translate("ui.tac.measure.map.endpoint");
       tacLayer().appendChild(dot);
     });

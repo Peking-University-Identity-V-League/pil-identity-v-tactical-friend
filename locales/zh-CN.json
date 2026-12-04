@@ -1358,6 +1358,7 @@
   "ui.moreSites.site_competition_31.name": "第五人格俱乐部模拟器",
   "ui.moreSites.site_competition_34.name": "381大教练来也",
   "ui.moreSites.site_competition_35.name": "第五人格庄园经理游戏",
+  "ui.moreSites.site_competition_36.name": "IVL选手生涯模拟器",
   "ui.moreSites.site_competition_41.name": "第五人格赛事IVLTI测试",
   "ui.moreSites.site_competition_52.name": "选手 ppxia 网站",
   "ui.moreSites.site_competition_53.name": "选手 DongX 网站",
@@ -1884,5 +1885,6 @@
   "ui.tac.tool.undo": "↩ 撤销",
   "ui.theme.toDark": "切换暗色",
   "ui.theme.toLight": "切换浅色",
+  "ui.toolbar.horizontalScroll": "横向滚动工具栏",
   "ui.title": "第五人格战术演练学习工具"
 }

@@ -33,7 +33,7 @@ test.describe('portrait phone', () => {
     await expect(page.locator('#tacCipherList .tac-cipher-row').first()).toBeVisible();
     await expect(page.locator('#tacticView')).not.toHaveClass(/tac-scaled/);
     const header = page.locator('#appHeader');
-    expect((await header.boundingBox()).height).toBeLessThan(80);
+    expect((await header.boundingBox()).height).toBeLessThan(94);
     const tools = header.locator('#tacTopTools');
     expect(await tools.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
     const map = page.locator('#tacMapWrap');
@@ -128,10 +128,48 @@ test.describe('portrait phone', () => {
     const display = page.locator('#tacDisplayCard');
     await expect(display.locator('#tacShowChairs')).toBeChecked();
     await expect(display.locator('#tacShowBoxBasement')).toBeChecked();
+    const zones = display.locator('#tacShowZones');
+    const spawn = display.locator('#tacShowSpawns');
+    const zoneBox = await zones.boundingBox();
+    const spawnBox = await spawn.boundingBox();
+    expect(zoneBox.width).toBeCloseTo(spawnBox.width, 1);
+    expect(zoneBox.x).toBeCloseTo(spawnBox.x, 1);
+    await zones.tap();
+    await expect(zones).toBeChecked();
     for (const row of await display.locator('.tac-manage-entry:visible').filter({ has: page.locator('.tac-display-row') }).all()) {
       await expectOneLine(row, 'input:visible, .switch-btn:visible, .tac-manage-name:visible, .tac-display-text:visible');
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  });
+
+  test('portrait: chair controls and replay help fit without clipping', async ({ page }) => {
+    await page.goto('/');
+    await page.locator('.home-card').first().tap();
+    const tools = page.locator('#tacTopTools');
+    const carry = page.locator('#tacCarryCard');
+    const tutorials = page.locator('.tac-replay-tutorials');
+    const expectTextFits = async (controls) => {
+      const fits = await controls.evaluateAll(nodes => nodes.map(node => {
+        const box = node.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        return [...range.getClientRects()].every(rect => rect.left >= box.left - 1 && rect.right <= box.right + 1);
+      }));
+      expect(fits.length).toBeGreaterThan(0);
+      expect(fits.every(Boolean)).toBe(true);
+    };
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      await tools.locator('[data-tool="deduce"]').tap();
+      await expect(carry.locator('#tacCarryChairName')).toHaveText('当前未选中狂欢之椅');
+      await expectOneLine(carry.locator('.tac-ded-toggles'), '.tac-carry-modes');
+      await expectTextFits(carry.locator('.tac-carry-modes .side-btn, #tacCarryChairName'));
+      await tools.locator('[data-tool="replay"]').tap();
+      await expectOneLine(tutorials, ':scope > *');
+      await expectTextFits(tutorials.locator(':scope > *'));
+    }
+    await tutorials.locator('#tacReplayHelp').tap();
+    await expect(page.getByRole('dialog', { name: '导入须知' })).toBeVisible();
   });
 
   test('portrait: cipher progress labels follow the map width in tactic and replay', async ({ page }, testInfo) => {
@@ -144,10 +182,11 @@ test.describe('portrait phone', () => {
       await expect(label).toBeVisible();
       await expect(label).toHaveText(value);
       const size = await label.evaluate(el => parseFloat(getComputedStyle(el).fontSize));
-      expect(size).toBeGreaterThanOrEqual(8);
-      expect(size).toBeLessThanOrEqual(11);
+      expect(size).toBeGreaterThanOrEqual(6);
+      expect(size).toBeLessThanOrEqual(9);
+      return size;
     };
-    await expectMapLabel(page.locator('.tac-cipher-pct'), '91%');
+    const tacticSize = await expectMapLabel(page.locator('.tac-cipher-pct'), '91%');
     await expect(row.locator('.tac-cipher-row-val')).toHaveText('91%');
 
     const tools = page.locator('#tacTopTools');
@@ -157,7 +196,11 @@ test.describe('portrait phone', () => {
     await expect(footer).toBeHidden();
     await tools.locator('[data-tool="replay"]').tap();
     await expect(footer).toBeVisible();
-    await page.locator('#tacReplayFolder').setInputFiles(await writeReplayFolder(testInfo, 'cipher-progress', files()));
+    const cageEvents = [[1005.5, {
+      et: 54, skill_id: 14014, opt: 8, uid: 1,
+      args: { uid: 100, unit_type: 1100, radius: 106.65, pos: [20, 0, 100], will_cast: true },
+    }]];
+    await page.locator('#tacReplayFolder').setInputFiles(await writeReplayFolder(testInfo, 'cipher-progress', files({ cageEvents, backstep: true })));
     await page.locator('#tacReplayStart').click();
     const timeline = page.locator('#tacReplayTimeline');
     await expect(timeline).toBeVisible();
@@ -169,18 +212,96 @@ test.describe('portrait phone', () => {
       input.value = '5.51';
       input.dispatchEvent(new Event('input'));
     });
-    await expectMapLabel(page.locator('.tac-replay-cipher-pct').first(), '25%');
+    expect(await expectMapLabel(page.locator('.tac-replay-cipher-pct').first(), '25%')).toBeCloseTo(tacticSize, 2);
+    const cage = page.locator('.tac-replay-cage');
+    await expect(cage).toBeVisible();
+    await expect(cage).toHaveCSS('border-top-width', '1px');
+    await expect(page.locator('.tac-replay-trail[d]').first()).toHaveCSS('stroke-width', '1px');
+    const heading = await page.locator('.tac-replay-bearing').first().evaluate(el => {
+      const arrow = getComputedStyle(el, '::before');
+      return [arrow.borderTopWidth, arrow.borderLeftWidth];
+    });
+    expect(heading).toEqual(['2px', '4px']);
     const replayCipher = page.locator('#tacReplayCiphers li').first();
     await expectOneLine(replayCipher, ':scope > *');
     await tools.locator('[data-tool="select"]').tap();
     await expect(footer).toBeVisible();
   });
 
-  test('portrait: analysis tools stay in the header and theme is centered with the footer buttons', async ({ page }) => {
+  test('portrait: measurement marks are smaller without reducing the hit area', async ({ page }) => {
     await page.goto('/');
     await page.locator('.home-card').first().click();
+    await page.locator('#tacTopTools [data-tool="measure"]').tap();
+    const map = page.locator('#tacMapWrap');
+    const bounds = await map.boundingBox();
+    for (const [x, y] of [[0.24, 0.28], [0.69, 0.72]]) {
+      await page.touchscreen.tap(bounds.x + bounds.width * x, bounds.y + bounds.height * y);
+    }
+    const segment = map.locator('[data-midx="0"]');
+    const line = segment.locator('.tac-measure-stroke');
+    await expect(line).toBeVisible();
+    const { width, source, dashes } = await line.evaluate(node => ({
+      width: parseFloat(getComputedStyle(node).strokeWidth),
+      source: parseFloat(node.parentElement.style.getPropertyValue('--tac-measure-width')),
+      dashes: getComputedStyle(node).strokeDasharray,
+    }));
+    expect(width).toBeLessThan(source);
+    expect(dashes).not.toBe('none');
+    const label = segment.locator('.tac-measure-label');
+    await expect(label).toHaveText(/m$/);
+    expect(await label.evaluate(node => parseFloat(getComputedStyle(node).fontSize))).toBeLessThanOrEqual(10);
+    await expect(label).toHaveCSS('stroke-width', '1.75px');
+    expect(await segment.locator(':scope > :first-child').evaluate(node => parseFloat(getComputedStyle(node).strokeWidth))).toBeGreaterThanOrEqual(16);
+    await page.locator('#tacDrawSettingsToggle').tap();
+    await page.locator('#tacShowEndpoints').check();
+    const endpoint = map.locator('.tac-measure-dot').first();
+    await expect(endpoint).not.toHaveClass(/hidden-endpoint/);
+    await expect(endpoint).toHaveCSS('width', '12px');
+    expect(await endpoint.evaluate(node => {
+      const marker = getComputedStyle(node, '::before');
+      return [marker.width, marker.borderTopWidth];
+    })).toEqual(['6px', '1px']);
+  });
+
+  test('portrait: drawn shapes use thin strokes and keep their hit areas', async ({ page }) => {
+    await page.goto('/');
+    await page.locator('.home-card').first().click();
+    await page.locator('#tacTopTools [data-tool="draw"]').tap();
+    const svg = page.locator('#tacArrowSvg');
+    const shapes = ['line', 'arrow', 'circle', 'rect'];
+    for (const [index, shape] of shapes.entries()) {
+      await page.locator(`.tac-shape[data-shape="${shape}"]`).tap();
+      const map = page.locator('#tacMapWrap');
+      await map.scrollIntoViewIfNeeded();
+      const { x, y, width, height } = await map.boundingBox();
+      await page.mouse.move(x + width * 0.25, y + height * 0.25);
+      await page.mouse.down();
+      await page.mouse.move(x + width * 0.55, y + height * 0.55, { steps: 4 });
+      await page.mouse.up();
+      const drawing = svg.locator(`g[data-idx="${index}"]`);
+      await expect(drawing.locator(':scope > :nth-child(2)')).toHaveAttribute('stroke-width', '1.1');
+      await expect(drawing.locator(':scope > :first-child')).toHaveAttribute('stroke-width', '16');
+    }
+    const arrow = svg.locator('g[data-idx="1"] polygon');
+    const headWidth = () => arrow.evaluate(node => Math.hypot(node.points[1].x - node.points[2].x, node.points[1].y - node.points[2].y));
+    expect(await headWidth()).toBeCloseTo(3.3, 2);
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expect(svg.locator('g[data-idx] > :nth-child(2)')).toHaveCount(4);
+    await expect(svg.locator('g[data-idx="0"] > :nth-child(2)')).toHaveAttribute('stroke-width', '2');
+    expect(await headWidth()).toBeCloseTo(6, 2);
+  });
+
+  test('portrait: all toolbars align left and the theme is centered with the footer buttons', async ({ page }) => {
+    await page.goto('/');
+    await page.locator('.home-card').first().click();
+    const firstToolX = async (group) => (await page.locator(`#appHeader ${group} .tac-tool`).first().boundingBox()).x;
+    const left = await firstToolX('#tacTopTools');
+    await page.locator('[data-tab="moreSites"]').click();
+    await expect(page.locator('#moreSitesTools')).toBeVisible();
+    expect(await firstToolX('#moreSitesTools')).toBeCloseTo(left, 1);
     await page.locator('[data-tab="cipherAnalysis"]').click();
     const toolbar = page.locator('#appHeader #cipherAnalysisTools');
+    expect(await firstToolX('#cipherAnalysisTools')).toBeCloseTo(left, 1);
     await toolbar.locator('[data-analysis-tool="region"]').click();
     await expect(page.locator('#selectView')).toBeVisible();
     await toolbar.locator('[data-analysis-tool="deduce"]').click();
@@ -204,6 +325,33 @@ test.describe('portrait phone', () => {
     await page.setViewportSize({ width: 844, height: 390 });
     await expect(page.locator('#appHeader #themeToggle')).toHaveText('☀️');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  });
+
+  test('portrait: tactical and more sites toolbars expose a scrollbar while overflowing', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto('/');
+    await page.locator('.home-card').first().click();
+    const header = page.locator('#appHeader');
+    const visibleBar = header.locator('.horizontal-scrollbar:visible');
+    for (const [tab, id] of [['tactic', 'tacTopTools'], ['moreSites', 'moreSitesTools']]) {
+      await header.locator(`[data-tab="${tab}"]`).tap();
+      const tools = header.locator(`#${id}`);
+      const scrollbar = header.locator(`#${id} + .horizontal-scrollbar`);
+      await expect(scrollbar).toBeVisible();
+      await expect(visibleBar).toHaveCount(1);
+      const toolbarBox = await tools.boundingBox();
+      expect((await scrollbar.boundingBox()).y).toBeGreaterThanOrEqual(toolbarBox.y + toolbarBox.height - 1);
+      await scrollbar.press('End');
+      await expect.poll(() => tools.evaluate(el => el.scrollWidth - el.clientWidth - el.scrollLeft)).toBeLessThanOrEqual(1);
+      await tools.evaluate(el => { el.scrollLeft = 0; });
+      await expect(scrollbar).toHaveValue('0');
+    }
+    await header.locator('[data-tab="cipherAnalysis"]').tap();
+    await expect(visibleBar).toHaveCount(0);
+    await header.locator('[data-tab="tactic"]').tap();
+    await expect(visibleBar).toHaveCount(1);
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expect(visibleBar).toHaveCount(0);
   });
 });
 

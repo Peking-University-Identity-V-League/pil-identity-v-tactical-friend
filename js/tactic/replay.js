@@ -597,6 +597,7 @@ function installSession(replay) {
     pin.el.append(bearing);
     const path = document.createElementNS(TAC_SVG_NS, 'path');
     const color = player.camp === 'hunter' ? '#f7586c' : survivorColors[survivorIndex++];
+    path.classList.add('tac-replay-trail');
     path.setAttribute('stroke', color);
     pin.el.style.setProperty('--replay-player', color);
     svg.append(path);

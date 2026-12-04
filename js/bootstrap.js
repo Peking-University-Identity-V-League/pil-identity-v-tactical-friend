@@ -1,6 +1,7 @@
 import './core/polyfills.js';
 import { changeLocale, getActiveLocale, initializeI18n, SUPPORTED_LOCALE_LIST, translate } from './core/i18n.js';
 import { homeView, tacticView } from './core/dom.js';
+import { bindPortraitScrollbar } from './core/horizontal-scrollbar.js';
 import { S } from './core/state.js';
 import { initUpdatesUI } from './updates-ui.js';
 
@@ -22,6 +23,9 @@ async function startApplication() {
   bindLandscapeLayout();
   initUpdatesUI();
   await import('./main.js');
+  for (const toolbar of document.querySelectorAll('#tacTopTools, #moreSitesTools')) {
+    bindPortraitScrollbar(toolbar, translate('ui.toolbar.horizontalScroll'));
+  }
 
   const requestedMap = new URLSearchParams(window.location.search).get('map');
   if (/^[0-8]$/.test(requestedMap || '')) {
