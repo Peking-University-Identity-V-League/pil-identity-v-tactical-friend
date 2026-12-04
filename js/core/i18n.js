@@ -58,8 +58,9 @@ function resolveReferences(template, messages, fallback, depth = 0) {
   });
 }
 
-export function translate(messageKey, parameters = {}) {
-  const template = lookupMessage(activeMessages, fallbackMessages, messageKey);
+export function translate(messageKey, parameters = {}, fallbackKey = messageKey) {
+  const template = lookupMessage(activeMessages, fallbackMessages, messageKey)
+    ?? (fallbackKey === messageKey ? null : lookupMessage(activeMessages, fallbackMessages, fallbackKey));
   if (template == null) {
     console.warn(`Missing translation: ${messageKey}`);
     return messageKey;

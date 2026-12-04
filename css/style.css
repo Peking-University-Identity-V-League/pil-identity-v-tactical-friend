@@ -2754,6 +2754,7 @@ details.ded-card[open] > summary .arrow { transform: rotate(90deg); }
   transition: color 0.2s;
 }
 .site-card-url:hover { color: var(--hover-text); text-decoration: underline; }
+.site-card-date { font-size: 11px; color: var(--text-muted); text-align: center; }
 .site-card-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;

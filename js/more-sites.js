@@ -2,10 +2,10 @@ import { translate, translateEn } from './core/i18n.js';
 import { DEFAULT_SITE, MORE_SITE_CATEGORIES } from './data/sites.js';
 
 // 「更多网站」界面：按 js/data/sites.js 的配置渲染网站卡片。
-// 卡片结构：3:4 截图 + 网站名 + 网站链接 + 来源/前往 两个按钮。
-function buildSiteCard(site, index) {
-  const preview = site?.img?.trim() || DEFAULT_SITE.img;
-  const siteName = translate(site?.nameKey?.trim() || DEFAULT_SITE.nameKey);
+function buildSiteCard(site, index, categoryId, assets) {
+  const stem = Number.isSafeInteger(site?.id) && site.id > 0 ? `site_${categoryId}_${site.id}` : null;
+  const nameKey = stem ? `ui.moreSites.${stem}.name` : DEFAULT_SITE.nameKey;
+  const siteName = translate(nameKey, {}, DEFAULT_SITE.nameKey);
   const siteUrl = site?.url?.trim() || DEFAULT_SITE.url;
   const sourceUrl = site?.source?.trim() || DEFAULT_SITE.source;
   const card = document.createElement('div');
@@ -15,13 +15,18 @@ function buildSiteCard(site, index) {
   imgWrap.className = 'site-card-img-wrap';
   const img = document.createElement('img');
   img.className = 'site-card-img';
-  if (preview !== DEFAULT_SITE.img) {
-    img.addEventListener('error', () => { img.src = DEFAULT_SITE.img; }, { once: true });
-  }
-  img.src = preview;
+  const previews = stem ? ['webp', 'jpg', 'png'].map(ext => `assets/sites/${stem}.${ext}`) : [];
+  previews.push(DEFAULT_SITE.img);
+  const nextPreview = () => {
+    const path = previews.shift();
+    if (path) img.src = assets[path] ?? path;
+    else img.removeEventListener('error', nextPreview);
+  };
   img.alt = siteName;
   img.loading = 'lazy';
   img.draggable = false;
+  img.addEventListener('error', nextPreview);
+  nextPreview();
   imgWrap.appendChild(img);
 
   const number = document.createElement('span');
@@ -47,6 +52,10 @@ function buildSiteCard(site, index) {
   url.rel = 'noopener noreferrer';
   url.textContent = siteUrl.replace(/^https?:\/\//, '');
 
+  const date = document.createElement('div');
+  date.className = 'site-card-date';
+  date.textContent = translate('ui.moreSites.releaseDate', { date: site?.time?.trim() || DEFAULT_SITE.time });
+
   const actions = document.createElement('div');
   actions.className = 'site-card-actions';
   const source = document.createElement('a');
@@ -64,11 +73,11 @@ function buildSiteCard(site, index) {
   go.title = `${go.textContent} ${siteUrl}`;
   actions.append(source, go);
 
-  card.append(imgWrap, name, url, actions);
+  card.append(imgWrap, name, url, date, actions);
   return card;
 }
 
-function buildCategory({ id, titleKey, noteKey, sites }) {
+function buildCategory({ id, titleKey, noteKey, sites }, assets) {
   const panel = document.createElement('section');
   panel.className = 'ded-card more-sites-panel';
   panel.id = `more-sites-${id}`;
@@ -89,7 +98,7 @@ function buildCategory({ id, titleKey, noteKey, sites }) {
   if (sites.length) {
     const grid = document.createElement('div');
     grid.className = 'site-grid';
-    grid.append(...sites.map(buildSiteCard));
+    grid.append(...sites.map((site, index) => buildSiteCard(site, index, id, assets)));
     panel.append(grid);
   }
   return panel;
@@ -114,7 +123,9 @@ export function renderMoreSites() {
   const toolbar = document.getElementById('moreSitesTools');
   const header = document.getElementById('appHeader');
   if (!categories || !toolbar || !header) return;
-  const panels = MORE_SITE_CATEGORIES.map(buildCategory);
+  const assetManifest = document.getElementById('pil-assets')?.textContent;
+  const assets = typeof assetManifest === 'string' && assetManifest.trim() ? JSON.parse(assetManifest) : {};
+  const panels = MORE_SITE_CATEGORIES.map(category => buildCategory(category, assets));
   categories.replaceChildren(...panels);
   toolbar.replaceChildren(...MORE_SITE_CATEGORIES.map((category, index) =>
     buildCategoryButton(panels[index], category, header)));
