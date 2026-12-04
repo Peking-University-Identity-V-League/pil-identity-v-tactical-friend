@@ -3029,6 +3029,8 @@ details.ded-card[open] > summary .arrow { transform: rotate(90deg); }
   position: absolute;
   z-index: 3;
   font-size: 15px;
+  -webkit-text-size-adjust: none;
+  text-size-adjust: none;
   line-height: 1;
   font-weight: 800;
   color: #f8fafc;
@@ -3037,6 +3039,11 @@ details.ded-card[open] > summary .arrow { transform: rotate(90deg); }
   transform: translate(-50%, -50%) rotate(calc(var(--k, 0) * 90deg)) translateY(var(--cipher-offset, 0cqw));
   pointer-events: none;
   user-select: none;
+}
+@media (max-width: 768px), (orientation: landscape) and (max-height: 500px) {
+  .tac-cipher-pct:not(:where(.tac-scaled *)) {
+    font-size: clamp(8px, 2.6cqw, 11px);
+  }
 }
 
 /* 密码机卡片：列表行 */

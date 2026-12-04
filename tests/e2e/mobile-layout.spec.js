@@ -25,6 +25,33 @@ test.describe('portrait phone', () => {
     expect(pos).not.toBe('fixed');
   });
 
+  test('portrait: cipher progress labels follow the map width in tactic and replay', async ({ page }, testInfo) => {
+    await page.goto('/');
+    await page.locator('.home-card').first().click();
+    const row = page.locator('#tacCipherList .tac-cipher-row').first();
+    await row.locator('input[type="checkbox"]').check();
+    await row.locator('.tac-cipher-row-slider').fill('91');
+    const expectMapLabel = async (label, value) => {
+      await expect(label).toBeVisible();
+      await expect(label).toHaveText(value);
+      const size = await label.evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+      expect(size).toBeGreaterThanOrEqual(8);
+      expect(size).toBeLessThanOrEqual(11);
+    };
+    await expectMapLabel(page.locator('.tac-cipher-pct'), '91%');
+    await expect(row.locator('.tac-cipher-row-val')).toHaveText('91%');
+
+    await page.locator('#tacTopTools [data-tool="replay"]').click();
+    await page.locator('#tacReplayFolder').setInputFiles(await writeReplayFolder(testInfo, 'cipher-progress', files()));
+    await page.locator('#tacReplayStart').click();
+    await expect(page.locator('#tacReplayTimeline')).toBeVisible();
+    await page.locator('#tacReplayScrub').evaluate(input => {
+      input.value = '5.51';
+      input.dispatchEvent(new Event('input'));
+    });
+    await expectMapLabel(page.locator('.tac-replay-cipher-pct').first(), '25%');
+  });
+
   test('portrait: analysis tools stay in the header and theme is centered with the footer buttons', async ({ page }) => {
     await page.goto('/');
     await page.locator('.home-card').first().click();
