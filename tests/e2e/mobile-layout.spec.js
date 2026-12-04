@@ -134,6 +134,36 @@ test.describe('portrait phone', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 
+  test('portrait: chair controls and replay help fit without clipping', async ({ page }) => {
+    await page.goto('/');
+    await page.locator('.home-card').first().tap();
+    const tools = page.locator('#tacTopTools');
+    const carry = page.locator('#tacCarryCard');
+    const tutorials = page.locator('.tac-replay-tutorials');
+    const expectTextFits = async (controls) => {
+      const fits = await controls.evaluateAll(nodes => nodes.map(node => {
+        const box = node.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        return [...range.getClientRects()].every(rect => rect.left >= box.left - 1 && rect.right <= box.right + 1);
+      }));
+      expect(fits.length).toBeGreaterThan(0);
+      expect(fits.every(Boolean)).toBe(true);
+    };
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      await tools.locator('[data-tool="deduce"]').tap();
+      await expect(carry.locator('#tacCarryChairName')).toHaveText('当前未选中狂欢之椅');
+      await expectOneLine(carry.locator('.tac-ded-toggles'), '.tac-carry-modes');
+      await expectTextFits(carry.locator('.tac-carry-modes .side-btn, #tacCarryChairName'));
+      await tools.locator('[data-tool="replay"]').tap();
+      await expectOneLine(tutorials, ':scope > *');
+      await expectTextFits(tutorials.locator(':scope > *'));
+    }
+    await tutorials.locator('#tacReplayHelp').tap();
+    await expect(page.getByRole('dialog', { name: '导入须知' })).toBeVisible();
+  });
+
   test('portrait: cipher progress labels follow the map width in tactic and replay', async ({ page }, testInfo) => {
     await page.goto('/');
     await page.locator('.home-card').first().click();
