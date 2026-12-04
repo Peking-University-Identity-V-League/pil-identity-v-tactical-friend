@@ -1309,6 +1309,7 @@
   "ui.cipherAnalysis.deduce.layout.name": "Layout {valueSecondary}",
   "ui.cipherAnalysis.deduce.layout.title": "🗂️ All Layouts",
   "ui.cipherAnalysis.deduce.map.cipher.ariaLabel": "{name}, {stateText}",
+  "ui.moreSites.all": "All",
   "ui.moreSites.go": "Go",
   "ui.moreSites.note": "The Identity V community has produced many excellent fan-made tools. Though unaffiliated with this site, they are worth recommending. If they help you, following the creators on their own sites is the warmest response.",
   "ui.moreSites.recommended": "Recommended",

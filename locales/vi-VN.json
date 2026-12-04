@@ -1310,6 +1310,7 @@
   "ui.cipherAnalysis.deduce.layout.name": "Nhóm {valueSecondary}",
   "ui.cipherAnalysis.deduce.layout.title": "🗂️ Tất cả bố cục",
   "ui.cipherAnalysis.deduce.map.cipher.ariaLabel": "{name}, {stateText}",
+  "ui.moreSites.all": "Tất cả",
   "ui.moreSites.go": "Đến",
   "ui.moreSites.note": "Cộng đồng người chơi Identity V đã tạo ra nhiều công cụ tuyệt vời bằng tình yêu. Dù không liên kết với trang này, chúng vẫn đáng được giới thiệu. Nếu chúng giúp ích cho bạn, hãy ghé trang gốc theo dõi và cổ vũ — đó là sự đáp lại ấm áp nhất cho tác giả.",
   "ui.moreSites.recommended": "Đề xuất",

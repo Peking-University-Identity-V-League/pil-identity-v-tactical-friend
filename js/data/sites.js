@@ -16,6 +16,7 @@ export const DEFAULT_SITE = {
 export const MORE_SITE_CATEGORIES = [
   {
     id: 'pil',
+    group: 1,
     titleKey: 'ui.moreSites.category.pil.title',
     labelKey: 'ui.moreSites.category.pil.label',
     noteKey: 'ui.moreSites.category.pil.note',
@@ -52,6 +53,7 @@ export const MORE_SITE_CATEGORIES = [
   },
   {
     id: 'official',
+    group: 1,
     titleKey: 'ui.moreSites.category.official.title',
     labelKey: 'ui.moreSites.category.official.label',
     noteKey: 'ui.moreSites.category.official.note',
@@ -95,6 +97,7 @@ export const MORE_SITE_CATEGORIES = [
   },
   {
     id: 'data',
+    group: 1,
     titleKey: 'ui.moreSites.category.data.title',
     sites: [
       {
@@ -169,6 +172,7 @@ export const MORE_SITE_CATEGORIES = [
   },
     {
     id: 'competition',
+    group: 2,
     titleKey: 'ui.moreSites.category.competition.title',
     sites: [
       {
@@ -249,6 +253,7 @@ export const MORE_SITE_CATEGORIES = [
   },
   {
     id: 'match',
+    group: 2,
     titleKey: 'ui.moreSites.category.match.title',
     sites: [
       {
@@ -323,6 +328,7 @@ export const MORE_SITE_CATEGORIES = [
   },
   {
     id: 'banpick',
+    group: 2,
     titleKey: 'ui.moreSites.category.banpick.title',
     labelKey: 'ui.moreSites.category.banpick.label',
     noteKey: 'ui.moreSites.category.banpick.note',
@@ -380,6 +386,7 @@ export const MORE_SITE_CATEGORIES = [
   },
     {
     id: 'resource',
+    group: 3,
     titleKey: 'ui.moreSites.category.resource.title',
     sites: [
       {
@@ -480,6 +487,7 @@ export const MORE_SITE_CATEGORIES = [
   },
   {
     id: 'entertainment',
+    group: 3,
     titleKey: 'ui.moreSites.category.entertainment.title',
     sites: [
       {

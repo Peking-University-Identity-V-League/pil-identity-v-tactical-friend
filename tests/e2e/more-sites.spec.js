@@ -18,7 +18,9 @@ test('more sites highlights its tab and groups sites into four columns per deskt
   const titles = MORE_SITE_CATEGORIES.map(({ titleKey }) => labels[titleKey]);
   await expect(categories.locator('h2 .ded-sec-zh')).toHaveText(titles);
   const toolbar = page.locator('#appHeader .header-right > #moreSitesTools:has(+ #themeToggle)');
-  await expect(toolbar.locator('button')).toHaveText(MORE_SITE_CATEGORIES.map(({ labelKey, titleKey }) => labels[labelKey || titleKey]));
+  await expect(toolbar.locator('button')).toHaveText([
+    '全部', ...MORE_SITE_CATEGORIES.map(({ labelKey, titleKey }) => labels[labelKey || titleKey]),
+  ]);
   await expect(toolbar.locator('[aria-controls="more-sites-pil"]')).toHaveText('PIL');
   await expect(toolbar.locator('[aria-controls="more-sites-banpick"]')).toHaveText('禁选');
   const pil = page.locator('[data-site-category="pil"]');
@@ -46,11 +48,12 @@ test('more sites highlights its tab and groups sites into four columns per deskt
 
   await expect(categories.locator('summary')).toHaveCount(0);
   await expect(pil.locator('.site-grid')).toBeVisible();
-  await page.emulateMedia({ reducedMotion: 'reduce' });
   await toolbar.locator('[aria-controls="more-sites-match"]').click();
-  await expect.poll(() => page.locator('#more-sites-match').evaluate(panel =>
-    Math.round(panel.getBoundingClientRect().top - document.getElementById('appHeader').getBoundingClientRect().bottom)
-  )).toBe(12);
+  await expect(categories.filter({ visible: true })).toHaveCount(1);
+  await expect(matchGrid).toBeVisible();
+  expect(await matchGrid.evaluate(grid => getComputedStyle(grid).gridTemplateColumns.split(' ').length)).toBe(8);
+  await toolbar.getByRole('button', { name: '全部' }).click();
+  await expect(categories.filter({ visible: true })).toHaveCount(MORE_SITE_CATEGORIES.length);
 
   const toolkitUrl = 'https://website.homeworkkun.top';
   const toolkit = page.locator('[data-site-category="data"] .site-card').filter({
@@ -95,19 +98,20 @@ test('more sites highlights its tab and groups sites into four columns per deskt
   expect(await matchGrid.evaluate(grid => getComputedStyle(grid).gridTemplateColumns.split(' ').length)).toBe(3);
 });
 
-test('more sites places each category in the shorter column and returns to a single column on mobile', async ({ page }) => {
+test('more sites maintains reading order while continuing both columns between groups', async ({ page }) => {
   await tab(page, 'moreSites');
   const categories = page.locator('#moreSitesCategories');
   const geometry = () => categories.evaluate(container => {
     const { left, top, width, height } = container.getBoundingClientRect();
     const panels = [...container.children].map(panel => {
       const rect = panel.getBoundingClientRect();
-      return { left: rect.left - left, top: rect.top - top, height: rect.height };
+      return { id: panel.dataset.siteCategory, group: panel.dataset.siteGroup, left: rect.left - left, top: rect.top - top, height: rect.height };
     });
     return { panels, width, height, gap: parseFloat(getComputedStyle(container).rowGap) };
   });
   await expect.poll(async () => (await geometry()).panels[1].left).toBeGreaterThan(0);
   const { panels, width, height, gap } = await geometry();
+  expect(panels.map(panel => panel.group)).toEqual(['1', '1', '1', '2', '2', '2', '3', '3']);
   const columns = [0, 0];
   for (const panel of panels) {
     const column = columns[0] <= columns[1] ? 0 : 1;
@@ -115,6 +119,9 @@ test('more sites places each category in the shorter column and returns to a sin
     expect(panel.top).toBeCloseTo(columns[column], 1);
     columns[column] += panel.height + gap;
   }
+  const readingOrder = [...panels].sort((a, b) => a.top - b.top || a.left - b.left).map(panel => panel.id);
+  expect(readingOrder).toEqual(panels.map(panel => panel.id));
+  expect(readingOrder.indexOf('banpick')).toBeLessThan(readingOrder.indexOf('entertainment'));
   expect(height).toBeCloseTo(Math.max(...columns) - gap, 1);
 
   await page.setViewportSize({ width: 390, height: 900 });
@@ -125,6 +132,29 @@ test('more sites places each category in the shorter column and returns to a sin
     expect(panel.top).toBeCloseTo(top, 1);
     top += panel.height + mobile.gap;
   }
+});
+
+test('more sites restores the selected category filter across reloads', async ({ page }) => {
+  await tab(page, 'moreSites');
+  const all = page.locator('#moreSitesTools [data-site-filter="all"]');
+  const competition = page.locator('#moreSitesTools [data-site-filter="competition"]');
+  await expect(all).toHaveAttribute('aria-pressed', 'true');
+  await competition.click();
+  await tab(page, 'tactic');
+  await tab(page, 'moreSites');
+  await expect(competition).toHaveAttribute('aria-pressed', 'true');
+
+  await page.reload();
+  await page.locator('.home-card').first().click();
+  await tab(page, 'moreSites');
+  await expect(competition).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.more-sites-panel:visible')).toHaveAttribute('id', 'more-sites-competition');
+  await page.setViewportSize({ width: 390, height: 900 });
+  const grid = page.locator('#more-sites-competition .site-grid');
+  expect(await grid.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(3);
+  await all.click();
+  await expect(all).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.more-sites-panel:visible')).toHaveCount(MORE_SITE_CATEGORIES.length);
 });
 
 test('more sites aligns corresponding card fields when titles wrap', async ({ page }) => {

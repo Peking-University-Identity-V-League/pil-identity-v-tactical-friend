@@ -2,11 +2,17 @@ import { translate, translateEn } from './core/i18n.js';
 import { DEFAULT_SITE, MORE_SITE_CATEGORIES } from './data/sites.js';
 
 const CATEGORY_STORAGE_KEY = 'pil-more-sites-category';
+const FILTER_STORAGE_KEY = 'pil-more-sites-filter';
 const CATEGORY_GAP = 12;
 let lastCategory = null;
+let selectedFilter = 'all';
 let scrollTarget = null;
 let categoryObserver;
-try { lastCategory = localStorage.getItem(CATEGORY_STORAGE_KEY); } catch {}
+try {
+  lastCategory = localStorage.getItem(CATEGORY_STORAGE_KEY);
+  const savedFilter = localStorage.getItem(FILTER_STORAGE_KEY);
+  if (MORE_SITE_CATEGORIES.some(({ id }) => id === savedFilter)) selectedFilter = savedFilter;
+} catch {}
 
 // 「更多网站」界面：按 js/data/sites.js 的配置渲染网站卡片。
 function buildSiteCard(site, index, categoryId, assets) {
@@ -84,11 +90,12 @@ function buildSiteCard(site, index, categoryId, assets) {
   return card;
 }
 
-function buildCategory({ id, titleKey, noteKey, sites }, assets) {
+function buildCategory({ id, group, titleKey, noteKey, sites }, assets) {
   const panel = document.createElement('section');
   panel.className = 'ded-card more-sites-panel';
   panel.id = `more-sites-${id}`;
   panel.dataset.siteCategory = id;
+  panel.dataset.siteGroup = String(group);
   const title = document.createElement('h2');
   title.className = 'ded-sec-title';
   const localizedTitle = document.createElement('span');
@@ -112,23 +119,23 @@ function buildCategory({ id, titleKey, noteKey, sites }, assets) {
 }
 
 function layoutCategories(categories) {
-  if (!(categories.offsetWidth > 0)) return;
+  if (selectedFilter !== 'all' || !(categories.offsetWidth > 0)) return;
   const styles = getComputedStyle(categories);
   if (styles.getPropertyValue('--more-sites-columns').trim() !== '2') return;
 
-  // Keep DOM and keyboard order, while placing each panel below the shorter column.
+  // The next card takes the earliest available position in reading order.
   const gap = parseFloat(styles.rowGap);
   const width = categories.getBoundingClientRect().width;
   const panels = Array.from(categories.children);
   const panelHeights = panels.map(panel => panel.getBoundingClientRect().height);
-  const heights = [0, 0];
+  const columnHeights = [0, 0];
   panels.forEach((panel, index) => {
-    const column = heights[0] <= heights[1] ? 0 : 1;
-    panel.style.setProperty('--more-sites-top', `${heights[column]}px`);
+    const column = columnHeights[0] <= columnHeights[1] ? 0 : 1;
+    panel.style.setProperty('--more-sites-top', `${columnHeights[column]}px`);
     panel.style.setProperty('--more-sites-left', `${column * (width + gap) / 2}px`);
-    heights[column] += panelHeights[index] + gap;
+    columnHeights[column] += panelHeights[index] + gap;
   });
-  categories.style.setProperty('--more-sites-height', `${Math.max(0, Math.max(...heights) - gap)}px`);
+  categories.style.setProperty('--more-sites-height', `${Math.max(0, Math.max(...columnHeights) - gap)}px`);
 }
 
 function categoryScrollTop(panel, header) {
@@ -150,6 +157,7 @@ function scrollToCategory(panel, header, behavior) {
 }
 
 export function rememberMoreSitesPosition() {
+  if (selectedFilter !== 'all') return;
   if (!document.getElementById('moreSitesView')?.classList.contains('active')) return;
   const panels = document.getElementById('moreSitesCategories')?.children;
   const header = document.getElementById('appHeader');
@@ -177,6 +185,7 @@ export function rememberMoreSitesPosition() {
 }
 
 export function restoreMoreSitesPosition() {
+  if (selectedFilter !== 'all') return;
   const categories = document.getElementById('moreSitesCategories');
   if (categories) layoutCategories(categories);
   if (!lastCategory) return;
@@ -185,15 +194,33 @@ export function restoreMoreSitesPosition() {
   if (panel && header) scrollToCategory(panel, header, 'instant');
 }
 
-function buildCategoryButton(panel, { labelKey, titleKey }, header) {
+function applyFilter(categories, toolbar) {
+  categories.classList.toggle('is-filtered', selectedFilter !== 'all');
+  for (const panel of Array.from(categories.children)) {
+    panel.hidden = selectedFilter !== 'all' && panel.dataset.siteCategory !== selectedFilter;
+  }
+  for (const button of Array.from(toolbar.children)) {
+    const active = button.dataset.siteFilter === selectedFilter;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  }
+}
+
+function buildCategoryButton(id, labelKey, controls, categories, toolbar) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'tac-tool';
-  button.setAttribute('aria-controls', panel.id);
-  button.textContent = translate(labelKey?.trim() || titleKey);
+  button.dataset.siteFilter = id;
+  button.setAttribute('aria-controls', controls);
+  button.textContent = translate(labelKey);
   button.addEventListener('click', () => {
-    const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
-    scrollToCategory(panel, header, behavior);
+    if (id === selectedFilter) return;
+    rememberMoreSitesPosition();
+    selectedFilter = id;
+    try { localStorage.setItem(FILTER_STORAGE_KEY, id); } catch {}
+    applyFilter(categories, toolbar);
+    if (id === 'all') restoreMoreSitesPosition();
+    else window.scrollTo({ top: 0, behavior: 'instant' });
   });
   return button;
 }
@@ -205,15 +232,20 @@ export function renderMoreSites() {
   if (!categories || !toolbar || !header) return;
   const assetManifest = document.getElementById('pil-assets')?.textContent;
   const assets = typeof assetManifest === 'string' && assetManifest.trim() ? JSON.parse(assetManifest) : {};
-  const panels = MORE_SITE_CATEGORIES.map(category => buildCategory(category, assets));
+  const orderedCategories = [...MORE_SITE_CATEGORIES].sort((a, b) => a.group - b.group);
+  const panels = orderedCategories.map(category => buildCategory(category, assets));
   categories.replaceChildren(...panels);
   categoryObserver?.disconnect();
   categoryObserver = new ResizeObserver(() => layoutCategories(categories));
   categoryObserver.observe(categories);
   for (const panel of panels) categoryObserver.observe(panel);
+  toolbar.replaceChildren(
+    buildCategoryButton('all', 'ui.moreSites.all', categories.id, categories, toolbar),
+    ...orderedCategories.map(({ id, labelKey, titleKey }, index) =>
+      buildCategoryButton(id, labelKey?.trim() || titleKey, panels[index].id, categories, toolbar)),
+  );
+  applyFilter(categories, toolbar);
   layoutCategories(categories);
-  toolbar.replaceChildren(...MORE_SITE_CATEGORIES.map((category, index) =>
-    buildCategoryButton(panels[index], category, header)));
 }
 
 renderMoreSites();

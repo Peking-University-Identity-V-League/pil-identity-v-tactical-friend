@@ -2638,6 +2638,7 @@ details.ded-card[open] > summary .arrow { transform: rotate(90deg); }
   box-shadow: var(--shadow-lg);
 }
 .more-sites-panel > .ded-sec-title { margin: 0; }
+.more-sites-panel[hidden] { display: none; }
 .more-sites-note {
   margin: 12px 0 0;
   font-size: 12px;
@@ -2651,17 +2652,18 @@ details.ded-card[open] > summary .arrow { transform: rotate(90deg); }
   margin-top: 16px;
 }
 @media (min-width: 1024px) {
-  .more-sites-categories {
+  .more-sites-categories:not(.is-filtered) {
     --more-sites-columns: 2;
     position: relative;
     height: var(--more-sites-height, auto);
   }
-  .more-sites-panel {
+  .more-sites-categories:not(.is-filtered) > .more-sites-panel {
     position: absolute;
     top: var(--more-sites-top, 0px);
     left: var(--more-sites-left, 0px);
     width: calc((100% - var(--more-sites-gap)) / 2);
   }
+  .more-sites-categories.is-filtered .site-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
 }
 .site-card {
   display: grid;
