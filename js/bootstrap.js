@@ -29,7 +29,7 @@ async function startApplication() {
     clean.searchParams.delete('map');
     history.replaceState(history.state, '', clean);
   } else {
-    // 切换语言触发的整页刷新：恢复刷新前所在的地图与标签页
+    // 切换语言触发的整页刷新：恢复地图、标签页和工具栏选择
     let resume = null;
     try {
       resume = JSON.parse(sessionStorage.getItem(RESUME_VIEW_KEY) || 'null');
@@ -37,8 +37,10 @@ async function startApplication() {
     } catch { /* sessionStorage 不可用时静默跳过 */ }
     if (resume && Number.isInteger(resume.map) && resume.map >= 0 && resume.map <= 8) {
       const { enterMap, switchTab } = await import('./shell.js');
-      if (resume.analysisTool === 'region') S.cipherAnalysisTool = 'region';
-      enterMap(resume.map);
+      if (resume.analysisTool === 'region' || resume.analysisTool === 'deduce') {
+        S.cipherAnalysisTool = resume.analysisTool;
+      }
+      enterMap(resume.map, resume.tacticTool);
       if (resume.tab === 'cipherAnalysis') switchTab(resume.tab);
       else if (resume.tab === 'deduce' || resume.tab === 'region') switchTab('cipherAnalysis', resume.tab);
       else if (resume.tab === 'moreSites') switchTab('moreSites');
@@ -66,8 +68,13 @@ async function startApplication() {
         if (locale !== current) {
           if (!homeView.classList.contains('active')) {
             try {
-              sessionStorage.setItem(RESUME_VIEW_KEY,
-                JSON.stringify({ map: S.currentMapId, tab: S.currentTab, analysisTool: S.cipherAnalysisTool }));
+              const tacticTool = document.querySelector('#tacTopTools .active[data-tool]')?.dataset.tool;
+              sessionStorage.setItem(RESUME_VIEW_KEY, JSON.stringify({
+                map: S.currentMapId,
+                tab: S.currentTab,
+                analysisTool: S.cipherAnalysisTool,
+                tacticTool,
+              }));
             } catch { /* sessionStorage 不可用时放弃恢复 */ }
           }
           changeLocale(locale);

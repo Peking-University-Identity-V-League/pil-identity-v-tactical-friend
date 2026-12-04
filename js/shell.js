@@ -5,7 +5,7 @@ import { S } from './core/state.js';
 import { MAPS_DATA } from './data/maps.js';
 import { enterCipherAnalysis, prepareCipherAnalysisMap } from './cipher-analysis/index.js';
 import { enterTactic, tacResetTransient } from './core/tactic-loader.js';
-import './more-sites.js';
+import { rememberMoreSitesPosition, restoreMoreSitesPosition } from './more-sites.js';
 
 
 import { translate, translateEn } from './core/i18n.js';
@@ -20,20 +20,22 @@ export const HOME_TITLE = [translate("ui.title"), translateEn("ui.title")];
 
 
 export function showView(view) {
+  rememberMoreSitesPosition();
   [homeView, tacticView, cipherAnalysisView, moreSitesView]
     .forEach((v) => v.classList.toggle('active', v === view))
   window.scrollTo({ top: 0, behavior: 'instant' })
 }
 
 
-export function switchTab(tab, analysisTool) {
+export function switchTab(tab, tool) {
   if (tab !== 'tactic' && tab !== 'cipherAnalysis' && tab !== 'moreSites') return;
   S.currentTab = tab;
   showView(tab === 'cipherAnalysis' ? cipherAnalysisView
     : tab === 'moreSites' ? moreSitesView : tacticView);
-  if (tab === 'cipherAnalysis') enterCipherAnalysis(analysisTool);
-  else if (tab === 'tactic') enterTactic();
+  if (tab === 'cipherAnalysis') enterCipherAnalysis(tool);
+  else if (tab === 'tactic') enterTactic(tool);
   updateTabUi();
+  if (tab === 'moreSites') restoreMoreSitesPosition();
 }
 
 function selectMap(mapId) {
@@ -43,13 +45,13 @@ function selectMap(mapId) {
   restoreRegionSel(mapId);
 }
 
-export function enterMap(mapId) {
+export function enterMap(mapId, tacticTool) {
   if (!MAPS_DATA[mapId]) return;
   selectMap(mapId);
   backHomeBtn.style.display = 'flex';
   tabBar.style.display = 'flex';
   tacResetTransient();
-  switchTab('tactic');
+  switchTab('tactic', tacticTool);
   saveRegionSel();
 }
 

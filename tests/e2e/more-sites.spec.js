@@ -95,6 +95,27 @@ test('more sites highlights its tab and groups sites into six desktop columns', 
   expect(await matchGrid.evaluate(grid => getComputedStyle(grid).gridTemplateColumns.split(' ').length)).toBe(2);
 });
 
+test('more sites resumes the category reached by scrolling after switching tabs or reopening', async ({ page }) => {
+  await tab(page, 'moreSites');
+  const competition = page.locator('#more-sites-competition');
+  const gapBelowHeader = () => competition.evaluate(panel =>
+    Math.round(panel.getBoundingClientRect().top - document.getElementById('appHeader').getBoundingClientRect().bottom));
+
+  await competition.evaluate(panel => {
+    panel.scrollIntoView({ block: 'start', behavior: 'instant' });
+    window.scrollBy({ top: 150, behavior: 'instant' });
+  });
+  await expect.poll(gapBelowHeader).toBeLessThan(0);
+  await tab(page, 'tactic');
+  await tab(page, 'moreSites');
+  await expect.poll(gapBelowHeader).toBe(12);
+
+  await page.reload();
+  await page.locator('.home-card').first().click();
+  await tab(page, 'moreSites');
+  await expect.poll(gapBelowHeader).toBe(12);
+});
+
 test('more sites falls back for missing fields and images that fail to load', async ({ page }) => {
   const previewBody = readFileSync(new URL('../../assets/sites/site_default.webp', import.meta.url));
   await page.route(/\/assets\/sites\/site_pil_[23]\.(webp|jpg|png)$/, route => {

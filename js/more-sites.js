@@ -1,6 +1,11 @@
 import { translate, translateEn } from './core/i18n.js';
 import { DEFAULT_SITE, MORE_SITE_CATEGORIES } from './data/sites.js';
 
+const CATEGORY_STORAGE_KEY = 'pil-more-sites-category';
+const CATEGORY_GAP = 12;
+let lastCategory = null;
+try { lastCategory = localStorage.getItem(CATEGORY_STORAGE_KEY); } catch {}
+
 // 「更多网站」界面：按 js/data/sites.js 的配置渲染网站卡片。
 function buildSiteCard(site, index, categoryId, assets) {
   const stem = Number.isSafeInteger(site?.id) && site.id > 0 ? `site_${categoryId}_${site.id}` : null;
@@ -104,6 +109,39 @@ function buildCategory({ id, titleKey, noteKey, sites }, assets) {
   return panel;
 }
 
+function scrollToCategory(panel, header, behavior) {
+  const top = window.scrollY + panel.getBoundingClientRect().top - header.offsetHeight - CATEGORY_GAP;
+  window.scrollTo({ top, behavior });
+}
+
+export function rememberMoreSitesPosition() {
+  if (!document.getElementById('moreSitesView')?.classList.contains('active')) return;
+  const panels = document.getElementById('moreSitesCategories')?.children;
+  const header = document.getElementById('appHeader');
+  if (!panels?.length || !header) return;
+
+  let current = panels[0];
+  const cutoff = header.offsetHeight + CATEGORY_GAP + 1;
+  for (const panel of panels) {
+    if (panel.getBoundingClientRect().top > cutoff) break;
+    current = panel;
+  }
+  const scrollEnd = document.scrollingElement.scrollHeight - window.innerHeight;
+  if (scrollEnd > 0 && window.scrollY >= scrollEnd - 1) current = panels[panels.length - 1];
+
+  const category = current.dataset.siteCategory;
+  if (category === lastCategory) return;
+  lastCategory = category;
+  try { localStorage.setItem(CATEGORY_STORAGE_KEY, category); } catch {}
+}
+
+export function restoreMoreSitesPosition() {
+  if (!lastCategory) return;
+  const panel = document.getElementById(`more-sites-${lastCategory}`);
+  const header = document.getElementById('appHeader');
+  if (panel && header) scrollToCategory(panel, header, 'instant');
+}
+
 function buildCategoryButton(panel, { labelKey, titleKey }, header) {
   const button = document.createElement('button');
   button.type = 'button';
@@ -111,9 +149,8 @@ function buildCategoryButton(panel, { labelKey, titleKey }, header) {
   button.setAttribute('aria-controls', panel.id);
   button.textContent = translate(labelKey?.trim() || titleKey);
   button.addEventListener('click', () => {
-    const top = window.scrollY + panel.getBoundingClientRect().top - header.offsetHeight - 12;
     const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
-    window.scrollTo({ top, behavior });
+    scrollToCategory(panel, header, behavior);
   });
   return button;
 }
@@ -132,3 +169,5 @@ export function renderMoreSites() {
 }
 
 renderMoreSites();
+window.addEventListener('scroll', rememberMoreSitesPosition, { passive: true });
+window.addEventListener('pagehide', rememberMoreSitesPosition);
