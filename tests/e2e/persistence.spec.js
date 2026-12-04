@@ -1,5 +1,30 @@
 import { test, expect, read, waitForSave, tool, tab, pickRole, point, clickPoint, drag, reloadMap, switchMap } from './helpers.js';
 
+test('changing language preserves the selected tactic and cipher analysis tools', async ({ page }) => {
+  const tacticTool = page.locator('#tacTopTools [data-tool="deduce"]');
+  const regionTool = page.locator('[data-analysis-tool="region"]');
+  const changeLanguage = async (name, locale) => {
+    await page.locator('#footerLangBtn').click();
+    await page.getByRole('menuitem', { name, exact: true }).click();
+    await expect(page.locator('html')).toHaveAttribute('lang', locale);
+  };
+
+  await tool(page, 'deduce');
+  await changeLanguage('English', 'en-US');
+  await expect(tacticTool).toHaveClass(/active/);
+  await expect(tacticTool).toContainText('Deduce');
+  await expect(page.locator('#tacCarryCard')).toBeVisible();
+
+  await tab(page, 'region');
+  await changeLanguage('Tiếng Việt', 'vi-VN');
+  await expect(regionTool).toHaveAttribute('aria-pressed', 'true');
+  await expect(regionTool).toHaveText('Chọn khu vực');
+  await expect(page.locator('#selectView')).toBeVisible();
+
+  await tab(page, 'tactic');
+  await expect(tacticTool).toHaveClass(/active/);
+});
+
 test('drawing and deleting an arrow survive reload', async ({ page }) => {
   await tool(page, 'draw');
   await waitForSave(page);

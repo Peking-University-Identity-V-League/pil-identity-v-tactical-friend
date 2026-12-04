@@ -287,10 +287,19 @@ function renderTacCiphers() {
   });
 }
 
+function cipherSnapshotIndex(snapshot, combos) {
+  if (!snapshot) return -1;
+  const ids = new Set(snapshot);
+  return combos.findIndex(group => group.length === ids.size && group.every(id => ids.has(id)));
+}
+
 function switchTacCipher(step) {
-  delete tacBoard().cipherSnapshotIds;
-  const count = tacCipherCombos(MAPS_DATA[S.currentMapId]).length;
-  S.currentCipherIndex = (S.currentCipherIndex + step + count) % count;
+  const board = tacBoard();
+  const combos = tacCipherCombos(MAPS_DATA[S.currentMapId]);
+  const snapshotIndex = cipherSnapshotIndex(board.cipherSnapshotIds, combos);
+  const index = snapshotIndex === -1 ? S.currentCipherIndex : snapshotIndex;
+  delete board.cipherSnapshotIds;
+  S.currentCipherIndex = (index + step + combos.length) % combos.length;
   syncTacImage();
   saveRegionSel();
 }
@@ -300,10 +309,16 @@ function syncTacCipherCard() {
   if (!tacCipherCard) return;
   const map = MAPS_DATA[S.currentMapId];
   const combos = tacCipherCombos(map);
-  const count = combos.length;
   const snapshot = tacBoard().cipherSnapshotIds;
-  const text = snapshot ? translate("ui.replay.cipher.snapshotLayout")
-    : translate("ui.tac.display.cipher.layout", { index: S.currentCipherIndex + 1, count: count });
+  let count = combos.length;
+  let index = snapshot ? cipherSnapshotIndex(snapshot, combos) : S.currentCipherIndex;
+  const otherCombos = tacDisplay.cipherDuo ? map.cipherCombinations : map.cipherCombinationsDuoHunters;
+  if (index === -1 && otherCombos && otherCombos !== combos) {
+    index = cipherSnapshotIndex(snapshot, otherCombos);
+    count = otherCombos.length;
+  }
+  const text = index === -1 ? translate('ui.tac.display.cipher.unknownLayout')
+    : translate('ui.tac.display.cipher.layout', { index: index + 1, count });
   tacDispCipherText.textContent = text;
   tacCipherCardText.textContent = text;
   tacCipherCardShowEl.checked = !!tacDisplay.ciphers;

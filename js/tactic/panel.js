@@ -126,7 +126,7 @@ function updateTacPanel() {
   updateTacMeasureInfo();
 }
 
-function enterTactic() {
+function enterTactic(requestedTool) {
   tacMapTitle.textContent = MAPS_DATA[S.currentMapId].mapName;
   tacMapTitleEn.textContent = MAPS_DATA[S.currentMapId].mapNameEn;
   tacAnimStop(true);
@@ -136,6 +136,10 @@ function enterTactic() {
   setTacChainRoute(null);
   setTacSelMeasure(null);
   syncTacImage();
+  if (requestedTool && requestedTool !== tacTool && Array.from(document.querySelectorAll('#tacTopTools [data-tool]'))
+    .some((button) => button.dataset.tool === requestedTool)) {
+    setTacTool(requestedTool);
+  }
   renderTacBoard();
   syncReplayView(tacTool === 'replay');
 }

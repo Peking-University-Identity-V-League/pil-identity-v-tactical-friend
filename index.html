@@ -1588,8 +1588,9 @@ try {
         <p data-i18n="ui.replay.import.requiredFiles"></p>
         <p class="tac-replay-guide-files" data-i18n="ui.replay.import.requiredTree"></p>
         <p class="tac-replay-guide-try"><span data-i18n="ui.replay.import.noFile"></span>
-          <button type="button" class="tac-add-btn" id="tacReplayDemo" data-i18n="ui.replay.import.tryDemo"></button>
+          <button type="button" class="tac-add-btn" id="tacReplayDemo" aria-controls="tacReplayDemos" aria-expanded="false" data-i18n="ui.replay.import.tryDemo"></button>
         </p>
+        <fieldset id="tacReplayDemos" class="tac-replay-demos" aria-labelledby="tacReplayDemo" hidden></fieldset>
         <p id="tacReplayDemoStatus" role="status" hidden></p>
       </div>
     </div>

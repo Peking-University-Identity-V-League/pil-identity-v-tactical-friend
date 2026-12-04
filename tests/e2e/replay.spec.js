@@ -34,7 +34,7 @@ function pickle(value) {
 
 function files({ zoneSelection = true, attachments = false, cageEvents = [], swarm = false, backstep = false,
   eliminationEvents = [], foolsGoldMatch = false, props = false, hunterDashSkill = null, umbrellaAndMusicboxes = false,
-  sculptor = false, bloodyQueen = false, naiad = false } = {}) {
+  sculptor = false, bloodyQueen = false, naiad = false, projectionAndWarp = false } = {}) {
   const world = ([x, y]) => [(x - 630) / 0.786, 0, (640 - y) / 0.788];
   const spawn = zoneSelection ? [[550, 700], [150, 395], [288, 880], [422, 310], [906, 720]]
     : [[894, 974], [602, 266], [237, 401], [1018, 463], [352, 805]];
@@ -85,6 +85,17 @@ function files({ zoneSelection = true, attachments = false, cageEvents = [], swa
   const move = (time, uid, point) => [time, {
     key: 'sync_position_and_direction', uid, sync_position: true, position: world(point),
   }];
+  const warpArgs = { wormhole_id: 60, another_uid: 61, end_pos: world([790, 700]), target_dir: [1, 0, 0] };
+  const projectionAndWarpEvents = projectionAndWarp ? [
+    [1005.6, { et: 202, op: 1, uid: 1, params: { new_state_args: { skill_id: 8803 }, server_pos: world([550, 700]) } }],
+    [1005.6, { et: 54, opt: 8, uid: 1, skill_id: 8803, args: warpArgs }],
+    [1006.8, { et: 54, opt: 4, uid: 1, skill_id: 8803, args: warpArgs }],
+    [1005.8, { et: 11007, opt: 7, uid: 62, pos: world([300, 500]) }],
+    [1006.4, { et: 11007, opt: 15, uid: 62, position: world([420, 500]) }],
+    [1006.8, { et: 11007, opt: 10, uid: 62 }],
+    [1007.2, { et: 11007, opt: 7, uid: 62, pos: world([500, 500]) }],
+    [1008, { et: 11007, opt: 10, uid: 62 }],
+  ] : [];
   const attachmentEvents = attachments ? [
     state(1005.55, 1, 10, { catch_uid: 2 }),
     [1005.7, { et: 202, uid: 1, op: 1, state_id: 10 }],
@@ -274,7 +285,7 @@ function files({ zoneSelection = true, attachments = false, cageEvents = [], swa
         battle_event: [
           ...intro, ...moves, ...cipherEvents, ...gateEvents, ...attachmentEvents, ...cageEvents,
           ...swarmEvents, ...backstepEvents, ...eliminationEvents, ...foolsGoldEvents, ...propEvents, ...dashEvents, ...musicboxEvents,
-          ...graveyardEvents, ...statueEvents, ...mirrorEvents, ...harpoonEvents,
+          ...graveyardEvents, ...statueEvents, ...mirrorEvents, ...harpoonEvents, ...projectionAndWarpEvents,
         ]
           .sort((a, b) => a[0] - b[0]) }],
     },
@@ -471,6 +482,7 @@ test('replay folder import checks files, jumps to a cipher event and transfers s
   await expect(footer).toBeVisible();
   await expect(page.locator('.tac-token:visible')).toHaveCount(4);
   const placedCiphers = page.locator('#tacCipherCard .tac-cipher-row');
+  await expect(page.locator('#tacCipherCardText')).toHaveText(/^第 3 \/ \d+ 组$/);
   await expect(placedCiphers).toHaveCount(7);
   await expect(placedCiphers.locator('.tac-cipher-row-val')).toHaveText(['100%', '30%', '', '', '', '', '']);
   await expect(placedCiphers.first().locator('img')).toHaveAttribute('src', doneIcon);
@@ -510,7 +522,7 @@ test('legacy cipher positions import without a group and show non-zone spawns', 
   await page.locator('#tacReplayMatchCard').getByRole('button', { name: '将此刻置入战术面板' }).click();
   await expect(page.locator('.tac-token:visible')).toHaveCount(0);
   await expect(page.locator('#tacCipherCard .tac-cipher-row-val')).toHaveText(['100%', '30%', '', '', '', '', '']);
-  await expect(page.locator('#tacCipherCardText')).toHaveText('回放密码机布局');
+  await expect(page.locator('#tacCipherCardText')).toHaveText('未知组别');
 });
 
 test('replay tracks follow the hunter and chair, then return to independent movement', async ({ page }, testInfo) => {
@@ -980,6 +992,37 @@ for (const [title, skill] of [['Geisha dash', 1612], ['Geisha upgraded dash', 16
   });
 }
 
+test('replay shows reused Living Images and interpolates the hunter through Warp', async ({ page }, testInfo) => {
+  await tool(page, 'replay');
+  const folder = await writeReplayFolder(testInfo, 'projection-warp', files({ projectionAndWarp: true }));
+  await page.locator('#tacReplayFolder').setInputFiles(folder);
+  await page.locator('#tacReplayStart').click();
+  await expect(page.locator('#tacReplayTimeline')).toBeVisible();
+  const images = page.locator('.tac-replay-projectionLanternLivingImage');
+  const hunter = page.locator('.tac-replay-player[title$="ReplayPlayer1"]');
+  const seek = time => page.locator('#tacReplayScrub').evaluate((input, value) => {
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+  }, time);
+  const x = marker => marker.evaluate(el => parseFloat(el.style.left));
+
+  await seek('5.6');
+  await expect(images.first()).toBeHidden();
+  expect(await x(hunter)).toBeCloseTo(550 / 1247 * 100, 0);
+  await seek('6.2');
+  await expect(images.first()).toBeVisible();
+  expect(await x(images.first())).toBeCloseTo(380 / 1247 * 100, 0);
+  expect(await x(hunter)).toBeCloseTo(670 / 1247 * 100, 0);
+  await seek('6.8');
+  await expect(images.first()).toBeHidden();
+  expect(await x(hunter)).toBeCloseTo(790 / 1247 * 100, 0);
+  await seek('7.2');
+  await expect(images.last()).toBeVisible();
+  expect(await x(images.last())).toBeCloseTo(500 / 1247 * 100, 0);
+  await seek('8');
+  await expect(images.last()).toBeHidden();
+});
+
 test('airbag movement samples animate the investigator and another survivor', async ({ page }, testInfo) => {
   await tool(page, 'replay');
   await page.locator('#tacReplayFolder').setInputFiles(await writeReplayFolder(testInfo, 'airbag-push', files({ props: true })));
@@ -1110,7 +1153,7 @@ test('the Entomologist follows recorded swarm positions until she dismounts', as
   expect(await xAt('6')).toBeCloseTo(moving);
 });
 
-test('demo button imports the bundled reference replay', async ({ page }) => {
+test('demo picker imports the chosen bundled reference replay', async ({ page }) => {
   const requests = [];
   page.on('request', request => {
     const path = new URL(request.url()).pathname;
@@ -1118,7 +1161,7 @@ test('demo button imports the bundled reference replay', async ({ page }) => {
   });
   let finishDownload;
   const download = new Promise(resolve => { finishDownload = resolve; });
-  await page.route('**/replay_reference/replay_01.json', async route => {
+  await page.route('**/replay_reference/replay_04.json', async route => {
     await download;
     await route.continue();
   });
@@ -1126,18 +1169,25 @@ test('demo button imports the bundled reference replay', async ({ page }) => {
   await page.locator('#tacReplayHelp').click();
   const dialog = page.getByRole('dialog', { name: '导入须知' });
   const demo = dialog.getByRole('button', { name: '点我体验' });
+  const options = dialog.locator('#tacReplayDemos');
+  await expect(options).toBeHidden();
   await demo.click();
+  await expect(demo).toHaveAttribute('aria-expanded', 'true');
+  await expect(options.getByRole('button')).toHaveText(Array.from({ length: 8 }, (_, i) => `示例0${i + 1}`));
+  expect(requests).toEqual([]);
+  const demo04 = options.getByRole('button', { name: '示例04' });
+  await demo04.click();
   try {
-    await expect(dialog.getByRole('status')).toHaveText('导入中，请稍等……');
+    await expect(dialog.getByRole('status')).toHaveText('正在导入示例04，请稍等……');
     await expect(dialog.getByRole('status')).toBeVisible();
-    await expect(demo).toBeDisabled();
+    await expect(demo04).toBeDisabled();
   } finally {
     finishDownload();
   }
-  await expect(page.locator('#tacReplayPath')).toHaveValue('replay_reference/replay_01.json');
+  await expect(page.locator('#tacReplayPath')).toHaveValue('replay_reference/replay_04.json');
   await expect(dialog).toBeHidden();
   await expect(page.locator('#tacReplayTimeline')).toBeVisible({ timeout: 60000 });
-  expect(requests).toEqual(['/replay_reference/replay_01.json']);
+  expect(requests).toEqual(['/replay_reference/replay_04.json']);
   await expect(page.locator('#tacReplayCiphers li')).not.toHaveCount(0);
   const toyMerchant = page.locator('.tac-replay-player[title^="玩具商"]');
   const seekToPoint = async time => {
@@ -1201,4 +1251,7 @@ test('demo button imports the bundled reference replay', async ({ page }) => {
   await expect(trailLength).toBeDisabled();
   await expect(page.locator('.tac-replay-layer svg path[d]')).toHaveCount(0);
   await expect.poll(async () => (await read(page)).stored?.display?.replayTrail).toBe(false);
+  await page.locator('#tacReplayStart').click();
+  await expect.poll(() => requests).toEqual(Array(2).fill('/replay_reference/replay_04.json'));
+  await expect(page.locator('#tacReplayStart')).toBeEnabled();
 });

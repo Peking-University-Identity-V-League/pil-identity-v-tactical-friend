@@ -73,11 +73,18 @@ export async function prepareAssets(sourceRoot, commit, configRevision = 'local'
   for (const [folder, extension] of allowedExtensions) await copyDirectory(folder, [extension]);
   await copyDirectory(join('assets', 'sites'), ['.webp', '.jpg', '.jpeg', '.png'], true);
   await copyDirectory(join('assets', 'home-thumb'), ['.webp'], true);
-  try {
-    await copyAsset(join('replay_reference', 'replay_01.json'));
-  } catch (error) {
+  const replayDirectory = join(source, 'replay_reference');
+  const replayInfo = await lstat(replayDirectory).catch(error => {
     if (error.code !== 'ENOENT') throw error;
-    await copyDirectory('replay_reference', ['.json'], true);
+    return null;
+  });
+  if (replayInfo) {
+    if (!replayInfo.isDirectory()) throw new Error('Invalid asset directory: replay_reference');
+    const bundledReplays = (await readdir(replayDirectory)).filter(name => /^replay_\d{2}\.json$/.test(name)).sort();
+    for (const name of bundledReplays) await copyAsset(join('replay_reference', name));
+    if (!bundledReplays.length) {
+      await copyDirectory('replay_reference', ['.json'], true);
+    }
   }
   const htmlPath = join(output, 'index.html');
   let html = await readFile(htmlPath, 'utf8');
