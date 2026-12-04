@@ -1531,16 +1531,16 @@ html[lang="vi-VN"] .coord-pair .coord-value {
   color: #fff;
   box-shadow: 0 0 12px rgba(251, 114, 153, 0.4);
 }
-/* 页脚在较窄视口（含手机横屏 769–1024px）改为纵向堆叠，
+/* 未缩放的窄视口页脚改为纵向堆叠，
    否则绝对定位的 赞助/联系我们 会与居中的长品牌英文行重叠 */
 @media (max-width: 1024px) {
   .footer { padding-left: 12px; padding-right: 12px; }
-  .footer-lang {
+  :root:not(:where(.mobile-landscape-scaled)) .footer-lang {
     position: static;
     transform: none;
     margin-bottom: 10px;
   }
-  .footer-contact {
+  :root:not(:where(.mobile-landscape-scaled)) .footer-contact {
     position: static;
     transform: none;
     justify-content: center;
@@ -5152,6 +5152,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
 }
 .mobile-landscape-scaled .header-nav { flex: none; flex-wrap: nowrap; }
 .mobile-landscape-scaled .header :is(.tab-btn, .tac-tool) { min-height: 0; }
+.mobile-landscape-scaled .footer-lang { left: calc(var(--nav-left) + var(--safe-l) / var(--landscape-scale)); }
+.mobile-landscape-scaled .footer-contact { right: calc(var(--nav-left) + var(--safe-r) / var(--landscape-scale)); }
 
 /* ---- 选椅看范围（挂人范围近似） ---- */
 #tacCarryCard .tac-carry-pick,

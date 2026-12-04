@@ -102,6 +102,10 @@ test.describe('landscape layout', () => {
     await page.locator('.home-card').first().click();
     const tactic = page.locator('#tacticView');
     const workspace = tactic.locator('.content-grid');
+    const footer = page.locator('.footer');
+    const footerLanguage = footer.locator('.footer-lang');
+    const footerBrand = footer.locator('.footer-center');
+    const footerContact = footer.locator('.footer-contact');
     await expect(tactic).toHaveClass(/tac-scaled/);
     await expect(page.locator('#tacMapTitleEn')).toBeVisible();
     for (const [width, height] of [[844, 390], [667, 375]]) {
@@ -124,16 +128,32 @@ test.describe('landscape layout', () => {
       expect(layout.scrollWidth).toBeLessThanOrEqual(width + 1);
       const header = page.locator('#appHeader');
       await expect(header).toHaveCSS('zoom', String(layout.zoom));
-      await expect(page.locator('.footer')).toHaveCSS('zoom', String(layout.zoom));
+      await expect(footer).toHaveCSS('zoom', String(layout.zoom));
       await expect(header).toHaveCSS('flex-wrap', 'nowrap');
       await expect(header.locator('#themeToggle')).toBeVisible();
       expect((await header.boundingBox()).height).toBeLessThan(46);
+      await expect(footerLanguage).toHaveCSS('position', 'absolute');
+      await expect(footerContact).toHaveCSS('position', 'absolute');
+      const language = await footerLanguage.boundingBox();
+      const brand = await footerBrand.locator('.footer-line-pil').evaluate(line => {
+        const range = document.createRange();
+        range.selectNodeContents(line);
+        const { left, right } = range.getBoundingClientRect();
+        return { left, right };
+      });
+      const center = await footerBrand.boundingBox();
+      const contact = await footerContact.boundingBox();
+      expect(language.y + language.height / 2).toBeCloseTo(center.y + center.height / 2, 0);
+      expect(contact.y + contact.height / 2).toBeCloseTo(center.y + center.height / 2, 0);
+      expect(language.x + language.width).toBeLessThan(brand.left);
+      expect(contact.x).toBeGreaterThan(brand.right);
     }
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(tactic).not.toHaveClass(/tac-scaled/);
     await expect(workspace).toHaveCSS('zoom', '1');
     await expect(page.locator('#appHeader')).toHaveCSS('zoom', '1');
     await expect(page.locator('.footer #themeToggle')).toBeVisible();
+    await expect(footerLanguage).toHaveCSS('position', 'static');
     expect((await workspace.boundingBox()).width).toBeLessThan(390);
   });
 
