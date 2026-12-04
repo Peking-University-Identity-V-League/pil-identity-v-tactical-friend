@@ -309,6 +309,66 @@ function createSurvivorRushReader(isUid, isPosition, lastPosition) {
   };
 }
 
+function createMemoryFragmentMovementReader(isUid, isPosition, lastPosition) {
+  const pushes = new Map();
+  return (event, time, record) => {
+    const { et, op, uid, params, key, extra_info: info } = event;
+    if (!isUid(uid)) return;
+    if (et === 202 && op === 1 && params?.new_state_args?.src_mf_type === 55) {
+      // The movement component is shared by other skills. Only follow a push started by a page.
+      pushes.set(uid, { time, pos: params.server_pos, motion: null });
+      return;
+    }
+    if (et !== 511) return;
+    const push = pushes.get(uid);
+    if (!push) return;
+    if (key === 'activate_component') {
+      if (time - push.time > 0.25 || !isUid(info?.motion_id)) {
+        pushes.delete(uid);
+        return;
+      }
+      push.motion = info.motion_id;
+      const pos = isPosition(push.pos) ? push.pos : lastPosition(uid);
+      record(time, uid, pos, 4, null, { keep: true });
+    } else if (key === 'sync_move_position' && push.motion !== null && Array.isArray(info?.entries)
+        && info.entries.some(entry => entry?.motion_id === push.motion)) {
+      record(time, uid, info.pos, 4, null, { keep: true, gap: false });
+    } else if (key === 'inactivate_component' && push.motion !== null && info?.motion_id === push.motion) {
+      record(time, uid, info.pos, 4, null, { keep: true, gap: false });
+      pushes.delete(uid);
+    }
+  };
+}
+
+function createWarpMovementReader(isUid, isPosition, lastPosition) {
+  const departures = new Map();
+  const crossings = new Map();
+  return (event, time, record) => {
+    const { et, op, opt, uid, skill_id: skill, args, params } = event;
+    if (!isUid(uid)) return;
+    if (et === 202 && op === 1 && params?.new_state_args?.skill_id === 8803 && isPosition(params.server_pos)) {
+      departures.set(uid, { time, pos: params.server_pos });
+    }
+    if (et !== 54 || skill !== 8803) return;
+    if (opt === 8 && args?.will_cast !== false && isUid(args?.wormhole_id) && isUid(args?.another_uid)) {
+      const departure = departures.get(uid);
+      departures.delete(uid);
+      const pos = departure && Math.abs(time - departure.time) <= 0.05 ? departure.pos : lastPosition(uid);
+      if (!isPosition(pos)) return;
+      crossings.set(uid, { time, entrance: args.wormhole_id, exit: args.another_uid });
+      record(time, uid, pos, 4, null, { keep: true });
+    } else if (opt === 4 || opt === 5) {
+      const crossing = crossings.get(uid);
+      crossings.delete(uid);
+      if (opt === 4 && crossing && time > crossing.time
+          && args?.wormhole_id === crossing.entrance && args?.another_uid === crossing.exit) {
+        // Use the recorded travel interval even when no ordinary movement packets arrive in transit.
+        record(time, uid, args.end_pos, 4, worldDirection(args.target_dir), { keep: true, gap: false });
+      }
+    }
+  };
+}
+
 export function createRoleMovementReader(isUid, isPosition, lastPosition) {
   const swarmRiders = new Map();
   const cueistTrackOwners = new Map();
@@ -320,7 +380,11 @@ export function createRoleMovementReader(isUid, isPosition, lastPosition) {
   const readQueenBeeDash = createQueenBeeDashReader(isPosition);
   const readDiscipleDash = createDiscipleDashReader(isPosition, lastPosition);
   const readSurvivorRush = createSurvivorRushReader(isUid, isPosition, lastPosition);
+  const readWarpMovement = createWarpMovementReader(isUid, isPosition, lastPosition);
+  const readMemoryFragmentMovement = createMemoryFragmentMovementReader(isUid, isPosition, lastPosition);
   return (event, time, record) => {
+    readWarpMovement(event, time, record);
+    readMemoryFragmentMovement(event, time, record);
     readAirbagMovement(event, time, record);
     readNaiadDash(event, time, record);
     readQueenBeeDash(event, time, record);
@@ -440,6 +504,7 @@ function projectMirrorAxis(project, time, direction) {
 export function createRoleObjectRecorder(isUid, isPosition) {
   const objects = new Map();
   const warpsByComponent = new Map();
+  const livingImages = new Map();
   const thrownPickaxes = new Set();
   const magnetsByComponent = new Map();
   const latestMagnetByController = new Map();
@@ -510,6 +575,25 @@ export function createRoleObjectRecorder(isUid, isPosition) {
       create('warp', far, time, { end: endTime, warpPeerUid: aside.uid });
       create('warp', aside, time, { end: endTime });
       warpsByComponent.set(component, [far.uid, aside.uid]);
+    }
+  }
+  function readLivingImage(event, time) {
+    const { uid, opt, pos } = event;
+    if (!isUid(uid)) return;
+    const type = 'projectionLanternLivingImage';
+    const current = livingImages.get(uid);
+    if (opt === 7 && isPosition(pos)) {
+      const key = `livingImage:${uid}:${time}`;
+      if (key === current) return;
+      if (current !== undefined) end(type, current, time);
+      // The same puppet UID is reused for later casts.
+      create(type, { uid, pos }, time, {}, key);
+      livingImages.set(uid, key);
+    } else if (opt === 15 || opt === 9) {
+      move(active(type, current, time), event.position ?? event.anim_trace_info?.at(-1)?.pos, time);
+    } else if (opt === 10) {
+      end(type, current, time);
+      livingImages.delete(uid);
     }
   }
   function readMagnet(component, packet, time) {
@@ -984,6 +1068,10 @@ export function createRoleObjectRecorder(isUid, isPosition) {
     },
     read(event, time) {
       const { et, opt, op, info } = event;
+      if (et === 11007) {
+        readLivingImage(event, time);
+        return;
+      }
       readFollowers(event, time);
       readQueenBeeSwarm(event, time);
       readDiscipleObjects(event, time);
@@ -1024,6 +1112,10 @@ export function createRoleObjectRecorder(isUid, isPosition) {
       if (et === 10999) {
         const { func, args, id } = event.data ?? {};
         const arg = args?.[0];
+        if (func === 'handle_girl_event' && arg?.key === 'create_page' && arg.info?.unit_type === 425) {
+          create('memoryFragment', arg.info, time);
+          return;
+        }
         if (func === 'handle_wormhole_event') {
           readWarp(id, arg, time);
           return;
@@ -1073,7 +1165,8 @@ export function createRoleObjectRecorder(isUid, isPosition) {
       }
       if (et === 1055) {
         const type = objects.get(event.destroy_uid)?.type;
-        if (type === 'sculpture' || type === 'sculptureOfNobility' || type === 'hieroglyphicGraveyard') {
+        if (type === 'sculpture' || type === 'sculptureOfNobility' || type === 'hieroglyphicGraveyard'
+            || type === 'memoryFragment') {
           end(type, event.destroy_uid, time);
         }
         return;

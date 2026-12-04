@@ -198,7 +198,9 @@ function elapsedTime(replay, at) {
   return Math.round((at - replay.playbackStart) * 1000) / 1000;
 }
 
-const interpolatedRoleObjects = new Set(['cueBall', 'swarmOfInsects', 'sculpture', 'sculptureOfNobility', 'freezingFog']);
+const interpolatedRoleObjects = new Set([
+  'cueBall', 'swarmOfInsects', 'sculpture', 'sculptureOfNobility', 'freezingFog', 'projectionLanternLivingImage',
+]);
 
 function floorIndex(points, target, timestamp = point => point[0]) {
   let lo = 0, hi = points.length;
