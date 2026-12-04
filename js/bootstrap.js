@@ -143,8 +143,16 @@ function bindLandscapeLayout() {
   const landscape = window.matchMedia('(orientation: landscape) and (max-height: 500px) and (pointer: coarse)');
   const root = document.documentElement;
   const container = document.querySelector('.main-container');
+  const workspace = tacticView.querySelector('.tac-workspace');
+  const grid = workspace.querySelector('.content-grid');
   const desktopWidth = 1440;
   root.style.setProperty('--tac-desktop-width', `${desktopWidth}px`);
+  // 用变换缩放交互区，使触点和地图边界都使用视口坐标；外层按缩放后的高度占位。
+  const fitHeight = () => {
+    if (tacticView.classList.contains('tac-scaled')) {
+      workspace.style.setProperty('--tac-workspace-height', `${grid.getBoundingClientRect().height}px`);
+    }
+  };
   const fit = () => {
     const style = getComputedStyle(container);
     const width = container.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
@@ -152,8 +160,10 @@ function bindLandscapeLayout() {
     if (scaled) root.style.setProperty('--landscape-scale', String(Math.floor(width / desktopWidth * 10000) / 10000));
     root.classList.toggle('mobile-landscape-scaled', scaled);
     tacticView.classList.toggle('tac-scaled', scaled);
+    fitHeight();
   };
   new ResizeObserver(fit).observe(container);
+  new ResizeObserver(fitHeight).observe(grid);
   landscape.addEventListener('change', fit);
   fit();
 }

@@ -5132,9 +5132,14 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
   .toast-message { max-width: 70vw; }
 }
 
-.tactic-view.tac-scaled > .content-grid {
+.tac-scaled > .tac-workspace {
+  height: var(--tac-workspace-height);
+  overflow: clip;
+}
+.tac-scaled > .tac-workspace > .content-grid {
   width: var(--tac-desktop-width);
-  zoom: var(--landscape-scale);
+  transform: scale(var(--landscape-scale));
+  transform-origin: top left;
   grid-template-columns: minmax(0, 1fr) minmax(440px, 600px);
   gap: 16px;
 }

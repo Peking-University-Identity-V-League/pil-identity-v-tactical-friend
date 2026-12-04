@@ -115,7 +115,7 @@ test.describe('landscape layout', () => {
       const layout = await workspace.evaluate(el => ({
         width: el.offsetWidth,
         columns: getComputedStyle(el).gridTemplateColumns.split(' ').map(parseFloat),
-        zoom: Number(getComputedStyle(el).zoom),
+        scale: el.getBoundingClientRect().width / el.offsetWidth,
         right: el.getBoundingClientRect().right,
         scrollWidth: document.documentElement.scrollWidth,
       }));
@@ -123,12 +123,14 @@ test.describe('landscape layout', () => {
       expect(layout.columns).toHaveLength(2);
       expect(layout.columns[0]).toBeCloseTo(824, 0);
       expect(layout.columns[1]).toBeCloseTo(600, 0);
-      expect(layout.zoom).toBeCloseTo((width - 20) / 1440, 2);
+      expect(layout.scale).toBeCloseTo((width - 20) / 1440, 2);
       expect(layout.right).toBeLessThanOrEqual(width);
       expect(layout.scrollWidth).toBeLessThanOrEqual(width + 1);
       const header = page.locator('#appHeader');
-      await expect(header).toHaveCSS('zoom', String(layout.zoom));
-      await expect(footer).toHaveCSS('zoom', String(layout.zoom));
+      for (const bar of [header, footer]) {
+        const zoom = await bar.evaluate(el => Number(getComputedStyle(el).zoom));
+        expect(zoom).toBeCloseTo(layout.scale, 4);
+      }
       await expect(header).toHaveCSS('flex-wrap', 'nowrap');
       await expect(header.locator('#themeToggle')).toBeVisible();
       expect((await header.boundingBox()).height).toBeLessThan(46);
@@ -150,11 +152,32 @@ test.describe('landscape layout', () => {
     }
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(tactic).not.toHaveClass(/tac-scaled/);
-    await expect(workspace).toHaveCSS('zoom', '1');
+    await expect(workspace).toHaveCSS('transform', 'none');
     await expect(page.locator('#appHeader')).toHaveCSS('zoom', '1');
     await expect(page.locator('.footer #themeToggle')).toBeVisible();
     await expect(footerLanguage).toHaveCSS('position', 'static');
     expect((await workspace.boundingBox()).width).toBeLessThan(390);
+  });
+
+  test('landscape: touch places roles at different map heights after scrolling', async ({ page }) => {
+    await page.goto('/');
+    await page.locator('.home-card').first().click();
+    await expect(page.locator('#tacticView')).toHaveClass(/tac-scaled/);
+    await page.locator('#tacTopTools [data-tool="roles"]').tap();
+    const map = page.locator('#tacMapWrap');
+    for (const [role, fraction, scrollTop] of [['doctor', 0.27, 0], ['lawyer', 0.77, 160]]) {
+      await page.locator(`.tac-role[data-role="${role}"]`).tap();
+      await page.evaluate(top => window.scrollTo({ top, behavior: 'instant' }), scrollTop);
+      const bounds = await map.boundingBox();
+      const x = bounds.x + bounds.width * 0.38;
+      const y = bounds.y + bounds.height * fraction;
+      await page.touchscreen.tap(x, y);
+      const token = map.locator(`.tac-token[data-role="${role}"]`);
+      await expect(token).toBeVisible();
+      const placed = await token.boundingBox();
+      expect(Math.abs(placed.x + placed.width / 2 - x)).toBeLessThan(2);
+      expect(Math.abs(placed.y + placed.height / 2 - y)).toBeLessThan(2);
+    }
   });
 
   test('landscape: map hit testing, dragging, zoom and fixed timelines work at workspace scale', async ({ page }, testInfo) => {
@@ -173,11 +196,13 @@ test.describe('landscape layout', () => {
       return [x, y];
     });
     await tool('roles');
-    await page.locator('.tac-role[data-role="doctor"]').click();
+    await page.locator('.tac-role[data-role="doctor"]').tap();
     const from = await spot(0.25, 0.25);
     await page.touchscreen.tap(from.x, from.y);
     await expect(page.locator('.tac-token')).toHaveCount(1);
-    expect((await point())[0]).toBeCloseTo(0.25, 2);
+    const [placedX, placedY] = await point();
+    expect(placedX).toBeCloseTo(0.25, 2);
+    expect(placedY).toBeCloseTo(0.25, 2);
     await tool('select');
     const to = await spot(0.5, 0.3);
     await page.mouse.move(from.x, from.y);
