@@ -147,6 +147,13 @@ export const MORE_SITE_CATEGORIES = [
         time: '2026-11-12',
       },
       {
+        id: 8,
+        recommend: true,
+        url: 'https://niuge-jicd.netlify.app',
+        source: 'https://v.douyin.com/kk929eZGyb0',
+        time: '2026-11-11',
+      },
+      {
         id: 10,
         url: 'https://website.homeworkkun.top/WIKI/%E5%9C%B0%E5%9B%BE',
         source: 'https://website.homeworkkun.top',
@@ -221,13 +228,19 @@ export const MORE_SITE_CATEGORIES = [
         time: '2026-04-20',
       }, 
       {
-        id: 51,
+        id: 52,
         url: 'https://www.bilibili.com/video/BV1fYXvBwE9e',
         source: 'https://www.bilibili.com/video/BV1fYXvBwE9e',
         time: '2026-03-30',
       }, 
       {
-        id: 52,
+        id: 53,
+        url: 'https://v.douyin.com/Ke7mDPmwXms',
+        source: 'https://v.douyin.com/Ke7mDPmwXms',
+        time: '2026-10-17',
+      }, 
+      {
+        id: 54,
         url: 'https://xmx419.cn',
         source: 'https://www.bilibili.com/video/BV1Z2sN6kEvX',
         time: '2026-11-16',
@@ -478,9 +491,21 @@ export const MORE_SITE_CATEGORIES = [
       },
       {
         id: 2,
+        url: 'https://niuge-idv-draw.netlify.app',
+        source: 'https://v.douyin.com/6U6R-bGW1Iw',
+        time: '2026-11-09',
+      },
+      {
+        id: 5,
         url: 'https://www.bilibili.com/toy/dwrgck',
         source: 'https://www.bilibili.com/video/BV18T1MzzEoY',
         time: '2026-11-28',
+      },
+      {
+        id: 61,
+        url: 'https://xhslink.cn/o/ASmdAl4ZP1J',
+        source: 'https://xhslink.cn/o/ASmdAl4ZP1J',
+        time: '2026-11-22',
       },
       {
         id: 11,
@@ -555,12 +580,6 @@ export const MORE_SITE_CATEGORIES = [
         url: 'https://xhslink.cn/o/5syrmsgIvbb',
         source: 'https://xhslink.cn/o/5syrmsgIvbb',
         time: '2026-11-19',
-      },
-      {
-        id: 61,
-        url: 'https://xhslink.cn/o/ASmdAl4ZP1J',
-        source: 'https://xhslink.cn/o/ASmdAl4ZP1J',
-        time: '2026-11-22',
       },
     ],
   },
