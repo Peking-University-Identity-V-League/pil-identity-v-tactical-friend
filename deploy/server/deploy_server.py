@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """Loopback-only, component-scoped static release upload service."""
-import hashlib
 import hmac
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
 import threading
-import receive as receiver_module
 from receive import DeployError, MAX_ARCHIVE, TACTICAL_ARCHIVE, receive
+
+
+RECEIVER_PROTOCOL = '1'
+# Keep the preceding SHA-based deployment client working during the rollout.
+LEGACY_RECEIVER_SHA = 'efb537b258cd68e9daed59cdfb3ac3079ac8715be382169d8bc7e69865f0ed7b'
 
 
 class LimitedReader:
@@ -30,7 +33,6 @@ class DeployServer(ThreadingHTTPServer):
     def __init__(self, address, tokens, root):
         super().__init__(address, Handler)
         self.tokens, self.root = tokens, root
-        self.receiver_sha = hashlib.sha256(Path(receiver_module.__file__).read_bytes()).hexdigest()
         self.slots = threading.BoundedSemaphore(2)
 
 
@@ -63,9 +65,12 @@ class Handler(BaseHTTPRequestHandler):
             length = int(self.headers.get('Content-Length', '0'))
         except ValueError:
             length = 0
-        receiver_sha = self.headers.get('X-PIL-Receiver-SHA256')
-        if component == 'tactical' and receiver_sha is not None:
-            if receiver_sha != self.server.receiver_sha:
+        receiver_protocol = self.headers.get('X-PIL-Receiver-Protocol')
+        legacy_sha = self.headers.get('X-PIL-Receiver-SHA256')
+        if component == 'tactical' and (receiver_protocol is not None or legacy_sha is not None):
+            compatible = (receiver_protocol == RECEIVER_PROTOCOL if receiver_protocol is not None
+                          else legacy_sha == LEGACY_RECEIVER_SHA)
+            if not compatible:
                 self.reply(409, {'ok': False, 'error': 'receiver-version-mismatch'})
                 return
             if self.headers.get('Content-Length') == '0' and not self.headers.get('Transfer-Encoding'):

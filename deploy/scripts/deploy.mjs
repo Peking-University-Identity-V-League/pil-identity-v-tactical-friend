@@ -1,5 +1,4 @@
 import { spawnSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import { appendFile, mkdtemp, readFile, rm, stat } from 'node:fs/promises';
 import { createReadStream } from 'node:fs';
 import { get, request as httpsRequest } from 'node:https';
@@ -7,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+const receiverProtocol = '1';
 const sha = value => typeof value === 'string' && /^[a-f0-9]{40}$/.test(value);
 export function requireMapWasmPolicy(value) {
   // Browsers intersect multiple CSP headers; Node joins them with commas.
@@ -62,7 +62,7 @@ function remoteMetadata(host, path) {
   });
 }
 
-function verifyReceiverVersion(host, headers) {
+function verifyReceiverProtocol(host, headers) {
   return new Promise((resolve, reject) => {
     const request = httpsRequest({
       hostname: host,
@@ -75,10 +75,10 @@ function verifyReceiverVersion(host, headers) {
       response.resume();
       if (response.statusCode === 200) resolve();
       else if ([409, 413].includes(response.statusCode)) {
-        reject(new Error('CST receiver differs from this checkout or lacks the version check. Install deploy/server/receive.py and deploy/server/deploy_server.py from this checkout and restart pkuidv-deploy before publishing.'));
-      } else reject(new Error('CST receiver version check failed (HTTP ' + response.statusCode + ').'));
+        reject(new Error('CST does not support this release protocol. Install compatible deploy/server/receive.py and deploy/server/deploy_server.py and restart pkuidv-deploy before publishing.'));
+      } else reject(new Error('CST receiver protocol check failed (HTTP ' + response.statusCode + ').'));
     });
-    request.on('error', () => reject(new Error('CST receiver version check failed (network error).')));
+    request.on('error', () => reject(new Error('CST receiver protocol check failed (network error).')));
     request.end();
   });
 }
@@ -90,13 +90,12 @@ export async function deploy() {
   if (!/^[a-z0-9][a-z0-9.-]*$/i.test(host || '') || !/^[A-Za-z0-9_-]{40,128}$/.test(token || '')) {
     throw new Error('CST deployment credentials are missing or invalid.');
   }
-  const receiver = await readFile(new URL('../server/receive.py', import.meta.url));
   const headers = {
     Host: 'pkuidv.com',
     Authorization: 'Bearer ' + token,
-    'X-PIL-Receiver-SHA256': createHash('sha256').update(receiver).digest('hex'),
+    'X-PIL-Receiver-Protocol': receiverProtocol,
   };
-  await verifyReceiverVersion(host, headers);
+  await verifyReceiverProtocol(host, headers);
   const mapSource = JSON.parse(await readFile(new URL('../../maps-3d/__release.json', import.meta.url), 'utf8'));
   // A static-release upload cannot change Nginx. Refuse activation while the
   // existing map policy would block the new engine, preserving the live release.

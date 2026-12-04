@@ -7,7 +7,7 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def package(commit='a'*40, content=b'export const value=1;', tamper=None, maps=False, changed_map=False, extra=None, raw_images=()):
+def package(commit='a'*40, content=b'export const value=1;', tamper=None, maps=False, changed_map=False, extra=None, encodings_by_file=None, map_scenes=10):
     hashes = {'js/bootstrap.js': sha(content)}
     policy = 'c'*64
     version = sha(json.dumps({'policy': policy, 'files': hashes}, separators=(',', ':')).encode())
@@ -15,7 +15,7 @@ def package(commit='a'*40, content=b'export const value=1;', tamper=None, maps=F
     metadata = {'source_commit': commit, 'config_revision': commit, 'asset_version': version, 'asset_files': hashes, 'asset_urls': {'js/bootstrap.js': base + 'js/bootstrap.js'}, 'asset_format': 'per-file', 'policy_version': policy}
     map_hashes = {}
     if maps:
-        for name in ['__release.json','board-calibration.json','camera-controls.js','handoff-protocol.js','index.html','pil-handoff.css','pil-handoff.js','roaming-controller.js'] + [f'map{i}.html' for i in range(10)]:
+        for name in ['__release.json','board-calibration.json','camera-controls.js','handoff-protocol.js','index.html','pil-handoff.css','pil-handoff.js','roaming-controller.js'] + [f'map{i}.html' for i in range(map_scenes)]:
             data = (name + (' changed' if changed_map and name == 'map0.html' else '')).encode()
             checksum = sha(data)
             map_hashes[name] = checksum
@@ -35,7 +35,7 @@ def package(commit='a'*40, content=b'export const value=1;', tamper=None, maps=F
     for name, data in raw.items():
         files[name] = data
         encodings = {}
-        for enc in (() if name in raw_images else ('gz', 'br')):
+        for enc in (encodings_by_file or {}).get(name, ('gz', 'br')):
             # The receiver verifies the declared sidecar hash; Node package
             # validation separately performs real gzip and Brotli round trips.
             compressed = gzip.compress(data, mtime=0)
@@ -82,20 +82,44 @@ class ClientAssetTests(unittest.TestCase):
                 with self.assertRaises(DeployError): receive('tactical', package('b'*40, tamper=tamper)[0], root)
                 self.assertEqual((root/'tactical/current').resolve(), current)
 
-    def test_site_images_can_be_published_without_compressed_sidecars(self):
-        names = ('assets/sites/site_example.webp', 'assets/home-thumb/0.webp')
-        images = dict.fromkeys(names, b'webp fixture')
+    def test_sidecars_are_optional_but_must_match_the_inventory(self):
+        image = 'assets/sites/site_example.webp'
+        encodings = {image: (), 'index.html': ('gz',)}
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
-            receive('tactical', package(extra=images, raw_images=names)[0], root)
+            receive('tactical', package(extra={image: b'webp fixture'}, encodings_by_file=encodings)[0], root)
             current = (root / 'tactical/current').resolve()
-            for name in names:
-                self.assertEqual((current / name).read_bytes(), images[name])
-                for suffix in ('.gz', '.br'):
-                    self.assertFalse((current / (name + suffix)).exists())
-            with self.assertRaisesRegex(DeployError, 'invalid-client-asset-manifest'):
-                receive('tactical', package('b'*40, raw_images=('index.html',))[0], root)
-            self.assertEqual((root / 'tactical/current').resolve(), current)
+            self.assertEqual((current / image).read_bytes(), b'webp fixture')
+            self.assertFalse((current / (image + '.gz')).exists())
+            self.assertTrue((current / 'index.html.gz').is_file())
+            self.assertFalse((current / 'index.html.br').exists())
+
+            def add_undeclared_sidecar(files, _):
+                files['index.html.br'] = files['index.html.gz']
+
+            def remove_declared_sidecar(files, _):
+                files.pop('index.html.gz')
+
+            for tamper in (add_undeclared_sidecar, remove_declared_sidecar):
+                with self.subTest(tamper=tamper):
+                    with self.assertRaisesRegex(DeployError, 'invalid-client-asset-manifest'):
+                        receive('tactical', package('b'*40, tamper=tamper, encodings_by_file=encodings)[0], root)
+                    self.assertEqual((root / 'tactical/current').resolve(), current)
+
+    def test_map_inventory_can_add_scenes_and_omit_sidecars(self):
+        member = '3d/map10.html'
+        checksum = sha(b'map10.html')
+        identity = sha(('c'*64 + ':' + checksum).encode())
+        asset = '_assets/' + identity + '/' + member
+        encodings = {asset: ('br',), '3d/__release.json': ()}
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            receive('tactical', package(maps=True, map_scenes=11, encodings_by_file=encodings)[0], root)
+            runtime = root / 'tactical/current/3d/runtime'
+            self.assertEqual((runtime / 'map10.html').read_bytes(), b'map10.html')
+            self.assertTrue((runtime / 'map10.html.br').is_symlink())
+            self.assertFalse((runtime / 'map10.html.gz').is_symlink())
+            self.assertTrue(receive('tactical', package(maps=True, map_scenes=11, encodings_by_file=encodings)[0], root)['no_change'])
 
     def test_tactical_grid_png_sidecars_are_published_and_hash_checked(self):
         name = 'grid-data/map.png'

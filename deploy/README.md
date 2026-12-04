@@ -56,9 +56,9 @@ npm --prefix deploy run policy:check
 
 ## 服务器接收与回滚
 
-`deploy/server/receive.py` 是现有组件接收器的可审查源码。它保留首页的独立限制，只扩展战术资源验证。更新接收器前运行 `npm --prefix deploy run test:receiver`，备份现有文件，将同一提交的 `receive.py` 和 `deploy_server.py` 安装至 `/usr/local/libexec/pkuidv/`，再重启 `pkuidv-deploy`。工作流用现有战术令牌在上传前比对运行中的接收器与仓库文件的 SHA-256。接收器版本不一致时，工作流会在传输发布包前退出并提示同步步骤。
+`deploy/server/receive.py` 是现有组件接收器的可审查源码。它保留首页的独立限制，只扩展战术资源验证。更新接收器前运行 `npm --prefix deploy run test:receiver`，备份现有文件，将同一提交的 `receive.py` 和 `deploy_server.py` 安装至 `/usr/local/libexec/pkuidv/`，再重启 `pkuidv-deploy`。工作流用现有战术令牌在上传前检查受支持的发布协议版本。同一协议下的兼容修订可独立更新。只有不兼容的格式变更才需要升级协议并先同步生产接收器。
 
-接收器校验完整资源清单、快照版本、文件哈希及压缩文件哈希；拒绝路径穿越、链接、未声明资源和同一 immutable URL 内容冲突。压缩/解压大小预算保持为战术组件 700 MiB/1 GiB、三维单文件 80 MiB。缺项或校验失败不切换 `current`。
+接收器校验完整资源清单、快照版本及原始文件的哈希。gzip 和 Brotli 副本各自可选，已上传的副本必须声明并通过大小及哈希核对。三维入口以有效清单为准。接收器拒绝路径穿越、链接、未声明资源和同一 immutable URL 内容冲突。压缩/解压大小预算保持为战术组件 700 MiB/1 GiB、三维单文件 80 MiB。缺项或校验失败不切换 `current`。
 
 - 历史三维快照仍保留于组件 `assets/<version>/`，用于保留已有 immutable URL。
 - 新资源逐文件保留于组件 `assets/client/<单文件指纹>/`；固定地图地址链接到这里，因此重新发布不会因文件修改时间变化让未改的地图重新下载。
