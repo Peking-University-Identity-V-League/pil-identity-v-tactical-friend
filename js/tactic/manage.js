@@ -860,9 +860,11 @@ function renderTacManage() {
   const hint = document.createElement('span');
   hint.className = 'tac-manage-hint';
   hint.textContent = translate("ui.tac.creation.order.hint");
+  const actions = document.createElement('span');
+  actions.className = 'tac-manage-order-actions';
+  actions.append(resetBtn, deselectBtn);
   side.appendChild(hint);
-  side.appendChild(resetBtn);
-  side.appendChild(deselectBtn);
+  side.appendChild(actions);
   info.appendChild(side);
   tacManageList.appendChild(info);
   const isSelEntry = (e) => tacManageSel && e.type === tacManageSel.type

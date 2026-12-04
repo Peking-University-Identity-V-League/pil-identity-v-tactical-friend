@@ -1872,6 +1872,7 @@
   "ui.replay.event.rescue": "Rescued",
   "ui.replay.object.chair": "Rocket chair",
   "ui.replay.object.box": "Chest",
+  "ui.tac.settings.horizontalScroll": "Scroll settings horizontally",
   "ui.tac.tool.calculation": "⌖ Deduce",
   "ui.tac.tool.choose": "✥ Select",
   "ui.tac.tool.delete": "✕ Delete",
