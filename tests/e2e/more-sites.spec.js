@@ -4,7 +4,7 @@ import { DEFAULT_SITE, MORE_SITE_CATEGORIES } from '../../js/data/sites.js';
 
 const labels = JSON.parse(readFileSync(new URL('../../locales/zh-CN.json', import.meta.url), 'utf8'));
 
-test('more sites highlights its tab and groups sites into six desktop columns', async ({ page }) => {
+test('more sites highlights its tab and groups sites into eight desktop columns', async ({ page }) => {
   const tacticTab = page.locator('.tab-btn[data-tab="tactic"]');
   const activeBackground = await tacticTab.evaluate(button => getComputedStyle(button).backgroundImage);
   expect(activeBackground).not.toBe('none');
@@ -42,7 +42,7 @@ test('more sites highlights its tab and groups sites into six desktop columns', 
   }
 
   const matchGrid = page.locator('[data-site-category="match"] .site-grid');
-  expect(await matchGrid.evaluate(grid => getComputedStyle(grid).gridTemplateColumns.split(' ').length)).toBe(6);
+  expect(await matchGrid.evaluate(grid => getComputedStyle(grid).gridTemplateColumns.split(' ').length)).toBe(8);
 
   await expect(categories.locator('summary')).toHaveCount(0);
   await expect(pil.locator('.site-grid')).toBeVisible();
@@ -92,7 +92,37 @@ test('more sites highlights its tab and groups sites into six desktop columns', 
   await expect(page.locator('#moreSitesView')).toBeVisible();
   await expect(page.locator('.tab-btn[data-tab="moreSites"]')).toHaveClass(/active/);
   await page.setViewportSize({ width: 600, height: 900 });
-  expect(await matchGrid.evaluate(grid => getComputedStyle(grid).gridTemplateColumns.split(' ').length)).toBe(2);
+  expect(await matchGrid.evaluate(grid => getComputedStyle(grid).gridTemplateColumns.split(' ').length)).toBe(3);
+});
+
+test('more sites aligns corresponding card fields when titles wrap', async ({ page }) => {
+  await tab(page, 'moreSites');
+  await page.locator('#footerLangBtn').click();
+  await page.getByRole('menuitem', { name: 'English', exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en-US');
+  const cards = page.locator('#more-sites-entertainment .site-card');
+  await expect(cards.first()).toBeVisible();
+  const names = cards.locator('.site-card-name');
+  await names.first().evaluate(name => { name.textContent = 'Essence'; });
+  await names.nth(1).evaluate(name => { name.textContent = 'Identity V Crossover Essences Archive'; });
+
+  for (const [width, columns] of [[1600, 8], [390, 3], [320, 3]]) {
+    await page.setViewportSize({ width, height: 900 });
+    const row = await cards.evaluateAll((list, columns) => list.slice(0, columns).map(card => ({
+      top: card.getBoundingClientRect().top,
+      fields: [...card.children].map(field => field.getBoundingClientRect().top),
+      actionsFit: card.querySelector('.site-card-actions').scrollWidth <= card.querySelector('.site-card-actions').clientWidth,
+    })), columns);
+    expect(row).toHaveLength(columns);
+    expect(row.every(card => card.top === row[0].top && card.actionsFit)).toBe(true);
+    for (const card of row) expect(card.fields).toEqual(row[0].fields);
+    const lineCount = await names.nth(1).evaluate(name => {
+      const range = document.createRange();
+      range.selectNodeContents(name);
+      return range.getClientRects().length;
+    });
+    expect(lineCount).toBeGreaterThan(1);
+  }
 });
 
 test('more sites resumes the category reached by scrolling after switching tabs or reopening', async ({ page }) => {
