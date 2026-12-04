@@ -522,6 +522,7 @@ export function createRoleObjectRecorder(isUid, isPosition) {
   const followers = new Map();
   const appearances = new Map();
   const graveKeepers = new Set();
+  const puppeteers = new Set();
   let queenBeeSwarm;
   let breakingWheel;
   let disciple;
@@ -1051,6 +1052,8 @@ export function createRoleObjectRecorder(isUid, isPosition) {
         } else if (entity.unit_type === 2 && entity.pid === 96) {
           graveKeepers.add(entity.uid);
           if (Array.isArray(entity.state?.states) && entity.state.states.includes(124)) setAppearance(entity.uid, 0, 'shovel');
+        } else if (entity.unit_type === 2 && entity.pid === 134) {
+          puppeteers.add(entity.uid);
         } else if (entity.unit_type === 1 && entity.uid === hunter && entity.pid === 95) {
           disciple = hunter;
         } else if (entity.unit_type === 22 && entity.owner_uid === hunter) {
@@ -1078,6 +1081,11 @@ export function createRoleObjectRecorder(isUid, isPosition) {
       readYithian(event, time);
       if (et === 202 && event.state_id === 124 && graveKeepers.has(event.uid)) {
         if (op === 0 || op === 1) setAppearance(event.uid, time, op === 0 ? 'shovel' : null);
+      }
+      if (et === 60 && event.bid === 73 && puppeteers.has(event.uid)) {
+        // Buff removal marks the return to normal form, including when the cast is interrupted.
+        if (opt === 1 || opt === 3) setAppearance(event.uid, time, 'louis');
+        else if (opt === 2) setAppearance(event.uid, time, null);
       }
       if (et === 425) {
         // The fragrance marker belongs to the item, regardless of the user’s character.
@@ -1112,6 +1120,15 @@ export function createRoleObjectRecorder(isUid, isPosition) {
       if (et === 10999) {
         const { func, args, id } = event.data ?? {};
         const arg = args?.[0];
+        if (func === 'process_magic_clone_create' && arg?.info?.unit_type === 17
+            && arg.info.create_reason === 'magic_blink') {
+          // Use the item's creation packet, independent of who uses the wand.
+          // Some replays only give the stealth window. Use it as a marker fallback, not a confirmed lifetime.
+          const duration = arg.info.remaining_time ?? arg.info.duration ?? arg.steal_time;
+          create('wand', arg.info, time, { duration });
+          return;
+        }
+        if (func === 'handle_attack_event') end('wand', arg?.hit_uid, time);
         if (func === 'handle_girl_event' && arg?.key === 'create_page' && arg.info?.unit_type === 425) {
           create('memoryFragment', arg.info, time);
           return;
@@ -1166,7 +1183,7 @@ export function createRoleObjectRecorder(isUid, isPosition) {
       if (et === 1055) {
         const type = objects.get(event.destroy_uid)?.type;
         if (type === 'sculpture' || type === 'sculptureOfNobility' || type === 'hieroglyphicGraveyard'
-            || type === 'memoryFragment') {
+            || type === 'memoryFragment' || type === 'wand') {
           end(type, event.destroy_uid, time);
         }
         return;
@@ -1270,8 +1287,10 @@ export function createRoleObjectRecorder(isUid, isPosition) {
         pos, moves, directions, duration, motion, catFields, moving, rider, direction, speed, ...object
       }) => {
         const xy = project(pos);
+        if (object.end === null && Number.isFinite(duration) && duration > 0 && (directions || object.type === 'wand')) {
+          object.end = object.start + duration;
+        }
         if (directions) {
-          if (object.end === null && Number.isFinite(duration) && duration > 0) object.end = object.start + duration;
           object.axes = directions.map(([time, direction]) => projectMirrorAxis(project, time, direction));
         }
         if (motion) {
