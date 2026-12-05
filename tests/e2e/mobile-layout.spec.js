@@ -349,9 +349,14 @@ test.describe('portrait phone', () => {
       const switcher = page.locator('#dedToolbar');
       await expectOneLine(switcher, 'button');
       expect((await switcher.locator('..').boundingBox()).height).toBeCloseTo(replaySwitcher.height, 0);
+      const expectCompactCard = async (card) => {
+        await expect(card).toHaveCSS('padding-top', '10px');
+        await expect(card.locator('.ded-sec-title')).toHaveCSS('font-size', '14px');
+      };
       for (const [index, card] of ['#dedBasisCard', '#dedLayoutsCard', '#dedRulesCard'].entries()) {
         await switcher.locator('button').nth(index).tap();
         await expect(page.locator(card)).toBeVisible();
+        await expectCompactCard(page.locator(card));
       }
 
       await page.locator('[data-analysis-tool="region"]').tap();
@@ -361,11 +366,23 @@ test.describe('portrait phone', () => {
       await regionMap.locator('#nextCipher').tap();
       await expect(group).not.toHaveText(initialGroup);
       expect((await regionMap.boundingBox()).height).toBeLessThan(97);
+      await expectOneLine(regionMap, '.side-actions > :visible');
+      const actionRow = await regionMap.locator('.side-actions').boundingBox();
+      const reset = await regionMap.locator('#resetBtn').boundingBox();
+      expect(reset.x + reset.width).toBeCloseTo(actionRow.x + actionRow.width, 0);
       const analysis = page.locator('.sel-analysis-card');
-      await expect(analysis).toHaveCSS('padding-top', '10px');
+      await expectCompactCard(analysis);
       await expectOneLine(analysis.locator('#hunterPositionCard .coord-row').first(), '.coord-pair');
       expect(await analysis.locator('#cipherList').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
       await expect(page.locator('#regionHintCard .hint-text').first()).toHaveCSS('font-size', '11px');
+      await expectCompactCard(page.locator('#regionHintCard'));
+      const regionSettings = page.locator('#distancePanel .ded-card').filter({ has: page.locator('#selRoleSize') });
+      await expectCompactCard(regionSettings);
+      await regionSettings.locator('summary').tap();
+      await expect(regionSettings.locator('.tac-display-list')).toHaveCSS('margin-top', '8px');
+      await page.locator('[data-tab="moreSites"]').tap();
+      const category = page.locator('.more-sites-panel:visible').first();
+      await expectCompactCard(category);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     });
   }
