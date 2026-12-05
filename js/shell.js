@@ -1,6 +1,6 @@
 
 import { backHomeBtn, cipherAnalysisView, homeView, moreSitesView, pageSubtitle, pageTitle, showToast, tabBar, tacticView } from './core/dom.js';
-import { restoreRegionSel, saveRegionSel } from './core/persist.js';
+import { restoreRegionSel, saveRegionSel, tacPersisted } from './core/persist.js';
 import { S } from './core/state.js';
 import { MAPS_DATA } from './data/maps.js';
 import { enterCipherAnalysis, prepareCipherAnalysisMap } from './cipher-analysis/index.js';
@@ -18,6 +18,7 @@ export const TAB_TITLES = {
 
 export const HOME_TITLE = [translate("ui.title"), translateEn("ui.title")];
 
+let mapPrepared = false;
 
 export function showView(view) {
   rememberMoreSitesPosition();
@@ -29,6 +30,13 @@ export function showView(view) {
 
 export function switchTab(tab, tool) {
   if (tab !== 'tactic' && tab !== 'cipherAnalysis' && tab !== 'moreSites') return;
+  const needsMap = !mapPrepared;
+  if (needsMap) {
+    const cachedMap = tacPersisted?.map;
+    selectMap(Number.isInteger(cachedMap) && MAPS_DATA[cachedMap] ? cachedMap : 0);
+  }
+  backHomeBtn.style.display = 'flex';
+  tabBar.style.display = 'flex';
   S.currentTab = tab;
   showView(tab === 'cipherAnalysis' ? cipherAnalysisView
     : tab === 'moreSites' ? moreSitesView : tacticView);
@@ -36,6 +44,7 @@ export function switchTab(tab, tool) {
   else if (tab === 'tactic') enterTactic(tool);
   updateTabUi();
   if (tab === 'moreSites') restoreMoreSitesPosition();
+  else if (needsMap) saveRegionSel();
 }
 
 function selectMap(mapId) {
@@ -43,13 +52,12 @@ function selectMap(mapId) {
   S.currentCipherIndex = 0;
   prepareCipherAnalysisMap(mapId);
   restoreRegionSel(mapId);
+  mapPrepared = true;
 }
 
 export function enterMap(mapId, tacticTool) {
   if (!MAPS_DATA[mapId]) return;
   selectMap(mapId);
-  backHomeBtn.style.display = 'flex';
-  tabBar.style.display = 'flex';
   tacResetTransient();
   switchTab('tactic', tacticTool);
   saveRegionSel();
@@ -81,6 +89,9 @@ export function updateTabUi() {
 
 tabBar.querySelectorAll('.tab-btn').forEach((btn) => {
   btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+});
+homeView.querySelectorAll('[data-home-tab]').forEach((button) => {
+  button.addEventListener('click', () => switchTab(button.dataset.homeTab));
 });
 
 

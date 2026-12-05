@@ -77,6 +77,29 @@ try {
 
   
   <div class="view active" id="homeView">
+    <nav class="home-shortcuts">
+      <button type="button" data-home-tab="cipherAnalysis" aria-controls="cipherAnalysisView" aria-labelledby="homeCipherLabel" aria-describedby="homeCipherDescription">
+        <span class="home-shortcut-icon" aria-hidden="true"></span>
+        <span class="home-shortcut-content">
+          <span id="homeCipherLabel" data-i18n="ui.nav.cipherAnalysis.label"></span>
+          <span class="home-shortcut-description" id="homeCipherDescription" data-i18n="ui.home.shortcut.cipherAnalysis.description"></span>
+        </span>
+      </button>
+      <button type="button" data-home-tab="tactic" aria-controls="tacticView" aria-labelledby="homeTacticLabel" aria-describedby="homeTacticDescription">
+        <span class="home-shortcut-icon" aria-hidden="true"></span>
+        <span class="home-shortcut-content">
+          <span id="homeTacticLabel" data-i18n="ui.nav.tac.label"></span>
+          <span class="home-shortcut-description" id="homeTacticDescription" data-i18n="ui.home.shortcut.tactic.description"></span>
+        </span>
+      </button>
+      <button type="button" data-home-tab="moreSites" aria-controls="moreSitesView" aria-labelledby="homeSitesLabel" aria-describedby="homeSitesDescription">
+        <span class="home-shortcut-icon" aria-hidden="true"></span>
+        <span class="home-shortcut-content">
+          <span id="homeSitesLabel" data-i18n="ui.nav.moreSites.label"></span>
+          <span class="home-shortcut-description" id="homeSitesDescription" data-i18n="ui.home.shortcut.moreSites.description"></span>
+        </span>
+      </button>
+    </nav>
     <div class="home-map-grid" id="homeMapGrid"></div>
   </div>
 

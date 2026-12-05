@@ -27,6 +27,52 @@ test.beforeEach(async ({ page }) => {
 test.describe('portrait phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
+  test('portrait: home shortcuts open each feature and restore the last map', async ({ page }) => {
+    await page.goto('/');
+    const shortcuts = page.locator('.home-shortcuts');
+    const buttons = shortcuts.getByRole('button');
+    await expect(shortcuts.locator('.home-shortcut-content > span:first-child')).toHaveText(['密码机分析', '战术面板', '更多网站']);
+    await expect(shortcuts.locator('.home-shortcut-description')).toHaveText([
+      '电机分布规律、区域选择封禁',
+      '游戏内回放文件解析、最短路线推算、动画模拟',
+      '持续收录网上第五人格相关工具，史上最全工具集！',
+    ]);
+    const tactic = shortcuts.getByRole('button', { name: '战术面板' });
+    const cipherAnalysis = shortcuts.getByRole('button', { name: '密码机分析' });
+    await expectOneLine(shortcuts, 'button');
+    const title = await page.locator('#pageTitle').boundingBox();
+    const row = await shortcuts.boundingBox();
+    const maps = await page.locator('#homeMapGrid').boundingBox();
+    expect(row.y).toBeGreaterThan(title.y + title.height);
+    expect(maps.y).toBeGreaterThan(row.y + row.height);
+
+    await buttons.nth(2).tap();
+    await expect(page.locator('#moreSitesView')).toBeVisible();
+    await expect(page.locator('#moreSitesTools')).toBeVisible();
+    await expect(page.locator('#tacMapImage')).not.toHaveAttribute('src');
+    await page.locator('#tabBar [data-tab="cipherAnalysis"]').tap();
+    await expect(page.locator('#dedMapTitle')).toHaveText('军工厂');
+
+    const back = page.locator('#backHomeBtn');
+    await back.tap();
+    await tactic.tap();
+    await expect(page.locator('#tacMapTitle')).toHaveText('军工厂');
+    await back.tap();
+    await page.locator('.home-card').filter({ hasText: '红教堂' }).tap();
+    await expect(page.locator('#tacMapTitle')).toHaveText('红教堂');
+    await back.tap();
+    await cipherAnalysis.tap();
+    await expect(page.locator('#dedMapTitle')).toHaveText('红教堂');
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('idv5_tactic_v1'))?.map)).toBe(2);
+
+    await page.reload();
+    await cipherAnalysis.tap();
+    await expect(page.locator('#dedMapTitle')).toHaveText('红教堂');
+    await back.tap();
+    await tactic.tap();
+    await expect(page.locator('#tacMapTitle')).toHaveText('红教堂');
+  });
+
   test('portrait: tactic keeps a compact single-column layout and supports touch placement', async ({ page }) => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
     await page.locator('.home-card').first().click();
@@ -535,9 +581,17 @@ test.describe('landscape layout', () => {
     await page.goto('/');
     const maps = page.locator('#homeMapGrid');
     const cards = maps.locator('.home-card');
+    const shortcut = page.locator('.home-shortcuts button').first();
     for (const [width, height] of [[844, 390], [667, 375]]) {
       await page.setViewportSize({ width, height });
       await expect.poll(() => maps.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(3);
+      await expect(shortcut).toHaveCSS('font-size', '25px');
+      const icon = await shortcut.locator('.home-shortcut-icon').boundingBox();
+      const title = await shortcut.locator('#homeCipherLabel').boundingBox();
+      const description = await shortcut.locator('.home-shortcut-description').boundingBox();
+      expect(icon.x + icon.width).toBeLessThan(title.x);
+      expect(icon.y + icon.height / 2).toBeCloseTo(title.y + title.height / 2, 0);
+      expect(description.y).toBeGreaterThan(title.y + title.height);
       const first = await cards.nth(0).boundingBox();
       const third = await cards.nth(2).boundingBox();
       const fourth = await cards.nth(3).boundingBox();
@@ -549,6 +603,7 @@ test.describe('landscape layout', () => {
     }
     await page.setViewportSize({ width: 390, height: 844 });
     await expect.poll(() => maps.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(2);
+    await expect(shortcut).toHaveCSS('font-size', '12px');
     await expect(cards.first().locator('.home-card-enter')).toBeHidden();
     await page.setViewportSize({ width: 844, height: 390 });
     await expect(cards.first().locator('.home-card-enter')).toBeVisible();
