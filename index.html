@@ -133,7 +133,7 @@ try {
         <div class="tac-manage-list" id="tacManageList" style="margin-top:12px"></div>
       </details>
 
-      <div class="ded-card tac-replay-card" id="tacReplayToolbar" hidden>
+      <div class="ded-card tac-replay-card card-switcher-panel" id="tacReplayToolbar" hidden>
         <div class="side-toggle card-switcher" role="group" data-i18n-attributes='{"aria-label":"ui.replay.title"}'>
           <button type="button" class="side-btn active" data-replay-panel="import" aria-pressed="true" aria-controls="tacReplayImportCard" data-i18n="ui.replay.card.import"></button>
           <button type="button" class="side-btn" data-replay-panel="info" aria-pressed="false" aria-controls="tacReplayInfoCard" data-i18n="ui.replay.card.info" disabled></button>
@@ -1147,7 +1147,7 @@ try {
           </span>
           <span class="arrow">▶</span>
         </summary>
-        <div class="distance-grid" style="margin-top:14px">
+        <div class="distance-grid">
           <div class="cipher-list" id="cipherList">
             <div class="cipher-list-header">
               <span data-i18n="ui.cipherAnalysis.region.analysis.cipher.table.id"></span>
@@ -1191,7 +1191,7 @@ try {
           </span>
           <span class="arrow">▶</span>
         </summary>
-        <div class="coord-row hint-body" style="margin-top:12px;padding:0">
+        <div class="coord-row hint-body">
           <div class="hint-text hint-fixed" id="hintFixed">--</div>
           <div class="hint-text" id="hintDynamic">--</div>
         </div>
@@ -1206,7 +1206,7 @@ try {
           </span>
           <span class="arrow">▶</span>
         </summary>
-        <div class="tac-display-list" style="margin-top:14px">
+        <div class="tac-display-list">
           <div class="tac-manage-entry">
             <div class="tac-manage-head"><span class="tac-manage-name"><span data-i18n="common.survivor"></span>/<span data-i18n="common.hunter"></span></span></div>
             <div class="tac-manage-row tac-display-row">
@@ -1266,7 +1266,7 @@ try {
     </div>
 
     <div class="ded-panel" id="dedPanel">
-      <div class="ded-card">
+      <div class="ded-card card-switcher-panel">
         <div class="side-toggle card-switcher" id="dedToolbar" role="group" data-i18n-attributes='{"aria-label":"ui.cipherAnalysis.tool.deduce"}'>
           <button type="button" class="side-btn active" aria-pressed="true" aria-controls="dedBasisCard" data-i18n="ui.cipherAnalysis.deduce.basis.label"></button>
           <button type="button" class="side-btn" aria-pressed="false" aria-controls="dedLayoutsCard" data-i18n="ui.cipherAnalysis.deduce.layout.label"></button>
@@ -1286,7 +1286,7 @@ try {
           </span>
           <span class="arrow">▶</span>
         </summary>
-        <div style="margin-top:12px">
+        <div class="ded-card-body">
           <ol class="ded-steps" id="dedSteps"></ol>
         </div>
       </details>
@@ -1300,7 +1300,7 @@ try {
           </span>
           <span class="arrow">▶</span>
         </summary>
-        <div style="margin-top:12px">
+        <div class="ded-card-body">
           <ul class="ded-layouts" id="dedLayouts"></ul>
         </div>
       </details>
