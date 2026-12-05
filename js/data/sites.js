@@ -291,7 +291,7 @@ export const MORE_SITE_CATEGORIES = [
       {
         id: 11,
         url: 'https://mimaji.ok.kimi.link',
-        source: 'https://v.douyin.com/YHVQ5T_W8Hc',
+        source: 'https://www.bilibili.com/video/BV1ZQbC6tEYN',
         time: '2026-08-15',
       },
       {
@@ -303,7 +303,7 @@ export const MORE_SITE_CATEGORIES = [
       {
         id: 13,
         url: 'https://okwgit.github.io/Okw-IdentityV-tools',
-        source: 'https://xhslink.cn/o/3cBUz2mbnpn',
+        source: 'https://www.bilibili.com/video/BV14mxY66EHr',
         time: '2026-10-09',
       },
       {

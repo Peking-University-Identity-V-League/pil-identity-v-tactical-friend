@@ -154,7 +154,7 @@ function bindLandscapeLayout() {
   const grid = workspace.querySelector('.content-grid');
   const desktopWidth = 1440;
   let toyState;
-  root.style.setProperty('--tac-desktop-width', `${desktopWidth}px`);
+  root.style.setProperty('--landscape-desktop-width', `${desktopWidth}px`);
   // 用变换缩放交互区，使触点和地图边界都使用视口坐标；外层按缩放后的高度占位。
   const fitHeight = () => {
     if (tacticView.classList.contains('tac-scaled')) {

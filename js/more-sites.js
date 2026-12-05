@@ -125,9 +125,9 @@ function layoutCategories(categories) {
 
   // The next card takes the earliest available position in reading order.
   const gap = parseFloat(styles.rowGap);
-  const width = categories.getBoundingClientRect().width;
+  const width = parseFloat(styles.width);
   const panels = Array.from(categories.children);
-  const panelHeights = panels.map(panel => panel.getBoundingClientRect().height);
+  const panelHeights = panels.map(panel => parseFloat(getComputedStyle(panel).height));
   const columnHeights = [0, 0];
   panels.forEach((panel, index) => {
     const column = columnHeights[0] <= columnHeights[1] ? 0 : 1;

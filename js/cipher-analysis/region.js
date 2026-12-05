@@ -101,11 +101,10 @@ export function loadMapImage() {
 }
 
 export function initCanvas() {
-  const rect = mapWrapper.getBoundingClientRect()
   const scale = window.devicePixelRatio || 1
 
-  canvasWidth = rect.width
-  canvasHeight = rect.height
+  canvasWidth = mapWrapper.clientWidth
+  canvasHeight = mapWrapper.clientHeight
 
   mapCanvas.width = canvasWidth * scale
   mapCanvas.height = canvasHeight * scale
@@ -350,8 +349,8 @@ export function handleMapClick(e) {
       const center = calculateZoneCenters(zones)[i]
       const ripple = document.createElement('div')
       ripple.className = 'zone-click-effect'
-      ripple.style.left = (center.x * rect.width) + 'px'
-      ripple.style.top = (center.y * rect.height) + 'px'
+      ripple.style.left = `${center.x * 100}%`
+      ripple.style.top = `${center.y * 100}%`
       if (S.currentSide > 0) {
         ripple.style.borderColor = '#3b82f6'
         ripple.style.boxShadow = '0 0 20px rgba(59, 130, 246, 0.5)'
@@ -556,6 +555,6 @@ function resizeRegionCanvas() {
   initCanvas();
 }
 
-window.addEventListener('resize', () => {
+new ResizeObserver(() => {
   if (mapImage.complete && mapImage.naturalWidth > 0) resizeRegionCanvas();
-});
+}).observe(document.getElementById('regionMapContainer'));
