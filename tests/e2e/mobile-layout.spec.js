@@ -462,6 +462,13 @@ test.describe('landscape layout', () => {
       const previous = boxes.slice(0, index).findLast(other => Math.abs(other.left - box.left) < 1);
       if (previous) expect(box.top).toBeGreaterThan(previous.bottom);
     }
+    // Rotated touch displays can be taller than the tactical zoom breakpoint.
+    await page.setViewportSize({ width: 926, height: 540 });
+    await expect.poll(async () => {
+      const [first, second] = await panels.evaluateAll(nodes => nodes.slice(0, 2).map(node => node.getBoundingClientRect().left));
+      return second - first;
+    }).toBeGreaterThan(0);
+    await expect.poll(columns).toBe(4);
     await page.locator('#moreSitesTools [data-site-filter="competition"]').tap();
     await expect.poll(columns).toBe(8);
     await expect(page.locator('#moreSitesCategories > .more-sites-panel:visible')).toHaveCount(1);

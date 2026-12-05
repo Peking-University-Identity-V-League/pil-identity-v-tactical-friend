@@ -1,4 +1,5 @@
 import { translate, translateEn } from './core/i18n.js';
+import { getToyDestination } from './core/toy-navigation.js';
 import { DEFAULT_SITE, MORE_SITE_CATEGORIES } from './data/sites.js';
 
 const CATEGORY_STORAGE_KEY = 'pil-more-sites-category';
@@ -74,6 +75,7 @@ function buildSiteCard(site, index, categoryId, assets) {
   const source = document.createElement('a');
   source.className = 'site-btn site-btn-source';
   source.href = sourceUrl;
+  if (getToyDestination(source)) source.classList.add('site-btn-source-bilibili');
   source.target = '_blank';
   source.rel = 'noopener noreferrer';
   source.textContent = translate('ui.moreSites.source');

@@ -24,7 +24,7 @@ async function navigate(sdk, destination, href) {
   }
 }
 
-function getDestination({ protocol, hostname, pathname }) {
+export function getToyDestination({ protocol, hostname, pathname }) {
   if (protocol !== 'https:') return null;
   if (hostname === 'space.bilibili.com') {
     const id = /^\/(\d+)\/?$/.exec(pathname)?.[1];
@@ -50,7 +50,7 @@ export function tryToyNavigation(event, href) {
     || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return false;
   let url;
   try { url = new URL(href); } catch { return false; }
-  const destination = getDestination(url);
+  const destination = getToyDestination(url);
   if (!destination) return false;
 
   event.preventDefault();
