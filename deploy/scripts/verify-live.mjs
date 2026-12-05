@@ -74,10 +74,12 @@ async function verify() {
     }
     for (const suffix of ['js/bootstrap.js', 'js/core/map-handoff.js', 'css/style.css', 'locales/zh-CN.json', '3d/pil-handoff.js', '3d/board-calibration.json', 'telemetry/maps.js', 'telemetry/privacy.js', ...(maps.loading_progress === 1 ? loadingHelpers.map(name => '3d/' + name) : [])]) {
       const name = expected.asset_urls[suffix];
-      for (const encoding of ['gzip', 'br']) {
+      const row = manifest.files[name];
+      const encodings = Object.keys(row.encodings ?? {}).map(value => value === 'gz' ? 'gzip' : value);
+      for (const encoding of encodings.length ? encodings : ['identity']) {
         const response = await request(prefix + '/' + name, { headers: { 'Accept-Encoding': encoding } });
-        assert.equal(response.headers.get('content-encoding'), encoding, 'Encoding: ' + name);
-        assert.equal(digest(Buffer.from(await response.arrayBuffer())), manifest.files[name].sha256, 'Decoded response: ' + name);
+        assert.equal(response.headers.get('content-encoding') || 'identity', encoding, 'Encoding: ' + name);
+        assert.equal(digest(Buffer.from(await response.arrayBuffer())), row.sha256, 'Decoded response: ' + name);
       }
     }
     const missing = await fetch('https://pkuidv.com' + prefix + '/' + expected.asset_urls['js/bootstrap.js'] + '.missing.js');
