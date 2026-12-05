@@ -1534,6 +1534,8 @@
   "ui.tac.display.rocketChair.layout": "Group {index} / {count}",
   "ui.tac.display.rocketChair.next.message": "Next chair spawn group",
   "ui.tac.display.rocketChair.prev.message": "Previous chair spawn group",
+  "ui.tac.display.mapToolbar.label": "Toolbar Settings",
+  "ui.tac.display.mapToolbar.show": "Show map toolbar",
   "ui.tac.display.setting.label": "Display Settings",
   "ui.tac.display.spawnPoint.duoHunters": "Duo Hunters",
   "ui.tac.display.spawnPoint.layout": "Group {index} / {count}",

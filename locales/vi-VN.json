@@ -1535,6 +1535,8 @@
   "ui.tac.display.rocketChair.layout": "Nhóm {index} / {count}",
   "ui.tac.display.rocketChair.next.message": "Nhóm điểm ghế sau",
   "ui.tac.display.rocketChair.prev.message": "Nhóm điểm ghế trước",
+  "ui.tac.display.mapToolbar.label": "Cài đặt thanh công cụ",
+  "ui.tac.display.mapToolbar.show": "Hiện thanh công cụ bản đồ",
   "ui.tac.display.setting.label": "Cài đặt hiển thị",
   "ui.tac.display.spawnPoint.duoHunters": "Song Thợ Săn",
   "ui.tac.display.spawnPoint.layout": "Nhóm {index} / {count}",

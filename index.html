@@ -86,29 +86,28 @@ try {
   <div class="tac-workspace">
   <div class="content-grid">
     <div class="main-left">
-      <div class="top-bar">
-        <div class="map-title-group">
-          <div class="map-title" id="tacMapTitle" data-i18n="maps.theRedChurch.mapName"></div>
-          <div class="map-title-en" id="tacMapTitleEn">The Red Church</div>
-        </div>
-        <div class="tac-zoom" id="tacZoom">
-          <button class="tac-zoom-btn tac-zoom-lock" id="tacZoomLock" type="button"
-            title="" data-i18n-attributes="{&quot;title&quot;:&quot;ui.tac.map.zoomLock.message2&quot;}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></svg></button>
-          <button class="tac-zoom-btn" id="tacZoomOut" type="button" title="" disabled data-i18n-attributes="{&quot;title&quot;:&quot;ui.tac.map.zoomOut.message&quot;}">−</button>
-          <span class="tac-zoom-val" id="tacZoomVal">100%</span>
-          <button class="tac-zoom-btn" id="tacZoomIn" type="button" title="" data-i18n="ui.tac.map.zoomIn.button" data-i18n-attributes="{&quot;title&quot;:&quot;ui.tac.map.zoomIn.message&quot;}"></button>
-          <button class="tac-zoom-btn tac-zoom-pan" id="tacZoomPan" type="button"
-            title="" disabled data-i18n-attributes="{&quot;title&quot;:&quot;ui.tac.map.zoomPan.message&quot;}">✋</button>
-          <button class="tac-zoom-btn tac-zoom-rot" id="tacRotateBtn" type="button"
-            title="" data-i18n-attributes="{&quot;title&quot;:&quot;ui.tac.map.rotate.message&quot;}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button>
-        </div>
-        <div class="map-view-actions">
-          <button type="button" class="reset-btn map-3d-button" data-map-3d data-i18n="ui.map3d.open" title="切换当前地图；同步选中或最近测距线的起终点">切换三维</button>
-          <button class="reset-btn" id="tacClearBtn" data-i18n="ui.tac.nav.clear.button"></button>
-        </div>
-      </div>
-
       <div class="map-viewer">
+        <div class="top-bar" id="tacticMapToolbar">
+          <div class="map-title-group">
+            <div class="map-title" id="tacMapTitle" data-i18n="maps.theRedChurch.mapName"></div>
+            <div class="map-title-en" id="tacMapTitleEn">The Red Church</div>
+          </div>
+          <div class="tac-zoom" id="tacZoom">
+            <button class="tac-zoom-btn tac-zoom-lock" id="tacZoomLock" type="button"
+              title="" data-i18n-attributes="{&quot;title&quot;:&quot;ui.tac.map.zoomLock.message2&quot;}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></svg></button>
+            <button class="tac-zoom-btn" id="tacZoomOut" type="button" title="" disabled data-i18n-attributes="{&quot;title&quot;:&quot;ui.tac.map.zoomOut.message&quot;}">−</button>
+            <span class="tac-zoom-val" id="tacZoomVal">100%</span>
+            <button class="tac-zoom-btn" id="tacZoomIn" type="button" title="" data-i18n="ui.tac.map.zoomIn.button" data-i18n-attributes="{&quot;title&quot;:&quot;ui.tac.map.zoomIn.message&quot;}"></button>
+            <button class="tac-zoom-btn tac-zoom-pan" id="tacZoomPan" type="button"
+              title="" disabled data-i18n-attributes="{&quot;title&quot;:&quot;ui.tac.map.zoomPan.message&quot;}">✋</button>
+            <button class="tac-zoom-btn tac-zoom-rot" id="tacRotateBtn" type="button"
+              title="" data-i18n-attributes="{&quot;title&quot;:&quot;ui.tac.map.rotate.message&quot;}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button>
+          </div>
+          <div class="map-view-actions">
+            <button type="button" class="reset-btn map-3d-button" data-map-3d data-i18n="ui.map3d.open" title="切换当前地图；同步选中或最近测距线的起终点">切换三维</button>
+            <button class="reset-btn" id="tacClearBtn" data-i18n="ui.tac.nav.clear.button"></button>
+          </div>
+        </div>
         <div class="map-container">
           <div class="ded-map-wrap tac-map-wrap" id="tacMapWrap">
             <div class="tac-rot" id="tacRot">
@@ -818,8 +817,16 @@ try {
         <div class="tac-display-list" style="margin-top:12px">
 
           <div class="tac-display-group">
+            <div class="tac-display-group-label" data-i18n="ui.tac.display.mapToolbar.label"></div>
+            <label class="tac-display-toggle tac-head-toggle">
+              <input type="checkbox" id="tacShowMapToolbar" aria-controls="tacticMapToolbar" checked>
+              <span data-i18n="ui.tac.display.mapToolbar.show"></span>
+            </label>
+          </div>
+
+          <div class="tac-display-group">
             <div class="tac-display-group-label" data-i18n="ui.tac.display.setting.label"></div>
-            <div class="tac-manage-entry tac-zone-setting">
+            <div class="tac-manage-entry tac-display-checkbox-row">
               <div class="tac-manage-head"><label class="tac-display-toggle tac-head-toggle"><input type="checkbox" id="tacShowZones"><span data-i18n="common.regionDivide"></span></label></div>
             </div>
           <div class="tac-manage-entry" id="tacSpawnEntry">
@@ -1034,32 +1041,31 @@ try {
   <div class="view" id="selectView">
   <div class="content-grid">
     <div class="main-left">
-      <div class="top-bar">
-        <div class="map-title-group">
-          <div class="map-title" id="currentMapTitle" data-i18n="maps.armsFactory.mapName"></div>
-          <div class="map-title-en" id="currentMapTitleEn">Arms Factory</div>
-        </div>
-
-        <div class="cipher-nav">
-          <div class="switch-btn" id="prevCipher">‹</div>
-          <div class="cipher-info">
-            <div class="cipher-text" id="cipherText"></div>
-            <div class="cipher-dots" id="cipherDots"></div>
-          </div>
-          <div class="switch-btn" id="nextCipher">›</div>
-        </div>
-
-        <div class="side-actions">
-          <div class="side-toggle" id="sideToggle">
-            <div class="side-btn active" data-side="1" data-i18n="common.survivor"></div>
-            <div class="side-btn" data-side="-1" data-i18n="common.hunter"></div>
-          </div>
-          <button type="button" class="reset-btn map-3d-button" data-map-3d data-i18n="ui.map3d.open" title="切换当前地图；同步选中或最近测距线的起终点">切换三维</button>
-          <button class="reset-btn" id="resetBtn" data-i18n="ui.cipherAnalysis.region.nav.reset.button"></button>
-        </div>
-      </div>
-
       <div class="map-viewer">
+        <div class="top-bar" id="regionMapToolbar">
+          <div class="map-title-group">
+            <div class="map-title" id="currentMapTitle" data-i18n="maps.armsFactory.mapName"></div>
+            <div class="map-title-en" id="currentMapTitleEn">Arms Factory</div>
+          </div>
+
+          <div class="cipher-nav">
+            <div class="switch-btn" id="prevCipher">‹</div>
+            <div class="cipher-info">
+              <div class="cipher-text" id="cipherText"></div>
+              <div class="cipher-dots" id="cipherDots"></div>
+            </div>
+            <div class="switch-btn" id="nextCipher">›</div>
+          </div>
+
+          <div class="side-actions">
+            <div class="side-toggle" id="sideToggle">
+              <div class="side-btn active" data-side="1" data-i18n="common.survivor"></div>
+              <div class="side-btn" data-side="-1" data-i18n="common.hunter"></div>
+            </div>
+            <button type="button" class="reset-btn map-3d-button" data-map-3d data-i18n="ui.map3d.open" title="切换当前地图；同步选中或最近测距线的起终点">切换三维</button>
+            <button class="reset-btn" id="resetBtn" data-i18n="ui.cipherAnalysis.region.nav.reset.button"></button>
+          </div>
+        </div>
         <div class="map-container" id="regionMapContainer">
           <div class="map-wrapper" id="mapWrapper">
             <img id="mapImage" class="map-image" alt=""  data-i18n-attributes="{&quot;alt&quot;:&quot;common.map&quot;}"/>
@@ -1193,19 +1199,18 @@ try {
   <div class="view deduce-view" id="deduceView">
   <div class="content-grid">
     <div class="main-left">
-      <div class="top-bar">
-        <div class="map-title-group">
-          <div class="map-title" id="dedMapTitle" data-i18n="maps.theRedChurch.mapName"></div>
-          <div class="map-title-en" id="dedMapTitleEn">The Red Church</div>
-        </div>
-        <div class="ded-progress" id="dedProgress" title="" data-i18n-attributes="{&quot;title&quot;:&quot;ui.cipherAnalysis.deduce.nav.progress.message&quot;}"></div>
-        <div class="map-view-actions">
-          <button class="reset-btn" id="dedResetBtn" data-i18n="ui.cipherAnalysis.deduce.nav.reset.button"></button>
-        </div>
-        <div class="ded-conclusion" id="dedConclusion" data-i18n="ui.cipherAnalysis.deduce.nav.result.pend1"></div>
-      </div>
-
       <div class="map-viewer">
+        <div class="top-bar" id="deduceMapToolbar">
+          <div class="map-title-group">
+            <div class="map-title" id="dedMapTitle" data-i18n="maps.theRedChurch.mapName"></div>
+            <div class="map-title-en" id="dedMapTitleEn">The Red Church</div>
+          </div>
+          <div class="ded-progress" id="dedProgress" title="" data-i18n-attributes="{&quot;title&quot;:&quot;ui.cipherAnalysis.deduce.nav.progress.message&quot;}"></div>
+          <div class="map-view-actions">
+            <button class="reset-btn" id="dedResetBtn" data-i18n="ui.cipherAnalysis.deduce.nav.reset.button"></button>
+          </div>
+          <div class="ded-conclusion" id="dedConclusion" data-i18n="ui.cipherAnalysis.deduce.nav.result.pend1"></div>
+        </div>
         <div class="map-container">
           <div class="ded-map-wrap" id="dedMapWrap">
             <img id="dedMapImage" class="map-image" alt="" draggable="false"  data-i18n-attributes="{&quot;alt&quot;:&quot;common.map&quot;}"/>

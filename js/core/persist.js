@@ -192,8 +192,9 @@ export const tacMeasureStyle = {
   route: { ...TAC_MEASURE_DEFAULT.chain }, // 路径线：同折线的连续分段，段内按最优路径
 };
 
-// 显示设置：只放“地图上显示什么、显示多大”的开关与尺寸
+// 战术面板的显示开关与尺寸
 export const tacDisplay = {
+  mapToolbar: true,
   zones: false,
   spawns: false, spawnSize: TAC_DISPLAY_DEFAULT.spawnSize, spawnDuo: false, spawnDuoAll: false,
   escapeDoors: true, escapeDoorSize: TAC_DISPLAY_DEFAULT.escapeDoorSize,

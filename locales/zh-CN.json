@@ -1534,6 +1534,8 @@
   "ui.tac.display.rocketChair.layout": "第 {index} / {count} 组",
   "ui.tac.display.rocketChair.next.message": "下一组椅子刷点",
   "ui.tac.display.rocketChair.prev.message": "上一组椅子刷点",
+  "ui.tac.display.mapToolbar.label": "顶栏设置",
+  "ui.tac.display.mapToolbar.show": "显示地图顶栏",
   "ui.tac.display.setting.label": "显示设置",
   "ui.tac.display.spawnPoint.duoHunters": "联合狩猎",
   "ui.tac.display.spawnPoint.layout": "第 {index} / {count} 组",
