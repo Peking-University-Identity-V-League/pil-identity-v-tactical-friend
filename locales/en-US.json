@@ -481,6 +481,7 @@
   "items.knight.chivalrousSympathy.name": "Chivalrous Sympathy",
   "items.knight.helmet.name": "Helmet",
   "items.knight.tacticalForesight.name": "Tactical Foresight",
+  "items.knight.tacticalForesight.range.teammateCanSee": "Visible to teammates",
   "items.knight.tacticalForesightAbility.name": "Tactical Foresight: Ability",
   "items.knight.tacticalForesightAttack.name": "Tactical Foresight: Attack",
   "items.knight.tacticalForesightStalemate.name": "Tactical Foresight: Stalemate",

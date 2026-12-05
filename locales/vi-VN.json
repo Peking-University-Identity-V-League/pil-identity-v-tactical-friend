@@ -482,6 +482,7 @@
   "items.knight.chivalrousSympathy.name": "Cộng Hưởng Danh Dự",
   "items.knight.helmet.name": "Mũ Giáp",
   "items.knight.tacticalForesight.name": "Dự Kiến Chiến Thuật",
+  "items.knight.tacticalForesight.range.teammateCanSee": "Đồng đội có thể nhìn thấy",
   "items.knight.tacticalForesightAbility.name": "Dự Kiến Chiến Thuật: Kỹ Năng",
   "items.knight.tacticalForesightAttack.name": "Dự Kiến Chiến Thuật: Tấn Công",
   "items.knight.tacticalForesightStalemate.name": "Dự Kiến Chiến Thuật: Giằng Co",

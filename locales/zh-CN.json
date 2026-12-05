@@ -481,6 +481,7 @@
   "items.knight.chivalrousSympathy.name": "荣誉共鸣",
   "items.knight.helmet.name": "头盔",
   "items.knight.tacticalForesight.name": "战术预见",
+  "items.knight.tacticalForesight.range.teammateCanSee": "队友可看见",
   "items.knight.tacticalForesightAbility.name": "战术预见 技能",
   "items.knight.tacticalForesightAttack.name": "战术预见 攻击",
   "items.knight.tacticalForesightStalemate.name": "战术预见 相持",
