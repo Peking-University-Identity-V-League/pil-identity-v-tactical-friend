@@ -307,11 +307,11 @@ test.describe('portrait phone', () => {
     await pickPoint('#tacPathPickB', 0.67);
     await expect(map.locator('.tac-path-point.a')).toHaveCSS('width', '7px');
     await expect(map.locator('.tac-path-point.b')).toHaveCSS('width', '7px');
-    await expect(map.locator('.tac-path-label').first()).toHaveCSS('font-size', '8px');
+    await expect(map.locator('.tac-path-label').first()).toHaveCSS('font-size', '7px');
     await page.locator('#tacCarryModePoint').tap();
     await pickPoint('#tacCarryPickBtn', 0.47);
     await expect(map.locator('.tac-carry-point')).toHaveCSS('width', '7px');
-    await expect(map.locator('.tac-carry-time-start')).toHaveCSS('font-size', '8px');
+    await expect(map.locator('.tac-carry-time-start')).toHaveCSS('font-size', '7px');
 
     await tools.locator('[data-tool="display"]').tap();
     await page.locator('#tacShowZones').check();

@@ -56,6 +56,12 @@ test('two naiad-spearfishing pairs simulate water independently', async ({ page 
   expect(sp2.abyss.recording).toBe(false);
   expect(sp2.abyss.done.length).toBeGreaterThan(1);
   await expect(page.locator('#tacArrowSvg polygon')).toHaveCount(1);
+  const label = page.locator('#tacArrowSvg text.tac-map-label');
+  await expect(label).toHaveText('水渊');
+  await expect(label).toHaveCSS('font-size', '14px');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(label).toHaveCSS('font-size', '7px');
+  await expect(label).toHaveCSS('stroke-width', '1.5px');
 });
 
 test('hidden role token renders as a dot instead of a character', async ({ page }) => {

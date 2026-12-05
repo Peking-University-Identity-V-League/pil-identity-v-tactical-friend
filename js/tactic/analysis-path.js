@@ -142,7 +142,7 @@ function renderTacPathPoints() {
     dot.style.top = `${(pt.z / imgH) * 100}%`;
     tacLayer().appendChild(dot);
     const label = document.createElement('span');
-    label.className = 'tac-carry-time tac-path-label';
+    label.className = 'tac-carry-time tac-map-label tac-path-label';
     label.textContent = translate(A ? 'ui.tac.path.map.point.A' : 'ui.tac.path.map.piont.B');
     label.style.left = dot.style.left;
     label.style.top = dot.style.top;
@@ -164,7 +164,7 @@ function renderTacPathPoints() {
     ring.style.top = `${(fx.to.z / imgH) * 100}%`;
     tacLayer().appendChild(ring);
     const fl = document.createElement('span');
-    fl.className = 'tac-carry-time tac-path-label tac-path-fix-label';
+    fl.className = 'tac-carry-time tac-map-label tac-path-label tac-path-fix-label';
     fl.textContent = translate(A ? 'ui.tac.path.map.fixedPoint.A' : 'ui.tac.path.map.fixedPoint.B');
     fl.style.left = ring.style.left;
     fl.style.top = ring.style.top;

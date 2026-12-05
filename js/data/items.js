@@ -550,6 +550,7 @@ export const TAC_ITEM_TYPES = {
       key: 'showItem',
       options: [
         { size_m: 13, label: translate("items.knight.tacticalForesight.name") },
+        { size_m: 12, label: translate("items.knight.tacticalForesight.range.teammateCanSee") },
       ],
     },
     icon: 'https://patchwiki.biligame.com/images/dwrg/2/23/9hupztomw2e11j1njjwo6tv4etaqr8s.png',
@@ -560,6 +561,7 @@ export const TAC_ITEM_TYPES = {
       key: 'showItem',
       options: [
         { size_m: 13, label: translate("items.knight.tacticalForesight.name") },
+        { size_m: 12, label: translate("items.knight.tacticalForesight.range.teammateCanSee") },
       ],
     },
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/a/a8/f7gmlpfzp94ond7tkxhmi87tdbb7e9i.png/60px-%E2%80%9C%E9%AA%91%E5%A3%AB%E2%80%9D_%E6%88%98%E6%9C%AF%E9%A2%84%E8%A7%81_%E6%94%BB%E5%87%BB.png',
@@ -570,6 +572,7 @@ export const TAC_ITEM_TYPES = {
       key: 'showItem',
       options: [
         { size_m: 13, label: translate("items.knight.tacticalForesight.name") },
+        { size_m: 12, label: translate("items.knight.tacticalForesight.range.teammateCanSee") },
       ],
     },
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/1/14/b2pqz208pbgtc905n6uoc5y1dd015p5.png/60px-%E2%80%9C%E9%AA%91%E5%A3%AB%E2%80%9D_%E6%88%98%E6%9C%AF%E9%A2%84%E8%A7%81_%E6%8A%80%E8%83%BD.png',
@@ -580,6 +583,7 @@ export const TAC_ITEM_TYPES = {
       key: 'showItem',
       options: [
         { size_m: 13, label: translate("items.knight.tacticalForesight.name") },
+        { size_m: 12, label: translate("items.knight.tacticalForesight.range.teammateCanSee") },
       ],
     },
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/5/50/9kdy8w7qxun9ajsno3536x0lljlqwpg.png/60px-%E2%80%9C%E9%AA%91%E5%A3%AB%E2%80%9D_%E6%88%98%E6%9C%AF%E9%A2%84%E8%A7%81_%E7%9B%B8%E6%8C%81.png',

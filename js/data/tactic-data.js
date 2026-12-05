@@ -82,7 +82,7 @@ export const TAC_MOVEMENT_BUFFS = {
     ],
     hunter: [
       { key: 'slowMusicbox', name: translate("movement.buff.other.slowMusicbox.name"), levels: [0.88, 0.79, 0.7] },
-      { key: 'stickyBomb', name: translate("movement.buff.other.stickyBomb.name"), mult: 0.7, duration: 5 },
+      { key: 'stickyBomb', name: translate("movement.buff.other.stickyBomb.name"), mult: 0.6, duration: 5 },
       { key: 'pounce', name: translate("movement.buff.other.pounce.name"), mult: 0.65, duration: 2.5 },
     ],
   },

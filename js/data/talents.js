@@ -107,6 +107,12 @@ export const TAC_TALENT_TYPES = {
     game_id: 3,
     name: translate("talent.survivor.boldGambit"),
     camp: 'survivor',
+    ranges: {
+      key: 'showItem',
+      options: [
+        { size_m: 15, label: translate("talent.survivor.boldGambit") },
+      ],
+    },
     icon: 'https://patchwiki.biligame.com/images/dwrg/2/21/m75mep3g3geppbh0wiz8yj84wrhp188.png',
   },
   survivorsInstinct: {

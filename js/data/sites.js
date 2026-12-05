@@ -208,7 +208,13 @@ export const MORE_SITE_CATEGORIES = [
         time: '2026-11-07',
       },
       {
-        id: 31,
+        id: 32,
+        url: 'https://erinlyv.github.io/IVL_Game',
+        source: 'https://xhslink.cn/o/2ZAcCAgVn5I',
+        time: '2026-06-26',
+      },
+      {
+        id: 33,
         url: 'https://487isagentleman.app.workbuddy.link/?sharecode=A3BP2VVX6W',
         source: 'https://space.bilibili.com/400556700',
         time: '2026-08-03',
@@ -478,6 +484,12 @@ export const MORE_SITE_CATEGORIES = [
         time: '2026-10-28',
       }, 
       {
+        id: 27,
+        url: 'https://xhslink.cn/o/8ZfX1cCMVw6',
+        source: 'https://xhslink.cn/o/8ZfX1cCMVw6',
+        time: '2026-11-05',
+      }, 
+      {
         id: 41,
         url: 'https://idv.ethan0ne.com/tools/associations',
         source: 'https://idv.ethan0ne.com',
@@ -565,6 +577,12 @@ export const MORE_SITE_CATEGORIES = [
         source: 'https://xhslink.cn/o/1TogdudZCIW',
         time: '2026-12-02',
       }, 
+      {
+        id: 31,
+        url: 'https://idvmbti.github.io/idv-mbti-test1.0',
+        source: 'https://xhslink.cn/o/71svQZyePy3',
+        time: '2026-04-20',
+      },
       {
         id: 32,
         url: 'https://id5.ttutils.com',
