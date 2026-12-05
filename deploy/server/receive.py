@@ -17,6 +17,7 @@ MAX_EXPANDED = 64 * 1024 * 1024
 MAX_FILE = 10 * 1024 * 1024
 MAX_ENTRIES = 3000
 EXTENSIONS = {'.html', '.css', '.js', '.json', '.webp', '.png', '.jpg', '.jpeg', '.svg', '.woff', '.woff2', '.ico', '.txt'}
+SIDECAR_ENCODINGS = {'gz', 'br'}
 TEXT_EXTENSIONS = {'.html', '.css', '.js', '.json', '.svg', '.txt'}
 SHA = re.compile(r'^[a-f0-9]{40}$')
 ASSET_SHA = re.compile(r'^[a-f0-9]{64}$')
@@ -117,7 +118,7 @@ def validate_assets(component, metadata, manifest):
 
 
 def validate_maps(component, metadata, manifest, staging):
-    names = [name for name in manifest if name.startswith('3d/')]
+    names = {name for name in manifest if name.startswith('3d/') and not name.endswith(('.gz', '.br'))}
     version = metadata.get('maps3d_version')
     if not names and version is None:
         return  # Allow existing 2D releases during receiver rollout and rollback.
@@ -128,14 +129,13 @@ def validate_maps(component, metadata, manifest, staging):
         files = maps['files']
         assert maps['source_commit'] == metadata['source_commit']
         assert maps['asset_version'] == version and maps['component'] == 'maps-3d'
-        assert isinstance(files, dict) and len(files) == 18
+        assert isinstance(files, dict) and 'index.html' in files
         assert all(isinstance(n, str) and '/' not in n and re.fullmatch(r'[a-z0-9_.-]+', n) and isinstance(h, str) and ASSET_SHA.fullmatch(h) for n,h in files.items())
-        assert sum(n.endswith('.html') for n in files) == 11 and 'index.html' in files
         assert hashlib.sha256(json.dumps(dict(sorted(files.items())), separators=(',', ':')).encode()).hexdigest() == version
         expected = {'3d/__release.json'}
         if metadata.get('asset_format') == 'per-file':
-            expected.update({'3d/__release.json.gz', '3d/__release.json.br'})
-            assert maps.get('asset_format') == 'per-file' and set(names) == expected
+            assert maps.get('asset_format') == 'per-file' and names == expected
+            assert isinstance(maps['asset_urls'], dict) and maps['asset_urls'].keys() == files.keys()
             for name, checksum in files.items():
                 assert metadata['asset_files']['3d/' + name] == checksum
                 assert maps['asset_urls'][name] == metadata['asset_urls']['3d/' + name]
@@ -144,16 +144,16 @@ def validate_maps(component, metadata, manifest, staging):
         for name, checksum in files.items():
             path = '3d/releases/' + version + '/' + name
             assert manifest.get(path) == checksum
-            expected.update({path, path + '.gz', path + '.br'})
+            expected.add(path)
             if name.endswith('.html') and maps.get('entry_mode') != 'stable':
                 expected.add('3d/' + name)
-        assert set(names) == expected
+        assert names == expected
     except (AssertionError, KeyError, TypeError, ValueError, OSError):
         raise DeployError('invalid-maps-manifest') from None
 
 
 def validate_client_assets(component, metadata, manifest, staging):
-    names = {name for name in manifest if name.startswith('_assets/')}
+    names = {name for name in manifest if name.startswith('_assets/') and not name.endswith(('.gz', '.br'))}
     version = metadata.get('asset_version')
     if not names and version is None:
         return  # Previous releases remain valid rollback candidates.
@@ -173,7 +173,7 @@ def validate_client_assets(component, metadata, manifest, staging):
             path = '_assets/' + identity + '/' + name
             assert metadata['asset_urls'][name] == path
             assert manifest.get(path) == checksum
-            expected.update({path, path + '.gz', path + '.br'})
+            expected.add(path)
         assert names == expected
         inventory = json.loads((staging / 'asset-manifest.json').read_text())
         assert inventory['schema'] == 2 and inventory['policy_version'] == policy_version
@@ -185,9 +185,10 @@ def validate_client_assets(component, metadata, manifest, staging):
             assert row['sha256'] == manifest[name] and row['bytes'] == (staging / name).stat().st_size
             expected_cache = 'immutable' if name.startswith(('_assets/', '3d/releases/')) else 'metadata' if name in {'__release.json', '3d/__release.json'} else 'entry'
             assert row['cache'] == expected_cache
-            raw_image = re.fullmatch(r'assets/(?:sites/.+\.(?:webp|jpe?g|png)|home-thumb/.+\.webp)', name)
-            assert set(row['encodings']) == (set() if raw_image else {'gz', 'br'})
-            for encoding, details in row['encodings'].items():
+            encodings = row.get('encodings', {})
+            present = {encoding for encoding in SIDECAR_ENCODINGS if name + '.' + encoding in manifest}
+            assert isinstance(encodings, dict) and encodings.keys() == present
+            for encoding, details in encodings.items():
                 assert details['sha256'] == manifest[name + '.' + encoding]
                 assert details['bytes'] == (staging / (name + '.' + encoding)).stat().st_size
     except (AssertionError, KeyError, TypeError, ValueError, OSError):
@@ -324,8 +325,9 @@ def receive(component, stream, root=Path('/srv/pkuidv')):
                     maps = json.loads((staging / '3d/__release.json').read_text())
                     for name, url in maps['asset_urls'].items():
                         target = component_dir / 'assets/client' / url.removeprefix('_assets/')
-                        for suffix in ['', '.gz', '.br']:
-                            (runtime / (name + suffix)).symlink_to(str(target) + suffix)
+                        for suffix in ('', '.gz', '.br'):
+                            if url + suffix in manifest:
+                                (runtime / (name + suffix)).symlink_to(str(target) + suffix)
                 else:
                     (staging / '3d/runtime').symlink_to('releases/' + metadata['maps3d_version'])
             final = releases / release
