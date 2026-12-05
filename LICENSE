@@ -1,10 +1,20 @@
-> PIL Identity V Tactical Friend is licensed under the PolyForm Noncommercial License 1.0.0 for the original code and content that PIL has the right to license.
+> PIL Identity V Tactical Friend is licensed under both the PolyForm Noncommercial License 1.0.0 reproduced below and the Additional Attribution Requirement below. This grant applies to the original code and content that PIL has the right to license.
 
 Project attribution notices
 
 Required Notice: Original project: PIL Identity V Tactical Friend (Peking University Identity V League). Website: https://pkuidv.com/tactical-friend/ Source repository: https://github.com/Peking-University-Identity-V-League/pil-identity-v-tactical-friend
 
 Required Notice: 原始项目为 PIL 第五人格战术演练学习工具（北京大学第五人格赛事）。项目入口 https://pkuidv.com/tactical-friend/ 源码仓库 https://github.com/Peking-University-Identity-V-League/pil-identity-v-tactical-friend
+
+## Additional Attribution Requirement
+
+When publicly deploying an unmodified copy, a mirror, or a modified version of this project, including for noncommercial purposes, you must display the original project name specified in the `Required Notice:` lines and provide a clickable link to the original repository. The attribution must appear in a prominent place on the homepage or in a clearly visible site-wide footer, and it must be legible during normal browsing.
+
+## 附加署名要求
+
+凡公开部署本项目的原版、镜像或修改版，即使属于非商业用途，也必须在首页的显眼位置或清晰可见的全站页脚展示 `Required Notice:` 所列的原项目名称，并提供可点击的原始仓库链接。署名应在正常浏览时清晰可读。
+
+---
 
 # PolyForm Noncommercial License 1.0.0
 
