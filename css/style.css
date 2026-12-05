@@ -1889,24 +1889,26 @@ html[lang="vi-VN"] .coord-pair .coord-value {
   font-weight: 800;
   letter-spacing: 1px;
   font-family: inherit;
-  color: #fb7299;
   padding: 4px 12px;
   border-radius: 13px;
-  border: 1px solid rgba(251, 114, 153, 0.4);
-  background: rgba(251, 114, 153, 0.08);
   cursor: pointer;
   transition: all 0.3s ease;
   white-space: nowrap;
   flex-shrink: 0;
 }
 .law-btn svg { width: 14px; height: 14px; }
-.law-btn:hover {
+.law-btn, .site-btn-source-bilibili {
+  color: #fb7299;
+  border: 1px solid rgba(251, 114, 153, 0.4);
+  background: rgba(251, 114, 153, 0.08);
+}
+.law-btn:hover, .site-btn-source-bilibili:hover {
   background: linear-gradient(135deg, #fb7299, #f472b6);
   color: #fff;
   border-color: transparent;
   box-shadow: 0 0 13px rgba(251, 114, 153, 0.4);
-  transform: translateY(-1px);
 }
+.law-btn:hover { transform: translateY(-1px); }
 .law-btn.disabled {
   opacity: 0.35;
   cursor: default;
@@ -2628,7 +2630,6 @@ details.ded-card[open] > summary .arrow { transform: rotate(90deg); }
 .ded-law-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 
 /* ———— 更多网站界面 ———— */
-.more-sites-view { container: more-sites / inline-size; }
 .more-sites-categories {
   --more-sites-gap: 14px;
   display: grid;
@@ -2651,20 +2652,6 @@ details.ded-card[open] > summary .arrow { transform: rotate(90deg); }
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px 10px;
   margin-top: 16px;
-}
-@container more-sites (min-width: 992px) {
-  .more-sites-categories:not(.is-filtered) {
-    --more-sites-columns: 2;
-    position: relative;
-    height: var(--more-sites-height, auto);
-  }
-  .more-sites-categories:not(.is-filtered) > .more-sites-panel {
-    position: absolute;
-    top: var(--more-sites-top, 0px);
-    left: var(--more-sites-left, 0px);
-    width: calc((100% - var(--more-sites-gap)) / 2);
-  }
-  .more-sites-categories.is-filtered .site-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
 }
 .site-card {
   display: grid;
@@ -2794,12 +2781,12 @@ details.ded-card[open] > summary .arrow { transform: rotate(90deg); }
   overflow-wrap: anywhere;
   transition: all 0.25s ease;
 }
-.site-btn-source {
+.site-btn-source:not(:where(.site-btn-source-bilibili)) {
   color: var(--more-name-text);
   border: 1px solid var(--more-name-border);
   background: var(--more-name-bg);
 }
-.site-btn-source:hover {
+.site-btn-source:hover:not(:where(.site-btn-source-bilibili)) {
   color: var(--more-name-hover-text);
   background: var(--more-name-hover-bg);
   border-color: transparent;
@@ -2816,6 +2803,22 @@ details.ded-card[open] > summary .arrow { transform: rotate(90deg); }
 }
 @media (max-width: 768px) {
   .site-grid:not(:where(.mobile-landscape-scaled *)) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 8px; }
+}
+/* 横屏触屏和电脑端共用双列布局，独立于页面的缩放条件。 */
+@media (min-width: 1024px), (orientation: landscape) and (any-pointer: coarse) {
+  .more-sites-categories:not(.is-filtered) {
+    --more-sites-columns: 2;
+    position: relative;
+    height: var(--more-sites-height, auto);
+  }
+  .more-sites-categories:not(.is-filtered) > .more-sites-panel {
+    position: absolute;
+    top: var(--more-sites-top, 0px);
+    left: var(--more-sites-left, 0px);
+    width: calc((100% - var(--more-sites-gap)) / 2);
+  }
+  .site-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 10px; }
+  .more-sites-categories.is-filtered .site-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
 }
 @media (max-width: 480px) {
   .more-sites-panel:not(:where(.mobile-landscape-scaled *)) { padding: 12px; }

@@ -490,6 +490,12 @@ export const MORE_SITE_CATEGORIES = [
         time: '2026-11-05',
       }, 
       {
+        id: 23,
+        url: 'https://www.bilibili.com/video/BV1m2jnz8EDa',
+        source: 'https://www.bilibili.com/video/BV1m2jnz8EDa',
+        time: '2025-05-24',
+      }, 
+      {
         id: 41,
         url: 'https://idv.ethan0ne.com/tools/associations',
         source: 'https://www.bilibili.com/video/BV1YCctzDEGb',
@@ -540,11 +546,23 @@ export const MORE_SITE_CATEGORIES = [
         time: '2026-10-14',
       }, 
       {
+        id: 14,
+        url: 'https://www.bilibili.com/video/BV1ncj96FEFN',
+        source: 'https://www.bilibili.com/video/BV1ncj96FEFN',
+        time: '2026-06-24',
+      }, 
+      {
         id: 15,
         recommend: true,
         url: 'https://glittery-naiad-14df9f.netlify.app',
         source: 'https://www.bilibili.com/video/BV1oiHG6QEZt',
         time: '2026-10-25',
+      }, 
+      {
+        id: 20,
+        url: 'https://www.bilibili.com/video/BV1PD4y157kH',
+        source: 'https://www.bilibili.com/video/BV1PD4y157kH',
+        time: '2023-01-07',
       }, 
       {
         id: 21,

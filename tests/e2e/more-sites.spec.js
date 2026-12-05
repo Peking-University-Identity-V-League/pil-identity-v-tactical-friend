@@ -4,6 +4,37 @@ import { DEFAULT_SITE, MORE_SITE_CATEGORIES } from '../../js/data/sites.js';
 
 const labels = JSON.parse(readFileSync(new URL('../../locales/zh-CN.json', import.meta.url), 'utf8'));
 
+test('more sites uses the tutorial pink for SDK-supported sources only', async ({ page }) => {
+  await page.evaluate(async () => {
+    const { MORE_SITE_CATEGORIES } = await import('/js/data/sites.js');
+    const { renderMoreSites } = await import('/js/more-sites.js');
+    MORE_SITE_CATEGORIES[0].sites = [
+      'https://www.bilibili.com/video/BV1Wy4y1371k',
+      'https://space.bilibili.com/449052844',
+      'https://www.bilibili.com/opus/1133885745739595785',
+      'https://www.bilibili.com/toy/dwrgdraw',
+      'https://www.bilibili.com.example.org/opus/1133885745739595785',
+      'https://www.bilibili.com/',
+    ].map((source, index) => ({ id: index + 1, source, url: 'https://www.bilibili.com/toy/dwrgdraw' }));
+    renderMoreSites();
+  });
+  await tab(page, 'moreSites');
+  const panel = page.locator('.more-sites-panel').first();
+  const colors = await page.locator('.tac-replay-tutorials .law-btn').first().evaluate(button => {
+    const { color, borderColor, backgroundColor } = getComputedStyle(button);
+    return { color, borderColor, backgroundColor };
+  });
+  const sources = panel.locator('.site-btn-source');
+  for (const index of [0, 1, 2, 3]) {
+    await expect(sources.nth(index)).toHaveCSS('color', colors.color);
+    await expect(sources.nth(index)).toHaveCSS('border-color', colors.borderColor);
+    await expect(sources.nth(index)).toHaveCSS('background-color', colors.backgroundColor);
+  }
+  await expect(sources.nth(4)).not.toHaveCSS('color', colors.color);
+  await expect(sources.nth(5)).not.toHaveCSS('color', colors.color);
+  await expect(panel.locator('.site-btn-go').first()).not.toHaveCSS('color', colors.color);
+});
+
 test('more sites highlights its tab and groups sites into four columns per desktop card', async ({ page }) => {
   const tacticTab = page.locator('.tab-btn[data-tab="tactic"]');
   const activeBackground = await tacticTab.evaluate(button => getComputedStyle(button).backgroundImage);
