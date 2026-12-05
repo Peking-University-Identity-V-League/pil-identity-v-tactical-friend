@@ -246,6 +246,7 @@ try {
             <div class="side-toggle card-switcher tac-replay-player-nav" id="tacReplayPlayerNav" role="group" aria-labelledby="tacReplayPlayersTitle">
               <button type="button" class="side-btn active" aria-pressed="true" aria-controls="tacReplayPlayerOverview" data-i18n="ui.replay.player.overview"></button>
               <button type="button" class="side-btn" aria-pressed="false" aria-controls="tacReplayPlayerStats" data-i18n="ui.replay.player.stats"></button>
+              <button type="button" class="side-btn" aria-pressed="false" aria-controls="tacReplayPlayerExtended" data-i18n="ui.replay.player.extended"></button>
             </div>
             <table class="tac-replay-player-table" id="tacReplayPlayerOverview" aria-labelledby="tacReplayPlayersTitle">
               <tbody id="tacReplayPlayers"></tbody>
@@ -253,6 +254,10 @@ try {
             <table class="tac-replay-player-table tac-replay-stats-table" id="tacReplayPlayerStats" data-i18n-attributes='{"aria-label":"ui.replay.player.stats"}' hidden>
               <tbody id="tacReplaySurvivorStats"></tbody>
               <tbody id="tacReplayHunterStats"></tbody>
+            </table>
+            <table class="tac-replay-player-table tac-replay-stats-table" id="tacReplayPlayerExtended" data-i18n-attributes='{"aria-label":"ui.replay.player.extended"}' hidden>
+              <tbody id="tacReplaySurvivorExtended"></tbody>
+              <tbody id="tacReplayHunterExtended"></tbody>
             </table>
           </details>
           <details class="tac-replay-section" open>

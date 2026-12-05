@@ -121,9 +121,9 @@ test('replay folder import checks files, jumps to a cipher event and transfers s
   const players = page.getByRole('table', { name: '角色信息' }).getByRole('row');
   await expect(players).toHaveCount(5);
   await expect(players.first().getByRole('cell')).toHaveText([
-    '玩具商', 'ReplayPlayer2', '', '中上 河道上段', '查看天赋',
+    '玩具商', 'ReplayPlayer2', '--', '中上 河道上段', '查看天赋',
   ]);
-  await expect(players.locator('.tac-replay-player-zone')).toHaveText(['中上 河道上段', '中心 中场', '#999', '', '']);
+  await expect(players.locator('.tac-replay-player-zone')).toHaveText(['中上 河道上段', '中心 中场', '#999', '--', '--']);
   await expect(players.locator('.tac-replay-player-name')).toHaveText([
     'ReplayPlayer2', 'ReplayPlayer3', 'ReplayPlayer4', 'ReplayPlayer5', 'ReplayPlayer1',
   ]);
@@ -242,6 +242,7 @@ test('replay player overview and statistics show camp-specific columns and leave
   await expect(survivors.locator('tr').nth(2).locator('td').nth(1)).toHaveText('15.0%');
   await expect(survivors.locator('tr').nth(2).locator('td').nth(2)).toHaveText('1');
   await expect(survivors.locator('tr').nth(2).locator('td').nth(4)).toHaveText('1');
+  await expect(survivors.locator('tr').nth(2).locator('td').nth(5)).toHaveText('--');
   await expect(survivors.locator('tr').nth(3).locator('td').nth(1)).toHaveText('30.0%');
   await expect(survivors.locator('tr').nth(3).locator('td').nth(2)).toHaveText('0');
   await expect(survivors.locator('tr').nth(4).locator('td').nth(1)).toHaveText('5.0%');
@@ -252,6 +253,20 @@ test('replay player overview and statistics show camp-specific columns and leave
   await expect(hunter.locator('td').nth(3)).toHaveText('2');
   await expect(hunter.locator('td').nth(4)).toHaveText('1');
   await expect(hunter.locator('td').nth(5)).toHaveText('1');
+  await nav.getByRole('button', { name: '扩展' }).click();
+  await expect(stats).toBeHidden();
+  const extended = page.locator('#tacReplayPlayerExtended');
+  await expect(extended.getByRole('row')).toHaveCount(7);
+  const survivorExtended = extended.locator('#tacReplaySurvivorExtended');
+  const hunterExtended = extended.locator('#tacReplayHunterExtended');
+  await expect(survivorExtended.locator('th')).toHaveText(['角色', '飞轮效应', '放下木板', '翻越木板', '翻越窗户', '上椅']);
+  await expect(hunterExtended.locator('th')).toHaveText(['角色', '普通攻击', '命中', '未命中', '翻越窗户', '挂椅']);
+  await expect(survivorExtended.locator('tr').nth(1).locator('td')).toHaveText(['玩具商', '1', '1', '1', '1', '1']);
+  await expect(hunterExtended.locator('td').nth(1)).toHaveText('2');
+  await expect(hunterExtended.locator('td').nth(2)).toHaveText('1');
+  await expect(hunterExtended.locator('td').nth(3)).toHaveText('1');
+  await expect(hunterExtended.locator('td').nth(4)).toHaveText('1');
+  await expect(hunterExtended.locator('td').nth(5)).toHaveText('1');
   await nav.getByRole('button', { name: '概览' }).click();
   await expect(overview).toBeVisible();
 });

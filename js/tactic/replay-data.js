@@ -714,12 +714,12 @@ function estimateDecoding(stats, tracks, cutoff, survivors) {
   if (observed) for (const id of survivors) stats.get(id).decode ??= 0;
 }
 
-function createReplayStats(gameInfo, players, ownerByComponent) {
+function createReplayStats(gameInfo, players, ownerByComponent, sceneEntities) {
   const survivors = new Set([...players.values()].filter(player => player.camp === 'survivor').map(player => player.uid));
   const hunter = [...players.values()].find(player => player.camp === 'hunter').uid;
   const stats = new Map([...players.keys()].map(id => [id, survivors.has(id)
-    ? { rescues: 0, heals: 0, palletHits: 0 }
-    : { shocks: 0 }]));
+    ? { rescues: 0, heals: 0, palletHits: 0, flywheelUses: 0, palletDrops: 0, palletVaults: 0, windowVaults: 0, timesChaired: 0 }
+    : { shocks: 0, windowVaults: 0, chairHangs: 0 }]));
   const hunterStats = stats.get(hunter);
   const results = replayResults(gameInfo, players);
   const selfUid = gameInfo.self_result?.base_info?.uid;
@@ -729,6 +729,9 @@ function createReplayStats(gameInfo, players, ownerByComponent) {
   const health = new Map();
   const chases = new Map();
   const shockTimes = new Map();
+  const entityTypes = new Map(sceneEntities.filter(entity => entity?.unit_type === 7 || entity?.unit_type === 8)
+    .map(entity => [entity.uid, entity.unit_type]));
+  const rpcVaults = new Map();
   const palletStateHits = [];
   const palletSmashes = [];
   const palletCollisions = [];
@@ -744,12 +747,18 @@ function createReplayStats(gameInfo, players, ownerByComponent) {
       hunterStats.remaining = Math.min(hunterStats.remaining ?? 5, value);
     }
   };
-  const countInteraction = (actor, metric, target, time) => {
-    if (actor === target || !survivors.has(actor) || !survivors.has(target)) return;
+  const dedupAction = (actor, metric, target, time, interval = 0.15) => {
     const key = `${metric}:${actor}:${target}`;
-    if (Math.abs(time - (lastInteraction.get(key) ?? -Infinity)) <= 0.15) return;
+    if (Math.abs(time - (lastInteraction.get(key) ?? -Infinity)) <= interval) return false;
     lastInteraction.set(key, time);
+    return true;
+  };
+  const countAction = (actor, metric, target, time, interval) => {
+    if (!dedupAction(actor, metric, target, time, interval)) return;
     increment(actor, metric, target, time);
+  };
+  const countInteraction = (actor, metric, target, time) => {
+    if (actor !== target && survivors.has(actor) && survivors.has(target)) countAction(actor, metric, target, time);
   };
   return {
     read(time, event) {
@@ -759,7 +768,13 @@ function createReplayStats(gameInfo, players, ownerByComponent) {
         if (event.uid === hunter && event.state_id === 18 && survivors.has(attacker)) {
           palletStateHits.push({ time, attacker });
         }
-        if (survivor && event.state_id === 38 && uid(pallet)) palletSmashes.push({ time, attacker: event.uid });
+        if (survivor && event.state_id === 38 && uid(pallet)) {
+          palletSmashes.push({ time, attacker: event.uid });
+          countAction(event.uid, 'palletDrops', pallet, time, 1);
+        }
+        if (stats.has(event.uid) && event.state_id === 6) countAction(event.uid, 'windowVaults', null, time);
+        if (survivor && event.state_id === 39) countAction(event.uid, 'palletVaults', null, time);
+        if (event.uid === hunter && event.state_id === 46) countAction(hunter, 'normalAttacks', null, time);
       }
       if (event.et === 8900 && Array.isArray(event.lst)
         && event.lst.some(entry => entry?.opt === 'panel_hit' && entry.h === true)) palletCollisions.push(time);
@@ -786,6 +801,7 @@ function createReplayStats(gameInfo, players, ownerByComponent) {
       if (func === 'process_fix_compete' && Array.isArray(arg)) remaining(args[1]);
       if (func === 'handle_attack_event' && arg?.opt === 2 && players.get(arg.hit_uid)?.camp === 'survivor') {
         increment(hunter, 'hits', arg.hit_uid, time);
+        if (arg.is_normal_attack === true) countAction(hunter, 'normalHits', arg.hit_uid, time);
         // 只有值 1 与受击者结算的 frighten_num 一致，值 3 是其他受击类型。
         if (arg.is_shock_hit === 1 && Math.abs(time - (shockTimes.get(arg.hit_uid) ?? -Infinity)) > 0.15) {
           shockTimes.set(arg.hit_uid, time);
@@ -794,6 +810,27 @@ function createReplayStats(gameInfo, players, ownerByComponent) {
       }
       if (func === 'handle_panel_event' && arg?.opt === 3 && uid(arg.panel_uid ?? arg.wood_uid)) {
         increment(hunter, 'palletBreaks', arg.panel_uid ?? arg.wood_uid, time);
+      }
+      if (func === 'handle_panel_event' && arg?.opt === 2 && survivors.has(owner) && uid(arg.wood_uid)) {
+        countAction(owner, 'palletDrops', arg.wood_uid, time, 1);
+      }
+      if (func === 'on_tag_add' && survivors.has(owner)
+        && ['Player.ImmuneControl.Flywheel', 'Player.ImmuneDamage.Flywheel'].includes(arg)) {
+        countAction(owner, 'flywheelUses', null, time, 1);
+      }
+      if (func === 'handle_span_check_event' && stats.has(owner)) {
+        const entityType = entityTypes.get(arg?.wood_uid);
+        const key = entityType === 7 ? 'windowVaults' : entityType === 8 && survivors.has(owner) ? 'palletVaults' : null;
+        if (key && dedupAction(owner, 'rpc:' + key, arg.wood_uid, time)) {
+          if (!rpcVaults.has(owner)) rpcVaults.set(owner, {});
+          const row = rpcVaults.get(owner);
+          row[key] = (row[key] ?? 0) + 1;
+        }
+      }
+      if (func === 'broadcast_hang_param' && survivors.has(arg?.hang_uid)
+        && dedupAction(hunter, 'chairHangs', arg.hang_uid, time, 0.5)) {
+        increment(hunter, 'chairHangs', arg.hang_uid, time);
+        increment(arg.hang_uid, 'timesChaired', hunter, time);
       }
       if (func === 'handle_rescure_event' && arg?.opt === 3) {
         countInteraction(owner, 'rescues', arg.saved_uid, time);
@@ -807,6 +844,21 @@ function createReplayStats(gameInfo, players, ownerByComponent) {
     },
     finish(tracks, cutoff) {
       estimateDecoding(stats, tracks, cutoff, survivors);
+      // 翻越状态与交互广播可能同时出现。取两个来源中记录更完整的一组。
+      for (const [owner, counts] of rpcVaults) {
+        const row = stats.get(owner);
+        for (const [key, count] of Object.entries(counts)) row[key] = Math.max(row[key], count);
+      }
+      const settlement = gameInfo.self_result?.battle_result_extra_info;
+      if (selfUid === hunter && Number.isSafeInteger(settlement?.attack_count) && Number.isSafeInteger(settlement?.attack_hit)
+        && settlement.attack_count >= settlement.attack_hit && settlement.attack_hit >= 0) {
+        hunterStats.normalAttacks = settlement.attack_count;
+        hunterStats.normalHits = settlement.attack_hit;
+      }
+      if (hunterStats.normalAttacks != null && hunterStats.normalAttacks >= (hunterStats.normalHits ?? 0)) {
+        hunterStats.normalHits ??= 0;
+        hunterStats.normalMisses = hunterStats.normalAttacks - hunterStats.normalHits;
+      } else delete hunterStats.normalAttacks;
       if (survivors.has(selfUid) && Number.isFinite(fixRate) && fixRate > 0) stats.get(selfUid).decode = fixRate;
       // 监管者被板砸的状态直接带下板者。缺少该状态时，命中判定只归给同期唯一的砸板者。
       const confirmedPalletHits = [...palletStateHits];
@@ -930,7 +982,7 @@ export async function parseReplay(files, maps, {
       ciphers = entities.filter(e => e.unit_type === 3);
       cipherUids = new Set(ciphers.map(cipher => cipher.uid));
       ownerByComponent = replayComponentOwners(first.combat_core_info, id => players.has(id) || cipherUids.has(id));
-      matchStats = createReplayStats(gameInfo, players, ownerByComponent);
+      matchStats = createReplayStats(gameInfo, players, ownerByComponent, sceneEntities);
       calibration = matchCipherGroup(ciphers, map);
     }
     const span = meta.video_frame?.[index];
