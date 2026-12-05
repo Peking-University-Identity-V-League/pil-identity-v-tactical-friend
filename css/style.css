@@ -1677,7 +1677,8 @@ html[lang="vi-VN"] .coord-pair .coord-value {
   flex-direction: column;
   align-items: flex-start;
   gap: 6px;
-  padding: 10px 0;
+  margin-top: 12px;
+  padding: 0;
 }
 .coord-row {
   display: flex;
@@ -1962,7 +1963,7 @@ html[lang="vi-VN"] .coord-pair .coord-value {
 }
 
 
-.sel-analysis-card .distance-grid { gap: 16px; }
+.sel-analysis-card .distance-grid { margin-top: 14px; }
 
 
 @media (max-width: 768px) {
@@ -5221,18 +5222,18 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
     justify-items: start;
     gap: 5px 6px;
   }
-  .tactic-view .map-title-group { grid-column: 1 / -1; min-width: 0; }
-  .tactic-view .map-title { font-size: 15px; }
-  .tactic-view .map-title-en { font-size: 10px; }
+  :is(.tactic-view, :where(#cipherAnalysisView)) .map-title-group { grid-column: 1 / -1; min-width: 0; }
+  :is(.tactic-view, :where(#cipherAnalysisView)) .map-title { font-size: 15px; }
+  :is(.tactic-view, :where(#cipherAnalysisView)) .map-title-en { font-size: 10px; }
   .tactic-view .tac-zoom { gap: 3px; justify-self: start; }
   .tactic-view .tac-zoom-btn { width: 27px; height: 30px; font-size: 13px; }
   .tactic-view .tac-zoom-val { min-width: 32px; font-size: 11px; }
   .tactic-view .map-view-actions { flex-direction: row; flex-wrap: wrap; justify-self: stretch; gap: 4px; }
   .tactic-view .map-view-actions .reset-btn { padding: 4px 7px; font-size: 11px; }
-  .tactic-view .map-viewer { --map-card-padding: 6px; }
-  .tactic-view .ded-card { padding: 10px; }
-  .tactic-view .ded-sec-title { gap: 5px; margin-bottom: 6px; font-size: 14px; }
-  .tactic-view .ded-sec-en { padding-left: 5px; font-size: 10px; letter-spacing: .5px; }
+  :is(.tactic-view, :where(#cipherAnalysisView)) .map-viewer { --map-card-padding: 6px; }
+  :is(.tactic-view .ded-card, .card-switcher-panel, .sel-analysis-card, :where(#regionHintCard)) { padding: 10px; }
+  :is(.tactic-view, .sel-analysis-card, :where(#regionHintCard)) .ded-sec-title { gap: 5px; margin-bottom: 6px; font-size: 14px; }
+  :is(.tactic-view, .sel-analysis-card, :where(#regionHintCard)) .ded-sec-en { padding-left: 5px; font-size: 10px; letter-spacing: .5px; }
   .tac-panel :is(.side-btn, .tac-shape, .tac-act-btn, .tac-mstyle-toggle, .tac-item, .tac-manage-btn) {
     min-height: 32px;
     padding: 4px 8px;
@@ -5241,6 +5242,92 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
   .tac-panel :is(.tac-roles, .tac-items) { gap: 5px; }
   .tac-panel .tac-role { min-width: 0; gap: 4px; padding: 5px 3px; overflow-wrap: anywhere; }
   .tac-panel .tac-role-dot { width: 28px; height: 28px; }
+
+  #cipherAnalysisView :is(.content-grid, .main-left, .ded-panel) { gap: 8px; }
+  #cipherAnalysisView .top-bar { justify-content: stretch; justify-items: start; gap: 5px 6px; }
+  #cipherAnalysisView .map-title-group { justify-self: start; gap: 6px; white-space: normal; }
+  #cipherAnalysisView .map-title-en { padding-left: 6px; letter-spacing: .5px; }
+  #cipherAnalysisView .top-bar .reset-btn { min-height: 30px; padding: 4px 7px; font-size: 11px; letter-spacing: 0; }
+  #regionMapToolbar { grid-template-columns: minmax(0, 1fr) auto; }
+  #cipherAnalysisView #regionMapToolbar .map-title-group { grid-column: 1; }
+  #regionMapToolbar .cipher-nav { gap: 3px; padding: 1px 4px; justify-self: end; }
+  #regionMapToolbar .switch-btn { width: 25px; height: 27px; font-size: 13px; }
+  #regionMapToolbar .cipher-info { min-width: 0; }
+  #regionMapToolbar .cipher-text { font-size: 11px; letter-spacing: 0; }
+  #regionMapToolbar .cipher-dots { gap: 3px; margin-top: 2px; }
+  #cipherAnalysisView #regionMapToolbar .side-actions {
+    grid-column: 1 / -1;
+    min-width: 0;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    justify-self: stretch;
+    gap: 4px;
+  }
+  #cipherAnalysisView #regionMapToolbar .side-actions .reset-btn {
+    min-width: 0;
+    white-space: normal;
+    line-height: 1.15;
+  }
+  #regionMapToolbar .side-toggle { padding: 2px; }
+  #regionMapToolbar .side-btn { min-height: 24px; padding: 3px 6px; font-size: 11px; letter-spacing: 0; }
+  #cipherAnalysisView .deduce-view .top-bar {
+    grid-template-columns: minmax(56px, 1fr) auto minmax(min(100px, 34%), max-content);
+  }
+  #deduceMapToolbar .ded-progress {
+    grid-column: auto;
+    justify-self: stretch;
+    width: auto;
+    gap: 4px;
+    padding: 5px 7px;
+  }
+  #deduceMapToolbar .ded-progress-num { font-size: 12px; }
+  #deduceMapToolbar :is(.ded-progress-num small, .ded-conclusion small) { font-size: 10px; }
+  #deduceMapToolbar .ded-progress-bars { gap: 1px; }
+  #deduceMapToolbar .ded-progress-bars i { height: 4px; }
+  #deduceMapToolbar .ded-conclusion {
+    min-width: 0;
+    flex-wrap: wrap;
+    gap: 1px 4px;
+    padding: 4px 7px;
+    font-size: 11px;
+    line-height: 1.2;
+    letter-spacing: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #deduceMapToolbar .ded-conclusion small { margin: 0; }
+  .card-switcher-panel .side-btn { min-height: 32px; padding: 4px 8px; font-size: 11px; letter-spacing: 0; }
+
+  .sel-analysis-card .distance-grid { gap: 8px; margin-top: 8px; }
+  .sel-analysis-card .cipher-list { --cipher-number-width: 26px; gap: 3px; }
+  html:is([lang="en-US"], [lang="vi-VN"]) .sel-analysis-card .cipher-list { --cipher-number-width: 42px; }
+  .sel-analysis-card :is(.cipher-list-header, .cipher-row) {
+    grid-template-columns: var(--cipher-number-width) minmax(0, 1fr) minmax(0, 1.6fr);
+    min-width: 0;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 6px;
+    margin-bottom: 3px;
+    font-size: 10px;
+    line-height: 1.3;
+    letter-spacing: 0;
+    overflow-wrap: anywhere;
+  }
+  .sel-analysis-card .cipher-row { min-height: 30px; }
+  .sel-analysis-card .cipher-row .cipher-coord { font-size: 11px; letter-spacing: 0; }
+  .sel-analysis-card .hunter-position-card { padding: 7px 9px; }
+  .sel-analysis-card .hunter-position-card h4 { margin-bottom: 4px; font-size: 12px; }
+  .sel-analysis-card .coord-row.two-col {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 4px 0;
+  }
+  .sel-analysis-card .coord-pair { flex-wrap: wrap; gap: 2px 5px; }
+  .sel-analysis-card .coord-pair .coord-label { flex-shrink: 1; overflow-wrap: anywhere; }
+  .sel-analysis-card .coord-pair :is(.coord-label, .coord-value) { font-size: 10px; }
+  .sel-analysis-card .coord-pair .coord-value { margin-inline-start: auto; white-space: normal; overflow-wrap: anywhere; }
+  #regionHintCard .hint-body { gap: 4px; margin-top: 8px; }
+  #regionHintCard .hint-text { font-size: 11px; line-height: 1.4; }
 
   .tac-cipher-card-body { margin-top: 8px; }
   #tacCipherList { zoom: .8; }

@@ -333,6 +333,43 @@ test.describe('portrait phone', () => {
     expect(gridWidths).toEqual([1]);
   });
 
+  for (const [width, language] of [[390, 'zh-CN'], [320, 'vi-VN']]) {
+    test(`portrait: cipher analysis keeps compact controls and cards at ${width}px in ${language}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.addInitScript(locale => localStorage.setItem('identityV.locale', locale), language);
+      await page.goto('/');
+      await page.locator('.home-card').first().tap();
+      await page.locator('#tacTopTools [data-tool="replay"]').tap();
+      const replaySwitcher = await page.locator('#tacReplayToolbar').boundingBox();
+      await page.locator('[data-tab="cipherAnalysis"]').tap();
+      await page.locator('[data-analysis-tool="deduce"]').tap();
+      const deduceMap = page.locator('#deduceMapToolbar');
+      await expectOneLine(deduceMap, '.ded-progress, .map-view-actions, .ded-conclusion');
+      expect((await deduceMap.boundingBox()).height).toBeLessThan(72);
+      const switcher = page.locator('#dedToolbar');
+      await expectOneLine(switcher, 'button');
+      expect((await switcher.locator('..').boundingBox()).height).toBeCloseTo(replaySwitcher.height, 0);
+      for (const [index, card] of ['#dedBasisCard', '#dedLayoutsCard', '#dedRulesCard'].entries()) {
+        await switcher.locator('button').nth(index).tap();
+        await expect(page.locator(card)).toBeVisible();
+      }
+
+      await page.locator('[data-analysis-tool="region"]').tap();
+      const regionMap = page.locator('#regionMapToolbar');
+      const group = regionMap.locator('#cipherText');
+      const initialGroup = await group.textContent();
+      await regionMap.locator('#nextCipher').tap();
+      await expect(group).not.toHaveText(initialGroup);
+      expect((await regionMap.boundingBox()).height).toBeLessThan(97);
+      const analysis = page.locator('.sel-analysis-card');
+      await expect(analysis).toHaveCSS('padding-top', '10px');
+      await expectOneLine(analysis.locator('#hunterPositionCard .coord-row').first(), '.coord-pair');
+      expect(await analysis.locator('#cipherList').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+      await expect(page.locator('#regionHintCard .hint-text').first()).toHaveCSS('font-size', '11px');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    });
+  }
+
   test('portrait: all toolbars align left and the theme is centered with the footer buttons', async ({ page }) => {
     await page.goto('/');
     await page.locator('.home-card').first().click();
