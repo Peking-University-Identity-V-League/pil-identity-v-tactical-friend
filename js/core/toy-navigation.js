@@ -13,13 +13,13 @@ async function checkNavigationSupport() {
   }
 }
 
-export function initToyVideoNavigation() {
+export function initToyNavigation() {
   const { hostname, pathname } = window.location;
   if (!TOY_HOSTS.has(hostname) || !pathname.startsWith('/toy/')) return;
 
   document.addEventListener('click', event => {
     const link = event.target.closest?.('a[href]');
-    if (link) tryToyVideoNavigation(event, link.href);
+    if (link) tryToyNavigation(event, link.href);
   });
 
   if (window.toy) {
@@ -33,26 +33,42 @@ export function initToyVideoNavigation() {
   document.head.appendChild(script);
 }
 
-async function navigateToVideo(sdk, id, href) {
+async function navigate(sdk, destination, href) {
   try {
     // 先在点击调用栈中调用 SDK，保留客户端要求的用户手势。
-    await sdk.navigate({ type: 'video', id });
+    await sdk.navigate(destination);
   } catch {
     // Promise 失败后窗口可能已失去用户激活，走当前页链接。
     window.location.assign(href);
   }
 }
 
-export function tryToyVideoNavigation(event, href) {
+function getDestination({ protocol, hostname, pathname }) {
+  if (protocol !== 'https:') return null;
+  if (hostname === 'space.bilibili.com') {
+    const id = /^\/(\d+)\/?$/.exec(pathname)?.[1];
+    if (id) return { type: 'space', id };
+  }
+  if (TOY_HOSTS.has(hostname)) {
+    const id = /^\/toy\/([A-Za-z0-9_-]+)(?:\/index\.html|\/)?$/.exec(pathname)?.[1];
+    if (id) return { type: 'toy', id };
+  }
+  if (VIDEO_HOSTS.has(hostname)) {
+    const id = /^\/video\/(BV[A-Za-z0-9]{10})\/?$/.exec(pathname)?.[1];
+    if (id) return { type: 'video', id };
+  }
+  return null;
+}
+
+export function tryToyNavigation(event, href) {
   if (!navigationSdk || event.defaultPrevented || event.button !== 0
     || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return false;
   let url;
   try { url = new URL(href); } catch { return false; }
-  if (url.protocol !== 'https:' || !VIDEO_HOSTS.has(url.hostname)) return false;
-  const [, id] = /^\/video\/(BV[A-Za-z0-9]{10})\/?$/.exec(url.pathname) || [];
-  if (!id) return false;
+  const destination = getDestination(url);
+  if (!destination) return false;
 
   event.preventDefault();
-  void navigateToVideo(navigationSdk, id, url.href);
+  void navigate(navigationSdk, destination, url.href);
   return true;
 }

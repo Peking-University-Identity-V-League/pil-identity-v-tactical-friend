@@ -3,7 +3,7 @@ import { changeLocale, getActiveLocale, initializeI18n, SUPPORTED_LOCALE_LIST, t
 import { homeView, tacticView } from './core/dom.js';
 import { bindPortraitScrollbar } from './core/horizontal-scrollbar.js';
 import { S } from './core/state.js';
-import { initToyVideoNavigation } from './core/toy-video.js';
+import { initToyNavigation } from './core/toy-navigation.js';
 import { initUpdatesUI } from './updates-ui.js';
 
 const RESUME_VIEW_KEY = 'identityV.resumeView';
@@ -19,7 +19,7 @@ function localeDisplayName(locale) {
 }
 
 async function startApplication() {
-  initToyVideoNavigation();
+  initToyNavigation();
   await initializeI18n();
   initThemeToggle();
   bindLandscapeLayout();
