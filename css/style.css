@@ -5616,12 +5616,18 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
   white-space: nowrap;
   text-shadow: 0 0 3px rgba(0, 0, 0, 0.9), 0 0 6px rgba(0, 0, 0, 0.7);
 }
-.tac-carry-time-start {
+/* 地图上的命名标注：水渊、路径端点和挂椅推算起点。 */
+.tac-map-label {
   font-size: 11px;
+  -webkit-text-size-adjust: none;
+  text-size-adjust: none;
+  pointer-events: none;
 }
-/* 两点最优路径规划：A/B 端点文字与「牵气球起点」「起点」同字号 */
-.tac-path-label {
-  font-size: 11px;
+text.tac-map-label {
+  font-size: 14px;
+  paint-order: stroke;
+  stroke: rgba(15, 23, 42, 0.7);
+  stroke-width: 3px;
 }
 @media (orientation: portrait) and (max-width: 768px) {
   .tac-map-wrap { --tac-analysis-label-offset: 9px; }
@@ -5631,7 +5637,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
     border-width: 1px;
     box-shadow: none;
   }
-  :is(.tac-carry-time-start, .tac-path-label) { font-size: 8px; }
+  .tac-map-wrap .tac-map-label { font-size: 7px; font-weight: 700; }
+  .tac-map-wrap text.tac-map-label { stroke-width: 1.5px; }
   .tac-anim-dot .tac-anim-dot-marker {
     width: 11px;
     height: 11px;

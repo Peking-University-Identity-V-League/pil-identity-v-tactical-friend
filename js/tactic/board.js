@@ -743,7 +743,7 @@ function renderTacChairs() {
     dot.style.top = `${(tacCarryState.chair.z / imgH) * 100}%`;
     tacLayer().appendChild(dot);
     const startLabel = document.createElement('span');
-    startLabel.className = 'tac-carry-time tac-carry-time-start';
+    startLabel.className = 'tac-carry-time tac-map-label tac-carry-time-start';
     startLabel.textContent = translate(tacCarryState.scenario === 'tide'
       ? 'ui.tac.rocketChair.tideTurner.point.map.startLabel' : 'ui.tac.rocketChair.balloon.point.map.startLabel');
     startLabel.style.left = dot.style.left;
@@ -1276,10 +1276,7 @@ function renderTacArrows() {
       label.setAttribute('text-anchor', 'middle');
       label.setAttribute('dominant-baseline', 'middle');
       label.setAttribute('fill', '#bae6fd');
-      label.setAttribute('font-size', 14);
-      label.setAttribute('paint-order', 'stroke');
-      label.setAttribute('stroke', 'rgba(15, 23, 42, 0.7)');
-      label.setAttribute('stroke-width', 3);
+      label.classList.add('tac-map-label');
       label.textContent = translate("ui.tac.manangeBox.naiad.puddles.map.note");
       g.appendChild(label);
     } else if (live) {
