@@ -23,6 +23,7 @@ const demoNumbers = Array.from({ length: 8 }, (_, index) => String(index + 1).pa
 let session = null;
 let job = null;
 let active = false;
+let selectedPanel = 'import';
 let time = 0;
 let frame = 0;
 let previousTick = 0;
@@ -247,13 +248,15 @@ function makePlayerRow(player, zones) {
   row.insertCell().append(label);
   const name = row.insertCell();
   name.className = 'tac-replay-player-name';
-  name.textContent = player.name;
+  name.textContent = player.name || '--';
+  const result = ({ 1: 'eliminated', 4: 'escaped', 5: 'escaped', 6: 'surrendered', 7: 'win', 9: 'loss', 10: 'draw' })[player.result];
+  row.insertCell().textContent = result ? tr('player.result.' + result) : '--';
   const zone = row.insertCell();
   zone.className = 'tac-replay-player-zone';
   if (player.zone != null) {
     const zoneName = zones.find(entry => String(entry.game_id) === String(player.zone))?.name;
     zone.textContent = zoneName ?? '#' + player.zone;
-  }
+  } else zone.textContent = '--';
   const talents = document.createElement('button');
   talents.type = 'button';
   talents.className = 'tac-add-btn';
@@ -271,6 +274,67 @@ function makePlayerRow(player, zones) {
     render();
   });
   return row;
+}
+
+const replayPlayerMetrics = {
+  survivor: ['decode', 'palletHits', 'rescues', 'heals', 'chase'],
+  hunter: ['remaining', 'palletBreaks', 'hits', 'shocks', 'downs'],
+};
+const replayExtendedMetrics = {
+  survivor: ['flywheelUses', 'palletDrops', 'palletVaults', 'windowVaults', 'timesChaired'],
+  hunter: ['normalAttacks', 'normalMisses', 'targetSwitches', 'windowVaults', 'chairHangs'],
+};
+
+function renderPlayerStats(players, camp, table, metrics) {
+  const header = document.createElement('tr');
+  for (const key of ['role', ...metrics]) {
+    const cell = document.createElement('th');
+    cell.scope = 'col';
+    cell.textContent = tr('player.metric.' + key);
+    header.append(cell);
+  }
+  table.replaceChildren(header);
+  for (const player of players.filter(entry => entry.camp === camp)) {
+    const row = table.insertRow();
+    row.insertCell().textContent = playerRoleName(player);
+    for (const key of metrics) {
+      const value = player.stats?.[key];
+      const cell = row.insertCell();
+      if (!Number.isFinite(value)) cell.textContent = '--';
+      else if (key === 'decode') cell.textContent = value.toFixed(1) + '%';
+      else if (key === 'chase') cell.textContent = `${Math.round(value)}s`;
+      else cell.textContent = String(value);
+    }
+  }
+}
+
+function renderRescues(replay) {
+  const table = $('Rescues');
+  table.replaceChildren();
+  if (!replay.rescues?.length) {
+    const cell = table.insertRow().insertCell();
+    cell.colSpan = 7;
+    cell.textContent = '--';
+    return;
+  }
+  const names = new Map(replay.players.map(player => [player.uid, playerRoleName(player)]));
+  for (const { time, player, number, rescuer, touches, result, seconds } of replay.rescues) {
+    const row = table.insertRow();
+    const values = [
+      clock(Math.max(0, elapsedTime(replay, time))), names.get(player), number, names.get(rescuer), touches,
+      result ? tr('rescue.' + result) : null, seconds == null ? null : `${Math.round(seconds)}s`,
+    ];
+    for (const value of values) row.insertCell().textContent = value ?? '--';
+  }
+}
+
+function selectPlayerPanel(button) {
+  for (const candidate of $('PlayerNav').querySelectorAll('button')) {
+    const selected = candidate === button;
+    candidate.classList.toggle('active', selected);
+    candidate.setAttribute('aria-pressed', String(selected));
+    document.getElementById(candidate.getAttribute('aria-controls')).hidden = !selected;
+  }
 }
 
 function renderScene(replay) {
@@ -564,6 +628,7 @@ function installSession(replay) {
   closeReplayTalentTree();
   pause();
   session = replay;
+  selectedPanel = 'match';
   time = replay.playbackStart;
   selected = new Set(replay.players.map(p => p.uid));
   const roster = $('Players'), events = $('Events');
@@ -585,6 +650,12 @@ function installSession(replay) {
   const zones = MAPS_DATA[replay.mapId].zones;
   const playersByCamp = ['survivor', 'hunter'].flatMap(camp => replay.players.filter(player => player.camp === camp));
   roster.append(...playersByCamp.map(player => makePlayerRow(player, zones)));
+  renderPlayerStats(playersByCamp, 'survivor', $('SurvivorStats'), replayPlayerMetrics.survivor);
+  renderPlayerStats(playersByCamp, 'hunter', $('HunterStats'), replayPlayerMetrics.hunter);
+  renderPlayerStats(playersByCamp, 'survivor', $('SurvivorExtended'), replayExtendedMetrics.survivor);
+  renderPlayerStats(playersByCamp, 'hunter', $('HunterExtended'), replayExtendedMetrics.hunter);
+  renderRescues(replay);
+  selectPlayerPanel($('PlayerNav').querySelector('button'));
   const survivorColors = ['#38bdf8', '#6de8aa', '#f3c153', '#c597ff'];
   let survivorIndex = 0;
   rosterNodes = replay.players.map(player => {
@@ -877,15 +948,28 @@ function tick(now) {
   frame = requestAnimationFrame(tick);
 }
 
+function syncReplayCards() {
+  if (!session) selectedPanel = 'import';
+  const toolbar = $('Toolbar');
+  toolbar.hidden = !active;
+  for (const button of toolbar.querySelectorAll('[data-replay-panel]')) {
+    const panel = button.dataset.replayPanel;
+    const selected = panel === selectedPanel;
+    button.disabled = !session && panel !== 'import';
+    button.classList.toggle('active', selected);
+    button.setAttribute('aria-pressed', String(selected));
+    for (const id of button.getAttribute('aria-controls').split(' ')) {
+      document.getElementById(id).hidden = !active || !selected;
+    }
+  }
+}
+
 export function syncReplayView(enabled = active) {
   if (!enabled) closeReplayTalentTree();
   if (!enabled || !session || S.currentMapId !== session.mapId) pause();
   const entering = enabled && !active;
   active = enabled;
-  $('ImportCard').hidden = !enabled;
-  $('InfoCard').hidden = !enabled || !session;
-  $('MatchCard').hidden = !enabled || !session;
-  $('CipherCard').hidden = !enabled || !session;
+  syncReplayCards();
   $('Timeline').hidden = !enabled || !session;
   if (entering) $('ImportCard').open = true;
   syncImport();
@@ -933,6 +1017,15 @@ function bindReplaySettings() {
 export function bindReplay(onAdd) {
   bindReplayTalentTree();
   bindReplaySettings();
+  for (const button of $('PlayerNav').querySelectorAll('button')) {
+    button.addEventListener('click', () => selectPlayerPanel(button));
+  }
+  for (const button of $('Toolbar').querySelectorAll('[data-replay-panel]')) {
+    button.addEventListener('click', () => {
+      selectedPanel = button.dataset.replayPanel;
+      syncReplayCards();
+    });
+  }
   const help = $('HelpDialog');
   $('Help').addEventListener('click', () => {
     if (!job?.demo) setDemoStatus();
@@ -1029,6 +1122,11 @@ export function bindReplay(onAdd) {
     eventNodes = [];
     cipherRows = [];
     $('Players').replaceChildren();
+    $('SurvivorStats').replaceChildren();
+    $('HunterStats').replaceChildren();
+    $('SurvivorExtended').replaceChildren();
+    $('HunterExtended').replaceChildren();
+    $('Rescues').replaceChildren();
     $('Events').replaceChildren();
     $('Ciphers').replaceChildren();
     $('Scene').replaceChildren();

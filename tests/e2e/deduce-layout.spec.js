@@ -48,6 +48,19 @@ test('language changes restore the current map and cipher analysis tool', async 
 
 test('clicking a layout group previews its cipher distribution', async ({ page }) => {
   await tab(page, 'deduce');
+  const toolbar = page.locator('#dedToolbar');
+  const basis = page.locator('#dedBasisCard');
+  const layouts = page.locator('#dedLayoutsCard');
+  const rules = page.locator('#dedRulesCard');
+  await expect(basis).toBeVisible();
+  await expect(layouts).toBeHidden();
+  await expect(rules).toBeHidden();
+  await toolbar.getByRole('button', { name: '规律速查' }).click();
+  await expect(page.locator('#dedLawBtn')).toBeVisible();
+  await expect(basis).toBeHidden();
+  await toolbar.getByRole('button', { name: '全部布局' }).click();
+  await expect(layouts).toBeVisible();
+  await expect(rules).toBeHidden();
   const info = await page.evaluate(async () => {
     const { S } = await import('/js/core/state.js');
     const { MAPS_DATA } = await import('/js/data/maps.js');

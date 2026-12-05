@@ -44,6 +44,19 @@ bindLawBtn(dedLawBtn, 0)
 
 bindLawBtn(dedLawBtnDouyin, 1)
 
+const dedToolbarButtons = document.querySelectorAll('#dedToolbar button');
+for (const button of dedToolbarButtons) {
+  button.addEventListener('click', () => {
+    for (const candidate of dedToolbarButtons) {
+      const selected = candidate === button;
+      const card = document.getElementById(candidate.getAttribute('aria-controls'));
+      candidate.classList.toggle('active', selected);
+      candidate.setAttribute('aria-pressed', String(selected));
+      card.hidden = !selected;
+      if (selected) card.open = true;
+    }
+  });
+}
 
 
 // ------------------------------------------------------------

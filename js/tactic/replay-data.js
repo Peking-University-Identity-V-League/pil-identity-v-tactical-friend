@@ -574,6 +574,7 @@ function createCipherRecorder() {
       if (isProgress) {
         const fixerIds = Object.keys(fixers).map(Number).filter(uid);
         stream.samples.push({ time, value, rate, players: fixerIds.filter(player => players.has(player)),
+          weights: fixerIds.map(player => [player, fixers[player]]),
           unknownFixer: fixerIds.some(player => !players.has(player)) });
       }
       if (isDone && stream.done === null) {
@@ -582,7 +583,7 @@ function createCipherRecorder() {
       }
       if (isForced && stream.forcedAt === null) stream.forcedAt = time;
     },
-    resolve(ciphers, markers, events) {
+    resolve(ciphers, markers, events, ownerByComponent) {
       const tracks = new Map([...ciphers].map(uid => [uid, { samples: [], doneAt: null, forcedAt: null }]));
       for (const stream of streams.values()) {
         const done = stream.done;
@@ -590,7 +591,9 @@ function createCipherRecorder() {
         const sameOrder = sameTime.filter(mark => mark.order === done.order);
         const candidates = sameOrder.length ? sameOrder : sameTime.filter(mark => mark.order == null);
         stream.marker = candidates.length === 1 ? candidates[0] : null;
-        const strong = stream.marker?.target ?? (ciphers.has(stream.id) ? stream.id : null);
+        const owner = ownerByComponent.get(stream.id);
+        const knownTarget = ciphers.has(owner) ? owner : ciphers.has(stream.id) ? stream.id : null;
+        const strong = stream.marker?.target ?? knownTarget;
         const related = new Set();
         if (strong == null) {
           for (const sample of stream.samples) {
@@ -619,17 +622,357 @@ function createCipherRecorder() {
       for (const marker of markers) {
         const { target, time, players } = marker;
         events.push({ type: 'cipher', target, time, players });
-        tracks.get(target).doneAt ??= time;
+        const track = tracks.get(target);
+        if (track.doneAt == null) {
+          track.doneAt = time;
+          track.finishers = players;
+        }
       }
       for (const { done, target, marker } of streams.values()) {
         if (!done || marker) continue;
         const track = tracks.get(target);
         if (track?.doneAt != null && Math.abs(track.doneAt - done.time) <= 0.15) continue;
-        if (track && track.doneAt == null) track.doneAt = done.time;
+        if (track && track.doneAt == null) {
+          track.doneAt = done.time;
+          track.finishers = done.players;
+        }
         events.push({ type: 'cipher', time: done.time, target, players: done.players });
       }
-      return tracks;
+      const cutoff = Math.min(Infinity, ...markers.filter(marker => marker.order === 0).map(marker => marker.time),
+        ...[...streams.values()].filter(stream => stream.done?.order === 0).map(stream => stream.done.time));
+      return { tracks, cutoff };
     },
+  };
+}
+
+function replayResults(gameInfo, players) {
+  const results = Array.isArray(gameInfo.all_player_result) ? gameInfo.all_player_result.filter(Boolean) : [];
+  const accounts = new Map(Object.entries(gameInfo.genius_data).map(([account, entry]) => [entry?.uid, account]));
+  const base = gameInfo.self_result?.base_info;
+  const codes = new Map();
+  for (const player of players.values()) {
+    const account = accounts.get(player.uid);
+    const camp = player.camp === 'hunter' ? 1 : 2;
+    const sameRole = results.filter(result => result.utype === camp && result.pid === player.pid);
+    const byAccount = account != null && sameRole.find(result => String(result.unique_id) === account);
+    const byRole = sameRole.length === 1 && [...players.values()].filter(other =>
+      other.camp === player.camp && other.pid === player.pid).length === 1 && sameRole[0];
+    const code = (byAccount || byRole)?.res_type ?? (base?.uid === player.uid ? base.res_type : null);
+    if (Number.isSafeInteger(code)) codes.set(player.uid, code);
+  }
+  return codes;
+}
+
+function replayComponentOwners(combatCore, hasEntity) {
+  const ownerByComponent = new Map();
+  const seen = new WeakSet();
+  const pending = [combatCore];
+  while (pending.length) {
+    const node = pending.pop();
+    if (!node || typeof node !== 'object' || seen.has(node)) continue;
+    seen.add(node);
+    if (hasEntity(node.entity_id)) {
+      if (uid(node.shadow_instance_id)) ownerByComponent.set(node.shadow_instance_id, node.entity_id);
+      for (const component of Object.values(node.components ?? {})) {
+        if (uid(component?.shadow_instance_id)) ownerByComponent.set(component.shadow_instance_id, node.entity_id);
+      }
+    }
+    for (const child of Object.values(node)) if (child && typeof child === 'object') pending.push(child);
+  }
+  return ownerByComponent;
+}
+
+function estimateDecoding(stats, tracks, cutoff, survivors) {
+  let observed = false;
+  const add = (delta, workers) => {
+    if (delta <= 0 || !workers.some(([id]) => survivors.has(id))) return;
+    const sum = workers.reduce((total, [, weight]) => total + (Number.isFinite(weight) && weight > 0 ? weight : 0), 0);
+    observed = true;
+    for (const [id, weight] of workers) {
+      if (!survivors.has(id)) continue;
+      const share = sum > 0 ? (Number.isFinite(weight) && weight > 0 ? weight / sum : 0) : 1 / workers.length;
+      const row = stats.get(id);
+      row.decode = (row.decode ?? 0) + delta * share;
+    }
+  };
+  for (const track of tracks.values()) {
+    let previous = 0;
+    let workers = [];
+    const cutoffAt = Math.min(cutoff, track.forcedAt ?? Infinity, track.doneAt ?? Infinity);
+    for (const sample of track.samples) {
+      if (sample.time > cutoffAt || (sample.value === 100 && sample.time >= (track.forcedAt ?? Infinity))) break;
+      add(sample.value - previous, workers.length ? workers : sample.weights);
+      previous = sample.value;
+      workers = sample.weights;
+    }
+    if (track.doneAt != null && track.doneAt <= cutoff && track.doneAt < (track.forcedAt ?? Infinity)) {
+      add(100 - previous, workers.length ? workers : (track.finishers ?? []).map(id => [id, 1]));
+    }
+    for (const sample of track.samples) delete sample.weights;
+    delete track.finishers;
+  }
+  if (observed) for (const id of survivors) stats.get(id).decode ??= 0;
+}
+
+function createRescueRecorder() {
+  const chairs = [];
+  const active = new Map();
+
+  function endChair(player, time) {
+    const chair = active.get(player);
+    if (!chair) return;
+    chair.end = time;
+    active.delete(player);
+  }
+
+  return {
+    hang(player, number, time) {
+      const chair = { player, number, time, seated: null, end: null, saved: false, attempts: new Map() };
+      chairs.push(chair);
+      active.set(player, chair);
+    },
+    seated(player, time) {
+      const chair = active.get(player);
+      // State 20 can restart when a rescuer lets go of the chair.
+      if (chair) chair.seated ??= time;
+    },
+    endChair,
+    down(rescuer) {
+      for (const chair of active.values()) {
+        const attempt = chair.attempts.get(rescuer);
+        if (attempt) attempt.downed = true;
+      }
+    },
+    interact(player, rescuer, opt, time) {
+      const chair = active.get(player);
+      if (!chair) return;
+      if (rescuer != null) {
+        if (!chair.attempts.has(rescuer)) chair.attempts.set(rescuer, { touches: 0, lastTouch: null });
+        const attempt = chair.attempts.get(rescuer);
+        if (opt === 4 && attempt.lastTouch !== time) {
+          attempt.touches++;
+          attempt.lastTouch = time;
+          attempt.downed = false;
+        }
+      }
+      if (opt === 3) {
+        chair.saved = true;
+        chair.winner = rescuer;
+        endChair(player, time);
+      }
+    },
+    finish(players) {
+      for (const [player, chair] of active) {
+        const end = players.get(player)?.end;
+        if (Number.isFinite(end) && end >= (chair.seated ?? chair.time)) endChair(player, end);
+      }
+      return chairs.sort((a, b) => (a.seated ?? a.time) - (b.seated ?? b.time)).flatMap(chair => {
+        const time = chair.seated ?? chair.time;
+        const seconds = chair.end === null ? null : roundTime(Math.max(0, chair.end - time));
+        const row = { time, player: chair.player, number: chair.number, seconds };
+        if (!chair.attempts.size) return [row];
+        return [...chair.attempts].map(([rescuer, attempt]) => {
+          let result;
+          if (rescuer === chair.winner) result = 'saved';
+          else if (attempt.downed || (chair.end !== null && !chair.saved)) result = 'failed';
+          else if (chair.winner != null) result = 'assist';
+          return { ...row, rescuer, touches: attempt.touches, result };
+        });
+      });
+    },
+  };
+}
+
+function createReplayStats(gameInfo, players, ownerByComponent, sceneEntities) {
+  const survivors = new Set([...players.values()].filter(player => player.camp === 'survivor').map(player => player.uid));
+  const hunter = [...players.values()].find(player => player.camp === 'hunter').uid;
+  const stats = new Map([...players.keys()].map(id => [id, survivors.has(id)
+    ? { rescues: 0, heals: 0, palletHits: 0, flywheelUses: 0, palletDrops: 0, palletVaults: 0, windowVaults: 0, timesChaired: 0 }
+    : { shocks: 0, windowVaults: 0, chairHangs: 0 }]));
+  const hunterStats = stats.get(hunter);
+  const results = replayResults(gameInfo, players);
+  const selfUid = gameInfo.self_result?.base_info?.uid;
+  const fixRate = gameInfo.self_result?.spec_info?.fix_rate;
+  const counted = new Set();
+  const lastInteraction = new Map();
+  const health = new Map();
+  const chases = new Map();
+  let lastChaseTarget;
+  const rescues = createRescueRecorder();
+  const shockTimes = new Map();
+  const entityTypes = new Map(sceneEntities.filter(entity => entity?.unit_type === 7 || entity?.unit_type === 8)
+    .map(entity => [entity.uid, entity.unit_type]));
+  const rpcVaults = new Map();
+  const palletStateHits = [];
+  const palletSmashes = [];
+  const palletCollisions = [];
+  const increment = (player, metric, target, time) => {
+    const key = `${metric}:${player}:${target}:${time}`;
+    if (counted.has(key)) return;
+    counted.add(key);
+    const row = stats.get(player);
+    row[metric] = (row[metric] ?? 0) + 1;
+  };
+  const remaining = value => {
+    if (Number.isInteger(value) && value >= 0 && value <= 4) {
+      hunterStats.remaining = Math.min(hunterStats.remaining ?? 5, value);
+    }
+  };
+  const dedupAction = (actor, metric, target, time, interval = 0.15) => {
+    const key = `${metric}:${actor}:${target}`;
+    if (Math.abs(time - (lastInteraction.get(key) ?? -Infinity)) <= interval) return false;
+    lastInteraction.set(key, time);
+    return true;
+  };
+  const countAction = (actor, metric, target, time, interval) => {
+    if (!dedupAction(actor, metric, target, time, interval)) return;
+    increment(actor, metric, target, time);
+  };
+  const countInteraction = (actor, metric, target, time) => {
+    if (actor !== target && survivors.has(actor) && survivors.has(target)) countAction(actor, metric, target, time);
+  };
+  return {
+    read(time, event) {
+      const survivor = players.get(event.uid)?.camp === 'survivor';
+      if (event.et === 202 && event.op === 0) {
+        const { putdown_uid: attacker, panel_uid: pallet } = event.params ?? {};
+        if (event.uid === hunter && event.state_id === 18 && survivors.has(attacker)) {
+          palletStateHits.push({ time, attacker });
+        }
+        if (survivor && event.state_id === 38 && uid(pallet)) {
+          palletSmashes.push({ time, attacker: event.uid });
+          countAction(event.uid, 'palletDrops', pallet, time, 1);
+        }
+        if (stats.has(event.uid) && event.state_id === 6) countAction(event.uid, 'windowVaults', null, time);
+        if (survivor && event.state_id === 39) countAction(event.uid, 'palletVaults', null, time);
+        if (event.uid === hunter && event.state_id === 46) countAction(hunter, 'normalAttacks', null, time);
+        if (survivor && event.state_id === 20) rescues.seated(event.uid, time);
+        if (survivor && event.state_id === 60) {
+          rescues.seated(event.uid, time);
+          rescues.endChair(event.uid, time);
+        }
+      }
+      if (event.et === 8900 && Array.isArray(event.lst)
+        && event.lst.some(entry => entry?.opt === 'panel_hit' && entry.h === true)) palletCollisions.push(time);
+      if (survivor && event.et === 42) results.set(event.uid, 5);
+      if (survivor && event.et === 41 && [1, 6].includes(event.data?.res_type)) {
+        results.set(event.uid, event.data.res_type);
+        rescues.endChair(event.uid, time);
+      }
+      if (survivor && event.et === 79 && [0, 1, 2].includes(event.fear_state)) {
+        if (event.fear_state === 2 && health.get(event.uid) !== 2) {
+          increment(hunter, 'downs', event.uid, time);
+          rescues.down(event.uid);
+        }
+        health.set(event.uid, event.fear_state);
+      }
+      if (survivor && event.et === 47 && event.key === 'sync_state' && event.chase_uid === hunter) {
+        if (!chases.has(event.uid)) chases.set(event.uid, { seconds: 0, start: null, complete: false });
+        const chase = chases.get(event.uid);
+        if (event.flag === true) {
+          if (chase.start === null) {
+            hunterStats.targetSwitches ??= 0;
+            if (lastChaseTarget != null && lastChaseTarget !== event.uid) hunterStats.targetSwitches++;
+            lastChaseTarget = event.uid;
+            chase.start = time;
+          }
+        } else if (event.flag === false && chase.start !== null) {
+          chase.seconds += Math.max(0, time - chase.start);
+          chase.start = null;
+          chase.complete = true;
+        }
+      }
+
+      const { func, args, channel, id, eid } = event.data ?? {};
+      const arg = args?.[0];
+      const owner = channel === 13 ? ownerByComponent.get(id) : eid;
+      if (func === 'process_fix_compete' && Array.isArray(arg)) remaining(args[1]);
+      if (func === 'handle_attack_event' && arg?.opt === 2 && players.get(arg.hit_uid)?.camp === 'survivor') {
+        increment(hunter, 'hits', arg.hit_uid, time);
+        if (arg.is_normal_attack === true) countAction(hunter, 'normalHits', arg.hit_uid, time);
+        // 只有值 1 与受击者结算的 frighten_num 一致，值 3 是其他受击类型。
+        if (arg.is_shock_hit === 1 && Math.abs(time - (shockTimes.get(arg.hit_uid) ?? -Infinity)) > 0.15) {
+          shockTimes.set(arg.hit_uid, time);
+          increment(hunter, 'shocks', arg.hit_uid, time);
+        }
+      }
+      if (func === 'handle_panel_event' && arg?.opt === 3 && uid(arg.panel_uid ?? arg.wood_uid)) {
+        increment(hunter, 'palletBreaks', arg.panel_uid ?? arg.wood_uid, time);
+      }
+      if (func === 'handle_panel_event' && arg?.opt === 2 && survivors.has(owner) && uid(arg.wood_uid)) {
+        countAction(owner, 'palletDrops', arg.wood_uid, time, 1);
+      }
+      if (func === 'on_tag_add' && survivors.has(owner)
+        && ['Player.ImmuneControl.Flywheel', 'Player.ImmuneDamage.Flywheel'].includes(arg)) {
+        countAction(owner, 'flywheelUses', null, time, 1);
+      }
+      if (func === 'handle_span_check_event' && stats.has(owner)) {
+        const entityType = entityTypes.get(arg?.wood_uid);
+        const key = entityType === 7 ? 'windowVaults' : entityType === 8 && survivors.has(owner) ? 'palletVaults' : null;
+        if (key && dedupAction(owner, 'rpc:' + key, arg.wood_uid, time)) {
+          if (!rpcVaults.has(owner)) rpcVaults.set(owner, {});
+          const row = rpcVaults.get(owner);
+          row[key] = (row[key] ?? 0) + 1;
+        }
+      }
+      if (func === 'broadcast_hang_param' && survivors.has(arg?.hang_uid)
+        && dedupAction(hunter, 'chairHangs', arg.hang_uid, time, 0.5)) {
+        increment(hunter, 'chairHangs', arg.hang_uid, time);
+        increment(arg.hang_uid, 'timesChaired', hunter, time);
+        rescues.hang(arg.hang_uid, stats.get(arg.hang_uid).timesChaired, time);
+      }
+      if (func === 'handle_rescure_event' && [3, 4].includes(arg?.opt) && survivors.has(arg.saved_uid)) {
+        const rescuer = survivors.has(owner) && owner !== arg.saved_uid ? owner : null;
+        if (arg.opt === 3) countInteraction(rescuer, 'rescues', arg.saved_uid, time);
+        rescues.interact(arg.saved_uid, rescuer, arg.opt, time);
+      }
+      if (func === 'handle_cure_event' && arg?.opt === 3) {
+        countInteraction(owner, 'heals', arg.cured_uid, time);
+      }
+      if (func === 'handle_cured_event' && arg?.opt === 6 && Array.isArray(arg.curer_uids)) {
+        for (const actor of arg.curer_uids) countInteraction(actor, 'heals', owner, time);
+      }
+    },
+    finish(tracks, cutoff) {
+      estimateDecoding(stats, tracks, cutoff, survivors);
+      // 翻越状态与交互广播可能同时出现。取两个来源中记录更完整的一组。
+      for (const [owner, counts] of rpcVaults) {
+        const row = stats.get(owner);
+        for (const [key, count] of Object.entries(counts)) row[key] = Math.max(row[key], count);
+      }
+      const settlement = gameInfo.self_result?.battle_result_extra_info;
+      if (selfUid === hunter && Number.isSafeInteger(settlement?.attack_count) && Number.isSafeInteger(settlement?.attack_hit)
+        && settlement.attack_count >= settlement.attack_hit && settlement.attack_hit >= 0) {
+        hunterStats.normalAttacks = settlement.attack_count;
+        hunterStats.normalHits = settlement.attack_hit;
+      }
+      if (hunterStats.normalAttacks != null && hunterStats.normalAttacks >= (hunterStats.normalHits ?? 0)) {
+        hunterStats.normalHits ??= 0;
+        hunterStats.normalMisses = hunterStats.normalAttacks - hunterStats.normalHits;
+      } else delete hunterStats.normalAttacks;
+      if (survivors.has(selfUid) && Number.isFinite(fixRate) && fixRate > 0) stats.get(selfUid).decode = fixRate;
+      // 监管者被板砸的状态直接带下板者。缺少该状态时，命中判定只归给同期唯一的砸板者。
+      const confirmedPalletHits = [...palletStateHits];
+      for (const time of palletCollisions) {
+        if (palletStateHits.some(hit => Math.abs(hit.time - time) <= 0.15)) continue;
+        const candidates = new Set(palletSmashes.filter(smash => Math.abs(smash.time - time) <= 0.15)
+          .map(smash => smash.attacker));
+        if (candidates.size === 1) confirmedPalletHits.push({ time, attacker: candidates.values().next().value });
+      }
+      const lastPalletHit = new Map();
+      for (const { time, attacker } of confirmedPalletHits.sort((a, b) => a.time - b.time)) {
+        if (time - (lastPalletHit.get(attacker) ?? -Infinity) <= 0.2) continue;
+        lastPalletHit.set(attacker, time);
+        increment(attacker, 'palletHits', hunter, time);
+      }
+      for (const [id, chase] of chases) {
+        if (chase.complete) stats.get(id).chase = chase.seconds;
+      }
+      return stats;
+    },
+    resultFor: id => results.get(id),
+    rescueRows: () => rescues.finish(players),
+    remaining,
   };
 }
 
@@ -663,7 +1006,7 @@ export async function parseReplay(files, maps, {
   }
 
   let map, players, ciphers, entities, calibration, hasZoneSelection, count = 0, duration = 0;
-  let cameraEnd = Infinity, rotationEnd = Infinity;
+  let cameraEnd = Infinity, rotationEnd = Infinity, matchStats, ownerByComponent;
   const events = [];
   const gateEvents = [];
   const doorIdByUid = new Map();
@@ -730,6 +1073,8 @@ export async function parseReplay(files, maps, {
       roleObjects.readInitialEntities(sceneEntities, entities.find(e => e.unit_type === 1).uid);
       ciphers = entities.filter(e => e.unit_type === 3);
       cipherUids = new Set(ciphers.map(cipher => cipher.uid));
+      ownerByComponent = replayComponentOwners(first.combat_core_info, id => players.has(id) || cipherUids.has(id));
+      matchStats = createReplayStats(gameInfo, players, ownerByComponent, sceneEntities);
       calibration = matchCipherGroup(ciphers, map);
     }
     const span = meta.video_frame?.[index];
@@ -747,6 +1092,7 @@ export async function parseReplay(files, maps, {
         const [stamp, event] = entry;
         if (span && (span.t2 <= 0 || stamp < span.t1 - 1 || stamp > span.t2 + 1)) throw new ReplayError('mixed', { file: file.name });
         const time = roundTime(stamp - t0);
+        matchStats.read(time, event);
         duration = Math.max(duration, time);
         if (stamp >= origin) {
           if (event.et === 8 && event.opt === 'camera_rot_end') cameraEnd = Math.min(cameraEnd, time);
@@ -804,6 +1150,7 @@ export async function parseReplay(files, maps, {
     if (!isTime(time)) throw new ReplayError('invalid', { file: total.name });
     duration = Math.max(duration, time);
     if (marker.type === 'cipher_done' && cipherUids.has(extra.uid)) {
+      matchStats.remaining(extra.generator_num);
       cipherMarkers.push({ time, target: extra.uid, order: extra.generator_num,
         players: Array.isArray(extra.fixers) ? extra.fixers.filter(id => players.has(id)) : [] });
     } else if (marker.type === 'gate_open') {
@@ -817,7 +1164,7 @@ export async function parseReplay(files, maps, {
   for (const { uid, end } of players.values()) {
     if (end !== null) events.push({ time: end, type: 'eliminate', players: [uid] });
   }
-  const cipherTracks = cipherRecorder.resolve(cipherUids, cipherMarkers, events);
+  const { tracks: cipherTracks, cutoff: decodingCutoff } = cipherRecorder.resolve(cipherUids, cipherMarkers, events, ownerByComponent);
   for (const event of gateEvents) {
     if (!events.some(other => other.type === 'gate' && Math.abs(other.time - event.time) < 1
       && other.players[0] === event.players[0])) events.push(event);
@@ -828,11 +1175,13 @@ export async function parseReplay(files, maps, {
   const spawnGroup = hasZoneSelection ? null : identifySpawnGroup([...players.values()], map.spawnGroups, toPixels);
   const tracks = new Map([...players.values()].map(player => [player.uid, normalizeTrack(player.points, toMap)]));
   const chairAnchors = new Map([...chairPositions].map(([uid, pos]) => [uid, [...toMap(pos), pos[1]]]));
+  const stats = matchStats.finish(cipherTracks, decodingCutoff);
   const roster = [...players.values()].map(({ points, directions, attachments, hangTime, ...player }) => {
     const { track, chairVisibility } = applyPositionAttachments(
       tracks.get(player.uid), attachments, tracks, chairAnchors, duration);
     const appearance = roleObjects.appearanceFor(player.uid);
     return { ...player, track, headings: normalizeDirections(directions, toMap, map.size),
+      result: matchStats.resultFor(player.uid), stats: stats.get(player.uid),
       ...(appearance?.length ? { appearance } : {}),
       chairVisibility: chairVisibility.map(([start, end, chair]) =>
       [start, end, realChairByUid.get(chair) ?? chair]) };
@@ -870,7 +1219,7 @@ export async function parseReplay(files, maps, {
   return {
     version: 1, mapId: map.id, group, rms, duration: roundTime(duration), playbackStart,
     matchType: Number.isSafeInteger(meta.match_type) ? meta.match_type : null,
-    players: roster,
+    players: roster, rescues: matchStats.rescueRows(),
     ciphers: ciphers.map((c, i) => ({ uid: c.uid, id: targets[i].id, name: targets[i].name,
       xy: targets[i].location.map((coord, axis) => coord / map.size[axis]), ...cipherTracks.get(c.uid) })),
     staticPoints, doors, events, hasZoneSelection, roleObjects: roleObjects.toMap(toMap),

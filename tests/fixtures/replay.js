@@ -33,7 +33,8 @@ function pickle(value) {
 
 export function files({ zoneSelection = true, attachments = false, cageEvents = [], swarm = false, backstep = false,
   eliminationEvents = [], foolsGoldMatch = false, props = false, hunterDashSkill = null, umbrellaAndMusicboxes = false,
-  sculptor = false, bloodyQueen = false, naiad = false, projectionAndWarp = false } = {}) {
+  sculptor = false, bloodyQueen = false, naiad = false, projectionAndWarp = false, scoreboard = false,
+  rescueReport = false } = {}) {
   const world = ([x, y]) => [(x - 630) / 0.786, 0, (640 - y) / 0.788];
   const spawn = zoneSelection ? [[550, 700], [150, 395], [288, 880], [422, 310], [906, 720]]
     : [[894, 974], [602, 266], [237, 401], [1018, 463], [352, 805]];
@@ -261,8 +262,66 @@ export function files({ zoneSelection = true, attachments = false, cageEvents = 
     [1006.9, { et: 10999, data: { func: 'handle_harpoon_event', id: 31, args: [{ opt: 0, to_state: 4 }] } }],
     [1007.3, { et: 10999, data: { func: 'handle_harpoon_event', id: 31, args: [{ opt: 2 }] } }],
   ] : [];
+  const statsEvents = scoreboard ? [
+    [1005.2, { et: 47, key: 'sync_state', uid: 2, chase_uid: 1, flag: true }],
+    [1006.2, { et: 47, key: 'sync_state', uid: 2, chase_uid: 1, flag: false }],
+    [1008.71, { et: 47, key: 'sync_state', uid: 3, chase_uid: 1, flag: true }],
+    [1008.72, { et: 47, key: 'sync_state', uid: 3, chase_uid: 1, flag: true }],
+    [1008.8, { et: 47, key: 'sync_state', uid: 2, chase_uid: 1, flag: true }],
+    [1006.5, { et: 79, uid: 3, fear_state: 2 }],
+    [1006.6, { et: 79, uid: 3, fear_state: 2 }],
+    [1006.7, { et: 202, op: 0, uid: 1, state_id: 46 }],
+    [1007.05, { data: { func: 'on_tag_add', eid: 2, args: ['Player.ImmuneControl.Flywheel'] } }],
+    [1007.06, { data: { func: 'on_tag_add', eid: 2, args: ['Player.ImmuneDamage.Flywheel'] } }],
+    [1007.08, { et: 202, op: 0, uid: 2, state_id: 39 }],
+    [1007.1, { et: 202, op: 0, uid: 2, state_id: 6 }],
+    [1007.2, { data: { func: 'handle_rescure_event', channel: 13, id: 22, args: [{ opt: 3, saved_uid: 3 }] } }],
+    [1007.4, { data: { func: 'handle_cure_event', eid: 2, args: [{ opt: 3, cured_uid: 3 }] } }],
+    [1007.41, { data: { func: 'handle_cured_event', eid: 3, args: [{ opt: 6, curer_uids: [2] }] } }],
+    [1007.42, { data: { func: 'handle_cured_event', eid: 4, args: [{ opt: 6, curer_uids: [3] }] } }],
+    [1007.45, { data: { func: 'client_update_process', id: 88, args: [0, 1, { 3: 3, 5: 1 }] } }],
+    [1007.55, { data: { func: 'client_update_process', id: 88, args: [20, 1, { 3: 3, 5: 1 }] } }],
+    [1007.56, { et: 202, op: 0, state_id: 38, uid: 2, params: { panel_uid: 41 } }],
+    [1007.57, { data: { func: 'handle_panel_event', eid: 2, args: [{ opt: 2, wood_uid: 41 }] } }],
+    [1007.57, { et: 202, op: 0, state_id: 18, uid: 1, params: { putdown_uid: 2 } }],
+    [1007.58, { et: 8900, lst: [{ opt: 'panel_hit', h: true }, { opt: 'panel_hit', h: true }] }],
+    [1007.6, { data: { func: 'handle_panel_event', args: [{ opt: 3, panel_uid: 40 }] } }],
+    [1007.7, { data: { func: 'handle_attack_event', args: [{ opt: 2, hit_uid: 3, is_shock_hit: 1, is_normal_attack: true }] } }],
+    [1007.72, { data: { func: 'handle_attack_event', args: [{ opt: 2, hit_uid: 4, is_shock_hit: 3 }] } }],
+    [1007.9, { et: 202, op: 0, uid: 1, state_id: 6 }],
+    [1008.1, { et: 202, op: 0, state_id: 38, uid: 3, params: { panel_uid: 42 } }],
+    [1008.11, { et: 8900, lst: [{ opt: 'panel_hit', h: true }] }],
+    [1008.5, { et: 202, op: 0, state_id: 38, uid: 4, params: { panel_uid: 43 } }],
+    [1008.51, { et: 8900, lst: [{ opt: 'panel_hit', h: false }] }],
+    [1008.6, { et: 202, op: 0, uid: 1, state_id: 46 }],
+    [1008.7, { data: { func: 'broadcast_hang_param', args: [{ butcher_uid: 1, hang_uid: 2 }] } }],
+  ] : [];
+  const hang = time => [time, { data: { func: 'broadcast_hang_param', args: [{ butcher_uid: 1, hang_uid: 2 }] } }];
+  const rescue = (time, eid, opt) => [time, { data: { func: 'handle_rescure_event', eid, args: [{ opt, saved_uid: 2 }] } }];
+  const rescueEvents = rescueReport ? [
+    hang(1005.05),
+    state(1005.2, 2, 20, {}),
+    rescue(1005.4, 3, 4),
+    rescue(1005.4, 3, 4),
+    rescue(1005.5, 3, 4),
+    state(1005.6, 2, 20, {}),
+    rescue(1005.7, 4, 4),
+    rescue(1006.2, 4, 3),
+    hang(1006.6),
+    state(1006.8, 2, 20, {}),
+    rescue(1007, 3, 4),
+    [1007.1, { et: 79, uid: 3, fear_state: 2 }],
+    rescue(1007.2, 4, 4),
+    rescue(1007.8, 4, 3),
+    hang(1008.3),
+    state(1008.6, 2, 20, {}),
+    state(1008.6, 2, 60, {}),
+  ] : [];
   const recording = {
-    'game_info.txt': { genius_data: {} },
+    'game_info.txt': { genius_data: {}, ...(scoreboard ? {
+      all_player_result: [{ pid: entities[2].pid, utype: 2, res_type: 5 }],
+      self_result: { base_info: { uid: 2 }, spec_info: { fix_rate: 125 } },
+    } : {}) },
     'total_info.txt': {
       version: 1, begin_battle_time_client: 1000, first_happen_time: 1005,
       video_frame: { 0: { t1: 1005, t2: 1009 }, 1: { t1: null, t2: null } },
@@ -280,11 +339,16 @@ export function files({ zoneSelection = true, attachments = false, cageEvents = 
     'battle_frames_snapshot_1.txt': { data: [] },
     'battle_frames_snapshot_0.txt': {
       data: [{ snap_shot: { event_data: { scene_id: 75, entities, has_select_zone_stage: zoneSelection,
+        ...(scoreboard ? { combat_core_info: {
+          survivor: { entity_id: 2, components: { action: { shadow_instance_id: 22 } } },
+          cipher: { entity_id: 8, components: { progress: { shadow_instance_id: 88 } } },
+        } } : {}),
         entities_in_scene: { 18: { uid: 18, unit_type: 6, door_idx: '2' } } } },
         battle_event: [
           ...intro, ...moves, ...cipherEvents, ...gateEvents, ...attachmentEvents, ...cageEvents,
           ...swarmEvents, ...backstepEvents, ...eliminationEvents, ...foolsGoldEvents, ...propEvents, ...dashEvents, ...musicboxEvents,
-          ...graveyardEvents, ...statueEvents, ...mirrorEvents, ...harpoonEvents, ...projectionAndWarpEvents,
+          ...graveyardEvents, ...statueEvents, ...mirrorEvents, ...harpoonEvents, ...projectionAndWarpEvents, ...statsEvents,
+          ...rescueEvents,
         ]
           .sort((a, b) => a[0] - b[0]) }],
     },

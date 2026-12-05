@@ -51,7 +51,7 @@ test('Toy routes replay tutorials, deduction tutorials and site cards through th
   await tutorial.click();
   await page.locator('[data-tab="cipherAnalysis"]').click();
   await page.locator('[data-analysis-tool="deduce"]').click();
-  await page.locator('.ded-rules > summary').click();
+  await page.locator('#dedToolbar').getByRole('button', { name: '规律速查' }).click();
   await page.locator('#dedLawBtn').click();
   await page.locator('[data-tab="moreSites"]').click();
   const source = page.locator('.site-btn-source[href^="https://www.bilibili.com/video/"]').first();

@@ -839,23 +839,10 @@ html[lang="vi-VN"] .coord-pair .coord-value {
   grid-template-columns: auto 1fr auto;
   gap: 16px;
   align-items: center;
-  background: var(--bg-card);
-  border-radius: var(--radius-lg);
-  padding: 12px 19px;
-  backdrop-filter: blur(20px);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow-lg);
-  position: relative;
-  overflow: hidden;
-  flex-shrink: 0;
+  flex: none;
+  min-width: 0;
 }
-.top-bar::before {
-  content: '';
-  position: absolute;
-  top: 0; left: 0; right: 0; height: 2px;
-  background: linear-gradient(90deg, var(--primary), var(--secondary), var(--accent));
-  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-}
+.top-bar[hidden] { display: none; }
 
 .map-title-group {
   display: flex;
@@ -1062,7 +1049,8 @@ html[lang="vi-VN"] .coord-pair .coord-value {
 .side-btn.active { color: #fff; }
 /* 普通模式切换（单段/整体、牵气球/化险为夷、选椅/选点等）：北大红 */
 .side-btn:first-child.active,
-.side-btn:last-child.active {
+.side-btn:last-child.active,
+.card-switcher .side-btn.active {
   background: var(--active-grad);
   box-shadow: 0 3px 13px var(--active-shadow), 0 0 0 1px rgba(255,255,255,0.1);
 }
@@ -1090,9 +1078,10 @@ html[lang="vi-VN"] .coord-pair .coord-value {
 }
 
 .map-viewer {
+  --map-card-padding: 19px;
   background: var(--bg-card);
   border-radius: var(--radius-lg);
-  padding: 19px;
+  padding: var(--map-card-padding);
   backdrop-filter: blur(20px);
   border: 1px solid var(--border);
   box-shadow: var(--shadow-lg);
@@ -1100,6 +1089,7 @@ html[lang="vi-VN"] .coord-pair .coord-value {
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  gap: 8px;
   min-height: 0;
 }
 .map-viewer::before {
@@ -1148,9 +1138,6 @@ html[lang="vi-VN"] .coord-pair .coord-value {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-top: 19px;
-  padding-top: 16px;
-  border-top: 1px solid var(--border);
   flex-wrap: nowrap;
   gap: 11px;
   flex-shrink: 0;
@@ -1996,16 +1983,13 @@ html[lang="vi-VN"] .coord-pair .coord-value {
     grid-template-columns: 1fr;
     gap: 10px;
     justify-items: center;
-    padding: 10px 14px;
   }
   :is(.cipher-nav, .side-actions):not(:where(.mobile-landscape-scaled .landscape-scalable *)) { justify-self: center; }
-  .map-viewer:not(:where(.tac-scaled *, .mobile-landscape-scaled .landscape-scalable *)) { padding: 12px; }
+  .map-viewer:not(:where(.tac-scaled *, .mobile-landscape-scaled .landscape-scalable *)) { --map-card-padding: 12px; }
   .action-bar:not(:where(.mobile-landscape-scaled .landscape-scalable *)) {
     flex-wrap: wrap;
     justify-content: center;
     gap: 8px;
-    margin-top: 12px;
-    padding-top: 12px;
   }
   .selection-info:not(:where(.mobile-landscape-scaled .landscape-scalable *)) {
     flex-wrap: wrap;
@@ -5133,14 +5117,13 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
     gap: 8px;
   }
   .tactic-view:not(:where(.tac-scaled)) .top-bar .map-title-group { grid-column: auto; justify-self: start; }
-  .top-bar:not(:where(.tac-scaled *, .mobile-landscape-scaled .landscape-scalable *)) { padding: 6px 12px; gap: 8px; }
+  .top-bar:not(:where(.tac-scaled *, .mobile-landscape-scaled .landscape-scalable *)) { gap: 8px; }
   .map-title:not(:where(.tac-scaled *, .mobile-landscape-scaled .landscape-scalable *)) { font-size: 14px; }
   .map-title-en:not(:where(.tac-scaled *, .mobile-landscape-scaled .landscape-scalable *)) { display: none; }
   .tac-zoom-btn:not(:where(.tac-scaled *)) { width: 26px; height: 26px; font-size: 13px; }
   .tac-zoom-val:not(:where(.tac-scaled *)) { min-width: 38px; font-size: 10px; }
   :is(.reset-btn, .side-btn):not(:where(.tac-scaled *, .mobile-landscape-scaled .landscape-scalable *)) { padding: 6px 10px; font-size: 10px; }
-  .map-viewer:not(:where(.tac-scaled *, .mobile-landscape-scaled .landscape-scalable *)) { padding: 6px; }
-  .action-bar:not(:where(.mobile-landscape-scaled .landscape-scalable *)) { margin-top: 6px; padding-top: 6px; }
+  .map-viewer:not(:where(.tac-scaled *, .mobile-landscape-scaled .landscape-scalable *)) { --map-card-padding: 6px; }
   .ded-panel:not(:where(.tac-scaled *, .mobile-landscape-scaled .landscape-scalable *)) { gap: 8px; padding-bottom: 12px; }
   .footer {
     padding-left: calc(10px + var(--safe-l));
@@ -5237,7 +5220,6 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
     grid-template-columns: auto minmax(0, 1fr);
     justify-items: start;
     gap: 5px 6px;
-    padding: 6px 8px;
   }
   .tactic-view .map-title-group { grid-column: 1 / -1; min-width: 0; }
   .tactic-view .map-title { font-size: 15px; }
@@ -5247,7 +5229,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
   .tactic-view .tac-zoom-val { min-width: 32px; font-size: 11px; }
   .tactic-view .map-view-actions { flex-direction: row; flex-wrap: wrap; justify-self: stretch; gap: 4px; }
   .tactic-view .map-view-actions .reset-btn { padding: 4px 7px; font-size: 11px; }
-  .tactic-view .map-viewer { padding: 6px; }
+  .tactic-view .map-viewer { --map-card-padding: 6px; }
   .tactic-view .ded-card { padding: 10px; }
   .tactic-view .ded-sec-title { gap: 5px; margin-bottom: 6px; font-size: 14px; }
   .tactic-view .ded-sec-en { padding-left: 5px; font-size: 10px; letter-spacing: .5px; }
@@ -5277,13 +5259,13 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
 
   /* 设置组按一行排版，控件超出时由这一行自己横向滚动。 */
   :is(.tac-settings-scroller, .tac-manage-entry:has(> .tac-display-row),
-      .tac-zone-setting, .tac-manage-row:not(:where(.tac-manage-entry > *)),
+      .tac-display-checkbox-row, .tac-manage-row:not(:where(.tac-manage-entry > *)),
       .tac-display-snap, .tac-box-line:has(> label, > .tac-range-mid), .tac-range-opts) {
     zoom: .8;
     overflow-x: auto;
   }
   :is(.tac-settings-scroller, .tac-manage-entry:has(> .tac-display-row)) { gap: 6px; }
-  :is(.tac-settings-scroller, .tac-zone-setting, .tac-manage-entry:has(> .tac-display-row)) .tac-manage-head { width: auto; }
+  :is(.tac-settings-scroller, .tac-display-checkbox-row, .tac-manage-entry:has(> .tac-display-row)) .tac-manage-head { width: auto; }
   :is(.tac-settings-scroller, .tac-manage-entry:has(> .tac-display-row)) .tac-manage-head:empty { display: none; }
   :is(.tac-settings-scroller, .tac-manage-entry:has(> .tac-display-row)) .tac-head-toggle span { white-space: nowrap; }
   .tac-manage-entry > .tac-display-row { min-width: max-content; }
@@ -5375,7 +5357,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
 }
 
 @media (orientation: portrait) and (max-width: 360px) {
-  :is(.tac-settings-scroller, .tac-zone-setting, .tac-manage-entry:has(> .tac-display-row)) { zoom: .68; gap: 4px; }
+  :is(.tac-settings-scroller, .tac-display-checkbox-row, .tac-manage-entry:has(> .tac-display-row)) { zoom: .68; gap: 4px; }
   .ded-card .tac-manage-row { gap: 4px; padding-inline: 4px; }
   .tac-display-mid { gap: 3px; }
 }
@@ -5692,10 +5674,18 @@ text.tac-map-label {
 #tacTideBaseDetailBody .tac-detail-tbl th:nth-child(2) { width: 26%; }
 
 /* Local match replays share the map's transform and keep their own markers. */
-.tac-replay-card[hidden],
+.ded-card[hidden],
 .tac-replay-body [hidden],
 .tac-replay-layer[hidden],
 .tac-replay-pin[hidden] { display: none; }
+.card-switcher .side-btn {
+  flex: 1;
+  min-width: 0;
+  padding-inline: 4px;
+  text-align: center;
+  white-space: normal;
+}
+.card-switcher .side-btn:disabled { opacity: 0.45; cursor: default; }
 .tac-replay-card .ded-sec-title { margin-bottom: 0; }
 .tac-replay-body { display: grid; gap: 8px; margin-top: 12px; font-size: 12px; }
 .tac-replay-body .tac-manage-entry { display: grid; gap: 8px; }
@@ -5760,6 +5750,19 @@ text.tac-map-label {
 .tac-replay-player-table td:last-child { width: 1%; }
 .tac-replay-player-table .tac-display-toggle { color: var(--text); }
 .tac-replay-player-table .tac-add-btn { white-space: nowrap; }
+.tac-replay-player-nav { margin-bottom: 8px; }
+.tac-replay-stats-table { table-layout: fixed; text-align: center; }
+.tac-replay-stats-table th {
+  padding: 5px 2px;
+  background: var(--btn-bg);
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+.tac-replay-stats-table td:last-child { width: auto; }
+.tac-replay-stats-table th:first-child { width: 20%; }
+.tac-replay-rescue-scroll { overflow-x: auto; }
+.tac-replay-rescue-table { min-width: 340px; table-layout: auto; }
+.tac-replay-rescue-table th:first-child { width: auto; }
 .tac-replay-player-name { font-size: 12px; }
 .tac-replay-player-zone { font-size: 11px; color: var(--text-secondary); }
 .tac-replay-ciphers { list-style: none; padding: 0; margin: 0; font-size: 12px; }

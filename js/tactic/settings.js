@@ -88,7 +88,12 @@ import {
 import { tacSelLine } from './measure.js';
 import { tacUpdateCoordsTip } from './selection.js';
 
+const tacMapToolbar = $('tacticMapToolbar');
+const tacShowMapToolbar = $('tacShowMapToolbar');
+
 function syncTacDisplayUI() {
+  tacShowMapToolbar.checked = tacDisplay.mapToolbar;
+  tacMapToolbar.hidden = !tacShowMapToolbar.checked;
   tacShowZonesEl.checked = tacDisplay.zones;
   tacShowCiphersEl.checked = tacDisplay.ciphers;
   tacCipherAllEl.checked = !!tacDisplay.cipherAll;
@@ -229,6 +234,12 @@ export function setTacSpeedSettingsOpen(value) {
 }
 
 export function bindDisplaySettings() {
+  tacShowMapToolbar.addEventListener('change', () => {
+    tacDisplay.mapToolbar = tacShowMapToolbar.checked;
+    tacMapToolbar.hidden = !tacDisplay.mapToolbar;
+    tacSave();
+  });
+
   tacCipherSizeDefEl._default = TAC_DISPLAY_DEFAULT.cipherSize;
 
   tacDungeonSizeDefEl._default = TAC_DISPLAY_DEFAULT.dungeonSize;

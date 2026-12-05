@@ -1,4 +1,27 @@
-import { test, expect, tool } from './helpers.js';
+import { test, expect, reloadMap, tab, tool, waitForSave } from './helpers.js';
+
+test('the tactical settings control only the tactical map toolbar and persist', async ({ page }) => {
+  const toolbar = page.locator('#tacticMapToolbar');
+  await expect(toolbar).toBeVisible();
+  await tool(page, 'display');
+  const setting = page.getByRole('checkbox', { name: '显示地图顶栏' });
+  await expect(setting).toBeChecked();
+  await setting.uncheck();
+  await expect(toolbar).toBeHidden();
+  await expect(page.locator('#tacMapWrap')).toBeVisible();
+  await waitForSave(page);
+
+  for (const [name, id] of [['region', 'regionMapToolbar'], ['deduce', 'deduceMapToolbar']]) {
+    await tab(page, name);
+    await expect(page.locator('#' + id)).toBeVisible();
+  }
+  await reloadMap(page);
+  await expect(toolbar).toBeHidden();
+  await tool(page, 'display');
+  await expect(setting).not.toBeChecked();
+  await setting.check();
+  await expect(toolbar).toBeVisible();
+});
 
 test('top toolbar buttons are visible in the sticky header', async ({ page }) => {
   const tools = page.locator('#tacTopTools .tac-tool');
