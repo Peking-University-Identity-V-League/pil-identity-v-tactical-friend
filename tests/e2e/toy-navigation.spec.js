@@ -5,7 +5,7 @@ const toyPath = '/toy/pil-tactical-friend/test-release/';
 const videoPages = 'https://www.bilibili.com/video/**';
 const toyHome = 'https://www.bilibili.com/toy/dwrgqyxz/index.html';
 
-test('Toy routes replay tutorials, deduction tutorials and site cards through the SDK', async ({ page, baseURL }) => {
+async function mockToy(page, baseURL, sdkScript) {
   await page.route('https://**/*', route => route.fulfill({ status: 404, body: '' }));
   await page.route(`https://www.bilibilitoy.com${toyPath}**`, async route => {
     const { pathname, search } = new URL(route.request().url());
@@ -14,15 +14,19 @@ test('Toy routes replay tutorials, deduction tutorials and site cards through th
   });
   await page.route(sdkUrl, route => route.fulfill({
     contentType: 'application/javascript',
-    body: `window.toyRequests = [];
+    body: sdkScript,
+  }));
+}
+
+test('Toy routes replay tutorials, deduction tutorials and site cards through the SDK', async ({ page, baseURL }) => {
+  await mockToy(page, baseURL, `window.toyRequests = [];
       window.toy = {
         isSupport: async ability => ability === 'navigate',
         navigate: async request => {
           window.toyRequests.push({ ...request, active: navigator.userActivation.isActive });
           if (window.failToyNavigation) throw new Error('Mock SDK error');
         }
-      };`,
-  }));
+      };`);
   await page.route(videoPages, route => route.fulfill({ body: 'Video fallback' }));
   await page.route(toyHome, route => route.fulfill({ body: 'Toy fallback' }));
 
@@ -57,6 +61,49 @@ test('Toy routes replay tutorials, deduction tutorials and site cards through th
   await page.evaluate(() => { window.failToyNavigation = true; });
   await toy.click();
   await expect(page).toHaveURL(toyHome);
+});
+
+test('Toy exports a PNG to the album and offers long-press saving if the SDK fails', async ({ page, baseURL }) => {
+  await mockToy(page, baseURL, `window.toy = {
+    isSupport: async ability => ability === 'saveImageToAlbum',
+    saveImageToAlbum: async ({ base64Data }) => {
+      if (window.failAlbumSave) throw new Error('Permission denied');
+      window.savedImage = base64Data;
+      return { localPath: 'mock.png' };
+    }
+  };`);
+  await page.goto('https://www.bilibilitoy.com' + toyPath);
+  await page.locator('.home-card').first().click();
+  await page.locator('#tacExportBtn').click();
+  await expect.poll(() => page.evaluate(() => window.savedImage?.slice(0, 30))).toMatch(/^data:image\/png;base64,/);
+  await expect(page.locator('#tacSaveOverlay')).toBeHidden();
+  await page.evaluate(() => { window.failAlbumSave = true; });
+  await page.locator('#tacExportBtn').click();
+  await expect(page.locator('#tacSaveOverlay')).toBeVisible();
+});
+
+test.describe('Toy mobile container', () => {
+  test.use({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
+
+  test('uses SDK dimensions and insets for landscape and clears them in portrait', async ({ page, baseURL }) => {
+    await mockToy(page, baseURL, `window.toy = {
+      isSupport: async ability => ['getContainerState', 'onContainerChange'].includes(ability),
+      getContainerState: async () => ({ orientation: 'landscape', viewport: { width: 780 }, safeArea: { left: 20, right: 10, bottom: 8 } }),
+      onContainerChange: listener => { window.emitContainerState = listener; return () => {}; }
+    };`);
+    await page.goto('https://www.bilibilitoy.com' + toyPath);
+    await page.locator('.home-card').first().click();
+    const root = page.locator('html');
+    const scale = () => root.evaluate(el => Number(el.style.getPropertyValue('--landscape-scale')));
+    await expect.poll(scale).toBeCloseTo((780 - 50) / 1440, 3);
+    await expect(root).toHaveCSS('--toy-safe-bottom', 'max(0px, 8px)');
+    await page.waitForFunction(() => typeof window.emitContainerState === 'function');
+    await page.evaluate(() => window.emitContainerState({ orientation: 'landscape', viewport: { width: 720 }, safeArea: { left: 10 } }));
+    await expect.poll(scale).toBeCloseTo((720 - 30) / 1440, 3);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(root).not.toHaveClass(/mobile-landscape-scaled/);
+    await expect.poll(() => root.evaluate(el => el.style.getPropertyValue('--safe-l'))).toBe('');
+  });
 });
 
 test('standalone deployment keeps ordinary links and does not load the Toy SDK', async ({ page, context }) => {

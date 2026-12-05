@@ -1537,6 +1537,8 @@
   "ui.tac.display.spawnPoint.layout.next.message": "Next spawn group",
   "ui.tac.display.spawnPoint.layout.prev.message": "Previous spawn group",
   "ui.tac.display.spawnPoint.random8": "Shuffle",
+  "ui.tac.export.album.permission": "Allow photo access to save the tactical image",
+  "ui.tac.export.album.saved": "Tactical image saved to your photo library",
   "ui.tac.export.note.false1": "Export failed; please retry",
   "ui.tac.export.note.false2": "Export failed: image blocked by CORS",
   "ui.tac.export.note.true": "Exported as image",

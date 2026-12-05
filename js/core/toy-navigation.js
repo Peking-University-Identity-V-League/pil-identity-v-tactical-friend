@@ -1,36 +1,17 @@
-const SDK_URL = 'https://s1.hdslb.com/bfs/seed/toy/app/sdk/toy-sdk.js';
-const TOY_HOSTS = new Set(['www.bilibili.com', 'www.bilibilitoy.com']);
+import { getSupportedToySdk, isToyPage, TOY_HOSTS } from './toy-sdk.js';
 const VIDEO_HOSTS = new Set(['www.bilibili.com', 'm.bilibili.com', 'bilibili.com']);
 
 let navigationSdk;
 
-async function checkNavigationSupport() {
-  const sdk = window.toy;
-  try {
-    if (typeof sdk?.navigate === 'function' && await sdk.isSupport('navigate')) navigationSdk = sdk;
-  } catch {
-    // 普通链接仍可使用，SDK 初始化失败不影响页面。
-  }
-}
-
-export function initToyNavigation() {
-  const { hostname, pathname } = window.location;
-  if (!TOY_HOSTS.has(hostname) || !pathname.startsWith('/toy/')) return;
+export async function initToyNavigation() {
+  if (!isToyPage()) return;
 
   document.addEventListener('click', event => {
     const link = event.target.closest?.('a[href]');
     if (link) tryToyNavigation(event, link.href);
   });
 
-  if (window.toy) {
-    void checkNavigationSupport();
-    return;
-  }
-  const script = document.createElement('script');
-  script.src = SDK_URL;
-  script.async = true;
-  script.addEventListener('load', checkNavigationSupport, { once: true });
-  document.head.appendChild(script);
+  navigationSdk = await getSupportedToySdk('navigate');
 }
 
 async function navigate(sdk, destination, href) {

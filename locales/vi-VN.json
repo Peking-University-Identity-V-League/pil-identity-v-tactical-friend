@@ -1538,6 +1538,8 @@
   "ui.tac.display.spawnPoint.layout.next.message": "Nhóm điểm xuất hiện sau",
   "ui.tac.display.spawnPoint.layout.prev.message": "Nhóm điểm xuất hiện trước",
   "ui.tac.display.spawnPoint.random8": "Đổi nhóm",
+  "ui.tac.export.album.permission": "Cho phép truy cập thư viện ảnh để lưu ảnh chiến thuật",
+  "ui.tac.export.album.saved": "Đã lưu ảnh chiến thuật vào thư viện ảnh",
   "ui.tac.export.note.false1": "Xuất thất bại, vui lòng thử lại",
   "ui.tac.export.note.false2": "Xuất thất bại: ảnh bị giới hạn cross-origin",
   "ui.tac.export.note.true": "Đã xuất thành ảnh",

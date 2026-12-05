@@ -4,6 +4,7 @@ import { homeView, tacticView } from './core/dom.js';
 import { bindPortraitScrollbar } from './core/horizontal-scrollbar.js';
 import { S } from './core/state.js';
 import { initToyNavigation } from './core/toy-navigation.js';
+import { getSupportedToySdk } from './core/toy-sdk.js';
 import { initUpdatesUI } from './updates-ui.js';
 
 const RESUME_VIEW_KEY = 'identityV.resumeView';
@@ -152,6 +153,7 @@ function bindLandscapeLayout() {
   const workspace = tacticView.querySelector('.tac-workspace');
   const grid = workspace.querySelector('.content-grid');
   const desktopWidth = 1440;
+  let toyState;
   root.style.setProperty('--tac-desktop-width', `${desktopWidth}px`);
   // 用变换缩放交互区，使触点和地图边界都使用视口坐标；外层按缩放后的高度占位。
   const fitHeight = () => {
@@ -160,8 +162,19 @@ function bindLandscapeLayout() {
     }
   };
   const fit = () => {
+    const state = landscape.matches && toyState?.orientation === 'landscape' ? toyState : null;
+    for (const [side, property] of [['left', '--safe-l'], ['right', '--safe-r'], ['bottom', '--toy-safe-bottom']]) {
+      const inset = state?.safeArea?.[side];
+      if (Number.isFinite(inset) && inset > 0) {
+        root.style.setProperty(property, `max(env(safe-area-inset-${side}, 0px), ${inset}px)`);
+      }
+      else root.style.removeProperty(property);
+    }
     const style = getComputedStyle(container);
-    const width = container.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    const toyWidth = state?.viewport?.width;
+    const viewportWidth = Number.isFinite(toyWidth) && toyWidth > 0
+      ? Math.min(container.clientWidth, toyWidth) : container.clientWidth;
+    const width = viewportWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
     const scaled = landscape.matches && width > 0 && width < desktopWidth;
     if (scaled) root.style.setProperty('--landscape-scale', String(Math.floor(width / desktopWidth * 10000) / 10000));
     root.classList.toggle('mobile-landscape-scaled', scaled);
@@ -172,6 +185,28 @@ function bindLandscapeLayout() {
   new ResizeObserver(fitHeight).observe(grid);
   landscape.addEventListener('change', fit);
   fit();
+
+  void bindToyContainerState((state) => {
+    toyState = state;
+    fit();
+  });
+}
+
+async function bindToyContainerState(update) {
+  const sdk = await getSupportedToySdk('getContainerState');
+  if (!sdk) return;
+  try {
+    update(await sdk.getContainerState());
+  } catch {
+    // 初始容器状态读取失败时，继续使用浏览器尺寸。
+  }
+  const eventSdk = await getSupportedToySdk('onContainerChange');
+  if (!eventSdk) return;
+  try {
+    eventSdk.onContainerChange(update);
+  } catch {
+    update(null);
+  }
 }
 
 // 软键盘遮挡：iOS 键盘不压缩布局窗口，靠 visualViewport 把焦点输入框滚回可视区
