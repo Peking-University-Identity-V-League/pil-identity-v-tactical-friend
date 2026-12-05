@@ -34,6 +34,10 @@ function getDestination({ protocol, hostname, pathname }) {
     const id = /^\/toy\/([A-Za-z0-9_-]+)(?:\/index\.html|\/)?$/.exec(pathname)?.[1];
     if (id) return { type: 'toy', id };
   }
+  if (hostname === 'www.bilibili.com') {
+    const id = /^\/opus\/(\d+)\/?$/.exec(pathname)?.[1];
+    if (id) return { type: 'opus', id };
+  }
   if (VIDEO_HOSTS.has(hostname)) {
     const id = /^\/video\/(BV[A-Za-z0-9]{10})\/?$/.exec(pathname)?.[1];
     if (id) return { type: 'video', id };

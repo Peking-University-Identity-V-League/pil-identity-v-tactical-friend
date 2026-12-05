@@ -132,7 +132,7 @@ export const MORE_SITE_CATEGORIES = [
         id: 5,
         recommend: true,
         url: 'https://website.homeworkkun.top/WIKI/%E8%AE%A1%E7%AE%97%E5%99%A8',
-        source: 'https://website.homeworkkun.top',
+        source: 'https://www.bilibili.com/opus/1133885745739595785',
         time: '2025-11-11',
       },
       {
@@ -179,14 +179,14 @@ export const MORE_SITE_CATEGORIES = [
         id: 1,
         recommend: true,
         url: 'https://website.homeworkkun.top/%E8%B5%9B%E4%BA%8B%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA/2.0/',
-        source: 'https://website.homeworkkun.top',
+        source: 'https://www.bilibili.com/opus/1100549296227352581',
         time: '2025-08-13',
       },
       {
         id: 2,
         recommend: true,
         url: 'https://www.xiaohongshu.com/s/poster?bgimg=https%3A%2F%2Fsns-redskillhub-s1.xhscdn.com%2Fred_app_image%2F1040g4m83287qlhkgmc5g5o8ntngg90ap19jmp60%3Fsign%3D4af38272e861348296c6e4fbb42c88d5%26t%3D6cefadcb&xhsshare=&appuid=6117ede10000000001008159&apptime=1796110922&deeplink=xhsdiscover%3A%2F%2FminiTool%2F6b028de10eddc300154dc3c0%3Fsource%3Dh5%26page_key%3D28%26xhsMpScreenMode%3Dfull%26share_id%3D9a52f174c7034ed2bb3bbcdea2801871%26share_channel%3Dcopy_link',
-        source: 'https://xhslink.cn/o/4seX5koQzNd',
+        source: 'https://www.bilibili.com/video/BV1hUyszQEBX',
         time: '2026-11-23',
       },
       {
@@ -252,7 +252,7 @@ export const MORE_SITE_CATEGORIES = [
       {
         id: 53,
         url: 'https://v.douyin.com/Ke7mDPmwXms',
-        source: 'https://v.douyin.com/Ke7mDPmwXms',
+        source: 'https://www.bilibili.com/video/BV1weJi6sEk8',
         time: '2026-10-17',
       }, 
       {
@@ -327,7 +327,7 @@ export const MORE_SITE_CATEGORIES = [
       {
         id: 31,
         url: 'https://idv.ethan0ne.com/tools/copycat-notes',
-        source: 'https://idv.ethan0ne.com',
+        source: 'https://www.bilibili.com/video/BV1YCctzDEGb',
         time: '2026-02-12',
       }, 
       {
@@ -444,8 +444,8 @@ export const MORE_SITE_CATEGORIES = [
       {
         id: 11,
         url: 'https://website.homeworkkun.top/WIKI/%E6%97%B6%E8%A3%85%E7%A8%80%E6%9C%89%E5%BA%A6',
-        source: 'https://website.homeworkkun.top',
-        time: '2025-01-01',
+        source: 'https://www.bilibili.com/video/BV141DxBLErt',
+        time: '2026-04-09',
       },
       {
         id: 12,
@@ -492,7 +492,7 @@ export const MORE_SITE_CATEGORIES = [
       {
         id: 41,
         url: 'https://idv.ethan0ne.com/tools/associations',
-        source: 'https://idv.ethan0ne.com',
+        source: 'https://www.bilibili.com/video/BV1YCctzDEGb',
         time: '2026-02-12',
       }, 
       {
@@ -556,7 +556,7 @@ export const MORE_SITE_CATEGORIES = [
       {
         id: 22,
         url: 'https://idv.ethan0ne.com/tools/collect-indexer',
-        source: 'https://idv.ethan0ne.com',
+        source: 'https://www.bilibili.com/video/BV1YCctzDEGb',
         time: '2025-07-06',
       }, 
       {
@@ -568,7 +568,7 @@ export const MORE_SITE_CATEGORIES = [
       {
         id: 24,
         url: 'https://pifu.guojam.me',
-        source: 'https://v.douyin.com/39GxXV0OcY8',
+        source: 'https://www.bilibili.com/video/BV1aDVK6zEuK',
         time: '2026-05-27',
       }, 
       {

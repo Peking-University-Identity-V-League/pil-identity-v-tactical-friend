@@ -4,6 +4,20 @@ const sdkUrl = 'https://s1.hdslb.com/bfs/seed/toy/app/sdk/toy-sdk.js';
 const toyPath = '/toy/pil-tactical-friend/test-release/';
 const videoPages = 'https://www.bilibili.com/video/**';
 const toyHome = 'https://www.bilibili.com/toy/dwrgqyxz/index.html';
+const opusId = '1241171666570051585';
+const opusUrl = `https://www.bilibili.com/opus/${opusId}/?from=toy#details`;
+
+async function addOpusLink(page) {
+  await page.evaluate(href => {
+    const link = document.createElement('a');
+    link.id = 'testOpusLink';
+    link.href = href;
+    link.target = '_blank';
+    link.textContent = 'Bilibili post';
+    document.body.append(link);
+  }, opusUrl);
+  return page.locator('#testOpusLink');
+}
 
 async function mockToy(page, baseURL, sdkScript) {
   await page.route('https://**/*', route => route.fulfill({ status: 404, body: '' }));
@@ -82,6 +96,24 @@ test('Toy exports a PNG to the album and offers long-press saving if the SDK fai
   await expect(page.locator('#tacSaveOverlay')).toBeVisible();
 });
 
+test('Toy routes Bilibili posts through the SDK and preserves the original URL on failure', async ({ page, baseURL }) => {
+  await mockToy(page, baseURL, `window.toy = {
+    isSupport: async ability => ability === 'navigate',
+    navigate: async request => {
+      window.opusRequest = { ...request, active: navigator.userActivation.isActive };
+      if (window.failToyNavigation) throw new Error('Mock SDK error');
+    }
+  };`);
+  await page.route('https://www.bilibili.com/opus/**', route => route.fulfill({ body: 'Bilibili post' }));
+  await page.goto('https://www.bilibilitoy.com' + toyPath);
+  const link = await addOpusLink(page);
+  await link.click();
+  await expect.poll(() => page.evaluate(() => window.opusRequest)).toEqual({ type: 'opus', id: opusId, active: true });
+  await page.evaluate(() => { window.failToyNavigation = true; });
+  await link.click();
+  await expect(page).toHaveURL(opusUrl);
+});
+
 test.describe('Toy mobile container', () => {
   test.use({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
 
@@ -113,6 +145,7 @@ test('standalone deployment keeps ordinary links and does not load the Toy SDK',
   await context.route(videoPages, route => route.fulfill({ body: 'Video page' }));
   await context.route('https://space.bilibili.com/**', route => route.fulfill({ body: 'Profile page' }));
   await context.route(toyHome, route => route.fulfill({ body: 'Toy page' }));
+  await context.route('https://www.bilibili.com/opus/**', route => route.fulfill({ body: 'Bilibili post' }));
   await page.goto('/');
   await page.locator('.home-card').first().click();
   await page.locator('#tacTopTools [data-tool="replay"]').click();
@@ -122,7 +155,7 @@ test('standalone deployment keeps ordinary links and does not load the Toy SDK',
   await expect(video).toHaveURL(href);
   await page.locator('[data-tab="moreSites"]').click();
   for (const link of [page.locator('.footer-contact a[href^="https://space.bilibili.com/"]'),
-    page.locator(`.site-btn-go[href="${toyHome}"]`)]) {
+    page.locator(`.site-btn-go[href="${toyHome}"]`), await addOpusLink(page)]) {
     const href = await link.getAttribute('href');
     const [popup] = await Promise.all([context.waitForEvent('page'), link.click()]);
     await expect(popup).toHaveURL(href);
