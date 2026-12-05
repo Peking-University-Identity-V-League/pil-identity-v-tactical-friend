@@ -23,6 +23,7 @@ const demoNumbers = Array.from({ length: 8 }, (_, index) => String(index + 1).pa
 let session = null;
 let job = null;
 let active = false;
+let selectedPanel = 'import';
 let time = 0;
 let frame = 0;
 let previousTick = 0;
@@ -564,6 +565,7 @@ function installSession(replay) {
   closeReplayTalentTree();
   pause();
   session = replay;
+  selectedPanel = 'match';
   time = replay.playbackStart;
   selected = new Set(replay.players.map(p => p.uid));
   const roster = $('Players'), events = $('Events');
@@ -877,15 +879,28 @@ function tick(now) {
   frame = requestAnimationFrame(tick);
 }
 
+function syncReplayCards() {
+  if (!session) selectedPanel = 'import';
+  const toolbar = $('Toolbar');
+  toolbar.hidden = !active;
+  for (const button of toolbar.querySelectorAll('[data-replay-panel]')) {
+    const panel = button.dataset.replayPanel;
+    const selected = panel === selectedPanel;
+    button.disabled = !session && panel !== 'import';
+    button.classList.toggle('active', selected);
+    button.setAttribute('aria-pressed', String(selected));
+    for (const id of button.getAttribute('aria-controls').split(' ')) {
+      document.getElementById(id).hidden = !active || !selected;
+    }
+  }
+}
+
 export function syncReplayView(enabled = active) {
   if (!enabled) closeReplayTalentTree();
   if (!enabled || !session || S.currentMapId !== session.mapId) pause();
   const entering = enabled && !active;
   active = enabled;
-  $('ImportCard').hidden = !enabled;
-  $('InfoCard').hidden = !enabled || !session;
-  $('MatchCard').hidden = !enabled || !session;
-  $('CipherCard').hidden = !enabled || !session;
+  syncReplayCards();
   $('Timeline').hidden = !enabled || !session;
   if (entering) $('ImportCard').open = true;
   syncImport();
@@ -933,6 +948,12 @@ function bindReplaySettings() {
 export function bindReplay(onAdd) {
   bindReplayTalentTree();
   bindReplaySettings();
+  for (const button of $('Toolbar').querySelectorAll('[data-replay-panel]')) {
+    button.addEventListener('click', () => {
+      selectedPanel = button.dataset.replayPanel;
+      syncReplayCards();
+    });
+  }
   const help = $('HelpDialog');
   $('Help').addEventListener('click', () => {
     if (!job?.demo) setDemoStatus();

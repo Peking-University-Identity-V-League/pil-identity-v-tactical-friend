@@ -133,6 +133,14 @@ try {
         <div class="tac-manage-list" id="tacManageList" style="margin-top:12px"></div>
       </details>
 
+      <div class="ded-card tac-replay-card" id="tacReplayToolbar" hidden>
+        <div class="side-toggle card-switcher" role="group" data-i18n-attributes='{"aria-label":"ui.replay.title"}'>
+          <button type="button" class="side-btn active" data-replay-panel="import" aria-pressed="true" aria-controls="tacReplayImportCard" data-i18n="ui.replay.card.import"></button>
+          <button type="button" class="side-btn" data-replay-panel="info" aria-pressed="false" aria-controls="tacReplayInfoCard" data-i18n="ui.replay.card.info" disabled></button>
+          <button type="button" class="side-btn" data-replay-panel="match" aria-pressed="false" aria-controls="tacReplayMatchCard tacReplayCipherCard" data-i18n="ui.replay.card.match" disabled></button>
+        </div>
+      </div>
+
       <details class="ded-card tac-replay-card" id="tacReplayImportCard" open hidden>
         <summary>
           <span class="ded-sec-title">
@@ -1226,12 +1234,19 @@ try {
     </div>
 
     <div class="ded-panel" id="dedPanel">
+      <div class="ded-card">
+        <div class="side-toggle card-switcher" id="dedToolbar" role="group" data-i18n-attributes='{"aria-label":"ui.cipherAnalysis.tool.deduce"}'>
+          <button type="button" class="side-btn active" aria-pressed="true" aria-controls="dedBasisCard" data-i18n="ui.cipherAnalysis.deduce.basis.label"></button>
+          <button type="button" class="side-btn" aria-pressed="false" aria-controls="dedLayoutsCard" data-i18n="ui.cipherAnalysis.deduce.layout.label"></button>
+          <button type="button" class="side-btn" aria-pressed="false" aria-controls="dedRulesCard" data-i18n="ui.cipherAnalysis.deduce.ruleBook.label"></button>
+        </div>
+      </div>
       <div class="ded-alert" id="dedAlert" style="display:none" role="alert">
         <div class="ded-alert-title" data-i18n="ui.cipherAnalysis.deduce.contradict.title"></div>
         <div class="ded-alert-text" id="dedAlertText"></div>
       </div>
 
-      <details class="ded-card" open>
+      <details class="ded-card" id="dedBasisCard" open>
         <summary>
           <span class="ded-sec-title" style="margin-bottom:0">
             <span class="ded-sec-zh" data-i18n="ui.cipherAnalysis.deduce.basis.title"></span>
@@ -1245,7 +1260,7 @@ try {
       </details>
       
 
-      <details class="ded-card" open>
+      <details class="ded-card" id="dedLayoutsCard" open hidden>
         <summary>
           <span class="ded-sec-title" style="margin-bottom:0">
             <span class="ded-sec-zh" data-i18n="ui.cipherAnalysis.deduce.layout.title"></span>
@@ -1258,7 +1273,7 @@ try {
         </div>
       </details>
 
-      <details class="ded-card ded-rules">
+      <details class="ded-card ded-rules" id="dedRulesCard" open hidden>
         <summary>
           <span class="ded-sec-title" style="margin-bottom:0">
             <span class="ded-sec-zh" data-i18n="ui.cipherAnalysis.deduce.ruleBook.title"></span>

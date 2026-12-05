@@ -1049,7 +1049,8 @@ html[lang="vi-VN"] .coord-pair .coord-value {
 .side-btn.active { color: #fff; }
 /* 普通模式切换（单段/整体、牵气球/化险为夷、选椅/选点等）：北大红 */
 .side-btn:first-child.active,
-.side-btn:last-child.active {
+.side-btn:last-child.active,
+.card-switcher .side-btn.active {
   background: var(--active-grad);
   box-shadow: 0 3px 13px var(--active-shadow), 0 0 0 1px rgba(255,255,255,0.1);
 }
@@ -5673,10 +5674,18 @@ text.tac-map-label {
 #tacTideBaseDetailBody .tac-detail-tbl th:nth-child(2) { width: 26%; }
 
 /* Local match replays share the map's transform and keep their own markers. */
-.tac-replay-card[hidden],
+.ded-card[hidden],
 .tac-replay-body [hidden],
 .tac-replay-layer[hidden],
 .tac-replay-pin[hidden] { display: none; }
+.card-switcher .side-btn {
+  flex: 1;
+  min-width: 0;
+  padding-inline: 4px;
+  text-align: center;
+  white-space: normal;
+}
+.card-switcher .side-btn:disabled { opacity: 0.45; cursor: default; }
 .tac-replay-card .ded-sec-title { margin-bottom: 0; }
 .tac-replay-body { display: grid; gap: 8px; margin-top: 12px; font-size: 12px; }
 .tac-replay-body .tac-manage-entry { display: grid; gap: 8px; }

@@ -419,6 +419,7 @@ test.describe('landscape layout', () => {
     const deduction = page.locator('#deduceView');
     await expect(deduction.locator('#dedMapTitleEn')).toBeVisible();
     expect(await columns(deduction)).toBe(2);
+    await deduction.locator('#dedToolbar').getByRole('button', { name: '全部布局' }).tap();
     await deduction.locator('.ded-layout-btn').nth(2).tap();
     await expect(deduction.locator('#dedConclusion')).toHaveText('第 2 组密码机');
 
