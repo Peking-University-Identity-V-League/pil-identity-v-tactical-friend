@@ -121,7 +121,7 @@ test('replay folder import checks files, jumps to a cipher event and transfers s
   const players = page.getByRole('table', { name: '角色信息' }).getByRole('row');
   await expect(players).toHaveCount(5);
   await expect(players.first().getByRole('cell')).toHaveText([
-    '玩具商', 'ReplayPlayer2', '中上 河道上段', '查看天赋',
+    '玩具商', 'ReplayPlayer2', '', '中上 河道上段', '查看天赋',
   ]);
   await expect(players.locator('.tac-replay-player-zone')).toHaveText(['中上 河道上段', '中心 中场', '#999', '', '']);
   await expect(players.locator('.tac-replay-player-name')).toHaveText([
@@ -222,6 +222,38 @@ test('replay folder import checks files, jumps to a cipher event and transfers s
   await expect(matchPanel).toBeDisabled();
   await expect(timeline).toBeHidden();
   await expect(footer).toBeVisible();
+});
+
+test('replay player overview and statistics show camp-specific columns and leave unavailable values blank', async ({ page }, testInfo) => {
+  await tool(page, 'replay');
+  await page.locator('#tacReplayFolder').setInputFiles(await writeReplayFolder(testInfo, 'stats', files({ scoreboard: true })));
+  await page.locator('#tacReplayStart').click();
+  await page.locator('#tacReplayToolbar').getByRole('button', { name: '基础信息' }).click();
+  const overview = page.locator('#tacReplayPlayerOverview');
+  const nav = page.locator('#tacReplayPlayerNav');
+  await expect(overview.locator('tr').first().locator('td')).toHaveText(['玩具商', 'ReplayPlayer2', '逃脱', '中上 河道上段', '查看天赋']);
+  await nav.getByRole('button', { name: '数据' }).click();
+  await expect(overview).toBeHidden();
+  const stats = page.locator('#tacReplayPlayerStats');
+  await expect(stats.getByRole('row')).toHaveCount(7);
+  const survivors = stats.locator('#tacReplaySurvivorStats');
+  await expect(survivors.locator('th')).toHaveText(['角色', '破译进度', '砸板命中', '救人', '治疗', '牵制监管者']);
+  await expect(survivors.locator('tr').nth(1).locator('td')).toHaveText(['玩具商', '125.0%', '1', '1', '1', '1s']);
+  await expect(survivors.locator('tr').nth(2).locator('td').nth(1)).toHaveText('15.0%');
+  await expect(survivors.locator('tr').nth(2).locator('td').nth(2)).toHaveText('1');
+  await expect(survivors.locator('tr').nth(2).locator('td').nth(4)).toHaveText('1');
+  await expect(survivors.locator('tr').nth(3).locator('td').nth(1)).toHaveText('30.0%');
+  await expect(survivors.locator('tr').nth(3).locator('td').nth(2)).toHaveText('0');
+  await expect(survivors.locator('tr').nth(4).locator('td').nth(1)).toHaveText('5.0%');
+  const hunter = stats.locator('#tacReplayHunterStats');
+  await expect(hunter.locator('th')).toHaveText(['角色', '剩余密码机', '破坏板子', '命中求生者', '恐惧震慑', '击倒']);
+  await expect(hunter.locator('td').nth(1)).toHaveText('4');
+  await expect(hunter.locator('td').nth(2)).toHaveText('1');
+  await expect(hunter.locator('td').nth(3)).toHaveText('2');
+  await expect(hunter.locator('td').nth(4)).toHaveText('1');
+  await expect(hunter.locator('td').nth(5)).toHaveText('1');
+  await nav.getByRole('button', { name: '概览' }).click();
+  await expect(overview).toBeVisible();
 });
 
 test('legacy cipher positions import without a group and show non-zone spawns', async ({ page }, testInfo) => {

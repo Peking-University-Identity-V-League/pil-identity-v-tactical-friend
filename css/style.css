@@ -5750,6 +5750,16 @@ text.tac-map-label {
 .tac-replay-player-table td:last-child { width: 1%; }
 .tac-replay-player-table .tac-display-toggle { color: var(--text); }
 .tac-replay-player-table .tac-add-btn { white-space: nowrap; }
+.tac-replay-player-nav { margin-bottom: 8px; }
+.tac-replay-stats-table { table-layout: fixed; text-align: center; }
+.tac-replay-stats-table th {
+  padding: 5px 2px;
+  background: var(--btn-bg);
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+.tac-replay-stats-table td:last-child { width: auto; }
+.tac-replay-stats-table th:first-child { width: 20%; }
 .tac-replay-player-name { font-size: 12px; }
 .tac-replay-player-zone { font-size: 11px; color: var(--text-secondary); }
 .tac-replay-ciphers { list-style: none; padding: 0; margin: 0; font-size: 12px; }
