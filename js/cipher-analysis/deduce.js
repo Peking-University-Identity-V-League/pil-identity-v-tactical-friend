@@ -2,7 +2,7 @@
 import { dedAlert, dedAlertText, dedChainSvg, dedConclusion, dedLawBtn, dedLawBtnDouyin, dedLayouts, dedLegend, dedMapImage, dedMapTitle, dedMapTitleEn, dedMapWrap, dedProgress, dedResetBtn, dedRuleList, dedSteps, deduceView } from '../core/dom.js';
 import { saveRegionSel } from '../core/persist.js';
 import { S } from '../core/state.js';
-import { tryToyVideoNavigation } from '../core/toy-video.js';
+import { tryToyNavigation } from '../core/toy-navigation.js';
 import { cnNum, loadImageWithStatus, mountImageOverlays } from '../core/utils.js';
 import { MAPS_DATA } from '../data/maps.js';
 
@@ -34,7 +34,7 @@ export function bindLawBtn(btn, idx) {
   btn.addEventListener('click', (e) => {
     e.stopPropagation()
     const url = getLawUrls()[idx]
-    if (isValidLawUrl(url) && !tryToyVideoNavigation(e, url.trim())) {
+    if (isValidLawUrl(url) && !tryToyNavigation(e, url.trim())) {
       window.open(url.trim(), '_blank')
     }
   })

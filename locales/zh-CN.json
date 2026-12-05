@@ -1537,6 +1537,8 @@
   "ui.tac.display.spawnPoint.layout.next.message": "下一组出生点",
   "ui.tac.display.spawnPoint.layout.prev.message": "上一组出生点",
   "ui.tac.display.spawnPoint.random8": "随机换一组",
+  "ui.tac.export.album.permission": "需要相册权限来保存战术图",
+  "ui.tac.export.album.saved": "战术图已保存到相册",
   "ui.tac.export.note.false1": "导出失败，请重试",
   "ui.tac.export.note.false2": "导出失败：图片跨域受限",
   "ui.tac.export.note.true": "已导出为图片",

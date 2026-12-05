@@ -411,6 +411,64 @@ test('narrow portrait view puts the round theme toggle in the footer without tou
 test.describe('landscape layout', () => {
   test.use({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
 
+  test('landscape: cipher analysis keeps two columns and maps taps to the selected region', async ({ page }) => {
+    await page.goto('/');
+    await page.locator('.home-card').first().tap();
+    await page.locator('[data-tab="cipherAnalysis"]').tap();
+    const columns = panel => panel.locator('.content-grid').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length);
+    const deduction = page.locator('#deduceView');
+    await expect(deduction.locator('#dedMapTitleEn')).toBeVisible();
+    expect(await columns(deduction)).toBe(2);
+    await deduction.locator('.ded-layout-btn').nth(2).tap();
+    await expect(deduction.locator('#dedConclusion')).toHaveText('第 2 组密码机');
+
+    await page.locator('[data-analysis-tool="region"]').tap();
+    await page.setViewportSize({ width: 667, height: 375 });
+    const region = page.locator('#selectView');
+    await expect.poll(() => columns(region)).toBe(2);
+    const canvas = region.locator('#mapCanvas');
+    await expect.poll(() => canvas.evaluate(el => Math.abs(el.clientWidth - el.parentElement.clientWidth))).toBeLessThanOrEqual(1);
+    await canvas.scrollIntoViewIfNeeded();
+    const zone = await page.evaluate(async () => {
+      const { mapsZonesRelative } = await import('/js/data/geo.js');
+      return mapsZonesRelative[0][0];
+    });
+    const box = await canvas.boundingBox();
+    await page.touchscreen.tap(box.x + box.width * (zone.x + zone.width / 2), box.y + box.height * (zone.y + zone.height / 2));
+    await expect.poll(() => page.evaluate(async () => (await import('/js/core/state.js')).S.survivorState[0])).toBe(1);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect.poll(() => columns(region)).toBe(1);
+    await expect.poll(() => canvas.evaluate(el => Math.abs(el.clientWidth - el.parentElement.clientWidth))).toBeLessThanOrEqual(1);
+  });
+
+  test('landscape: more sites uses desktop categories and restores mobile columns in portrait', async ({ page }) => {
+    await page.setViewportSize({ width: 667, height: 375 });
+    await page.goto('/');
+    await page.locator('.home-card').first().tap();
+    await page.locator('[data-tab="moreSites"]').tap();
+    const panels = page.locator('#moreSitesCategories > .more-sites-panel');
+    const grid = page.locator('#more-sites-competition .site-grid');
+    const columns = () => grid.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length);
+    await expect.poll(columns).toBe(4);
+    const boxes = await panels.evaluateAll(nodes => nodes.map(node => {
+      const { left, right, top, bottom } = node.getBoundingClientRect();
+      return { left, right, top, bottom };
+    }));
+    expect(boxes[1].left).toBeGreaterThan(boxes[0].right);
+    expect(boxes[1].top).toBeCloseTo(boxes[0].top);
+    for (const [index, box] of boxes.entries()) {
+      expect(box.right).toBeLessThanOrEqual(667);
+      const previous = boxes.slice(0, index).findLast(other => Math.abs(other.left - box.left) < 1);
+      if (previous) expect(box.top).toBeGreaterThan(previous.bottom);
+    }
+    await page.locator('#moreSitesTools [data-site-filter="competition"]').tap();
+    await expect.poll(columns).toBe(8);
+    await expect(page.locator('#moreSitesCategories > .more-sites-panel:visible')).toHaveCount(1);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect.poll(columns).toBe(3);
+  });
+
   test('landscape: home map picker uses three scaled desktop columns', async ({ page }) => {
     await page.goto('/');
     const maps = page.locator('#homeMapGrid');

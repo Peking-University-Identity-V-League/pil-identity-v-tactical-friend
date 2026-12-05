@@ -13,6 +13,7 @@ import { translate } from '../core/i18n.js';
 import { tacBoard, tacDisplay } from '../core/persist.js';
 import { S } from '../core/state.js';
 import { TIDE_BAND_COLORS } from '../core/tide-model.js';
+import { getSupportedToySdk } from '../core/toy-sdk.js';
 import { getTreasureRings } from '../core/treasure.js';
 import { cipherOf, mapsZonesRelative } from '../data/geo.js';
 import { COMMON_ICON_URL, TAC_COMMON_ITEM_TYPES } from '../data/items_common.js';
@@ -33,6 +34,8 @@ import {
 } from './board.js';
 import { tacLineStyle, tacMeasureSegColor } from './measure.js';
 import { tacItemSizePercent, tacTokenByRole } from './roles-items.js';
+
+const TOY_ALBUM_MAX_LENGTH = 5_000_000;
 
 function tacLoadImg(src) {
   return new Promise((resolve) => {
@@ -684,8 +687,22 @@ async function tacExportImage() {
     a.remove();
   };
   try {
-    if (saveByLongPress) {
-      if (!openSaveOverlay(out.toDataURL('image/png'))) throw new Error('save overlay unavailable');
+    const sdk = await getSupportedToySdk('saveImageToAlbum');
+    let dataUrl;
+    if (sdk) {
+      dataUrl = out.toDataURL('image/png');
+      if (dataUrl.length <= TOY_ALBUM_MAX_LENGTH) {
+        try {
+          await sdk.saveImageToAlbum({ base64Data: dataUrl, hintMsg: translate('ui.tac.export.album.permission') });
+          showToast(translate('ui.tac.export.album.saved'));
+          return;
+        } catch {
+          // 保存失败时复用已生成的 PNG，让用户长按保存。
+        }
+      }
+    }
+    if (sdk || saveByLongPress) {
+      if (!openSaveOverlay(dataUrl ?? out.toDataURL('image/png'))) throw new Error('save overlay unavailable');
       showToast(translate("ui.tac.export.saveOverlay.toast"));
       return;
     }
