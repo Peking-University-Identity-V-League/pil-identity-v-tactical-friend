@@ -8,7 +8,13 @@ PIL (Peking University Identity V League) Identity V Tactical Friend
 
 官网发布工作流与本地构建说明见 [deploy/README.md](deploy/README.md)。
 
+## 许可证
+
+本仓库中 PIL 有权授权的原创代码和内容采用 PolyForm Noncommercial License 1.0.0。分发原版或修改版时，须随附许可证文本或其链接，以及 [LICENSE](LICENSE) 开头的中英文署名声明。第三方组件与游戏素材适用各自的许可证或权利声明，详见[三维运行文件的第三方说明](maps-3d/THIRD_PARTY_NOTICES.md)。
+
 ## 使用与免责声明
+
+下文涉及使用、修改和分发的说明，以相应内容的适用许可证及权利声明为准。
 
 最后更新：2026-11-24
 
