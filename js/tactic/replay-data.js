@@ -714,6 +714,75 @@ function estimateDecoding(stats, tracks, cutoff, survivors) {
   if (observed) for (const id of survivors) stats.get(id).decode ??= 0;
 }
 
+function createRescueRecorder() {
+  const chairs = [];
+  const active = new Map();
+
+  function endChair(player, time) {
+    const chair = active.get(player);
+    if (!chair) return;
+    chair.end = time;
+    active.delete(player);
+  }
+
+  return {
+    hang(player, number, time) {
+      const chair = { player, number, time, seated: null, end: null, saved: false, attempts: new Map() };
+      chairs.push(chair);
+      active.set(player, chair);
+    },
+    seated(player, time) {
+      const chair = active.get(player);
+      // State 20 can restart when a rescuer lets go of the chair.
+      if (chair) chair.seated ??= time;
+    },
+    endChair,
+    down(rescuer) {
+      for (const chair of active.values()) {
+        const attempt = chair.attempts.get(rescuer);
+        if (attempt) attempt.downed = true;
+      }
+    },
+    interact(player, rescuer, opt, time) {
+      const chair = active.get(player);
+      if (!chair) return;
+      if (rescuer != null) {
+        if (!chair.attempts.has(rescuer)) chair.attempts.set(rescuer, { touches: 0, lastTouch: null });
+        const attempt = chair.attempts.get(rescuer);
+        if (opt === 4 && attempt.lastTouch !== time) {
+          attempt.touches++;
+          attempt.lastTouch = time;
+          attempt.downed = false;
+        }
+      }
+      if (opt === 3) {
+        chair.saved = true;
+        chair.winner = rescuer;
+        endChair(player, time);
+      }
+    },
+    finish(players) {
+      for (const [player, chair] of active) {
+        const end = players.get(player)?.end;
+        if (Number.isFinite(end) && end >= (chair.seated ?? chair.time)) endChair(player, end);
+      }
+      return chairs.sort((a, b) => (a.seated ?? a.time) - (b.seated ?? b.time)).flatMap(chair => {
+        const time = chair.seated ?? chair.time;
+        const seconds = chair.end === null ? null : roundTime(Math.max(0, chair.end - time));
+        const row = { time, player: chair.player, number: chair.number, seconds };
+        if (!chair.attempts.size) return [row];
+        return [...chair.attempts].map(([rescuer, attempt]) => {
+          let result;
+          if (rescuer === chair.winner) result = 'saved';
+          else if (attempt.downed || (chair.end !== null && !chair.saved)) result = 'failed';
+          else if (chair.winner != null) result = 'assist';
+          return { ...row, rescuer, touches: attempt.touches, result };
+        });
+      });
+    },
+  };
+}
+
 function createReplayStats(gameInfo, players, ownerByComponent, sceneEntities) {
   const survivors = new Set([...players.values()].filter(player => player.camp === 'survivor').map(player => player.uid));
   const hunter = [...players.values()].find(player => player.camp === 'hunter').uid;
@@ -728,6 +797,8 @@ function createReplayStats(gameInfo, players, ownerByComponent, sceneEntities) {
   const lastInteraction = new Map();
   const health = new Map();
   const chases = new Map();
+  let lastChaseTarget;
+  const rescues = createRescueRecorder();
   const shockTimes = new Map();
   const entityTypes = new Map(sceneEntities.filter(entity => entity?.unit_type === 7 || entity?.unit_type === 8)
     .map(entity => [entity.uid, entity.unit_type]));
@@ -775,20 +846,37 @@ function createReplayStats(gameInfo, players, ownerByComponent, sceneEntities) {
         if (stats.has(event.uid) && event.state_id === 6) countAction(event.uid, 'windowVaults', null, time);
         if (survivor && event.state_id === 39) countAction(event.uid, 'palletVaults', null, time);
         if (event.uid === hunter && event.state_id === 46) countAction(hunter, 'normalAttacks', null, time);
+        if (survivor && event.state_id === 20) rescues.seated(event.uid, time);
+        if (survivor && event.state_id === 60) {
+          rescues.seated(event.uid, time);
+          rescues.endChair(event.uid, time);
+        }
       }
       if (event.et === 8900 && Array.isArray(event.lst)
         && event.lst.some(entry => entry?.opt === 'panel_hit' && entry.h === true)) palletCollisions.push(time);
       if (survivor && event.et === 42) results.set(event.uid, 5);
-      if (survivor && event.et === 41 && [1, 6].includes(event.data?.res_type)) results.set(event.uid, event.data.res_type);
+      if (survivor && event.et === 41 && [1, 6].includes(event.data?.res_type)) {
+        results.set(event.uid, event.data.res_type);
+        rescues.endChair(event.uid, time);
+      }
       if (survivor && event.et === 79 && [0, 1, 2].includes(event.fear_state)) {
-        if (event.fear_state === 2 && health.get(event.uid) !== 2) increment(hunter, 'downs', event.uid, time);
+        if (event.fear_state === 2 && health.get(event.uid) !== 2) {
+          increment(hunter, 'downs', event.uid, time);
+          rescues.down(event.uid);
+        }
         health.set(event.uid, event.fear_state);
       }
       if (survivor && event.et === 47 && event.key === 'sync_state' && event.chase_uid === hunter) {
         if (!chases.has(event.uid)) chases.set(event.uid, { seconds: 0, start: null, complete: false });
         const chase = chases.get(event.uid);
-        if (event.flag === true) chase.start ??= time;
-        else if (event.flag === false && chase.start !== null) {
+        if (event.flag === true) {
+          if (chase.start === null) {
+            hunterStats.targetSwitches ??= 0;
+            if (lastChaseTarget != null && lastChaseTarget !== event.uid) hunterStats.targetSwitches++;
+            lastChaseTarget = event.uid;
+            chase.start = time;
+          }
+        } else if (event.flag === false && chase.start !== null) {
           chase.seconds += Math.max(0, time - chase.start);
           chase.start = null;
           chase.complete = true;
@@ -831,9 +919,12 @@ function createReplayStats(gameInfo, players, ownerByComponent, sceneEntities) {
         && dedupAction(hunter, 'chairHangs', arg.hang_uid, time, 0.5)) {
         increment(hunter, 'chairHangs', arg.hang_uid, time);
         increment(arg.hang_uid, 'timesChaired', hunter, time);
+        rescues.hang(arg.hang_uid, stats.get(arg.hang_uid).timesChaired, time);
       }
-      if (func === 'handle_rescure_event' && arg?.opt === 3) {
-        countInteraction(owner, 'rescues', arg.saved_uid, time);
+      if (func === 'handle_rescure_event' && [3, 4].includes(arg?.opt) && survivors.has(arg.saved_uid)) {
+        const rescuer = survivors.has(owner) && owner !== arg.saved_uid ? owner : null;
+        if (arg.opt === 3) countInteraction(rescuer, 'rescues', arg.saved_uid, time);
+        rescues.interact(arg.saved_uid, rescuer, arg.opt, time);
       }
       if (func === 'handle_cure_event' && arg?.opt === 3) {
         countInteraction(owner, 'heals', arg.cured_uid, time);
@@ -880,6 +971,7 @@ function createReplayStats(gameInfo, players, ownerByComponent, sceneEntities) {
       return stats;
     },
     resultFor: id => results.get(id),
+    rescueRows: () => rescues.finish(players),
     remaining,
   };
 }
@@ -1127,7 +1219,7 @@ export async function parseReplay(files, maps, {
   return {
     version: 1, mapId: map.id, group, rms, duration: roundTime(duration), playbackStart,
     matchType: Number.isSafeInteger(meta.match_type) ? meta.match_type : null,
-    players: roster,
+    players: roster, rescues: matchStats.rescueRows(),
     ciphers: ciphers.map((c, i) => ({ uid: c.uid, id: targets[i].id, name: targets[i].name,
       xy: targets[i].location.map((coord, axis) => coord / map.size[axis]), ...cipherTracks.get(c.uid) })),
     staticPoints, doors, events, hasZoneSelection, roleObjects: roleObjects.toMap(toMap),

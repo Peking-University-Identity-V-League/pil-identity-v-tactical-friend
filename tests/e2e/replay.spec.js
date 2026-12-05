@@ -260,15 +260,31 @@ test('replay player overview and statistics show camp-specific columns and leave
   const survivorExtended = extended.locator('#tacReplaySurvivorExtended');
   const hunterExtended = extended.locator('#tacReplayHunterExtended');
   await expect(survivorExtended.locator('th')).toHaveText(['角色', '飞轮效应', '放下木板', '翻越木板', '翻越窗户', '上椅']);
-  await expect(hunterExtended.locator('th')).toHaveText(['角色', '普通攻击', '命中', '未命中', '翻越窗户', '挂椅']);
+  await expect(hunterExtended.locator('th')).toHaveText(['角色', '普通攻击', '未命中', '切换目标', '翻越窗户', '挂椅']);
   await expect(survivorExtended.locator('tr').nth(1).locator('td')).toHaveText(['玩具商', '1', '1', '1', '1', '1']);
   await expect(hunterExtended.locator('td').nth(1)).toHaveText('2');
   await expect(hunterExtended.locator('td').nth(2)).toHaveText('1');
-  await expect(hunterExtended.locator('td').nth(3)).toHaveText('1');
+  await expect(hunterExtended.locator('td').nth(3)).toHaveText('2');
   await expect(hunterExtended.locator('td').nth(4)).toHaveText('1');
   await expect(hunterExtended.locator('td').nth(5)).toHaveText('1');
   await nav.getByRole('button', { name: '概览' }).click();
   await expect(overview).toBeVisible();
+});
+
+test('replay rescue information distinguishes assists and downed rescuers on each chairing', async ({ page }, testInfo) => {
+  await tool(page, 'replay');
+  await page.locator('#tacReplayFolder').setInputFiles(await writeReplayFolder(testInfo, 'rescue', files({ rescueReport: true })));
+  await page.locator('#tacReplayStart').click();
+  await page.locator('#tacReplayToolbar').getByRole('button', { name: '基础信息' }).click();
+  const table = page.getByRole('table', { name: '救援信息' });
+  await expect(table.locator('th')).toHaveText(['时间', '上椅者', '上挂', '救援者', '摸椅', '结果', '坐椅']);
+  const rows = table.locator('tbody tr');
+  await expect(rows).toHaveCount(5);
+  await expect(rows.nth(0).locator('td')).toHaveText(['0:05.20', '玩具商', '1', '斗牛士', '2', '辅救', '1s']);
+  await expect(rows.nth(1).locator('td')).toHaveText(['0:05.20', '玩具商', '1', '园丁', '1', '救下', '1s']);
+  await expect(rows.nth(2).locator('td')).toHaveText(['0:06.80', '玩具商', '2', '斗牛士', '1', '失败', '1s']);
+  await expect(rows.nth(3).locator('td')).toHaveText(['0:06.80', '玩具商', '2', '园丁', '1', '救下', '1s']);
+  await expect(rows.nth(4).locator('td')).toHaveText(['0:08.60', '玩具商', '3', '--', '--', '--', '0s']);
 });
 
 test('legacy cipher positions import without a group and show non-zone spawns', async ({ page }, testInfo) => {

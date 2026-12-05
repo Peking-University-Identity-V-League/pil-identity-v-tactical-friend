@@ -33,7 +33,8 @@ function pickle(value) {
 
 export function files({ zoneSelection = true, attachments = false, cageEvents = [], swarm = false, backstep = false,
   eliminationEvents = [], foolsGoldMatch = false, props = false, hunterDashSkill = null, umbrellaAndMusicboxes = false,
-  sculptor = false, bloodyQueen = false, naiad = false, projectionAndWarp = false, scoreboard = false } = {}) {
+  sculptor = false, bloodyQueen = false, naiad = false, projectionAndWarp = false, scoreboard = false,
+  rescueReport = false } = {}) {
   const world = ([x, y]) => [(x - 630) / 0.786, 0, (640 - y) / 0.788];
   const spawn = zoneSelection ? [[550, 700], [150, 395], [288, 880], [422, 310], [906, 720]]
     : [[894, 974], [602, 266], [237, 401], [1018, 463], [352, 805]];
@@ -264,6 +265,8 @@ export function files({ zoneSelection = true, attachments = false, cageEvents = 
   const statsEvents = scoreboard ? [
     [1005.2, { et: 47, key: 'sync_state', uid: 2, chase_uid: 1, flag: true }],
     [1006.2, { et: 47, key: 'sync_state', uid: 2, chase_uid: 1, flag: false }],
+    [1008.71, { et: 47, key: 'sync_state', uid: 3, chase_uid: 1, flag: true }],
+    [1008.72, { et: 47, key: 'sync_state', uid: 3, chase_uid: 1, flag: true }],
     [1008.8, { et: 47, key: 'sync_state', uid: 2, chase_uid: 1, flag: true }],
     [1006.5, { et: 79, uid: 3, fear_state: 2 }],
     [1006.6, { et: 79, uid: 3, fear_state: 2 }],
@@ -292,6 +295,27 @@ export function files({ zoneSelection = true, attachments = false, cageEvents = 
     [1008.51, { et: 8900, lst: [{ opt: 'panel_hit', h: false }] }],
     [1008.6, { et: 202, op: 0, uid: 1, state_id: 46 }],
     [1008.7, { data: { func: 'broadcast_hang_param', args: [{ butcher_uid: 1, hang_uid: 2 }] } }],
+  ] : [];
+  const hang = time => [time, { data: { func: 'broadcast_hang_param', args: [{ butcher_uid: 1, hang_uid: 2 }] } }];
+  const rescue = (time, eid, opt) => [time, { data: { func: 'handle_rescure_event', eid, args: [{ opt, saved_uid: 2 }] } }];
+  const rescueEvents = rescueReport ? [
+    hang(1005.05),
+    state(1005.2, 2, 20, {}),
+    rescue(1005.4, 3, 4),
+    rescue(1005.4, 3, 4),
+    rescue(1005.5, 3, 4),
+    state(1005.6, 2, 20, {}),
+    rescue(1005.7, 4, 4),
+    rescue(1006.2, 4, 3),
+    hang(1006.6),
+    state(1006.8, 2, 20, {}),
+    rescue(1007, 3, 4),
+    [1007.1, { et: 79, uid: 3, fear_state: 2 }],
+    rescue(1007.2, 4, 4),
+    rescue(1007.8, 4, 3),
+    hang(1008.3),
+    state(1008.6, 2, 20, {}),
+    state(1008.6, 2, 60, {}),
   ] : [];
   const recording = {
     'game_info.txt': { genius_data: {}, ...(scoreboard ? {
@@ -324,6 +348,7 @@ export function files({ zoneSelection = true, attachments = false, cageEvents = 
           ...intro, ...moves, ...cipherEvents, ...gateEvents, ...attachmentEvents, ...cageEvents,
           ...swarmEvents, ...backstepEvents, ...eliminationEvents, ...foolsGoldEvents, ...propEvents, ...dashEvents, ...musicboxEvents,
           ...graveyardEvents, ...statueEvents, ...mirrorEvents, ...harpoonEvents, ...projectionAndWarpEvents, ...statsEvents,
+          ...rescueEvents,
         ]
           .sort((a, b) => a[0] - b[0]) }],
     },

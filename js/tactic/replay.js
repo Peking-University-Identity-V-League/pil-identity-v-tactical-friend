@@ -282,7 +282,7 @@ const replayPlayerMetrics = {
 };
 const replayExtendedMetrics = {
   survivor: ['flywheelUses', 'palletDrops', 'palletVaults', 'windowVaults', 'timesChaired'],
-  hunter: ['normalAttacks', 'normalHits', 'normalMisses', 'windowVaults', 'chairHangs'],
+  hunter: ['normalAttacks', 'normalMisses', 'targetSwitches', 'windowVaults', 'chairHangs'],
 };
 
 function renderPlayerStats(players, camp, table, metrics) {
@@ -305,6 +305,26 @@ function renderPlayerStats(players, camp, table, metrics) {
       else if (key === 'chase') cell.textContent = `${Math.round(value)}s`;
       else cell.textContent = String(value);
     }
+  }
+}
+
+function renderRescues(replay) {
+  const table = $('Rescues');
+  table.replaceChildren();
+  if (!replay.rescues?.length) {
+    const cell = table.insertRow().insertCell();
+    cell.colSpan = 7;
+    cell.textContent = '--';
+    return;
+  }
+  const names = new Map(replay.players.map(player => [player.uid, playerRoleName(player)]));
+  for (const { time, player, number, rescuer, touches, result, seconds } of replay.rescues) {
+    const row = table.insertRow();
+    const values = [
+      clock(Math.max(0, elapsedTime(replay, time))), names.get(player), number, names.get(rescuer), touches,
+      result ? tr('rescue.' + result) : null, seconds == null ? null : `${Math.round(seconds)}s`,
+    ];
+    for (const value of values) row.insertCell().textContent = value ?? '--';
   }
 }
 
@@ -634,6 +654,7 @@ function installSession(replay) {
   renderPlayerStats(playersByCamp, 'hunter', $('HunterStats'), replayPlayerMetrics.hunter);
   renderPlayerStats(playersByCamp, 'survivor', $('SurvivorExtended'), replayExtendedMetrics.survivor);
   renderPlayerStats(playersByCamp, 'hunter', $('HunterExtended'), replayExtendedMetrics.hunter);
+  renderRescues(replay);
   selectPlayerPanel($('PlayerNav').querySelector('button'));
   const survivorColors = ['#38bdf8', '#6de8aa', '#f3c153', '#c597ff'];
   let survivorIndex = 0;
@@ -1105,6 +1126,7 @@ export function bindReplay(onAdd) {
     $('HunterStats').replaceChildren();
     $('SurvivorExtended').replaceChildren();
     $('HunterExtended').replaceChildren();
+    $('Rescues').replaceChildren();
     $('Events').replaceChildren();
     $('Ciphers').replaceChildren();
     $('Scene').replaceChildren();

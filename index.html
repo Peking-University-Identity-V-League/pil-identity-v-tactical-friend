@@ -261,6 +261,25 @@ try {
             </table>
           </details>
           <details class="tac-replay-section" open>
+            <summary id="tacReplayRescuesTitle" data-i18n="ui.replay.rescue.title"></summary>
+            <div class="tac-replay-rescue-scroll">
+              <table class="tac-replay-player-table tac-replay-stats-table tac-replay-rescue-table" aria-labelledby="tacReplayRescuesTitle">
+                <thead>
+                  <tr>
+                    <th scope="col" data-i18n="ui.replay.rescue.time"></th>
+                    <th scope="col" data-i18n="ui.replay.rescue.player"></th>
+                    <th scope="col" data-i18n="ui.replay.rescue.number"></th>
+                    <th scope="col" data-i18n="ui.replay.rescue.rescuer"></th>
+                    <th scope="col" data-i18n="ui.replay.rescue.touches"></th>
+                    <th scope="col" data-i18n="ui.replay.rescue.result"></th>
+                    <th scope="col" data-i18n="ui.replay.rescue.seconds"></th>
+                  </tr>
+                </thead>
+                <tbody id="tacReplayRescues"></tbody>
+              </table>
+            </div>
+          </details>
+          <details class="tac-replay-section" open>
             <summary data-i18n="ui.replay.scene.title"></summary>
             <ul id="tacReplayScene" class="tac-replay-scene"></ul>
           </details>
