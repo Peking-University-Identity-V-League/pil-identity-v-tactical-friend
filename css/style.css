@@ -455,10 +455,178 @@ body:not(.has-tabs) .header .theme-toggle { display: none; }
 .home-hero .home-sub::after {
   background: linear-gradient(90deg, var(--secondary-light), transparent);
 }
+.home-shortcuts,
 .home-map-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
+}
+.home-shortcuts { margin-bottom: 16px; }
+.home-shortcuts button {
+  --shortcut-pattern-ink: color-mix(in srgb, var(--shortcut-color) 24%, transparent);
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  min-height: 208px;
+  padding: 16px 18px;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background-color: var(--bg-card);
+  background-image: linear-gradient(115deg, color-mix(in srgb, var(--shortcut-color) 17%, transparent), transparent 75%);
+  box-shadow: var(--shadow);
+  color: var(--text);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.25;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+.home-shortcuts button:is(:hover, :focus-visible) {
+  border-color: var(--shortcut-color);
+  box-shadow: var(--shadow-lg);
+}
+.home-shortcuts button:focus-visible {
+  outline: 2px solid var(--shortcut-color);
+  outline-offset: 3px;
+}
+.home-shortcut-content { display: grid; gap: 5px; min-width: 0; }
+.home-shortcut-description {
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+.home-shortcuts button::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--shortcut-pattern);
+  background-size: var(--shortcut-pattern-size, 16px 16px);
+  mask-image: linear-gradient(90deg, transparent 45%, #000);
+  pointer-events: none;
+}
+.home-shortcuts button::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  margin-inline-end: 3px;
+  border-top: 2px solid var(--shortcut-color);
+  border-right: 2px solid var(--shortcut-color);
+  transform: rotate(45deg);
+}
+.home-shortcuts [data-home-tab="tactic"] {
+  --shortcut-color: var(--primary-light);
+  --shortcut-pattern: linear-gradient(90deg, var(--shortcut-pattern-ink) 1px, transparent 1px),
+    linear-gradient(var(--shortcut-pattern-ink) 1px, transparent 1px);
+}
+.home-shortcuts [data-home-tab="cipherAnalysis"] {
+  --shortcut-color: var(--gold-text);
+  --shortcut-pattern: repeating-linear-gradient(135deg, var(--shortcut-pattern-ink) 0 1px, transparent 1px 8px);
+  --shortcut-pattern-size: auto;
+}
+.home-shortcuts [data-home-tab="moreSites"] {
+  --shortcut-color: var(--success);
+  --shortcut-pattern: radial-gradient(circle at center, var(--shortcut-pattern-ink) 1px, transparent 1.5px);
+  --shortcut-pattern-size: 10px 10px;
+}
+.home-shortcut-icon {
+  display: grid;
+  position: relative;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--shortcut-color);
+  border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, currentColor 11%, var(--bg));
+}
+.home-shortcut-icon::before,
+.home-shortcut-icon::after {
+  content: '';
+  position: absolute;
+}
+[data-home-tab="tactic"] .home-shortcut-icon::before {
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+[data-home-tab="tactic"] .home-shortcut-icon::after {
+  width: 28px;
+  height: 28px;
+  background: linear-gradient(currentColor 0 0) top / 1.5px 7px,
+    linear-gradient(currentColor 0 0) bottom / 1.5px 7px,
+    linear-gradient(currentColor 0 0) left / 7px 1.5px,
+    linear-gradient(currentColor 0 0) right / 7px 1.5px,
+    radial-gradient(circle, currentColor 2px, transparent 2.5px);
+  background-repeat: no-repeat;
+}
+[data-home-tab="cipherAnalysis"] .home-shortcut-icon::before {
+  width: 22px;
+  height: 20px;
+  border-bottom: 1.5px solid currentColor;
+  background: linear-gradient(currentColor 0 0) 2px bottom / 4px 7px,
+    linear-gradient(currentColor 0 0) center bottom / 4px 12px,
+    linear-gradient(currentColor 0 0) 16px bottom / 4px 17px;
+  background-repeat: no-repeat;
+}
+[data-home-tab="moreSites"] .home-shortcut-icon::before,
+[data-home-tab="moreSites"] .home-shortcut-icon::after {
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+[data-home-tab="moreSites"] .home-shortcut-icon::before {
+  background: linear-gradient(currentColor 0 0) center / 100% 1.5px no-repeat;
+}
+[data-home-tab="moreSites"] .home-shortcut-icon::after {
+  width: 10px;
+}
+@media (min-width: 769px), (orientation: landscape) {
+  .home-shortcuts button {
+    grid-template-columns: auto minmax(0, 1fr) 14px;
+    grid-template-rows: auto auto;
+    align-content: center;
+    gap: 8px 16px;
+    padding: 22px clamp(14px, 2vw, 28px);
+    font-size: 25px;
+  }
+  .home-shortcut-icon {
+    grid-column: 1;
+    grid-row: 1;
+    width: 64px;
+    height: 64px;
+    border-radius: 17px;
+  }
+  .home-shortcut-icon::before, .home-shortcut-icon::after { scale: 1.45; }
+  .home-shortcut-content { display: contents; }
+  .home-shortcut-content > :first-child {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .home-shortcut-description { grid-column: 2; grid-row: 2; font-size: 14px; }
+  .home-shortcuts button::before {
+    mask-image: linear-gradient(115deg, transparent 30%, #000 90%);
+  }
+  .home-shortcuts button::after {
+    position: absolute;
+    right: clamp(14px, 2vw, 28px);
+    bottom: 22px;
+    width: 10px;
+    height: 10px;
+    margin: 0 3px 5px 0;
+  }
+}
+.home-map-grid {
   padding-bottom: 8px;
 }
 .home-card {
@@ -5165,7 +5333,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
   padding-left: calc(16px + var(--safe-l) / var(--landscape-scale));
   padding-right: calc(16px + var(--safe-r) / var(--landscape-scale));
 }
-.mobile-landscape-scaled .home-map-grid { zoom: var(--landscape-scale); }
+.mobile-landscape-scaled :is(.home-shortcuts, .home-map-grid) { zoom: var(--landscape-scale); }
 .mobile-landscape-scaled body.has-tabs .header {
   flex-wrap: nowrap;
 }
@@ -5186,6 +5354,23 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
     padding-left: calc(8px + var(--safe-l));
     padding-right: calc(8px + var(--safe-r));
   }
+  .home-shortcuts { gap: 6px; margin-bottom: 8px; }
+  .home-shortcuts button {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    justify-items: center;
+    gap: 5px;
+    align-items: start;
+    min-height: 112px;
+    padding: 8px 5px;
+    font-size: 12px;
+    text-align: center;
+  }
+  .home-shortcuts button::after { display: none; }
+  .home-shortcut-content { gap: 4px; }
+  .home-shortcut-description { font-size: 11px; line-height: 1.35; }
+  .home-shortcut-icon { width: 32px; height: 32px; border-radius: 9px; }
+  .home-shortcut-icon::before, .home-shortcut-icon::after { scale: .8; }
   .header-nav { width: 100%; gap: 5px; flex-wrap: nowrap; }
   .header-nav .back-btn { flex: none; width: 32px; height: 32px; }
   .header-nav .tab-bar {
