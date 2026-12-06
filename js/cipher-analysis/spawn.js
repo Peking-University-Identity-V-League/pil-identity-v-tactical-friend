@@ -10,12 +10,13 @@ import { renderSpawnHeatmap } from './spawn-heatmap.js';
 const tr = (key, params) => translate('ui.cipherAnalysis.spawn.' + key, params);
 const byId = suffix => document.getElementById('regionSpawn' + suffix);
 const colors = ['#ff6478', '#50b8ff', '#4ee59e', '#ffd658', '#c795ff'];
-const show = byId('Show'), fix = byId('Fix'), clear = byId('Clear');
-const pickList = byId('Pick'), players = byId('Players'), status = byId('Status');
-const fixedList = byId('Fixed');
+const all = byId('All'), finish = byId('Finish'), clear = byId('Clear');
+const players = byId('Players'), status = byId('Status');
 const maxFixed = 3;
 const candidateCache = new Map();
 const fixed = new Map();
+const rows = [];
+let panelActive = true;
 let zonesBySlot = Array(5).fill(-1);
 let mapId = -1, grid = null, gridState = '', picking = null, focus = -1;
 let result = null, lastKey = '', redraw;
@@ -23,44 +24,45 @@ let heatmap;
 
 const slotName = slot => slot === 0 ? translate('common.hunter') : tr('survivor', { number: slot });
 
-function makeButton(label, activate, color) {
+function makeButton(label, activate) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'tac-add-btn';
   button.textContent = label;
-  if (color) button.style.setProperty('--spawn-color', color);
   button.addEventListener('click', activate);
   return button;
 }
 
 export function bindSpawnControls(draw) {
   redraw = draw;
-  pickList.append(...colors.map((color, slot) => makeButton(slotName(slot), () => {
-    picking = slot;
-    refreshSpawn();
-  }, color)));
-  players.append(...[-1, 0, 1, 2, 3, 4].map(slot =>
-    makeButton(slot < 0 ? tr('all') : slotName(slot), () => {
-      focus = slot;
-      heatmap = null;
+  colors.forEach((color, slot) => {
+    const row = players.insertRow();
+    const name = slotName(slot);
+    const player = makeButton(name, () => selectHeatmap(focus === slot ? -1 : slot));
+    player.classList.add('region-spawn-player');
+    player.style.setProperty('--spawn-color', color);
+    row.insertCell().append(player);
+    const zone = row.insertCell();
+    const actions = document.createElement('div');
+    actions.className = 'region-spawn-actions';
+    const pick = makeButton(tr('pickPoint'), () => {
+      picking = picking === slot ? null : slot;
+      refreshSpawn();
+    });
+    pick.dataset.spawnPick = String(slot);
+    const remove = makeButton(tr('unfixPoint'), () => {
+      fixed.delete(slot);
+      if (picking === slot) picking = null;
       refreshSpawn();
       redraw();
-    }, colors[slot])));
-  fixedList.append(...colors.map((color, slot) => makeButton(tr('removeFixed', { player: slotName(slot) }), () => {
-    fixed.delete(slot);
-    picking = null;
-    refreshSpawn();
-    redraw();
-  }, color)));
-  show.addEventListener('change', () => {
-    if (!show.checked) picking = null;
-    refreshSpawn();
-    redraw();
+    });
+    remove.setAttribute('aria-label', tr('removeFixed', { player: name }));
+    actions.append(pick, remove);
+    row.insertCell().append(actions);
+    rows.push({ row, player, zone, pick, remove });
   });
-  fix.addEventListener('click', () => {
-    picking = picking === null ? -1 : null;
-    refreshSpawn();
-  });
+  all.addEventListener('click', () => selectHeatmap(-1));
+  finish.addEventListener('click', endSpawnPicking);
   clear.addEventListener('click', () => {
     fixed.clear();
     picking = null;
@@ -72,10 +74,24 @@ export function bindSpawnControls(draw) {
   });
 }
 
-export function endSpawnPicking() {
+function selectHeatmap(slot) {
+  focus = slot;
+  heatmap = null;
+  refreshSpawn();
+  redraw();
+}
+
+function endSpawnPicking() {
   if (picking === null) return;
   picking = null;
   refreshSpawn();
+}
+
+export function setSpawnPanelActive(active) {
+  if (panelActive === active) return;
+  panelActive = active;
+  picking = null;
+  selectHeatmap(-1);
 }
 
 export function resetSpawnSelection() {
@@ -123,7 +139,7 @@ export function refreshSpawn() {
     resetSpawnSelection();
   }
   reconcileZones();
-  if (show.checked && !gridState) {
+  if (panelActive && !gridState) {
     gridState = 'loading';
     const requestedMap = mapId;
     void loadNavGrid(requestedMap).then(loaded => {
@@ -135,18 +151,7 @@ export function refreshSpawn() {
     });
   }
   const missing = zonesBySlot.slice(1).filter(zone => zone < 0).length;
-  const ready = show.checked && !!grid;
-  fix.disabled = !ready;
-  fix.textContent = tr(picking === null ? 'fix' : 'cancelPick');
-  clear.hidden = fixed.size < 2 || !show.checked;
-  fixedList.hidden = !fixed.size || !show.checked;
-  Array.from(fixedList.children).forEach((button, slot) => { button.hidden = !fixed.has(slot); });
-  pickList.hidden = !ready || picking === null;
-  Array.from(pickList.children).forEach((button, slot) => {
-    button.disabled = fixed.size >= maxFixed && !fixed.has(slot);
-    button.setAttribute('aria-pressed', String(picking === slot));
-  });
-  fix.setAttribute('aria-expanded', String(!pickList.hidden));
+  const ready = panelActive && !!grid;
   const key = JSON.stringify([mapId, zonesBySlot, [...fixed]]);
   if (!ready || zonesBySlot.includes(-1)) {
     result = null;
@@ -161,21 +166,35 @@ export function refreshSpawn() {
     heatmap = null;
     lastKey = key;
   }
-  players.hidden = !result;
-  Array.from(players.children).forEach((button, i) => button.setAttribute('aria-pressed', String(focus === i - 1)));
-  if (!show.checked) status.textContent = '';
+  all.disabled = !result;
+  all.setAttribute('aria-pressed', String(focus === -1));
+  finish.hidden = picking === null;
+  clear.hidden = fixed.size < 2;
+  rows.forEach(({ row, player, zone, pick, remove }, slot) => {
+    const pinned = fixed.has(slot);
+    const selected = picking === slot;
+    player.disabled = !result || pinned;
+    player.setAttribute('aria-pressed', String(focus === slot));
+    zone.textContent = MAPS_DATA[mapId].zones[zonesBySlot[slot]]?.name ?? tr('noZone');
+    pick.disabled = !ready || (fixed.size >= maxFixed && !pinned);
+    pick.textContent = tr(pinned ? 'movePoint' : 'pickPoint');
+    pick.setAttribute('aria-pressed', String(selected));
+    row.classList.toggle('is-picking', selected);
+    remove.hidden = !pinned;
+  });
+  if (!panelActive) status.textContent = '';
   else if (!grid) status.textContent = tr(gridState);
-  else if (picking === -1) status.textContent = tr(fixed.size >= maxFixed ? 'fixedLimit' : 'choosePlayer');
   else if (picking !== null) {
     const instruction = tr('choosePoint', { player: slotName(picking) });
     status.textContent = !result && !zonesBySlot.includes(-1) ? instruction + ' · ' + tr('noLayout') : instruction;
   }
   else if (missing || zonesBySlot[0] < 0) status.textContent = tr('missing', { survivors: missing, hunter: Number(zonesBySlot[0] < 0) });
   else status.textContent = tr(result ? 'estimate' : 'noLayout');
+  if (panelActive && grid && picking === null && fixed.size >= maxFixed) status.textContent += ' · ' + tr('fixedLimit');
 }
 
 export function trySpawnPick(zone, rx, ry, assign) {
-  if (picking === null || picking < 0 || !show.checked || !grid) return false;
+  if (picking === null || !panelActive || !grid) return false;
   const slot = picking;
   const own = zonesBySlot[slot];
   if (zone < 0 || (zone !== own && zonesBySlot.includes(zone))) {
@@ -196,7 +215,7 @@ export function trySpawnPick(zone, rx, ry, assign) {
 }
 
 export function drawSpawnHeat(ctx, w, h) {
-  if (!show.checked || !grid || !result) return;
+  if (!panelActive || !grid || !result) return;
   heatmap ??= renderSpawnHeatmap(grid, result.flatMap((points, slot) =>
     fixed.has(slot) || (focus >= 0 && focus !== slot) ? [] :
       [{ points, color: colors[slot], zone: mapsZonesRelative[mapId][zonesBySlot[slot]] }]));
@@ -207,7 +226,7 @@ export function drawSpawnHeat(ctx, w, h) {
 }
 
 export function drawFixedSpawn(ctx, w, h) {
-  if (!show.checked || !grid || !fixed.size) return;
+  if (!panelActive || !grid || !fixed.size) return;
   ctx.save();
   ctx.strokeStyle = '#fff';
   ctx.lineWidth = 2;
@@ -228,7 +247,7 @@ export function drawFixedSpawn(ctx, w, h) {
 }
 
 export function spawnZoneMark(zone) {
-  if (!show.checked) return null;
+  if (!panelActive) return null;
   const slot = zonesBySlot.indexOf(zone);
   if (slot < 0) return null;
   return { color: colors[slot], label: slot || 'H', fixed: fixed.has(slot) };

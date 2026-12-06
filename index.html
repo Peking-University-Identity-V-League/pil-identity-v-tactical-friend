@@ -1178,13 +1178,20 @@ try {
         </summary>
         <div class="ded-card-body">
           <div class="region-spawn-actions">
-            <label><input id="regionSpawnShow" type="checkbox"><span data-i18n="ui.cipherAnalysis.spawn.show"></span></label>
-            <button type="button" class="tac-add-btn" id="regionSpawnFix" aria-controls="regionSpawnPick" aria-expanded="false" data-i18n="ui.cipherAnalysis.spawn.fix" disabled></button>
+            <button type="button" class="tac-add-btn" id="regionSpawnAll" aria-pressed="true" data-i18n="ui.cipherAnalysis.spawn.all"></button>
+            <button type="button" class="tac-add-btn" id="regionSpawnFinish" data-i18n="ui.cipherAnalysis.spawn.cancelPick" hidden></button>
             <button type="button" class="tac-add-btn" id="regionSpawnClear" data-i18n="ui.cipherAnalysis.spawn.clear" hidden></button>
           </div>
-          <div id="regionSpawnPick" class="region-spawn-actions" hidden></div>
-          <div id="regionSpawnFixed" class="region-spawn-actions" hidden></div>
-          <div id="regionSpawnPlayers" class="region-spawn-actions" hidden></div>
+          <table class="region-spawn-table" data-i18n-attributes='{"aria-label":"ui.cipherAnalysis.spawn.title"}'>
+            <thead>
+              <tr>
+                <th scope="col" data-i18n="ui.cipherAnalysis.spawn.playerColumn"></th>
+                <th scope="col" data-i18n="ui.cipherAnalysis.spawn.zoneColumn"></th>
+                <th scope="col" data-i18n="ui.cipherAnalysis.spawn.pointColumn"></th>
+              </tr>
+            </thead>
+            <tbody id="regionSpawnPlayers"></tbody>
+          </table>
           <p class="region-spawn-status" id="regionSpawnStatus" role="status"></p>
         </div>
       </details>

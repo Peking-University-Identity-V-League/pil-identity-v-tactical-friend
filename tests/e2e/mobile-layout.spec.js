@@ -418,6 +418,10 @@ test.describe('portrait phone', () => {
       expect(reset.x + reset.width).toBeCloseTo(actionRow.x + actionRow.width, 0);
       const regionToolbar = page.locator('#regionToolbar');
       await expectOneLine(regionToolbar, 'button');
+      const spawnTable = page.locator('#regionSpawnCard table');
+      await expect(spawnTable.locator('tbody tr')).toHaveCount(5);
+      const tableBounds = await spawnTable.boundingBox();
+      expect(tableBounds.x + tableBounds.width).toBeLessThanOrEqual(width);
       await regionToolbar.locator('[aria-controls~="regionAnalysisCard"]').tap();
       const analysis = page.locator('.sel-analysis-card');
       await expectCompactCard(analysis);

@@ -2600,11 +2600,16 @@ html[lang="vi-VN"] .coord-pair .coord-value {
 .ded-card-body { margin-top: 12px; }
 .region-spawn-card .ded-sec-title { margin-bottom: 0; }
 .region-spawn-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.region-spawn-actions[hidden], .region-spawn-actions button[hidden] { display: none; }
-.region-spawn-actions + .region-spawn-actions:not([hidden]) { margin-top: 7px; }
-.region-spawn-actions label { display: flex; align-items: center; gap: 5px; font-size: 12px; }
-.region-spawn-actions [style*="--spawn-color"] { border-inline-start: 3px solid var(--spawn-color); }
-.region-spawn-actions [aria-pressed="true"] { background: var(--active-grad); color: #fff; }
+.region-spawn-card button[hidden] { display: none; }
+.region-spawn-table { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: 12px; }
+.region-spawn-table :is(th, td) { padding: 5px 4px; text-align: start; border-bottom: 1px solid var(--border); }
+.region-spawn-table thead th { color: var(--text-secondary); background: var(--btn-bg); }
+.region-spawn-table td { overflow-wrap: anywhere; }
+.region-spawn-table button { white-space: normal; padding-inline: 7px; }
+.region-spawn-table .region-spawn-player { border-inline-start: 3px solid var(--spawn-color); }
+.region-spawn-card [aria-pressed="true"] { background: var(--active-grad); color: #fff; }
+.region-spawn-table tr.is-picking { background: var(--hover-bg); }
+.region-spawn-card button:disabled { opacity: .55; cursor: default; }
 .region-spawn-status { margin-top: 6px; font-size: 12px; color: var(--text-secondary); }
 .region-spawn-status:empty { display: none; }
 

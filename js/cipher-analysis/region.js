@@ -9,7 +9,7 @@ import { MAPS_DATA, getImageUrl } from '../data/maps.js';
 import { COMMON_ICON_URL } from '../data/items_common.js';
 import { ROLE_ICON_URLS, roleIcons, cipherIcon, CIPHER_ICON_URL, doorIcon } from '../map-icons.js';
 import { selDisplay } from './region-settings.js';
-import { bindSpawnControls, drawFixedSpawn, drawSpawnHeat, endSpawnPicking, refreshSpawn, resetSpawnSelection, spawnZoneMark, trySpawnPick } from './spawn.js';
+import { bindSpawnControls, drawFixedSpawn, drawSpawnHeat, refreshSpawn, resetSpawnSelection, setSpawnPanelActive, spawnZoneMark, trySpawnPick } from './spawn.js';
 
 
 import { translate } from '../core/i18n.js';
@@ -577,7 +577,7 @@ resetBtn.addEventListener('click', resetSelection)
 mapCanvas.addEventListener('click', handleMapClick)
 bindSpawnControls(drawCanvas)
 bindCardSwitcher($('regionToolbar'), button => {
-  if (button.getAttribute('aria-controls') !== 'regionSpawnCard') endSpawnPicking()
+  setSpawnPanelActive(button.getAttribute('aria-controls') === 'regionSpawnCard')
 })
 
 function resizeRegionCanvas() {
