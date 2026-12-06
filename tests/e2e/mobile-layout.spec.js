@@ -34,7 +34,7 @@ test.describe('portrait phone', () => {
     await expect(shortcuts.locator('.home-shortcut-content > span:first-child')).toHaveText(['密码机分析', '战术面板', '更多网站']);
     await expect(shortcuts.locator('.home-shortcut-description')).toHaveText([
       '电机分布规律、区域选择封禁',
-      '游戏内回放文件解析、最短路线推算、动画模拟',
+      '游戏内回放文件复盘、最短路线推算、动画模拟',
       '持续收录网上第五人格相关工具，史上最全工具集！',
     ]);
     const tactic = shortcuts.getByRole('button', { name: '战术面板' });
@@ -416,15 +416,18 @@ test.describe('portrait phone', () => {
       const actionRow = await regionMap.locator('.side-actions').boundingBox();
       const reset = await regionMap.locator('#resetBtn').boundingBox();
       expect(reset.x + reset.width).toBeCloseTo(actionRow.x + actionRow.width, 0);
+      const regionToolbar = page.locator('#regionToolbar');
+      await expectOneLine(regionToolbar, 'button');
+      await regionToolbar.locator('[aria-controls~="regionAnalysisCard"]').tap();
       const analysis = page.locator('.sel-analysis-card');
       await expectCompactCard(analysis);
       await expectOneLine(analysis.locator('#hunterPositionCard .coord-row').first(), '.coord-pair');
       expect(await analysis.locator('#cipherList').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
       await expect(page.locator('#regionHintCard .hint-text').first()).toHaveCSS('font-size', '11px');
       await expectCompactCard(page.locator('#regionHintCard'));
+      await regionToolbar.locator('[aria-controls="regionSettingsCard"]').tap();
       const regionSettings = page.locator('#distancePanel .ded-card').filter({ has: page.locator('#selRoleSize') });
       await expectCompactCard(regionSettings);
-      await regionSettings.locator('summary').tap();
       await expect(regionSettings.locator('.tac-display-list')).toHaveCSS('margin-top', '8px');
       await page.locator('[data-tab="moreSites"]').tap();
       const category = page.locator('.more-sites-panel:visible').first();

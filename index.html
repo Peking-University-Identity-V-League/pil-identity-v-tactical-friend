@@ -1161,8 +1161,35 @@ try {
     </div>
 
     <div class="ded-panel distance-panel" id="distancePanel">
+      <div class="ded-card card-switcher-panel">
+        <div class="side-toggle card-switcher" id="regionToolbar" role="group" data-i18n-attributes='{"aria-label":"ui.cipherAnalysis.tool.region"}'>
+          <button type="button" class="side-btn active" aria-pressed="true" aria-controls="regionSpawnCard" data-i18n="ui.cipherAnalysis.spawn.title"></button>
+          <button type="button" class="side-btn" aria-pressed="false" aria-controls="regionAnalysisCard regionHintCard" data-i18n="ui.cipherAnalysis.region.analysis.label"></button>
+          <button type="button" class="side-btn" aria-pressed="false" aria-controls="regionSettingsCard" data-i18n="ui.cipherAnalysis.region.settings.label"></button>
+        </div>
+      </div>
+      <details class="ded-card region-spawn-card" id="regionSpawnCard" open>
+        <summary>
+          <span class="ded-sec-title">
+            <span class="ded-sec-zh" data-i18n="ui.cipherAnalysis.spawn.title"></span>
+            <span class="ded-sec-en" data-i18n-en="ui.cipherAnalysis.spawn.title"></span>
+          </span>
+          <span class="arrow">▶</span>
+        </summary>
+        <div class="ded-card-body">
+          <div class="region-spawn-actions">
+            <label><input id="regionSpawnShow" type="checkbox"><span data-i18n="ui.cipherAnalysis.spawn.show"></span></label>
+            <button type="button" class="tac-add-btn" id="regionSpawnFix" aria-controls="regionSpawnPick" aria-expanded="false" data-i18n="ui.cipherAnalysis.spawn.fix" disabled></button>
+            <button type="button" class="tac-add-btn" id="regionSpawnClear" data-i18n="ui.cipherAnalysis.spawn.clear" hidden></button>
+          </div>
+          <div id="regionSpawnPick" class="region-spawn-actions" hidden></div>
+          <div id="regionSpawnFixed" class="region-spawn-actions" hidden></div>
+          <div id="regionSpawnPlayers" class="region-spawn-actions" hidden></div>
+          <p class="region-spawn-status" id="regionSpawnStatus" role="status"></p>
+        </div>
+      </details>
       
-      <details class="ded-card sel-analysis-card" open>
+      <details class="ded-card sel-analysis-card" id="regionAnalysisCard" open hidden>
         <summary>
           <span class="ded-sec-title" style="margin-bottom:0">
             <span class="ded-sec-zh" data-i18n="ui.cipherAnalysis.region.analysis.title"></span>
@@ -1206,7 +1233,7 @@ try {
       </details>
 
       
-      <details class="ded-card" id="regionHintCard" open>
+      <details class="ded-card" id="regionHintCard" open hidden>
         <summary>
           <span class="ded-sec-title" style="margin-bottom:0">
             <span class="ded-sec-zh" data-i18n="ui.cipherAnalysis.region.hint.title"></span>
@@ -1221,7 +1248,7 @@ try {
       </details>
 
       
-      <details class="ded-card">
+      <details class="ded-card" id="regionSettingsCard" open hidden>
         <summary>
           <span class="ded-sec-title" style="margin-bottom:0">
             <span class="ded-sec-zh" data-i18n="ui.cipherAnalysis.region.settings.title"></span>

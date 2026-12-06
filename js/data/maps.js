@@ -1891,8 +1891,8 @@ export const MAPS_DATA = [
 
     const widthM = 137;
     const zonesInfo = [89.4, 30.2, 206.1, 196.3, 3, 3];
+    // Match geo.js: the three rows are ordered right to left, followed by the southern extension.
     const zones = [
-      { game_id: '70', name: translate("maps.eversleepingTown.zoneNames.zoneNames0") },
       { game_id: '63', name: translate("maps.eversleepingTown.zoneNames.zoneNames1") },
       { game_id: '62', name: translate("maps.eversleepingTown.zoneNames.zoneNames2") },
       { game_id: '61', name: translate("maps.eversleepingTown.zoneNames.zoneNames3") },
@@ -1902,6 +1902,7 @@ export const MAPS_DATA = [
       { game_id: '69', name: translate("maps.eversleepingTown.zoneNames.zoneNames7") },
       { game_id: '68', name: translate("maps.eversleepingTown.zoneNames.zoneNames8") },
       { game_id: '67', name: translate("maps.eversleepingTown.zoneNames.zoneNames9") },
+      { game_id: '70', name: translate("maps.eversleepingTown.zoneNames.zoneNames0") },
     ];
     const law_urls = [];
 

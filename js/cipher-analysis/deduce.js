@@ -3,6 +3,7 @@ import { dedAlert, dedAlertText, dedChainSvg, dedConclusion, dedLawBtn, dedLawBt
 import { saveRegionSel } from '../core/persist.js';
 import { S } from '../core/state.js';
 import { tryToyNavigation } from '../core/toy-navigation.js';
+import { bindCardSwitcher } from '../core/card-switcher.js';
 import { cnNum, loadImageWithStatus, mountImageOverlays } from '../core/utils.js';
 import { MAPS_DATA } from '../data/maps.js';
 
@@ -44,19 +45,7 @@ bindLawBtn(dedLawBtn, 0)
 
 bindLawBtn(dedLawBtnDouyin, 1)
 
-const dedToolbarButtons = document.querySelectorAll('#dedToolbar button');
-for (const button of dedToolbarButtons) {
-  button.addEventListener('click', () => {
-    for (const candidate of dedToolbarButtons) {
-      const selected = candidate === button;
-      const card = document.getElementById(candidate.getAttribute('aria-controls'));
-      candidate.classList.toggle('active', selected);
-      candidate.setAttribute('aria-pressed', String(selected));
-      card.hidden = !selected;
-      if (selected) card.open = true;
-    }
-  });
-}
+bindCardSwitcher(document.getElementById('dedToolbar'));
 
 
 // ------------------------------------------------------------

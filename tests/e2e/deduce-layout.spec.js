@@ -1,5 +1,107 @@
 import { test, expect, tab, switchMap, read } from './helpers.js';
 
+test('zone selection estimates unpinned players and supports up to three fixed points', async ({ page }) => {
+  await tab(page, 'region');
+  const map = page.locator('#mapCanvas');
+  const point = async (x, y) => {
+    const { width, height } = await map.boundingBox();
+    await map.click({ position: { x: width * x / 750, y: height * y / 644 } });
+  };
+  const status = page.locator('#regionSpawnStatus');
+  const fix = page.locator('#regionSpawnFix');
+  const clear = page.locator('#regionSpawnClear');
+  const picker = page.locator('#regionSpawnPick');
+  const players = page.locator('#regionSpawnPlayers');
+  const fixed = page.locator('#regionSpawnFixed');
+  await page.locator('#regionSpawnShow').check();
+  await expect(fix).toBeEnabled();
+  for (const [x, y] of [[361, 100], [588, 565], [352, 334]]) await point(x, y);
+  await page.locator('#sideToggle [data-side="-1"]').click();
+  await point(385, 534);
+  await fix.click();
+  await picker.getByRole('button', { name: '求生 4' }).click();
+  await point(181, 530);
+  await expect(fixed.getByRole('button')).toHaveCount(1);
+  await expect(players).toBeVisible();
+  await expect(picker.getByRole('button', { name: '求生 4' })).toHaveAttribute('aria-pressed', 'true');
+  await point(170, 150);
+  expect((await read(page)).survivors).toEqual([1, 0, 0, 1, 1, 0, 0, 0, 1]);
+  await expect(players).toBeVisible();
+  await point(181, 530);
+  expect((await read(page)).survivors).toEqual([0, 0, 1, 1, 1, 0, 0, 0, 1]);
+  await players.getByRole('button', { name: '求生 1' }).click();
+  await expect(players.getByRole('button', { name: '求生 1' })).toHaveAttribute('aria-pressed', 'true');
+  await picker.getByRole('button', { name: '监管者' }).click();
+  await point(361, 100);
+  await expect(status).toHaveText('请选择该玩家自己的区域或空闲区域');
+  await point(385, 534);
+  await expect(fixed.getByRole('button')).toHaveCount(2);
+  await expect(clear).toBeVisible();
+  await expect(players).toBeVisible();
+  await picker.getByRole('button', { name: '求生 1' }).click();
+  await point(361, 100);
+  await expect(fixed.getByRole('button')).toHaveCount(3);
+  await expect(players).toBeVisible();
+  await expect(picker.getByRole('button', { name: '求生 2' })).toBeDisabled();
+  await expect(picker.getByRole('button', { name: '监管者' })).toBeEnabled();
+  await fixed.getByRole('button', { name: '取消固定：监管者' }).click();
+  await expect(fixed.getByRole('button')).toHaveCount(2);
+  await expect(players).toBeVisible();
+  await clear.click();
+  await expect(fixed).toBeHidden();
+  await expect(players).toBeVisible();
+  await page.locator('#resetBtn').click();
+  await expect(clear).toBeHidden();
+  await expect(players).toBeHidden();
+});
+
+test('region panel toolbar groups blocking analysis and tips and ends point selection', async ({ page }) => {
+  await tab(page, 'region');
+  const toolbar = page.locator('#regionToolbar');
+  const spawn = page.locator('#regionSpawnCard');
+  const analysis = page.locator('#regionAnalysisCard');
+  const tips = page.locator('#regionHintCard');
+  const settings = page.locator('#regionSettingsCard');
+  await expect(toolbar.getByRole('button')).toHaveText(['出生推算', '封禁分析', '设置']);
+  await expect(spawn).toBeVisible();
+  await expect(analysis).toBeHidden();
+  await expect(tips).toBeHidden();
+  await expect(settings).toBeHidden();
+  await page.locator('#regionSpawnShow').check();
+  await page.locator('#regionSpawnFix').click();
+  await expect(page.locator('#regionSpawnPick')).toBeVisible();
+  await toolbar.getByRole('button', { name: '封禁分析' }).click();
+  await expect(analysis).toBeVisible();
+  await expect(tips).toBeVisible();
+  await expect(spawn).toBeHidden();
+  await toolbar.getByRole('button', { name: '设置' }).click();
+  await expect(settings).toBeVisible();
+  await expect(analysis).toBeHidden();
+  await expect(tips).toBeHidden();
+  await toolbar.getByRole('button', { name: '出生推算' }).click();
+  await expect(page.locator('#regionSpawnPick')).toBeHidden();
+  await expect(settings).toBeHidden();
+});
+
+test('spawn heatmap clips walls and distinguishes high and low probability', async ({ page }) => {
+  const alpha = await page.evaluate(async () => {
+    const { renderSpawnHeatmap } = await import('/js/cipher-analysis/spawn-heatmap.js');
+    const gridW = 30, gridH = 12;
+    const walkable = new Uint8Array(gridW * gridH).fill(1);
+    walkable[6 * gridW + 6] = 0;
+    const canvas = renderSpawnHeatmap({ grid: walkable, gridW, gridH, metersPerCell: 1 }, [{
+      points: [{ x: 5.5, y: 6.5, probability: 0.8 }, { x: 20.5, y: 6.5, probability: 0.2 }],
+      color: '#50b8ff',
+      zone: { x: 0, y: 0, width: 1, height: 1 },
+    }]);
+    const ctx = canvas.getContext('2d');
+    return [5, 6, 20].map(x => ctx.getImageData(x, 6, 1, 1).data[3]);
+  });
+  expect(alpha[1]).toBe(0);
+  expect(alpha[2]).toBeGreaterThan(0);
+  expect(alpha[0]).toBeGreaterThan(alpha[2] * 3);
+});
+
 test('cipher analysis keeps its selected tool, shares the cipher group and handles maps without deduction', async ({ page }) => {
   await expect(page.locator('#tabBar .tab-btn')).toHaveCount(3);
   const toolbar = page.locator('#appHeader .header-right > #cipherAnalysisTools:has(~ #themeToggle)');
