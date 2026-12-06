@@ -289,6 +289,12 @@ export const MORE_SITE_CATEGORIES = [
         time: '2026-11-14',
       },
       {
+        id: 9,
+        url: 'https://www.bilibili.com/toy/dwrgsearch/index.html',
+        source: 'https://www.bilibili.com/video/BV1feCTz5EnC',
+        time: '2026-12-06',
+      },
+      {
         id: 11,
         url: 'https://mimaji.ok.kimi.link',
         source: 'https://www.bilibili.com/video/BV1ZQbC6tEYN',
@@ -336,6 +342,13 @@ export const MORE_SITE_CATEGORIES = [
         source: 'https://xhslink.cn/o/AHOpM3tsy1m',
         time: '2026-12-02',
       }, 
+      {
+        id: 36,
+        recommend: true,
+        url: 'https://idv-guard.47-111-159-56.sslip.io',
+        source: 'https://www.bilibili.com/video/BV1VvxW6oEX8',
+        time: '2026-11-01',
+      },
     ],
   },
   {
@@ -514,6 +527,13 @@ export const MORE_SITE_CATEGORIES = [
     group: 3,
     titleKey: 'ui.moreSites.category.entertainment.title',
     sites: [
+      {
+        id: 81,
+        recommend: true,
+        url: 'https://www.loveidv.com',
+        source: 'https://xhslink.cn/o/wl2DPZmDW9',
+        time: '2026-03-01',
+      },
       {
         id: 1,
         recommend: true,
