@@ -6,10 +6,9 @@ import { bindCardSwitcher } from '../core/card-switcher.js';
 import { $, loadImageWithStatus, mountImageOverlays } from '../core/utils.js';
 import { calculateLockCipher, calculateZoneCenters, cipherOf, ciphersCoordsRelative, mapsZonesRelative } from '../data/geo.js';
 import { MAPS_DATA, getImageUrl } from '../data/maps.js';
-import { COMMON_ICON_URL } from '../data/items_common.js';
-import { ROLE_ICON_URLS, roleIcons, cipherIcon, CIPHER_ICON_URL, doorIcon } from '../map-icons.js';
-import { regionRoleSize, selDisplay } from './region-settings.js';
-import { bindSpawnControls, drawFixedSpawn, drawSpawnHeat, refreshSpawn, resetSpawnSelection, setSpawnPanelActive, spawnZoneMark, trySpawnPick } from './spawn.js';
+import { blockedCipherIcon, chosenCipherIcon, roleIcons, cipherIcon, doorIcon } from '../map-icons.js';
+import { fixedSpawnDiameter, regionRoleSize, selDisplay, spawnPortraitLayout } from './region-settings.js';
+import { bindSpawnControls, drawFixedSpawnPoints, drawSpawnHeat, hasFixedSpawnInZone, refreshSpawn, resetSpawnSelection, setSpawnPanelActive, trySpawnPick } from './spawn.js';
 
 
 import { translate } from '../core/i18n.js';
@@ -145,16 +144,27 @@ export function drawCanvas() {
   })
 
   
-  if (selDisplay.ciphers && cipherIcon.loaded) {
+  if (selDisplay.ciphers) {
     const iconSize = Math.max(18, Math.round(canvasWidth * selDisplay.cipherSize / 100))
-    const visibleCiphers = selDisplay.cipherAll ? map.cipherAll.map(id => cipherOf(S.currentMapId, id))
-      .filter(Boolean).map(({ location: [x, y] }) => [x / map.mapSize[0], y / map.mapSize[1]]) : ciphers
-    visibleCiphers.forEach(([rx, ry]) => {
-      ctx.drawImage(cipherIcon.img,
-        rx * canvasWidth - iconSize / 2,
-        ry * canvasHeight - iconSize / 2,
-        iconSize, iconSize)
-    })
+    const group = map.cipherCombinations[S.currentCipherIndex]
+    const chosen = group[S.selectedCipherIndex]
+    const blocked = selDisplay.lockCipher && S.flagLock ? group[S.lockCipherIndex] : undefined
+    const markers = new Map()
+    if (selDisplay.lockStyle === 'icon') {
+      if (chosen) markers.set(chosen, chosenCipherIcon)
+      if (blocked) markers.set(blocked, blockedCipherIcon)
+    }
+    const visible = new Set(selDisplay.cipherAll ? map.cipherAll : group)
+    for (const id of markers.keys()) visible.add(id)
+    for (const id of visible) {
+      const cipher = cipherOf(S.currentMapId, id)
+      const marked = markers.get(id)
+      const icon = marked?.loaded ? marked : cipherIcon
+      if (!cipher || !icon.loaded) continue
+      const [x, y] = cipher.location
+      ctx.drawImage(icon.img, x / map.mapSize[0] * canvasWidth - iconSize / 2,
+        y / map.mapSize[1] * canvasHeight - iconSize / 2, iconSize, iconSize)
+    }
   }
 
   
@@ -171,82 +181,38 @@ export function drawCanvas() {
 
   if (selDisplay.roles) {
     zones.forEach((zone, i) => {
+      if (hasFixedSpawnInZone(i)) return
       const zoneW = zone.width * canvasWidth
       const zoneH = zone.height * canvasHeight
       const iconSize = Math.min(zoneW, zoneH) * regionRoleSize() / 100
       const cx = centers[i].x * canvasWidth
       const cy = centers[i].y * canvasHeight
-      const mark = spawnZoneMark(i)
-      if (mark?.fixed) return
 
       if (S.survivorState[i] > 0) {
-        drawRoleMark(ctx, cx, cy, iconSize, roleIcons.survivor, ROLE_STYLE.survivor)
+        drawRoleMark(ctx, cx, cy, iconSize, roleIcons.survivor)
       }
       if (S.hunterState[i] < 0) {
-        drawRoleMark(ctx, cx, cy, iconSize, roleIcons.hunter, ROLE_STYLE.hunter)
-      }
-      if (mark) {
-        ctx.save()
-        ctx.strokeStyle = mark.color
-        ctx.lineWidth = 2
-        ctx.beginPath()
-        ctx.arc(cx, cy, Math.max(8, iconSize / 2), 0, Math.PI * 2)
-        ctx.stroke()
-        ctx.restore()
+        drawRoleMark(ctx, cx, cy, iconSize, roleIcons.hunter)
       }
     })
-    drawFixedSpawn(ctx, canvasWidth, canvasHeight)
   }
+  if (selDisplay.fixedSpawns) drawFixedSpawnPoints(ctx, canvasWidth, canvasHeight, fixedSpawnDiameter(), spawnPortraitLayout?.matches)
 
-  if (selDisplay.lockCipher && S.flagLock && S.lockCipherIndex >= 0) {
+  if (selDisplay.lockStyle === 'ring' && selDisplay.lockCipher && S.flagLock && S.lockCipherIndex >= 0) {
     const [rx, ry] = ciphers[S.lockCipherIndex]
     drawCipherRing(ctx, rx * canvasWidth, ry * canvasHeight, RING_STYLE.lock)
   }
 
-  if (S.selectedCipherIndex >= 0 && ciphers[S.selectedCipherIndex]) {
+  if (selDisplay.lockStyle === 'ring' && S.selectedCipherIndex >= 0 && ciphers[S.selectedCipherIndex]) {
     const [rx, ry] = ciphers[S.selectedCipherIndex]
     drawCipherRing(ctx, rx * canvasWidth, ry * canvasHeight, RING_STYLE.selected)
   }
 }
 
 
-export const ROLE_STYLE = {
-  survivor: {
-    glowBlur: 17, glowColor: '#6366f1',
-    ringBlur: 10, color: '#00f0ff', fill: 'rgba(0, 240, 255, 0.25)', radius: 8,
-  },
-  hunter: {
-    glowBlur: 20, glowColor: '#f472b6',
-    ringBlur: 13, color: '#ff2a6d', fill: 'rgba(255, 42, 109, 0.25)', radius: 9,
-  },
-}
-
-
-export function drawRoleMark(ctx, cx, cy, size, icon, style) {
-  if (icon.loaded) {
-    ctx.save()
-    ctx.shadowBlur = style.glowBlur
-    ctx.shadowColor = style.glowColor
-    ctx.drawImage(icon.img, cx - size / 2, cy - size / 2, size, size)
-    ctx.restore()
-    return
-  }
-  ctx.save()
-  ctx.shadowBlur = style.ringBlur
-  ctx.shadowColor = style.color
-  ctx.beginPath()
-  ctx.fillStyle = style.fill
-  ctx.strokeStyle = style.color
-  ctx.lineWidth = 2
-  ctx.arc(cx, cy, style.radius, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.stroke()
-  ctx.restore()
-
-  ctx.beginPath()
-  ctx.fillStyle = style.color
-  ctx.arc(cx, cy, 3, 0, Math.PI * 2)
-  ctx.fill()
+export function drawRoleMark(ctx, cx, cy, size, icon) {
+  if (!icon.loaded) return
+  ctx.drawImage(icon.img, cx - size / 2, cy - size / 2, size, size)
 }
 
 
@@ -579,6 +545,8 @@ nextCipherBtn.addEventListener('click', () => switchCipher(1))
 resetBtn.addEventListener('click', resetSelection)
 
 mapCanvas.addEventListener('click', handleMapClick)
+document.addEventListener('map-icon-cipher-mark-loaded', drawCanvas)
+document.addEventListener('map-icon-role-loaded', drawCanvas)
 bindSpawnControls(drawCanvas)
 bindCardSwitcher($('regionToolbar'), button => {
   setSpawnPanelActive(button.getAttribute('aria-controls') === 'regionSpawnCard')

@@ -29,9 +29,13 @@ function createIconState(url, onLoad = null) {
   return state;
 }
 
+const notifyRoleLoaded = () => document.dispatchEvent(new Event('map-icon-role-loaded'));
 export const roleIcons = {
-  survivor: createIconState(ROLE_ICON_URLS.survivor),
-  hunter: createIconState(ROLE_ICON_URLS.hunter),
+  survivor: createIconState(ROLE_ICON_URLS.survivor, notifyRoleLoaded),
+  hunter: createIconState(ROLE_ICON_URLS.hunter, notifyRoleLoaded),
 };
 export const cipherIcon = createIconState(CIPHER_ICON_URL, () => { document.dispatchEvent(new Event("map-icon-cipher-loaded")); });
+const notifyCipherMarkLoaded = () => document.dispatchEvent(new Event('map-icon-cipher-mark-loaded'));
+export const chosenCipherIcon = createIconState(COMMON_ICON_URL.cipherMachineChoose, notifyCipherMarkLoaded);
+export const blockedCipherIcon = createIconState(COMMON_ICON_URL.cipherMachineConstrain, notifyCipherMarkLoaded);
 export const doorIcon = createIconState(COMMON_ICON_URL.escapeDoor);

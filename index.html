@@ -1183,8 +1183,12 @@ try {
             <tbody id="regionSpawnPlayers"></tbody>
           </table>
           <div class="region-spawn-footer">
-            <button type="button" class="tac-add-btn" id="regionSpawnCancel" data-i18n="ui.cipherAnalysis.spawn.cancelPick" hidden></button>
+            <button type="button" class="tac-add-btn" id="regionSpawnCancel" hidden></button>
             <p class="region-spawn-status" id="regionSpawnStatus" role="status"></p>
+          </div>
+          <div class="region-spawn-footer region-spawn-legend">
+            <button type="button" class="tac-add-btn" id="regionSpawnToggleHeat" aria-controls="mapCanvas" data-i18n="ui.cipherAnalysis.spawn.hideHeat"></button>
+            <p class="region-spawn-status" data-i18n="ui.cipherAnalysis.spawn.estimate"></p>
           </div>
         </div>
       </details>
@@ -1276,6 +1280,14 @@ try {
               </div>
             </div>
             <div class="tac-manage-entry">
+              <div class="tac-manage-head"><label class="tac-display-toggle tac-head-toggle"><input type="checkbox" id="selShowFixedSpawns" checked><span data-i18n="ui.cipherAnalysis.region.settings.fixedSpawns"></span></label></div>
+              <div class="tac-manage-row tac-display-row">
+                <span class="tac-display-mid"></span>
+                <label class="tac-manage-slider"><span data-i18n="application.common.icon.size"></span><input type="range" id="selFixedSpawnSize" min="2" max="24" step="1" value="12"></label>
+                <label class="tac-manage-def"><input type="checkbox" id="selFixedSpawnSizeDef" checked><span data-i18n="common.default"></span></label>
+              </div>
+            </div>
+            <div class="tac-manage-entry">
               <div class="tac-manage-head"><label class="tac-display-toggle tac-head-toggle"><input type="checkbox" id="selShowCiphers" checked><span data-i18n="common.cipherMachine"></span></label></div>
               <div class="tac-manage-row tac-display-row">
                 <span class="tac-display-mid">
@@ -1302,8 +1314,14 @@ try {
           <div class="tac-display-group">
             <div class="tac-display-group-label" data-i18n="ui.cipherAnalysis.region.settings.blocking"></div>
             <div class="tac-display-snap no-line">
-              <label class="tac-display-toggle"><input type="checkbox" id="selShowPixelCoords" checked><span data-i18n="ui.cipherAnalysis.region.settings.pixelCoords"></span></label>
               <label class="tac-display-toggle"><input type="checkbox" id="selShowLockCipher" checked><span data-i18n="ui.cipherAnalysis.region.settings.markLockCipher"></span></label>
+              <div class="region-lock-style">
+                <span class="tac-display-snap-label" id="selLockStyleLabel" data-i18n="ui.cipherAnalysis.region.settings.lockStyle"></span>
+                <div class="side-toggle card-switcher" id="selLockStyle" role="group" aria-labelledby="selLockStyleLabel">
+                  <button type="button" class="side-btn active" data-lock-style="icon" aria-pressed="true" data-i18n="ui.cipherAnalysis.region.settings.lockIcon"></button>
+                  <button type="button" class="side-btn" data-lock-style="ring" aria-pressed="false" data-i18n="ui.cipherAnalysis.region.settings.lockRing"></button>
+                </div>
+              </div>
             </div>
           </div>
         </div>

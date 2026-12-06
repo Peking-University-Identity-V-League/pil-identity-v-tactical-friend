@@ -441,7 +441,7 @@ test.describe('portrait phone', () => {
       await expect(regionSettings.locator('.tac-display-list')).toHaveCSS('margin-top', '8px');
       await expect(regionSettings.locator('#selCipherText')).toHaveText(await group.textContent());
       await expect(regionSettings.locator('#selRoleSize')).toHaveValue('50');
-      await expectOneLine(regionSettings, '.tac-display-snap label');
+      await expectOneLine(regionSettings, '.tac-display-snap > *');
       await page.locator('[data-tab="moreSites"]').tap();
       const category = page.locator('.more-sites-panel:visible').first();
       await expectCompactCard(category);
