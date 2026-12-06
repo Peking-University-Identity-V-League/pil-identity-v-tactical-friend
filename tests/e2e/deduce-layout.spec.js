@@ -9,6 +9,21 @@ test('spawn estimates use height as part of the nearest-player distance', () => 
   expect(estimateSpawnDistributions(elevated, 1)[1][0].probability).toBe(1);
 });
 
+test('spawn grid excludes the exit corridor beyond the hospital gate', async ({ page }) => {
+  const cells = await page.evaluate(async () => {
+    const { loadSpawnGrid, spawnHeightsAt } = await import('/js/cipher-analysis/spawn-grid.js');
+    const grid = await loadSpawnGrid(1);
+    return [515, 545].map(y => ({
+      inNavigation: grid.floors[(y * grid.gridW + 326) * 4] > 0,
+      canSpawn: spawnHeightsAt(grid, 326, y).length > 0,
+    }));
+  });
+  expect(cells).toEqual([
+    { inNavigation: true, canSpawn: true },
+    { inNavigation: true, canSpawn: false },
+  ]);
+});
+
 test('zone selection estimates unpinned players and supports up to three fixed points', async ({ page }) => {
   await tab(page, 'region');
   const map = page.locator('#mapCanvas');
@@ -31,6 +46,7 @@ test('zone selection estimates unpinned players and supports up to three fixed p
   await page.locator('#sideToggle [data-side="-1"]').click();
   await point(385, 534);
   await pick(4).click();
+  await expect(cancel).toHaveText('取消选择求生4');
   await point(181, 530);
   await expect(fixed).toHaveCount(1);
   const readMarkers = () => page.evaluate(async () => {
@@ -38,9 +54,11 @@ test('zone selection estimates unpinned players and supports up to three fixed p
     const { roleIcons } = await import('/js/map-icons.js');
     const draw = canvasCtx.drawImage;
     const arc = canvasCtx.arc;
+    const fillText = canvasCtx.fillText;
     const survivors = [];
     const points = [];
     const shadows = [];
+    const labels = [];
     canvasCtx.drawImage = function (image, ...args) {
       if (image === roleIcons.survivor.img) {
         const [x, y, size] = args;
@@ -53,8 +71,18 @@ test('zone selection estimates unpinned players and supports up to three fixed p
       points.push([x / canvasWidth * 750, y / canvasHeight * 644, radius, this.fillStyle]);
       return arc.call(this, x, y, radius, ...args);
     };
-    try { drawCanvas(); } finally { canvasCtx.drawImage = draw; canvasCtx.arc = arc; }
-    return { survivors, points, shadows };
+    canvasCtx.fillText = function (label, ...args) {
+      labels.push(label);
+      return fillText.call(this, label, ...args);
+    };
+    try {
+      drawCanvas();
+    } finally {
+      canvasCtx.drawImage = draw;
+      canvasCtx.arc = arc;
+      canvasCtx.fillText = fillText;
+    }
+    return { survivors, points, shadows, labels };
   });
   const roleDraws = await readMarkers();
   expect(roleDraws.survivors).toHaveLength(3);
@@ -62,8 +90,9 @@ test('zone selection estimates unpinned players and supports up to three fixed p
   expect(roleDraws.points).toHaveLength(1);
   const [[dotX, dotY, radius, color]] = roleDraws.points;
   expect(Math.hypot(dotX - 181, dotY - 530)).toBeLessThan(3);
-  expect(radius).toBe(3);
+  expect(radius).toBe(5);
   expect(color).toBe('#c795ff');
+  expect(roleDraws.labels).toContain('求生者4');
   await expect(pick(4)).toHaveText('重新选择');
   await expect(players.getByRole('row').nth(4).getByRole('button')).toHaveText(['重新选择', '取消固定']);
   await expect(pick(4)).toHaveAttribute('aria-pressed', 'true');
@@ -77,6 +106,7 @@ test('zone selection estimates unpinned players and supports up to three fixed p
   await expect(cancel).toBeHidden();
   await expect(fixed).toHaveCount(1);
   await pick(0).click();
+  await expect(cancel).toHaveText('取消选择监管者');
   await point(361, 100);
   await expect(status).toHaveText('请选择该玩家自己的区域或空闲区域');
   await point(385, 534);
@@ -88,17 +118,18 @@ test('zone selection estimates unpinned players and supports up to three fixed p
   const captureMap = () => map.evaluate(node => node.toDataURL());
   const withFixed = await captureMap();
   const heatToggle = page.locator('#regionSpawnToggleHeat');
-  await expect(heatToggle).toHaveText('隐藏概率分布');
+  await expect(heatToggle).toHaveText('隐藏出生概率分布');
   await heatToggle.click();
-  await expect(heatToggle).toHaveText('显示概率分布');
+  await expect(heatToggle).toHaveText('显示出生概率分布');
   expect(await captureMap()).not.toBe(withFixed);
   expect((await readMarkers()).points).toHaveLength(3);
+  expect((await readMarkers()).labels).toEqual(expect.arrayContaining(['监管者', '求生者1', '求生者4']));
   await heatToggle.click();
   expect(await captureMap()).toBe(withFixed);
   await page.locator('#regionToolbar').getByRole('button', { name: '设置' }).click();
   expect(await captureMap()).toBe(withFixed);
   await page.locator('#selFixedSpawnSize').fill('8');
-  expect((await readMarkers()).points.map(([, , r]) => r)).toEqual([4, 4, 4]);
+  expect((await readMarkers()).points.map(([, , r]) => r)).toEqual([3, 3, 3]);
   await page.locator('#selShowFixedSpawns').uncheck();
   expect((await readMarkers()).points).toHaveLength(0);
   await page.locator('#selFixedSpawnSizeDef').check();

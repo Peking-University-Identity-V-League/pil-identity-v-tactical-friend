@@ -249,5 +249,24 @@ export function drawFixedSpawnPoints(ctx, width, height, size, compact) {
     ctx.fill();
     ctx.stroke();
   }
+  const fontSize = compact ? 7 : 11;
+  const labelOffset = Math.max(compact ? 9 : 15, size / 2 + fontSize / 2 + 2);
+  ctx.font = `700 ${fontSize}px system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = compact ? 1.5 : 2.5;
+  ctx.strokeStyle = 'rgba(15, 23, 42, 0.9)';
+  ctx.shadowBlur = 0;
+  for (const [slot, point] of fixed) {
+    const label = slotName(slot);
+    const margin = ctx.measureText(label).width / 2 + ctx.lineWidth;
+    const x = Math.max(margin, Math.min(width - margin, point.x / grid.gridW * width));
+    const pointY = point.y / grid.gridH * height;
+    const y = pointY - labelOffset < fontSize ? pointY + labelOffset : pointY - labelOffset;
+    ctx.fillStyle = colors[slot];
+    ctx.strokeText(label, x, y);
+    ctx.fillText(label, x, y);
+  }
   ctx.restore();
 }
