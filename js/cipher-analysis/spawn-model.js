@@ -1,3 +1,5 @@
+import { spawnHeightsAt } from './spawn-grid.js';
+
 // Nested bands approximate the observed nearest hunter–survivor distance.
 // Outer bands allow for projection error without treating distant layouts as plausible.
 const distanceBands = [[39, 51, 0.025], [41, 48, 0.155], [42, 46.5, 0.82]];
@@ -18,25 +20,33 @@ export function buildSpawnCandidates(zone, grid, samples) {
       const col = Math.floor(x / step), row = Math.floor(y / step);
       const key = row * gridW + col;
       const delta = (x - (col + 0.5) * step) ** 2 + (y - (row + 0.5) * step) ** 2;
-      const cell = cells.get(key);
-      if (!cell) cells.set(key, { x: x + 0.5, y: y + 0.5, area: 1, delta });
-      else {
-        cell.area++;
-        if (delta < cell.delta) Object.assign(cell, { x: x + 0.5, y: y + 0.5, delta });
+      if (!cells.has(key)) cells.set(key, []);
+      const layers = cells.get(key);
+      for (const height of spawnHeightsAt(grid, x, y)) {
+        const cell = layers.find(point => Math.abs(point.height - height) < 0.65);
+        if (!cell) layers.push({ x: x + 0.5, y: y + 0.5, height, area: 1, delta });
+        else {
+          cell.area++;
+          if (delta < cell.delta) Object.assign(cell, { x: x + 0.5, y: y + 0.5, height, delta });
+        }
       }
     }
   }
-  const candidates = [...cells.values()].map(({ x, y, area }) => {
-    const density = samples.reduce((sum, [sx, sy]) => {
-      const distance = Math.hypot(sx - x, sy - y) * metersPerCell;
-      return sum + (distance < 12 ? Math.exp(-(distance ** 2) / 32) : 0);
-    }, 0);
-    return { x, y, area, density };
-  });
+  return weightSpawnCandidates([...cells.values()].flat(), samples, metersPerCell);
+}
+
+export function weightSpawnCandidates(points, samples, metersPerCell) {
+  const candidates = points.map(point => ({
+    ...point,
+    density: samples.reduce((sum, [sx, sy, height]) => {
+      const planar = ((sx - point.x) ** 2 + (sy - point.y) ** 2) * metersPerCell ** 2;
+      return sum + (planar < 144 ? Math.exp(-planar / 32 - ((height - point.height) ** 2) / 2) : 0);
+    }, 0),
+  }));
   const totalArea = candidates.reduce((sum, c) => sum + c.area, 0);
   const totalDensity = candidates.reduce((sum, c) => sum + c.area * c.density, 0);
-  return candidates.map(({ x, y, area, density }) => ({
-    x, y, weight: totalDensity ? 0.25 * area / totalArea + 0.75 * area * density / totalDensity : area / totalArea,
+  return candidates.map(({ x, y, height, area, density }) => ({
+    x, y, height, weight: totalDensity ? 0.25 * area / totalArea + 0.75 * area * density / totalDensity : area / totalArea,
   }));
 }
 
@@ -48,7 +58,8 @@ export function estimateSpawnDistributions(pools, metersPerPixel) {
   let total = 0;
   for (const [hi, hunter] of hunters.entries()) {
     const distances = survivors.map(pool => pool.map(p =>
-      ((p.x - hunter.x) ** 2 + (p.y - hunter.y) ** 2) * metersPerPixel ** 2));
+      ((p.x - hunter.x) ** 2 + (p.y - hunter.y) ** 2) * metersPerPixel ** 2
+      + ((p.height ?? 0) - (hunter.height ?? 0)) ** 2));
     for (const [min, max, bandWeight] of distanceBands) {
       const low = min ** 2, high = max ** 2;
       const admitted = [], far = [];

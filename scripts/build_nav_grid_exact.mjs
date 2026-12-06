@@ -11,6 +11,8 @@
 // 并更新 js/data/nav-grid-manifest.js（windows/basements 沿用旧清单的像素数据）。
 //
 // 用法：node scripts/build_nav_grid_exact.mjs [scene ...]（缺省全量）
+// --spawn-heights 输出独立 RGB 栅格：每像素最多三个通过碰撞检测的楼层。
+// 每通道 0 表示没有该楼层，其余字节表示 (值 - 101) × 2 源单位。
 
 import { deflateSync, gunzipSync } from 'node:zlib';
 import { readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs';
@@ -125,14 +127,14 @@ function pngChunk(type, data) {
   out.writeUInt32BE(crc32(out.subarray(4, 8 + data.length)), 8 + data.length);
   return out;
 }
-function encodeGrayPng(w, h, pixels) {
+function encodePng(w, h, pixels, channels = 1) {
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4);
-  ihdr[8] = 8; ihdr[9] = 0; // 8bit grayscale
-  const raw = Buffer.alloc((w + 1) * h);
+  ihdr[8] = 8; ihdr[9] = channels === 1 ? 0 : 2;
+  const stride = w * channels;
+  const raw = Buffer.alloc((stride + 1) * h);
   for (let y = 0; y < h; y++) {
-    raw[y * (w + 1)] = 0;
-    Buffer.from(pixels.buffer, y * w, w).copy(raw, y * (w + 1) + 1);
+    Buffer.from(pixels.buffer, y * stride, stride).copy(raw, y * (stride + 1) + 1);
   }
   return Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
@@ -143,14 +145,14 @@ function encodeGrayPng(w, h, pixels) {
 }
 
 // ---------- 导航网格地面高度采样 ----------
-function makeGroundSampler(positions, tris) {
+function makeGroundSampler(positions, tris, allFloors = false) {
   // 地面带（质心 Y ∈ [GROUND_Y_MIN, GROUND_Y_MAX]）三角形按 XZ 桶索引
   const B = 20, buckets = new Map();
   const ground = [];
   for (const t of tris) {
     const [a, b, c] = t;
     const cy = (positions[a + 1] + positions[b + 1] + positions[c + 1]) / 3;
-    if (cy < GROUND_Y_MIN || cy > GROUND_Y_MAX) continue;
+    if (!allFloors && (cy < GROUND_Y_MIN || cy > GROUND_Y_MAX)) continue;
     const minx = Math.min(positions[a], positions[b], positions[c]);
     const maxx = Math.max(positions[a], positions[b], positions[c]);
     const minz = Math.min(positions[a + 2], positions[b + 2], positions[c + 2]);
@@ -171,6 +173,7 @@ function makeGroundSampler(positions, tris) {
     const arr = buckets.get(Math.floor(x / B) + ',' + Math.floor(z / B));
     if (!arr) return null;
     let best = null;
+    const floors = allFloors ? [] : null;
     for (const [a, b, c] of arr) {
       const ax = positions[a], az = positions[a + 2];
       const bx = positions[b], bz = positions[b + 2];
@@ -186,9 +189,10 @@ function makeGroundSampler(positions, tris) {
       const w2 = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / det;
       const w0 = 1 - w1 - w2;
       const y = w0 * positions[a + 1] + w1 * positions[b + 1] + w2 * positions[c + 1];
-      if (best === null || y < best) best = y;
+      if (floors) floors.push(y);
+      else if (best === null || y < best) best = y;
     }
-    return best;
+    return floors ?? best;
   };
 }
 
@@ -208,13 +212,15 @@ function readOldManifest() {
 }
 
 function main() {
-  const only = process.argv.slice(2);
+  const spawnHeights = process.argv.includes('--spawn-heights');
+  const only = process.argv.slice(2).filter(arg => arg !== '--spawn-heights');
   const cal = JSON.parse(readFileSync(CAL_PATH, 'utf-8'));
   const { widths, sizes } = readPanelWidths();
-  const oldManifest = readOldManifest();
+  const oldManifest = spawnHeights ? {} : readOldManifest();
   mkdirSync(OUT_DIR, { recursive: true });
 
-  const scenes = cal.maps.filter((e) => !only.length || only.includes(e.scene));
+  const scenes = cal.maps.filter(e => (!only.length || only.includes(e.scene))
+    && (!spawnHeights || Object.hasOwn(GRID_FILE_NAME, e.scene)));
   // worker 校验模块只取一次（各图运行页内嵌一致）
   const firstRuntime = readdirSync(join(ROOT, 'maps-3d'))
     .find((f) => f.startsWith(`${scenes[0].scene}.runtime-`));
@@ -232,7 +238,7 @@ function main() {
     const html = readFileSync(join(ROOT, 'maps-3d', runtime), 'utf-8');
     const world = parseWallPayload(html);
     const { positions, tris } = parseNavTriangles(html);
-    const groundY = makeGroundSampler(positions, tris);
+    const groundY = makeGroundSampler(positions, tris, spawnHeights);
 
     const walls = createCoarseWallOracle(world, {
       body: BODY, contactTolerance: SOURCE_UNITS_PER_METER * 0.0001,
@@ -249,6 +255,30 @@ function main() {
     };
 
     const [W, H] = entry.size;
+    const gridName = GRID_FILE_NAME[scene] || scene;
+    if (spawnHeights) {
+      const heights = new Uint8Array(W * H * 3);
+      for (let py = 0; py < H; py++) {
+        for (let px = 0; px < W; px++) {
+          const [wx, wz] = pxToWorld(px + 0.5, py + 0.5);
+          const floors = groundY(wx, wz)?.sort((a, b) => a - b) ?? [];
+          let slot = 0, previous = -Infinity;
+          for (const y of floors) {
+            if (y - previous < SOURCE_UNITS_PER_METER || !walls.pointAllowed([wx, y, wz])
+              || !solids.pointAllowed([wx, y, wz])) continue;
+            const encoded = Math.round(y / 2) + 101;
+            if (encoded < 1 || encoded > 255) continue;
+            heights[(py * W + px) * 3 + slot++] = encoded;
+            previous = y;
+            if (slot === 3) break;
+          }
+        }
+      }
+      const png = encodePng(W, H, heights, 3);
+      writeFileSync(join(OUT_DIR, `${gridName}-spawn.png`), png);
+      console.log(`${scene}: ${(png.length / 1024).toFixed(0)}KB spawn floors`);
+      continue;
+    }
     const grid = new Uint8Array(W * H);
     let walkable = 0, noNav = 0, wallHit = 0, solidHit = 0;
     for (let py = 0; py < H; py++) {
@@ -296,8 +326,7 @@ function main() {
         }
       }
     }
-    const png = encodeGrayPng(W, H, grid);
-    const gridName = GRID_FILE_NAME[scene] || scene;
+    const png = encodePng(W, H, grid);
     const out = join(OUT_DIR, `${gridName}.png`);
     writeFileSync(out, png);
 
@@ -314,6 +343,7 @@ function main() {
       + `[无导航 ${noNav} 碰墙 ${wallHit} 实体内部 ${solidHit} 窗带 ${winCells}] `
       + `png ${(png.length / 1024).toFixed(0)}KB 用时 ${((Date.now() - t0) / 1000).toFixed(0)}s`);
   }
+  if (spawnHeights) return;
   const js = '// 由 scripts/build_nav_grid_exact.mjs 生成，勿手改\n'
     + formatManifest(manifest);
   writeFileSync(MANIFEST_JS, js);

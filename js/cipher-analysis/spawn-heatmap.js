@@ -6,34 +6,45 @@ export function renderSpawnHeatmap(grid, layers) {
   canvas.width = gridW;
   canvas.height = gridH;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  const radius = 0.95 * SPAWN_CELL_M / metersPerCell;
+  const pixels = ctx.createImageData(gridW, gridH);
+  const step = Math.max(1, Math.round(SPAWN_CELL_M / metersPerCell));
+  const cols = Math.ceil(gridW / step), rows = Math.ceil(gridH / step);
 
   for (const { points, color, zone } of layers) {
-    const peak = points.reduce((max, point) => Math.max(max, point.probability), 0);
-    if (!peak) continue;
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(zone.x * gridW, zone.y * gridH, zone.width * gridW, zone.height * gridH);
-    ctx.clip();
+    const weights = new Float64Array(cols * rows);
     for (const { x, y, probability } of points) {
-      const relative = probability / peak;
-      if (relative < 0.015) continue;
-      const glow = ctx.createRadialGradient(x, y, 0, x, y, radius);
-      glow.addColorStop(0, relative >= 0.65 ? '#fff' : color);
-      glow.addColorStop(0.35, color);
-      glow.addColorStop(1, color + '00');
-      ctx.globalAlpha = 0.1 + 0.9 * relative ** 1.6;
-      ctx.fillStyle = glow;
-      ctx.fillRect(x - radius, y - radius, 2 * radius, 2 * radius);
+      weights[Math.floor(y / step) * cols + Math.floor(x / step)] += probability;
     }
-    ctx.restore();
-  }
-
-  // Clip the painted glow as well as the candidate positions. A brush centered
-  // on a walkable pixel can span walls or window bands a few pixels away.
-  const pixels = ctx.getImageData(0, 0, gridW, gridH);
-  for (let index = 0; index < walkable.length; index++) {
-    if (!walkable[index]) pixels.data[index * 4 + 3] = 0;
+    let peak = 0, count = 0, total = 0;
+    for (const value of weights) {
+      if (!value) continue;
+      peak = Math.max(peak, value);
+      total += value;
+      count++;
+    }
+    if (!peak) continue;
+    const opacity = 0.24 + 0.65 * (1 - total / (count * peak));
+    const rgb = [1, 3, 5].map(offset => parseInt(color.slice(offset, offset + 2), 16));
+    const left = Math.max(0, Math.ceil(zone.x * gridW - 0.5));
+    const right = Math.min(gridW, Math.ceil((zone.x + zone.width) * gridW - 0.5));
+    const top = Math.max(0, Math.ceil(zone.y * gridH - 0.5));
+    const bottom = Math.min(gridH, Math.ceil((zone.y + zone.height) * gridH - 0.5));
+    const value = (col, row) => col >= 0 && col < cols && row >= 0 && row < rows ? weights[row * cols + col] : 0;
+    for (let y = top; y < bottom; y++) {
+      const gy = (y + 0.5) / step - 0.5, row = Math.floor(gy), dy = gy - row;
+      for (let x = left; x < right; x++) {
+        const i = y * gridW + x;
+        if (!walkable[i]) continue;
+        const gx = (x + 0.5) / step - 0.5, col = Math.floor(gx), dx = gx - col;
+        const near = value(col, row) * (1 - dx) + value(col + 1, row) * dx;
+        const far = value(col, row + 1) * (1 - dx) + value(col + 1, row + 1) * dx;
+        const relative = (near * (1 - dy) + far * dy) / peak;
+        if (relative < 0.015) continue;
+        const offset = i * 4;
+        for (let c = 0; c < 3; c++) pixels.data[offset + c] = rgb[c];
+        pixels.data[offset + 3] = 255 * opacity * relative ** 1.45;
+      }
+    }
   }
   ctx.putImageData(pixels, 0, 0);
   return canvas;

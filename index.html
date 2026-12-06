@@ -1111,15 +1111,6 @@ try {
             <div class="map-title-en" id="currentMapTitleEn">Arms Factory</div>
           </div>
 
-          <div class="cipher-nav">
-            <div class="switch-btn" id="prevCipher">‹</div>
-            <div class="cipher-info">
-              <div class="cipher-text" id="cipherText"></div>
-              <div class="cipher-dots" id="cipherDots"></div>
-            </div>
-            <div class="switch-btn" id="nextCipher">›</div>
-          </div>
-
           <div class="side-actions">
             <div class="side-toggle" id="sideToggle">
               <div class="side-btn active" data-side="1" data-i18n="common.survivor"></div>
@@ -1177,22 +1168,25 @@ try {
           <span class="arrow">▶</span>
         </summary>
         <div class="ded-card-body">
-          <div class="region-spawn-actions">
-            <button type="button" class="tac-add-btn" id="regionSpawnAll" aria-pressed="true" data-i18n="ui.cipherAnalysis.spawn.all"></button>
-            <button type="button" class="tac-add-btn" id="regionSpawnFinish" data-i18n="ui.cipherAnalysis.spawn.cancelPick" hidden></button>
-            <button type="button" class="tac-add-btn" id="regionSpawnClear" data-i18n="ui.cipherAnalysis.spawn.clear" hidden></button>
-          </div>
           <table class="region-spawn-table" data-i18n-attributes='{"aria-label":"ui.cipherAnalysis.spawn.title"}'>
             <thead>
               <tr>
                 <th scope="col" data-i18n="ui.cipherAnalysis.spawn.playerColumn"></th>
                 <th scope="col" data-i18n="ui.cipherAnalysis.spawn.zoneColumn"></th>
                 <th scope="col" data-i18n="ui.cipherAnalysis.spawn.pointColumn"></th>
+                <th scope="col" data-i18n="ui.cipherAnalysis.spawn.selectColumn"></th>
               </tr>
             </thead>
             <tbody id="regionSpawnPlayers"></tbody>
           </table>
-          <p class="region-spawn-status" id="regionSpawnStatus" role="status"></p>
+          <div class="region-spawn-footer">
+            <p class="region-spawn-status" id="regionSpawnStatus" role="status"></p>
+            <button type="button" class="tac-add-btn" id="regionSpawnCancel" data-i18n="ui.cipherAnalysis.spawn.cancelPick" hidden></button>
+          </div>
+          <div class="region-spawn-actions">
+            <button type="button" class="tac-add-btn" id="regionSpawnUnfix" data-i18n="ui.cipherAnalysis.spawn.unfixPoint" hidden></button>
+            <button type="button" class="tac-add-btn" id="regionSpawnClear" data-i18n="ui.cipherAnalysis.spawn.clear" hidden></button>
+          </div>
         </div>
       </details>
       
@@ -1205,6 +1199,14 @@ try {
           <span class="arrow">▶</span>
         </summary>
         <div class="distance-grid">
+          <div class="cipher-nav">
+            <button type="button" class="switch-btn" id="prevCipher" data-i18n-attributes='{"aria-label":"ui.tac.display.cipher.layout.prev.message"}'>‹</button>
+            <div class="cipher-info">
+              <div class="cipher-text" id="cipherText"></div>
+              <div class="cipher-dots" id="cipherDots" aria-hidden="true"></div>
+            </div>
+            <button type="button" class="switch-btn" id="nextCipher" data-i18n-attributes='{"aria-label":"ui.tac.display.cipher.layout.next.message"}'>›</button>
+          </div>
           <div class="cipher-list" id="cipherList">
             <div class="cipher-list-header">
               <span data-i18n="ui.cipherAnalysis.region.analysis.cipher.table.id"></span>
@@ -1220,7 +1222,7 @@ try {
                 <span class="coord-label" data-i18n="ui.cipherAnalysis.region.analysis.hunter.zoneName"></span>
                 <span class="coord-value name" id="hunterZoneName">--</span>
               </div>
-              <div class="coord-pair">
+              <div class="coord-pair" id="regionPixelCoordRow">
                 <span class="coord-label" data-i18n="ui.cipherAnalysis.region.analysis.hunter.zoneCenter"></span>
                 <span class="coord-value" id="hunterPixelCoord">--</span>
               </div>
@@ -1264,26 +1266,45 @@ try {
           <span class="arrow">▶</span>
         </summary>
         <div class="tac-display-list">
-          <div class="tac-manage-entry">
-            <div class="tac-manage-head"><span class="tac-manage-name"><span data-i18n="common.survivor"></span>/<span data-i18n="common.hunter"></span></span></div>
-            <div class="tac-manage-row tac-display-row">
-              <label class="tac-manage-slider"><span data-i18n="application.common.icon.size"></span><input type="range" id="selRoleSize" min="20" max="100" step="2" value="50"></label>
-              <label class="tac-manage-def"><input type="checkbox" id="selRoleSizeDef" checked><span data-i18n="common.default"></span></label>
+          <div class="tac-display-group">
+            <div class="tac-display-group-label" data-i18n="ui.cipherAnalysis.region.settings.general"></div>
+            <div class="tac-manage-entry">
+              <div class="tac-manage-head"><label class="tac-display-toggle tac-head-toggle"><input type="checkbox" id="selShowRoles" checked><span data-i18n="common.roles"></span></label></div>
+              <div class="tac-manage-row tac-display-row">
+                <span class="tac-display-mid"></span>
+                <label class="tac-manage-slider"><span data-i18n="application.common.icon.size"></span><input type="range" id="selRoleSize" min="20" max="100" step="1" value="25"></label>
+                <label class="tac-manage-def"><input type="checkbox" id="selRoleSizeDef" checked><span data-i18n="common.default"></span></label>
+              </div>
+            </div>
+            <div class="tac-manage-entry">
+              <div class="tac-manage-head"><label class="tac-display-toggle tac-head-toggle"><input type="checkbox" id="selShowCiphers" checked><span data-i18n="common.cipherMachine"></span></label></div>
+              <div class="tac-manage-row tac-display-row">
+                <span class="tac-display-mid">
+                  <button type="button" class="switch-btn" id="selCipherPrev" data-i18n-attributes='{"aria-label":"ui.tac.display.cipher.layout.prev.message"}'>‹</button>
+                  <span class="tac-display-text" id="selCipherText"></span>
+                  <button type="button" class="switch-btn" id="selCipherNext" data-i18n-attributes='{"aria-label":"ui.tac.display.cipher.layout.next.message"}'>›</button>
+                  <label class="tac-display-toggle"><input type="checkbox" id="selCipherAll"><span data-i18n="common.all"></span></label>
+                </span>
+                <label class="tac-manage-slider"><span data-i18n="application.common.icon.size"></span><input type="range" id="selCipherSize" min="2" max="12" step="0.1" value="5.2"></label>
+                <label class="tac-manage-def"><input type="checkbox" id="selCipherSizeDef" checked><span data-i18n="common.default"></span></label>
+              </div>
+            </div>
+            <div class="tac-manage-entry">
+              <div class="tac-manage-head"><label class="tac-display-toggle tac-head-toggle"><input type="checkbox" id="selShowDoors"><span data-i18n="common.escapeDoor"></span></label></div>
+              <div class="tac-manage-row tac-display-row">
+                <span class="tac-display-mid">
+                  <label class="tac-display-toggle" data-i18n-attributes='{"title":"ui.tac.display.escapeDoor.location.message"}'><input type="checkbox" id="selDoorLock"><span data-i18n="ui.tac.display.escapeDoor.location"></span></label>
+                </span>
+                <label class="tac-manage-slider"><span data-i18n="application.common.icon.size"></span><input type="range" id="selDoorSize" min="2" max="12" step="0.5" value="6"></label>
+                <label class="tac-manage-def"><input type="checkbox" id="selDoorSizeDef" checked><span data-i18n="common.default"></span></label>
+              </div>
             </div>
           </div>
-          <div class="tac-manage-entry">
-            <div class="tac-manage-head"><span class="tac-manage-name" data-i18n="common.cipherMachine"></span></div>
-            <div class="tac-manage-row tac-display-row">
-              <label class="tac-manage-slider"><span data-i18n="application.common.icon.size"></span><input type="range" id="selCipherSize" min="2" max="12" step="0.5" value="5.2"></label>
-              <label class="tac-manage-def"><input type="checkbox" id="selCipherSizeDef" checked><span data-i18n="common.default"></span></label>
-            </div>
-          </div>
-          <div class="tac-manage-entry">
-            <div class="tac-manage-head"><span class="tac-manage-name" data-i18n="common.escapeDoor"></span></div>
-            <div class="tac-manage-row tac-display-row">
-              <label class="tac-display-toggle"><input type="checkbox" id="selShowDoors"><span data-i18n="common.show"></span></label>
-              <label class="tac-manage-slider"><span data-i18n="application.common.icon.size"></span><input type="range" id="selDoorSize" min="2" max="12" step="0.5" value="6"></label>
-              <label class="tac-manage-def"><input type="checkbox" id="selDoorSizeDef" checked><span data-i18n="common.default"></span></label>
+          <div class="tac-display-group">
+            <div class="tac-display-group-label" data-i18n="ui.cipherAnalysis.region.settings.blocking"></div>
+            <div class="tac-display-snap no-line">
+              <label class="tac-display-toggle"><input type="checkbox" id="selShowPixelCoords" checked><span data-i18n="ui.cipherAnalysis.region.settings.pixelCoords"></span></label>
+              <label class="tac-display-toggle"><input type="checkbox" id="selShowLockCipher" checked><span data-i18n="ui.cipherAnalysis.region.settings.markLockCipher"></span></label>
             </div>
           </div>
         </div>

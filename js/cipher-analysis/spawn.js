@@ -1,16 +1,16 @@
 import { S } from '../core/state.js';
 import { translate } from '../core/i18n.js';
-import { loadNavGrid } from '../core/nav-grid.js';
+import { loadSpawnGrid, spawnHeightsAt } from './spawn-grid.js';
 import { MAPS_DATA } from '../data/maps.js';
 import { mapsZonesRelative } from '../data/geo.js';
 import { SPAWN_SAMPLES } from '../data/spawn-samples.js';
-import { buildSpawnCandidates, estimateSpawnDistributions } from './spawn-model.js';
+import { buildSpawnCandidates, estimateSpawnDistributions, weightSpawnCandidates } from './spawn-model.js';
 import { renderSpawnHeatmap } from './spawn-heatmap.js';
 
 const tr = (key, params) => translate('ui.cipherAnalysis.spawn.' + key, params);
 const byId = suffix => document.getElementById('regionSpawn' + suffix);
 const colors = ['#ff6478', '#50b8ff', '#4ee59e', '#ffd658', '#c795ff'];
-const all = byId('All'), finish = byId('Finish'), clear = byId('Clear');
+const cancel = byId('Cancel'), unfix = byId('Unfix'), clear = byId('Clear');
 const players = byId('Players'), status = byId('Status');
 const maxFixed = 3;
 const candidateCache = new Map();
@@ -18,7 +18,7 @@ const fixed = new Map();
 const rows = [];
 let panelActive = true;
 let zonesBySlot = Array(5).fill(-1);
-let mapId = -1, grid = null, gridState = '', picking = null, focus = -1;
+let mapId = -1, grid = null, gridState = '', picking = null;
 let result = null, lastKey = '', redraw;
 let heatmap;
 
@@ -37,32 +37,28 @@ export function bindSpawnControls(draw) {
   redraw = draw;
   colors.forEach((color, slot) => {
     const row = players.insertRow();
-    const name = slotName(slot);
-    const player = makeButton(name, () => selectHeatmap(focus === slot ? -1 : slot));
+    const player = document.createElement('span');
+    player.textContent = slotName(slot);
     player.classList.add('region-spawn-player');
     player.style.setProperty('--spawn-color', color);
     row.insertCell().append(player);
     const zone = row.insertCell();
-    const actions = document.createElement('div');
-    actions.className = 'region-spawn-actions';
+    const point = row.insertCell();
+    point.className = 'region-spawn-point';
     const pick = makeButton(tr('pickPoint'), () => {
       picking = picking === slot ? null : slot;
       refreshSpawn();
     });
     pick.dataset.spawnPick = String(slot);
-    const remove = makeButton(tr('unfixPoint'), () => {
-      fixed.delete(slot);
-      if (picking === slot) picking = null;
-      refreshSpawn();
-      redraw();
-    });
-    remove.setAttribute('aria-label', tr('removeFixed', { player: name }));
-    actions.append(pick, remove);
-    row.insertCell().append(actions);
-    rows.push({ row, player, zone, pick, remove });
+    row.insertCell().append(pick);
+    rows.push({ row, zone, point, pick });
   });
-  all.addEventListener('click', () => selectHeatmap(-1));
-  finish.addEventListener('click', endSpawnPicking);
+  cancel.addEventListener('click', endSpawnPicking);
+  unfix.addEventListener('click', () => {
+    fixed.delete(picking);
+    endSpawnPicking();
+    redraw();
+  });
   clear.addEventListener('click', () => {
     fixed.clear();
     picking = null;
@@ -72,13 +68,6 @@ export function bindSpawnControls(draw) {
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape') endSpawnPicking();
   });
-}
-
-function selectHeatmap(slot) {
-  focus = slot;
-  heatmap = null;
-  refreshSpawn();
-  redraw();
 }
 
 function endSpawnPicking() {
@@ -91,14 +80,14 @@ export function setSpawnPanelActive(active) {
   if (panelActive === active) return;
   panelActive = active;
   picking = null;
-  selectHeatmap(-1);
+  refreshSpawn();
+  redraw();
 }
 
 export function resetSpawnSelection() {
   zonesBySlot = Array(5).fill(-1);
   fixed.clear();
   picking = null;
-  focus = -1;
   lastKey = '';
   result = null;
   heatmap = null;
@@ -120,13 +109,16 @@ function reconcileZones() {
   }
 }
 
+function samplesFor(slot, zone) {
+  const zoneId = MAPS_DATA[mapId].zones[zone]?.game_id;
+  return SPAWN_SAMPLES[mapId]?.[slot === 0 ? 0 : 1]?.[zoneId] ?? [];
+}
+
 function candidatesFor(slot, zone) {
   const camp = slot === 0 ? 0 : 1;
   const key = [mapId, camp, zone].join(':');
   if (!candidateCache.has(key)) {
-    const zoneId = MAPS_DATA[mapId].zones[zone]?.game_id;
-    const samples = SPAWN_SAMPLES[mapId]?.[camp]?.[zoneId] ?? [];
-    candidateCache.set(key, buildSpawnCandidates(mapsZonesRelative[mapId][zone], grid, samples));
+    candidateCache.set(key, buildSpawnCandidates(mapsZonesRelative[mapId][zone], grid, samplesFor(slot, zone)));
   }
   return candidateCache.get(key);
 }
@@ -142,7 +134,7 @@ export function refreshSpawn() {
   if (panelActive && !gridState) {
     gridState = 'loading';
     const requestedMap = mapId;
-    void loadNavGrid(requestedMap).then(loaded => {
+    void loadSpawnGrid(requestedMap).then(loaded => {
       if (requestedMap !== mapId) return;
       grid = loaded;
       gridState = grid ? 'ready' : 'unavailable';
@@ -160,27 +152,27 @@ export function refreshSpawn() {
   } else if (key !== lastKey) {
     const pools = zonesBySlot.map((zone, slot) => {
       const point = fixed.get(slot);
-      return point ? [{ x: point.x, y: point.y, weight: 1 }] : candidatesFor(slot, zone);
+      if (!point) return candidatesFor(slot, zone);
+      const { x, y } = point;
+      const elevations = spawnHeightsAt(grid, x, y).map(height => ({ x, y, height, area: 1 }));
+      return weightSpawnCandidates(elevations, samplesFor(slot, zone), grid.metersPerCell);
     });
     result = estimateSpawnDistributions(pools, grid.metersPerCell);
     heatmap = null;
     lastKey = key;
   }
-  all.disabled = !result;
-  all.setAttribute('aria-pressed', String(focus === -1));
-  finish.hidden = picking === null;
+  cancel.hidden = picking === null;
+  unfix.hidden = !fixed.has(picking);
   clear.hidden = fixed.size < 2;
-  rows.forEach(({ row, player, zone, pick, remove }, slot) => {
-    const pinned = fixed.has(slot);
+  rows.forEach(({ row, zone, point, pick }, slot) => {
+    const pinned = fixed.get(slot);
     const selected = picking === slot;
-    player.disabled = !result || pinned;
-    player.setAttribute('aria-pressed', String(focus === slot));
     zone.textContent = MAPS_DATA[mapId].zones[zonesBySlot[slot]]?.name ?? tr('noZone');
+    point.textContent = pinned ? `${Math.round(pinned.x)}, ${Math.round(pinned.y)}` : tr('unfixed');
     pick.disabled = !ready || (fixed.size >= maxFixed && !pinned);
     pick.textContent = tr(pinned ? 'movePoint' : 'pickPoint');
     pick.setAttribute('aria-pressed', String(selected));
     row.classList.toggle('is-picking', selected);
-    remove.hidden = !pinned;
   });
   if (!panelActive) status.textContent = '';
   else if (!grid) status.textContent = tr(gridState);
@@ -202,13 +194,11 @@ export function trySpawnPick(zone, rx, ry, assign) {
     return true;
   }
   const x = rx * grid.gridW, y = ry * grid.gridH;
-  if (x < 0 || y < 0 || x >= grid.gridW || y >= grid.gridH
-    || !grid.grid[Math.floor(y) * grid.gridW + Math.floor(x)]) {
+  if (!spawnHeightsAt(grid, x, y).length) {
     status.textContent = tr('blocked');
     return true;
   }
   fixed.set(slot, { zone, x, y });
-  focus = -1;
   zonesBySlot[slot] = zone;
   assign(slot, zone, own);
   return true;
@@ -217,7 +207,7 @@ export function trySpawnPick(zone, rx, ry, assign) {
 export function drawSpawnHeat(ctx, w, h) {
   if (!panelActive || !grid || !result) return;
   heatmap ??= renderSpawnHeatmap(grid, result.flatMap((points, slot) =>
-    fixed.has(slot) || (focus >= 0 && focus !== slot) ? [] :
+    fixed.has(slot) ? [] :
       [{ points, color: colors[slot], zone: mapsZonesRelative[mapId][zonesBySlot[slot]] }]));
   ctx.save();
   ctx.imageSmoothingEnabled = false;

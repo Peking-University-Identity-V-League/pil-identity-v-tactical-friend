@@ -8,7 +8,7 @@ import { calculateLockCipher, calculateZoneCenters, cipherOf, ciphersCoordsRelat
 import { MAPS_DATA, getImageUrl } from '../data/maps.js';
 import { COMMON_ICON_URL } from '../data/items_common.js';
 import { ROLE_ICON_URLS, roleIcons, cipherIcon, CIPHER_ICON_URL, doorIcon } from '../map-icons.js';
-import { selDisplay } from './region-settings.js';
+import { regionRoleSize, selDisplay } from './region-settings.js';
 import { bindSpawnControls, drawFixedSpawn, drawSpawnHeat, refreshSpawn, resetSpawnSelection, setSpawnPanelActive, spawnZoneMark, trySpawnPick } from './spawn.js';
 
 
@@ -125,6 +125,7 @@ export function drawCanvas() {
   const ctx = canvasCtx
   const zones = mapsZonesRelative[S.currentMapId]
   const centers = calculateZoneCenters(zones)
+  const map = MAPS_DATA[S.currentMapId]
   const ciphers = ciphersCoordsRelative[S.currentMapId][S.currentCipherIndex]
 
   ctx.clearRect(0, 0, canvasWidth, canvasHeight)
@@ -144,9 +145,11 @@ export function drawCanvas() {
   })
 
   
-  if (cipherIcon.loaded) {
+  if (selDisplay.ciphers && cipherIcon.loaded) {
     const iconSize = Math.max(18, Math.round(canvasWidth * selDisplay.cipherSize / 100))
-    ciphers.forEach(([rx, ry]) => {
+    const visibleCiphers = selDisplay.cipherAll ? map.cipherAll.map(id => cipherOf(S.currentMapId, id))
+      .filter(Boolean).map(({ location: [x, y] }) => [x / map.mapSize[0], y / map.mapSize[1]]) : ciphers
+    visibleCiphers.forEach(([rx, ry]) => {
       ctx.drawImage(cipherIcon.img,
         rx * canvasWidth - iconSize / 2,
         ry * canvasHeight - iconSize / 2,
@@ -157,46 +160,49 @@ export function drawCanvas() {
   
   if (selDisplay.doors && doorIcon.loaded) {
     const doorSize = Math.max(14, Math.round(canvasWidth * selDisplay.doorSize / 100))
-    MAPS_DATA[S.currentMapId].escapeDoors.forEach(({ location: [dx, dy] }) => {
+    map.escapeDoors.forEach(({ location, location_lock }) => {
+      const [dx, dy] = selDisplay.doorLock ? location_lock ?? location : location
       ctx.drawImage(doorIcon.img,
-        dx / MAPS_DATA[S.currentMapId].mapSize[0] * canvasWidth - doorSize / 2,
-        dy / MAPS_DATA[S.currentMapId].mapSize[1] * canvasHeight - doorSize / 2,
+        dx / map.mapSize[0] * canvasWidth - doorSize / 2,
+        dy / map.mapSize[1] * canvasHeight - doorSize / 2,
         doorSize, doorSize)
     })
   }
 
-  zones.forEach((zone, i) => {
-    const zoneW = zone.width * canvasWidth
-    const zoneH = zone.height * canvasHeight
-    const iconSize = Math.min(zoneW, zoneH) * selDisplay.roleSize / 100 
-    const cx = centers[i].x * canvasWidth
-    const cy = centers[i].y * canvasHeight
-    const mark = spawnZoneMark(i)
-    if (mark?.fixed) return
+  if (selDisplay.roles) {
+    zones.forEach((zone, i) => {
+      const zoneW = zone.width * canvasWidth
+      const zoneH = zone.height * canvasHeight
+      const iconSize = Math.min(zoneW, zoneH) * regionRoleSize() / 100
+      const cx = centers[i].x * canvasWidth
+      const cy = centers[i].y * canvasHeight
+      const mark = spawnZoneMark(i)
+      if (mark?.fixed) return
 
-    if (S.survivorState[i] > 0) {
-      drawRoleMark(ctx, cx, cy, iconSize, roleIcons.survivor, ROLE_STYLE.survivor)
-    }
-    if (S.hunterState[i] < 0) {
-      drawRoleMark(ctx, cx, cy, iconSize, roleIcons.hunter, ROLE_STYLE.hunter)
-    }
-    if (mark) {
-      ctx.save()
-      ctx.fillStyle = mark.color
-      ctx.beginPath()
-      ctx.arc(cx + iconSize / 2, cy, 8, 0, Math.PI * 2)
-      ctx.fill()
-      ctx.fillStyle = '#152034'
-      ctx.font = 'bold 10px sans-serif'
-      ctx.textAlign = 'center'
-      ctx.textBaseline = 'middle'
-      ctx.fillText(mark.label, cx + iconSize / 2, cy)
-      ctx.restore()
-    }
-  })
-  drawFixedSpawn(ctx, canvasWidth, canvasHeight)
+      if (S.survivorState[i] > 0) {
+        drawRoleMark(ctx, cx, cy, iconSize, roleIcons.survivor, ROLE_STYLE.survivor)
+      }
+      if (S.hunterState[i] < 0) {
+        drawRoleMark(ctx, cx, cy, iconSize, roleIcons.hunter, ROLE_STYLE.hunter)
+      }
+      if (mark) {
+        ctx.save()
+        ctx.fillStyle = mark.color
+        ctx.beginPath()
+        ctx.arc(cx + iconSize / 2, cy, 8, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.fillStyle = '#152034'
+        ctx.font = 'bold 10px sans-serif'
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        ctx.fillText(mark.label, cx + iconSize / 2, cy)
+        ctx.restore()
+      }
+    })
+    drawFixedSpawn(ctx, canvasWidth, canvasHeight)
+  }
 
-  if (S.flagLock && S.lockCipherIndex >= 0) {
+  if (selDisplay.lockCipher && S.flagLock && S.lockCipherIndex >= 0) {
     const [rx, ry] = ciphers[S.lockCipherIndex]
     drawCipherRing(ctx, rx * canvasWidth, ry * canvasHeight, RING_STYLE.lock)
   }
@@ -313,7 +319,9 @@ export function switchCipher(step) {
 
 export function updateCipherText() {
   const count = MAPS_DATA[S.currentMapId].cipherCombinations.length
-  cipherText.textContent = translate("ui.cipherAnalysis.region.nav.cipherGroup", { index: S.currentCipherIndex + 1, count: count })
+  const label = translate("ui.cipherAnalysis.region.nav.cipherGroup", { index: S.currentCipherIndex + 1, count })
+  cipherText.textContent = label
+  $('selCipherText').textContent = label
 }
 
 export function updateCipherDots() {

@@ -1,4 +1,13 @@
 import { test, expect, tab, switchMap, read } from './helpers.js';
+import { estimateSpawnDistributions } from '../../js/cipher-analysis/spawn-model.js';
+
+test('spawn estimates use height as part of the nearest-player distance', () => {
+  const candidate = (x, height = 0) => [{ x, y: 0, height, weight: 1 }];
+  const flat = [candidate(0), candidate(38), candidate(75), candidate(80), candidate(90)];
+  expect(estimateSpawnDistributions(flat, 1)).toBeNull();
+  const elevated = [flat[0], candidate(38, 18), ...flat.slice(2)];
+  expect(estimateSpawnDistributions(elevated, 1)[1][0].probability).toBe(1);
+});
 
 test('zone selection estimates unpinned players and supports up to three fixed points', async ({ page }) => {
   await tab(page, 'region');
@@ -11,45 +20,46 @@ test('zone selection estimates unpinned players and supports up to three fixed p
   const clear = page.locator('#regionSpawnClear');
   const players = page.locator('#regionSpawnPlayers');
   const pick = slot => players.locator(`[data-spawn-pick="${slot}"]`);
-  const fixed = players.getByRole('button', { name: /取消固定：/ });
-  const all = page.locator('#regionSpawnAll');
-  await expect(page.getByRole('table', { name: '出生推算' }).getByRole('columnheader')).toHaveText(['玩家', '选区', '固定点']);
+  const fixed = players.locator('.region-spawn-point').filter({ hasText: /^\d+, \d+$/ });
+  const cancel = page.locator('#regionSpawnCancel');
+  await expect(page.getByRole('table', { name: '出生推算' }).getByRole('columnheader')).toHaveText(['玩家', '区域', '出生点', '选择']);
   await expect(players.getByRole('row')).toHaveCount(5);
   await expect(pick(4)).toBeEnabled();
+  await expect(pick(4)).toHaveText('选择固定点');
   for (const [x, y] of [[361, 100], [588, 565], [352, 334]]) await point(x, y);
   await page.locator('#sideToggle [data-side="-1"]').click();
   await point(385, 534);
   await pick(4).click();
   await point(181, 530);
   await expect(fixed).toHaveCount(1);
-  await expect(all).toBeEnabled();
+  await expect(pick(4)).toHaveText('重新选择');
   await expect(pick(4)).toHaveAttribute('aria-pressed', 'true');
   await point(170, 150);
   expect((await read(page)).survivors).toEqual([1, 0, 0, 1, 1, 0, 0, 0, 1]);
-  await expect(all).toBeEnabled();
+  await expect(fixed.first()).toHaveText(/^17\d, 15\d$/);
   await point(181, 530);
   expect((await read(page)).survivors).toEqual([0, 0, 1, 1, 1, 0, 0, 0, 1]);
-  await players.getByRole('button', { name: '求生 1' }).click();
-  await expect(players.getByRole('button', { name: '求生 1' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(players.getByRole('button', { name: '求生 1' })).toHaveCount(0);
+  await cancel.click();
+  await expect(cancel).toBeHidden();
+  await expect(fixed).toHaveCount(1);
   await pick(0).click();
   await point(361, 100);
   await expect(status).toHaveText('请选择该玩家自己的区域或空闲区域');
   await point(385, 534);
   await expect(fixed).toHaveCount(2);
   await expect(clear).toBeVisible();
-  await expect(all).toBeEnabled();
   await pick(1).click();
   await point(361, 100);
   await expect(fixed).toHaveCount(3);
-  await expect(all).toBeEnabled();
   await expect(pick(2)).toBeDisabled();
   await expect(pick(0)).toBeEnabled();
-  await players.getByRole('button', { name: '取消固定：监管者' }).click();
+  await pick(0).click();
+  await page.locator('#regionSpawnUnfix').click();
   await expect(fixed).toHaveCount(2);
-  await expect(all).toBeEnabled();
   await clear.click();
   await expect(fixed).toHaveCount(0);
-  await expect(all).toBeEnabled();
+  await expect(status).toHaveText('颜色越亮，估计概率越高');
   const captureMap = () => map.evaluate(node => node.toDataURL());
   const withHeat = await captureMap();
   await page.locator('#regionToolbar').getByRole('button', { name: '封禁分析' }).click();
@@ -58,7 +68,7 @@ test('zone selection estimates unpinned players and supports up to three fixed p
   expect(await captureMap()).toBe(withHeat);
   await page.locator('#resetBtn').click();
   await expect(clear).toBeHidden();
-  await expect(all).toBeDisabled();
+  await expect(players.getByText('未固定')).toHaveCount(5);
   await expect(players.getByText('未选区')).toHaveCount(5);
 });
 
@@ -74,7 +84,7 @@ test('region panel toolbar groups blocking analysis and tips and ends point sele
   await expect(analysis).toBeHidden();
   await expect(tips).toBeHidden();
   await expect(settings).toBeHidden();
-  const finish = page.locator('#regionSpawnFinish');
+  const finish = page.locator('#regionSpawnCancel');
   await page.locator('[data-spawn-pick="0"]').click();
   await expect(finish).toBeVisible();
   await toolbar.getByRole('button', { name: '封禁分析' }).click();
@@ -122,6 +132,7 @@ test('cipher analysis keeps its selected tool, shares the cipher group and handl
 
   await tab(page, 'region');
   await expect(page.locator('#mapCanvas')).toBeVisible();
+  await page.locator('#regionToolbar').getByRole('button', { name: '封禁分析' }).click();
   await page.locator('#nextCipher').click();
   const cipher = (await read(page)).cipher;
   await tab(page, 'tactic');
@@ -141,6 +152,62 @@ test('cipher analysis keeps its selected tool, shares the cipher group and handl
   await expect(page.locator('#selectView')).toBeVisible();
   await expect(page.locator('#deduceView')).toBeHidden();
   await expect(page.locator('[data-analysis-tool="deduce"]')).toBeDisabled();
+});
+
+test('region settings share the cipher group and control the map overlays independently', async ({ page }) => {
+  await tab(page, 'region');
+  const toolbar = page.locator('#regionToolbar');
+  const analysis = toolbar.getByRole('button', { name: '封禁分析' });
+  const settings = toolbar.getByRole('button', { name: '设置' });
+  await page.locator('#sideToggle [data-side="-1"]').click();
+  await page.locator('#mapCanvas').click({ position: { x: 40, y: 60 } });
+  await settings.click();
+  await expect(page.locator('#selRoleSize')).toHaveValue('25');
+  const initial = await page.locator('#selCipherText').textContent();
+  await page.locator('#selCipherNext').click();
+  await expect(page.locator('#selCipherText')).not.toHaveText(initial);
+  const selected = await page.locator('#selCipherText').textContent();
+  await analysis.click();
+  await expect(page.locator('#cipherText')).toHaveText(selected);
+  await expect(page.locator('#regionPixelCoordRow')).toBeVisible();
+  await page.locator('#prevCipher').click();
+  await settings.click();
+  await expect(page.locator('#selCipherText')).toHaveText(initial);
+
+  const countDraws = () => page.evaluate(async () => {
+    const { canvasCtx, drawCanvas, RING_STYLE } = await import('/js/cipher-analysis/region.js');
+    const { cipherIcon, doorIcon } = await import('/js/map-icons.js');
+    const draw = canvasCtx.drawImage, arc = canvasCtx.arc;
+    let ciphers = 0, lock = 0;
+    const doors = [];
+    canvasCtx.drawImage = function (image, ...args) {
+      if (image === cipherIcon.img) ciphers++;
+      if (image === doorIcon.img) doors.push(args.slice(0, 2));
+      return draw.call(this, image, ...args);
+    };
+    canvasCtx.arc = function (...args) {
+      if (this.strokeStyle === RING_STYLE.lock.color) lock++;
+      return arc.apply(this, args);
+    };
+    try { drawCanvas(); } finally { canvasCtx.drawImage = draw; canvasCtx.arc = arc; }
+    return { ciphers, lock, doors };
+  });
+  await expect.poll(async () => (await countDraws()).ciphers).toBe(7);
+  await expect.poll(async () => (await countDraws()).lock).toBeGreaterThan(0);
+  await page.locator('#selCipherAll').check();
+  expect((await countDraws()).ciphers).toBeGreaterThan(7);
+  await page.locator('#selShowCiphers').uncheck();
+  expect((await countDraws()).ciphers).toBe(0);
+  await page.locator('#selShowLockCipher').uncheck();
+  expect((await countDraws()).lock).toBe(0);
+  await page.locator('#selShowDoors').check();
+  await expect.poll(async () => (await countDraws()).doors.length).toBe(2);
+  const gatePositions = (await countDraws()).doors;
+  await page.locator('#selDoorLock').check();
+  expect((await countDraws()).doors).not.toEqual(gatePositions);
+  await page.locator('#selShowPixelCoords').uncheck();
+  await analysis.click();
+  await expect(page.locator('#regionPixelCoordRow')).toBeHidden();
 });
 
 test('language changes restore the current map and cipher analysis tool', async ({ page }) => {

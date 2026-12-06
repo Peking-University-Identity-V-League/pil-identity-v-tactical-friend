@@ -407,13 +407,11 @@ test.describe('portrait phone', () => {
 
       await page.locator('[data-analysis-tool="region"]').tap();
       const regionMap = page.locator('#regionMapToolbar');
-      const group = regionMap.locator('#cipherText');
-      const initialGroup = await group.textContent();
-      await regionMap.locator('#nextCipher').tap();
-      await expect(group).not.toHaveText(initialGroup);
+      await expect(regionMap.locator('#cipherText')).toHaveCount(0);
       expect((await regionMap.boundingBox()).height).toBeLessThan(97);
       await expectOneLine(regionMap, '.side-actions > :visible');
       const actionRow = await regionMap.locator('.side-actions').boundingBox();
+      expect((await regionMap.locator('#sideToggle').boundingBox()).x).toBeCloseTo(actionRow.x, 0);
       const reset = await regionMap.locator('#resetBtn').boundingBox();
       expect(reset.x + reset.width).toBeCloseTo(actionRow.x + actionRow.width, 0);
       const regionToolbar = page.locator('#regionToolbar');
@@ -424,6 +422,14 @@ test.describe('portrait phone', () => {
       expect(tableBounds.x + tableBounds.width).toBeLessThanOrEqual(width);
       await regionToolbar.locator('[aria-controls~="regionAnalysisCard"]').tap();
       const analysis = page.locator('.sel-analysis-card');
+      const group = analysis.locator('#cipherText');
+      const navBounds = await analysis.locator('.cipher-nav').boundingBox();
+      const listBounds = await analysis.locator('#cipherList').boundingBox();
+      expect(navBounds.width).toBeCloseTo(listBounds.width, 0);
+      expect(navBounds.height).toBeLessThan(32);
+      const initialGroup = await group.textContent();
+      await analysis.locator('#nextCipher').tap();
+      await expect(group).not.toHaveText(initialGroup);
       await expectCompactCard(analysis);
       await expectOneLine(analysis.locator('#hunterPositionCard .coord-row').first(), '.coord-pair');
       expect(await analysis.locator('#cipherList').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
@@ -433,6 +439,9 @@ test.describe('portrait phone', () => {
       const regionSettings = page.locator('#distancePanel .ded-card').filter({ has: page.locator('#selRoleSize') });
       await expectCompactCard(regionSettings);
       await expect(regionSettings.locator('.tac-display-list')).toHaveCSS('margin-top', '8px');
+      await expect(regionSettings.locator('#selCipherText')).toHaveText(await group.textContent());
+      await expect(regionSettings.locator('#selRoleSize')).toHaveValue('50');
+      await expectOneLine(regionSettings, '.tac-display-snap label');
       await page.locator('[data-tab="moreSites"]').tap();
       const category = page.locator('.more-sites-panel:visible').first();
       await expectCompactCard(category);
