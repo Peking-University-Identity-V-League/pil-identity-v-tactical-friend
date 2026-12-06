@@ -187,15 +187,11 @@ export function drawCanvas() {
       }
       if (mark) {
         ctx.save()
-        ctx.fillStyle = mark.color
+        ctx.strokeStyle = mark.color
+        ctx.lineWidth = 2
         ctx.beginPath()
-        ctx.arc(cx + iconSize / 2, cy, 8, 0, Math.PI * 2)
-        ctx.fill()
-        ctx.fillStyle = '#152034'
-        ctx.font = 'bold 10px sans-serif'
-        ctx.textAlign = 'center'
-        ctx.textBaseline = 'middle'
-        ctx.fillText(mark.label, cx + iconSize / 2, cy)
+        ctx.arc(cx, cy, Math.max(8, iconSize / 2), 0, Math.PI * 2)
+        ctx.stroke()
         ctx.restore()
       }
     })

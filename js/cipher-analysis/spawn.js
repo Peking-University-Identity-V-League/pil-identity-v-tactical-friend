@@ -10,7 +10,7 @@ import { renderSpawnHeatmap } from './spawn-heatmap.js';
 const tr = (key, params) => translate('ui.cipherAnalysis.spawn.' + key, params);
 const byId = suffix => document.getElementById('regionSpawn' + suffix);
 const colors = ['#ff6478', '#50b8ff', '#4ee59e', '#ffd658', '#c795ff'];
-const cancel = byId('Cancel'), unfix = byId('Unfix'), clear = byId('Clear');
+const cancel = byId('Cancel'), clear = byId('Clear');
 const players = byId('Players'), status = byId('Status');
 const maxFixed = 3;
 const candidateCache = new Map();
@@ -50,15 +50,19 @@ export function bindSpawnControls(draw) {
       refreshSpawn();
     });
     pick.dataset.spawnPick = String(slot);
-    row.insertCell().append(pick);
-    rows.push({ row, zone, point, pick });
+    const remove = makeButton(tr('unfixPoint'), () => {
+      fixed.delete(slot);
+      if (picking === slot) picking = null;
+      refreshSpawn();
+      redraw();
+    });
+    const actions = document.createElement('div');
+    actions.className = 'region-spawn-actions';
+    actions.append(pick, remove);
+    row.insertCell().append(actions);
+    rows.push({ row, zone, point, pick, remove });
   });
   cancel.addEventListener('click', endSpawnPicking);
-  unfix.addEventListener('click', () => {
-    fixed.delete(picking);
-    endSpawnPicking();
-    redraw();
-  });
   clear.addEventListener('click', () => {
     fixed.clear();
     picking = null;
@@ -162,9 +166,8 @@ export function refreshSpawn() {
     lastKey = key;
   }
   cancel.hidden = picking === null;
-  unfix.hidden = !fixed.has(picking);
   clear.hidden = fixed.size < 2;
-  rows.forEach(({ row, zone, point, pick }, slot) => {
+  rows.forEach(({ row, zone, point, pick, remove }, slot) => {
     const pinned = fixed.get(slot);
     const selected = picking === slot;
     zone.textContent = MAPS_DATA[mapId].zones[zonesBySlot[slot]]?.name ?? tr('noZone');
@@ -172,6 +175,7 @@ export function refreshSpawn() {
     pick.disabled = !ready || (fixed.size >= maxFixed && !pinned);
     pick.textContent = tr(pinned ? 'movePoint' : 'pickPoint');
     pick.setAttribute('aria-pressed', String(selected));
+    remove.hidden = !pinned;
     row.classList.toggle('is-picking', selected);
   });
   if (!panelActive) status.textContent = '';
@@ -220,9 +224,6 @@ export function drawFixedSpawn(ctx, w, h) {
   ctx.save();
   ctx.strokeStyle = '#fff';
   ctx.lineWidth = 2;
-  ctx.font = 'bold 10px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
   for (const [slot, point] of fixed) {
     const x = point.x / grid.gridW * w, y = point.y / grid.gridH * h;
     ctx.fillStyle = colors[slot];
@@ -230,8 +231,6 @@ export function drawFixedSpawn(ctx, w, h) {
     ctx.arc(x, y, 8, 0, 2 * Math.PI);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = '#152034';
-    ctx.fillText(slot || 'H', x, y);
   }
   ctx.restore();
 }
@@ -240,5 +239,5 @@ export function spawnZoneMark(zone) {
   if (!panelActive) return null;
   const slot = zonesBySlot.indexOf(zone);
   if (slot < 0) return null;
-  return { color: colors[slot], label: slot || 'H', fixed: fixed.has(slot) };
+  return { color: colors[slot], fixed: fixed.has(slot) };
 }

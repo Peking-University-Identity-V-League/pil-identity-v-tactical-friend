@@ -2132,11 +2132,17 @@ html[lang="vi-VN"] .coord-pair .coord-value {
 
 
 .sel-analysis-card .distance-grid { margin-top: 14px; }
-.sel-analysis-card .cipher-nav { justify-content: space-between; gap: 6px; padding: 2px 6px; }
-.sel-analysis-card .cipher-info { display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 0; }
-.sel-analysis-card .cipher-text { font-size: 12px; }
+.sel-analysis-card .cipher-nav {
+  gap: 12px;
+  min-height: 46px;
+  padding: 5px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--thead-bg);
+}
+.sel-analysis-card .cipher-info { display: grid; justify-items: center; gap: 4px; min-width: 80px; }
+.sel-analysis-card .cipher-text { font-size: 13px; line-height: 1.2; }
 .sel-analysis-card .cipher-dots { margin-top: 0; }
-.sel-analysis-card .cipher-nav .switch-btn { width: 22px; height: 22px; font-size: 13px; }
+.sel-analysis-card .cipher-nav .switch-btn { width: 28px; height: 28px; font-size: 15px; }
 #regionPixelCoordRow[hidden] { display: none; }
 .distance-panel .tac-display-list { margin-top: 14px; }
 
@@ -2607,10 +2613,12 @@ html[lang="vi-VN"] .coord-pair .coord-value {
 }
 .ded-card-body { margin-top: 12px; }
 .region-spawn-card .ded-sec-title { margin-bottom: 0; }
-.region-spawn-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.region-spawn-actions { display: flex; justify-content: center; align-items: center; gap: 4px; }
+.region-spawn-actions button { min-width: 0; }
+.region-spawn-bulk { display: flex; justify-content: flex-end; }
 .region-spawn-card button[hidden] { display: none; }
 .region-spawn-table { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: 12px; }
-.region-spawn-table :is(th, td) { padding: 5px 4px; text-align: start; border-bottom: 1px solid var(--border); }
+.region-spawn-table :is(th, td) { padding: 5px 4px; text-align: center; border-bottom: 1px solid var(--border); }
 .region-spawn-table thead th { color: var(--text-secondary); background: var(--btn-bg); }
 .region-spawn-table td { overflow-wrap: anywhere; }
 .region-spawn-table button { white-space: normal; padding-inline: 7px; }
@@ -2623,7 +2631,6 @@ html[lang="vi-VN"] .coord-pair .coord-value {
 .region-spawn-footer button { flex: none; }
 .region-spawn-status { flex: 1; margin: 0; font-size: 12px; color: var(--text-secondary); }
 .region-spawn-status:empty { display: none; }
-.region-spawn-card .region-spawn-actions:has(button:not([hidden])) { margin-top: 6px; }
 
 .ded-sec-title {
   display: flex;
@@ -5470,6 +5477,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
   #cipherAnalysisView .top-bar .reset-btn { min-height: 30px; padding: 4px 7px; font-size: 11px; letter-spacing: 0; }
   #regionMapToolbar { grid-template-columns: minmax(0, 1fr); }
   #cipherAnalysisView #regionMapToolbar .map-title-group { grid-column: 1; }
+  #regionAnalysisCard .cipher-nav { min-height: 37px; padding: 3px 8px; }
+  #regionAnalysisCard .cipher-nav .switch-btn { width: 24px; height: 24px; font-size: 13px; }
   #regionAnalysisCard .cipher-text { font-size: 11px; letter-spacing: 0; }
   #regionAnalysisCard .cipher-dots { gap: 3px; }
   #cipherAnalysisView #regionMapToolbar .side-actions {

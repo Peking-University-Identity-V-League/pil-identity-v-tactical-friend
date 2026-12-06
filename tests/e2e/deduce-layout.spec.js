@@ -33,6 +33,7 @@ test('zone selection estimates unpinned players and supports up to three fixed p
   await point(181, 530);
   await expect(fixed).toHaveCount(1);
   await expect(pick(4)).toHaveText('重新选择');
+  await expect(players.getByRole('row').nth(4).getByRole('button')).toHaveText(['重新选择', '取消固定']);
   await expect(pick(4)).toHaveAttribute('aria-pressed', 'true');
   await point(170, 150);
   expect((await read(page)).survivors).toEqual([1, 0, 0, 1, 1, 0, 0, 0, 1]);
@@ -54,8 +55,7 @@ test('zone selection estimates unpinned players and supports up to three fixed p
   await expect(fixed).toHaveCount(3);
   await expect(pick(2)).toBeDisabled();
   await expect(pick(0)).toBeEnabled();
-  await pick(0).click();
-  await page.locator('#regionSpawnUnfix').click();
+  await players.getByRole('row').first().getByRole('button', { name: '取消固定' }).click();
   await expect(fixed).toHaveCount(2);
   await clear.click();
   await expect(fixed).toHaveCount(0);
@@ -125,10 +125,10 @@ test('cipher analysis keeps its selected tool, shares the cipher group and handl
   await expect(toolbar).toBeHidden();
   await tab(page, 'cipherAnalysis');
   await expect(toolbar).toBeVisible();
-  await expect(toolbar.locator('[data-analysis-tool]')).toHaveCount(2);
+  await expect(toolbar.locator('[data-analysis-tool]')).toHaveText(['区域选择', '密码机推演']);
   await expect(page.locator('#tacTopTools')).toBeHidden();
-  await expect(page.locator('#deduceView')).toBeVisible();
-  await expect(page.locator('#selectView')).toBeHidden();
+  await expect(page.locator('#selectView')).toBeVisible();
+  await expect(page.locator('#deduceView')).toBeHidden();
 
   await tab(page, 'region');
   await expect(page.locator('#mapCanvas')).toBeVisible();
@@ -216,7 +216,7 @@ test('language changes restore the current map and cipher analysis tool', async 
   await page.locator('#footerLangBtn').click();
   await page.getByRole('menuitem', { name: 'Tiếng Việt' }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'vi-VN');
-  await expect(page.locator('.tab-btn[data-tab="cipherAnalysis"]')).toHaveText('Phân tích máy mã hóa');
+  await expect(page.locator('.tab-btn[data-tab="cipherAnalysis"]')).toHaveText('Chọn khu vực và máy mã hóa');
   await expect(page.locator('[data-analysis-tool="region"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#selectView')).toBeVisible();
   expect((await read(page)).map).toBe(1);
