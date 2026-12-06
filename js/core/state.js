@@ -12,7 +12,7 @@ export const S = {
   lockCipherIndex: -1,
   selectedCipherIndex: -1,
   currentTab: null,
-  cipherAnalysisTool: 'deduce',
+  cipherAnalysisTool: 'region',
   dedMap: null,             
   dedMarks: {},             
   dedSelectedStep: null,    

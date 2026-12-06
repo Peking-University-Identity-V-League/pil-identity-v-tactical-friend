@@ -31,14 +31,14 @@ test.describe('portrait phone', () => {
     await page.goto('/');
     const shortcuts = page.locator('.home-shortcuts');
     const buttons = shortcuts.getByRole('button');
-    await expect(shortcuts.locator('.home-shortcut-content > span:first-child')).toHaveText(['密码机分析', '战术面板', '更多网站']);
+    await expect(shortcuts.locator('.home-shortcut-content > span:first-child')).toHaveText(['区选与电机', '战术面板', '更多网站']);
     await expect(shortcuts.locator('.home-shortcut-description')).toHaveText([
-      '电机分布规律、区域选择封禁',
-      '游戏内回放文件解析、最短路线推算、动画模拟',
+      '区域选择出生点推算、封禁机、密码机分布规律',
+      '游戏内回放文件复盘、最短路线推算、动画模拟',
       '持续收录网上第五人格相关工具，史上最全工具集！',
     ]);
     const tactic = shortcuts.getByRole('button', { name: '战术面板' });
-    const cipherAnalysis = shortcuts.getByRole('button', { name: '密码机分析' });
+    const cipherAnalysis = shortcuts.getByRole('button', { name: '区选与电机' });
     await expectOneLine(shortcuts, 'button');
     const title = await page.locator('#pageTitle').boundingBox();
     const row = await shortcuts.boundingBox();
@@ -51,7 +51,7 @@ test.describe('portrait phone', () => {
     await expect(page.locator('#moreSitesTools')).toBeVisible();
     await expect(page.locator('#tacMapImage')).not.toHaveAttribute('src');
     await page.locator('#tabBar [data-tab="cipherAnalysis"]').tap();
-    await expect(page.locator('#dedMapTitle')).toHaveText('军工厂');
+    await expect(page.locator('#currentMapTitle')).toHaveText('军工厂');
 
     const back = page.locator('#backHomeBtn');
     await back.tap();
@@ -62,12 +62,12 @@ test.describe('portrait phone', () => {
     await expect(page.locator('#tacMapTitle')).toHaveText('红教堂');
     await back.tap();
     await cipherAnalysis.tap();
-    await expect(page.locator('#dedMapTitle')).toHaveText('红教堂');
+    await expect(page.locator('#currentMapTitle')).toHaveText('红教堂');
     await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('idv5_tactic_v1'))?.map)).toBe(2);
 
     await page.reload();
     await cipherAnalysis.tap();
-    await expect(page.locator('#dedMapTitle')).toHaveText('红教堂');
+    await expect(page.locator('#currentMapTitle')).toHaveText('红教堂');
     await back.tap();
     await tactic.tap();
     await expect(page.locator('#tacMapTitle')).toHaveText('红教堂');
@@ -407,25 +407,41 @@ test.describe('portrait phone', () => {
 
       await page.locator('[data-analysis-tool="region"]').tap();
       const regionMap = page.locator('#regionMapToolbar');
-      const group = regionMap.locator('#cipherText');
-      const initialGroup = await group.textContent();
-      await regionMap.locator('#nextCipher').tap();
-      await expect(group).not.toHaveText(initialGroup);
+      await expect(regionMap.locator('#cipherText')).toHaveCount(0);
       expect((await regionMap.boundingBox()).height).toBeLessThan(97);
       await expectOneLine(regionMap, '.side-actions > :visible');
       const actionRow = await regionMap.locator('.side-actions').boundingBox();
+      expect((await regionMap.locator('#sideToggle').boundingBox()).x).toBeCloseTo(actionRow.x, 0);
       const reset = await regionMap.locator('#resetBtn').boundingBox();
       expect(reset.x + reset.width).toBeCloseTo(actionRow.x + actionRow.width, 0);
+      const regionToolbar = page.locator('#regionToolbar');
+      await expectOneLine(regionToolbar, 'button');
+      const spawnTable = page.locator('#regionSpawnCard table');
+      await expect(spawnTable.locator('tbody tr')).toHaveCount(5);
+      const tableBounds = await spawnTable.boundingBox();
+      expect(tableBounds.x + tableBounds.width).toBeLessThanOrEqual(width);
+      await regionToolbar.locator('[aria-controls~="regionAnalysisCard"]').tap();
       const analysis = page.locator('.sel-analysis-card');
+      const group = analysis.locator('#cipherText');
+      const navBounds = await analysis.locator('.cipher-nav').boundingBox();
+      const listBounds = await analysis.locator('#cipherList').boundingBox();
+      expect(navBounds.width).toBeCloseTo(listBounds.width, 0);
+      expect(navBounds.height).toBeGreaterThanOrEqual(36);
+      const initialGroup = await group.textContent();
+      await analysis.locator('#nextCipher').tap();
+      await expect(group).not.toHaveText(initialGroup);
       await expectCompactCard(analysis);
       await expectOneLine(analysis.locator('#hunterPositionCard .coord-row').first(), '.coord-pair');
       expect(await analysis.locator('#cipherList').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
       await expect(page.locator('#regionHintCard .hint-text').first()).toHaveCSS('font-size', '11px');
       await expectCompactCard(page.locator('#regionHintCard'));
+      await regionToolbar.locator('[aria-controls="regionSettingsCard"]').tap();
       const regionSettings = page.locator('#distancePanel .ded-card').filter({ has: page.locator('#selRoleSize') });
       await expectCompactCard(regionSettings);
-      await regionSettings.locator('summary').tap();
       await expect(regionSettings.locator('.tac-display-list')).toHaveCSS('margin-top', '8px');
+      await expect(regionSettings.locator('#selCipherText')).toHaveText(await group.textContent());
+      await expect(regionSettings.locator('#selRoleSize')).toHaveValue('50');
+      await expectOneLine(regionSettings, '.tac-display-snap > *');
       await page.locator('[data-tab="moreSites"]').tap();
       const category = page.locator('.more-sites-panel:visible').first();
       await expectCompactCard(category);
@@ -515,6 +531,7 @@ test.describe('landscape layout', () => {
     await page.goto('/');
     await page.locator('.home-card').first().tap();
     await page.locator('[data-tab="cipherAnalysis"]').tap();
+    await page.locator('[data-analysis-tool="deduce"]').tap();
     const columns = panel => panel.locator('.content-grid').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length);
     const deduction = page.locator('#deduceView');
     await expect(deduction.locator('#dedMapTitleEn')).toBeVisible();

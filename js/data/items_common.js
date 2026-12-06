@@ -8,6 +8,8 @@ export const COMMON_ICON_URL = {
   escapeDoor: 'https://patchwiki.biligame.com/images/dwrg/e/e2/0n8mxk798sa4wj1awprw72pyrthwepv.png',
   cipherMachine: 'https://patchwiki.biligame.com/images/dwrg/9/93/eorb4lhtk2n7ej9iuuufhaadh3l2ec9.png',
   cipherMachineDone: 'https://i0.hdslb.com/bfs/new_dyn/470e117efe38e8ff949c47249932ec73262863779.png@1192w_1192h.avif',
+  cipherMachineChoose: 'https://i0.hdslb.com/bfs/new_dyn/0ef3a79290ed4dfa67118e96bb470c8f262863779.png@1192w_1192h.avif',
+  cipherMachineConstrain: 'https://i0.hdslb.com/bfs/new_dyn/86c391c60a50c63637627cb4efc2e440262863779.png@1192w_1192h.avif',
   dungeon: 'https://patchwiki.biligame.com/images/dwrg/2/2c/52o7vcf15w5r12t4nh6aji1uglpa036.png',
   rocketChair: 'https://i0.hdslb.com/bfs/new_dyn/f120fa1a2f8db7da9b90e20821aa86e3262863779.png@176w_192h.avif',
   locker: 'https://website.homeworkkun.top/WIKI/%E5%9C%B0%E5%9B%BE/guizi.png',

@@ -91,7 +91,10 @@ tabBar.querySelectorAll('.tab-btn').forEach((btn) => {
   btn.addEventListener('click', () => switchTab(btn.dataset.tab));
 });
 homeView.querySelectorAll('[data-home-tab]').forEach((button) => {
-  button.addEventListener('click', () => switchTab(button.dataset.homeTab));
+  button.addEventListener('click', () => {
+    const tab = button.dataset.homeTab;
+    switchTab(tab, tab === 'cipherAnalysis' ? 'region' : undefined);
+  });
 });
 
 

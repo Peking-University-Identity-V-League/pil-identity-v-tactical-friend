@@ -2,12 +2,13 @@
 import { cipherDots, cipherRows, cipherText, currentMapTitle, currentMapTitleEn, hintDynamic, hintFixed, hunterInfo, hunterPixelCoord, hunterZoneName, lockCipherDist, lockCipherName, mapCanvas, mapImage, selectView, nextCipherBtn, prevCipherBtn, resetBtn, showToast, sideToggle, survivorInfo } from '../core/dom.js';
 import { saveRegionSel } from '../core/persist.js';
 import { S } from '../core/state.js';
+import { bindCardSwitcher } from '../core/card-switcher.js';
 import { $, loadImageWithStatus, mountImageOverlays } from '../core/utils.js';
 import { calculateLockCipher, calculateZoneCenters, cipherOf, ciphersCoordsRelative, mapsZonesRelative } from '../data/geo.js';
 import { MAPS_DATA, getImageUrl } from '../data/maps.js';
-import { COMMON_ICON_URL } from '../data/items_common.js';
-import { ROLE_ICON_URLS, roleIcons, cipherIcon, CIPHER_ICON_URL, doorIcon } from '../map-icons.js';
-import { selDisplay } from './region-settings.js';
+import { blockedCipherIcon, chosenCipherIcon, roleIcons, cipherIcon, doorIcon } from '../map-icons.js';
+import { fixedSpawnDiameter, regionRoleSize, selDisplay, spawnPortraitLayout } from './region-settings.js';
+import { bindSpawnControls, drawFixedSpawnPoints, drawSpawnHeat, hasFixedSpawnInZone, refreshSpawn, resetSpawnSelection, setSpawnPanelActive, trySpawnPick } from './spawn.js';
 
 
 import { translate } from '../core/i18n.js';
@@ -123,11 +124,13 @@ export function drawCanvas() {
   const ctx = canvasCtx
   const zones = mapsZonesRelative[S.currentMapId]
   const centers = calculateZoneCenters(zones)
+  const map = MAPS_DATA[S.currentMapId]
   const ciphers = ciphersCoordsRelative[S.currentMapId][S.currentCipherIndex]
 
   ctx.clearRect(0, 0, canvasWidth, canvasHeight)
 
   ctx.drawImage(mapImage, 0, 0, canvasWidth, canvasHeight)
+  drawSpawnHeat(ctx, canvasWidth, canvasHeight)
 
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)'
   ctx.lineWidth = portraitLayout?.matches ? 1 : 3
@@ -141,91 +144,75 @@ export function drawCanvas() {
   })
 
   
-  if (cipherIcon.loaded) {
+  if (selDisplay.ciphers) {
     const iconSize = Math.max(18, Math.round(canvasWidth * selDisplay.cipherSize / 100))
-    ciphers.forEach(([rx, ry]) => {
-      ctx.drawImage(cipherIcon.img,
-        rx * canvasWidth - iconSize / 2,
-        ry * canvasHeight - iconSize / 2,
-        iconSize, iconSize)
-    })
+    const group = map.cipherCombinations[S.currentCipherIndex]
+    const chosen = group[S.selectedCipherIndex]
+    const blocked = selDisplay.lockCipher && S.flagLock ? group[S.lockCipherIndex] : undefined
+    const markers = new Map()
+    if (selDisplay.lockStyle === 'icon') {
+      if (chosen) markers.set(chosen, chosenCipherIcon)
+      if (blocked) markers.set(blocked, blockedCipherIcon)
+    }
+    const visible = new Set(selDisplay.cipherAll ? map.cipherAll : group)
+    for (const id of markers.keys()) visible.add(id)
+    for (const id of visible) {
+      const cipher = cipherOf(S.currentMapId, id)
+      const marked = markers.get(id)
+      const icon = marked?.loaded ? marked : cipherIcon
+      if (!cipher || !icon.loaded) continue
+      const [x, y] = cipher.location
+      ctx.drawImage(icon.img, x / map.mapSize[0] * canvasWidth - iconSize / 2,
+        y / map.mapSize[1] * canvasHeight - iconSize / 2, iconSize, iconSize)
+    }
   }
 
   
   if (selDisplay.doors && doorIcon.loaded) {
     const doorSize = Math.max(14, Math.round(canvasWidth * selDisplay.doorSize / 100))
-    MAPS_DATA[S.currentMapId].escapeDoors.forEach(({ location: [dx, dy] }) => {
+    map.escapeDoors.forEach(({ location, location_lock }) => {
+      const [dx, dy] = selDisplay.doorLock ? location_lock ?? location : location
       ctx.drawImage(doorIcon.img,
-        dx / MAPS_DATA[S.currentMapId].mapSize[0] * canvasWidth - doorSize / 2,
-        dy / MAPS_DATA[S.currentMapId].mapSize[1] * canvasHeight - doorSize / 2,
+        dx / map.mapSize[0] * canvasWidth - doorSize / 2,
+        dy / map.mapSize[1] * canvasHeight - doorSize / 2,
         doorSize, doorSize)
     })
   }
 
-  zones.forEach((zone, i) => {
-    const zoneW = zone.width * canvasWidth
-    const zoneH = zone.height * canvasHeight
-    const iconSize = Math.min(zoneW, zoneH) * selDisplay.roleSize / 100 
-    const cx = centers[i].x * canvasWidth
-    const cy = centers[i].y * canvasHeight
+  if (selDisplay.roles) {
+    zones.forEach((zone, i) => {
+      if (hasFixedSpawnInZone(i)) return
+      const zoneW = zone.width * canvasWidth
+      const zoneH = zone.height * canvasHeight
+      const iconSize = Math.min(zoneW, zoneH) * regionRoleSize() / 100
+      const cx = centers[i].x * canvasWidth
+      const cy = centers[i].y * canvasHeight
 
-    if (S.survivorState[i] > 0) {
-      drawRoleMark(ctx, cx, cy, iconSize, roleIcons.survivor, ROLE_STYLE.survivor)
-    }
-    if (S.hunterState[i] < 0) {
-      drawRoleMark(ctx, cx, cy, iconSize, roleIcons.hunter, ROLE_STYLE.hunter)
-    }
-  })
+      if (S.survivorState[i] > 0) {
+        drawRoleMark(ctx, cx, cy, iconSize, roleIcons.survivor)
+      }
+      if (S.hunterState[i] < 0) {
+        drawRoleMark(ctx, cx, cy, iconSize, roleIcons.hunter)
+      }
+    })
+  }
+  if (selDisplay.fixedSpawns) drawFixedSpawnPoints(ctx, canvasWidth, canvasHeight, fixedSpawnDiameter(), spawnPortraitLayout?.matches)
 
-  if (S.flagLock && S.lockCipherIndex >= 0) {
+  if (selDisplay.lockStyle === 'ring' && selDisplay.lockCipher && S.flagLock && S.lockCipherIndex >= 0) {
     const [rx, ry] = ciphers[S.lockCipherIndex]
     drawCipherRing(ctx, rx * canvasWidth, ry * canvasHeight, RING_STYLE.lock)
   }
 
-  if (S.selectedCipherIndex >= 0 && ciphers[S.selectedCipherIndex]) {
+  if (selDisplay.lockStyle === 'ring' && S.selectedCipherIndex >= 0 && ciphers[S.selectedCipherIndex]) {
     const [rx, ry] = ciphers[S.selectedCipherIndex]
     drawCipherRing(ctx, rx * canvasWidth, ry * canvasHeight, RING_STYLE.selected)
   }
 }
 
 
-export const ROLE_STYLE = {
-  survivor: {
-    glowBlur: 17, glowColor: '#6366f1',
-    ringBlur: 10, color: '#00f0ff', fill: 'rgba(0, 240, 255, 0.25)', radius: 8,
-  },
-  hunter: {
-    glowBlur: 20, glowColor: '#f472b6',
-    ringBlur: 13, color: '#ff2a6d', fill: 'rgba(255, 42, 109, 0.25)', radius: 9,
-  },
-}
-
-
-export function drawRoleMark(ctx, cx, cy, size, icon, style) {
-  if (icon.loaded) {
-    ctx.save()
-    ctx.shadowBlur = style.glowBlur
-    ctx.shadowColor = style.glowColor
-    ctx.drawImage(icon.img, cx - size / 2, cy - size / 2, size, size)
-    ctx.restore()
-    return
-  }
-  ctx.save()
-  ctx.shadowBlur = style.ringBlur
-  ctx.shadowColor = style.color
-  ctx.beginPath()
-  ctx.fillStyle = style.fill
-  ctx.strokeStyle = style.color
-  ctx.lineWidth = 2
-  ctx.arc(cx, cy, style.radius, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.stroke()
-  ctx.restore()
-
-  ctx.beginPath()
-  ctx.fillStyle = style.color
-  ctx.arc(cx, cy, 3, 0, Math.PI * 2)
-  ctx.fill()
+export function drawRoleMark(ctx, cx, cy, size, icon) {
+  if (!icon.loaded) return
+  ctx.drawImage(icon.img, cx - size / 2, cy - size / 2, size, size)
 }
 
 
@@ -294,7 +281,9 @@ export function switchCipher(step) {
 
 export function updateCipherText() {
   const count = MAPS_DATA[S.currentMapId].cipherCombinations.length
-  cipherText.textContent = translate("ui.cipherAnalysis.region.nav.cipherGroup", { index: S.currentCipherIndex + 1, count: count })
+  const label = translate("ui.cipherAnalysis.region.nav.cipherGroup", { index: S.currentCipherIndex + 1, count })
+  cipherText.textContent = label
+  $('selCipherText').textContent = label
 }
 
 export function updateCipherDots() {
@@ -340,29 +329,35 @@ export function handleMapClick(e) {
   const y_rel = y / rect.height
 
   const zones = mapsZonesRelative[S.currentMapId]
-  for (let i = 0; i < zones.length; i++) {
-    const zone = zones[i]
-    if (x_rel >= zone.x && x_rel <= zone.x + zone.width &&
-        y_rel >= zone.y && y_rel <= zone.y + zone.height) {
-      changeStates(i)
+  const i = zones.findIndex(zone => x_rel >= zone.x && x_rel <= zone.x + zone.width &&
+    y_rel >= zone.y && y_rel <= zone.y + zone.height)
+  if (trySpawnPick(i, x_rel, y_rel, (slot, zone, previousZone) => {
+    const selections = slot === 0 ? S.hunterState : S.survivorState
+    if (previousZone >= 0) selections[previousZone] = 0
+    selections[zone] = slot === 0 ? -1 : 1
+    S.chooseState = [...(S.currentSide === 1 ? S.survivorState : S.hunterState)]
+    updateLockCipher()
+    updateSelectionInfo()
+    drawCanvas()
+    saveRegionSel()
+  })) return
+  if (i >= 0) {
+    changeStates(i)
 
-      const center = calculateZoneCenters(zones)[i]
-      const ripple = document.createElement('div')
-      ripple.className = 'zone-click-effect'
-      ripple.style.left = `${center.x * 100}%`
-      ripple.style.top = `${center.y * 100}%`
-      if (S.currentSide > 0) {
-        ripple.style.borderColor = '#3b82f6'
-        ripple.style.boxShadow = '0 0 20px rgba(59, 130, 246, 0.5)'
-      } else {
-        ripple.style.borderColor = '#ef4444'
-        ripple.style.boxShadow = '0 0 20px rgba(239, 68, 68, 0.5)'
-      }
-      mapWrapper.appendChild(ripple)
-      setTimeout(() => ripple.remove(), 536)
-
-      return
+    const center = calculateZoneCenters(zones)[i]
+    const ripple = document.createElement('div')
+    ripple.className = 'zone-click-effect'
+    ripple.style.left = `${center.x * 100}%`
+    ripple.style.top = `${center.y * 100}%`
+    if (S.currentSide > 0) {
+      ripple.style.borderColor = '#3b82f6'
+      ripple.style.boxShadow = '0 0 20px rgba(59, 130, 246, 0.5)'
+    } else {
+      ripple.style.borderColor = '#ef4444'
+      ripple.style.boxShadow = '0 0 20px rgba(239, 68, 68, 0.5)'
     }
+    mapWrapper.appendChild(ripple)
+    setTimeout(() => ripple.remove(), 536)
   }
 }
 
@@ -414,6 +409,7 @@ export function updateSelectionInfo() {
   survivorInfo.textContent = translate("ui.cipherAnalysis.region.nav.status.survivor", { count: sCount })
   hunterInfo.textContent = translate("ui.cipherAnalysis.region.nav.status.hunter", { count: hCount })
   updateDistancePanel()
+  refreshSpawn()
 }
 
 export function updateDistancePanel() {
@@ -531,6 +527,7 @@ export function resetSelection() {
   S.flagLock = false
   S.lockCipherIndex = -1
   S.selectedCipherIndex = -1
+  resetSpawnSelection()
   updateSelectionInfo()
   drawCanvas()
   saveRegionSel() 
@@ -548,6 +545,12 @@ nextCipherBtn.addEventListener('click', () => switchCipher(1))
 resetBtn.addEventListener('click', resetSelection)
 
 mapCanvas.addEventListener('click', handleMapClick)
+document.addEventListener('map-icon-cipher-mark-loaded', drawCanvas)
+document.addEventListener('map-icon-role-loaded', drawCanvas)
+bindSpawnControls(drawCanvas)
+bindCardSwitcher($('regionToolbar'), button => {
+  setSpawnPanelActive(button.getAttribute('aria-controls') === 'regionSpawnCard')
+})
 
 function resizeRegionCanvas() {
   if (!selectView.getClientRects().length) return;

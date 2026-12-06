@@ -1451,7 +1451,7 @@ html[lang="vi-VN"] .coord-pair .coord-value {
 .zone-click-effect {
   position: absolute;
   width: 13px; height: 13px;
-  border-radius: 50%;
+  border-radius: 4px;
   border: 1px solid;
   transform: translate(-50%, -50%);
   animation: ripple 0.8s ease-out forwards;
@@ -2132,6 +2132,18 @@ html[lang="vi-VN"] .coord-pair .coord-value {
 
 
 .sel-analysis-card .distance-grid { margin-top: 14px; }
+.sel-analysis-card .cipher-nav {
+  gap: 12px;
+  min-height: 46px;
+  padding: 5px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--thead-bg);
+}
+.sel-analysis-card .cipher-info { display: grid; justify-items: center; gap: 4px; min-width: 80px; }
+.sel-analysis-card .cipher-text { font-size: 13px; line-height: 1.2; }
+.sel-analysis-card .cipher-dots { margin-top: 0; }
+.sel-analysis-card .cipher-nav .switch-btn { width: 28px; height: 28px; font-size: 15px; }
+#regionPixelCoordRow[hidden] { display: none; }
 .distance-panel .tac-display-list { margin-top: 14px; }
 
 
@@ -2227,6 +2239,8 @@ html[lang="vi-VN"] .coord-pair .coord-value {
 
 
 
+#regionMapToolbar { grid-template-columns: minmax(0, 1fr) auto; }
+#regionMapToolbar .map-title-group { min-width: 0; white-space: normal; }
 .deduce-view .top-bar { grid-template-columns: auto 1fr auto auto; }
 
 
@@ -2598,6 +2612,32 @@ html[lang="vi-VN"] .coord-pair .coord-value {
   background: linear-gradient(90deg, #ef4444, #f97316, var(--accent));
 }
 .ded-card-body { margin-top: 12px; }
+.region-spawn-card .ded-sec-title { margin-bottom: 0; }
+.region-spawn-actions { display: flex; justify-content: center; align-items: center; gap: 4px; }
+.region-spawn-actions button { min-width: 0; }
+.region-spawn-bulk { display: flex; justify-content: flex-end; }
+.region-spawn-card button[hidden] { display: none; }
+.region-spawn-table { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: 12px; }
+.region-spawn-table :is(th, td) { padding: 5px 4px; text-align: center; border-bottom: 1px solid var(--border); }
+.region-spawn-table thead th { color: var(--text-secondary); background: var(--btn-bg); }
+.region-spawn-table td { overflow-wrap: anywhere; }
+.region-spawn-table button { white-space: normal; padding-inline: 7px; }
+.region-spawn-table .region-spawn-player { border-inline-start: 3px solid var(--spawn-color); padding-inline-start: 5px; }
+.region-spawn-table .region-spawn-point { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.region-spawn-card [aria-pressed="true"] { background: var(--active-grad); color: #fff; }
+.region-spawn-table tr.is-picking { background: var(--hover-bg); }
+.region-spawn-card button:disabled { opacity: .55; cursor: default; }
+.region-spawn-footer { display: flex; align-items: center; gap: 7px; margin-top: 6px; }
+.region-spawn-footer button { flex: none; }
+#regionSpawnCancel {
+  padding: 6px 11px;
+  background: var(--active-grad);
+  color: #fff;
+  font-size: 12px;
+}
+.region-spawn-legend { border-top: 1px solid var(--border); margin-top: 8px; padding-top: 8px; }
+.region-spawn-status { flex: 1; margin: 0; font-size: 12px; color: var(--text-secondary); }
+.region-spawn-status:empty { display: none; }
 
 .ded-sec-title {
   display: flex;
@@ -3034,10 +3074,10 @@ details.ded-card[open] > summary .arrow { transform: rotate(90deg); }
 @media (min-width: 769px) and (max-width: 1550px) {
   #selectView:not(:where(.mobile-landscape-scaled .landscape-scalable *)) .top-bar {
     grid-template-columns: 1fr;
-    justify-items: center;
+    justify-items: start;
     gap: 10px;
   }
-  #selectView:not(:where(.mobile-landscape-scaled .landscape-scalable *)) .top-bar .side-actions { justify-self: center; }
+  #selectView:not(:where(.mobile-landscape-scaled .landscape-scalable *)) .top-bar .side-actions { justify-self: stretch; justify-content: flex-end; }
   #selectView:not(:where(.mobile-landscape-scaled .landscape-scalable *)) .action-bar { flex-wrap: wrap; row-gap: 8px; }
   #selectView:not(:where(.mobile-landscape-scaled .landscape-scalable *)) .legend-inline { order: 0; width: 100%; justify-content: center; }
   #selectView:not(:where(.mobile-landscape-scaled .landscape-scalable *)) .selection-info { order: 1; width: 100%; justify-content: center; flex-wrap: wrap; }
@@ -4862,7 +4902,11 @@ div.tac-fixed-spawn .cam-dir.up {
 }
 .tac-width-row input { flex: 1; }
 .tac-width-val { min-width: 12px; text-align: right; color: var(--text); font-weight: 700; }
-.tac-panel input[type="range"] { accent-color: var(--accent-ui); cursor: pointer; width: 100%; }
+:is(.tac-panel, :where(#regionSettingsCard)) input[type="range"] { accent-color: var(--accent-ui); cursor: pointer; width: 100%; }
+#regionSettingsCard .tac-display-snap { flex-wrap: nowrap; }
+.region-lock-style { display: flex; align-items: center; gap: 6px; }
+.region-lock-style .side-toggle { padding: 2px; }
+#selLockStyle .side-btn { min-width: 52px; min-height: 26px; padding: 3px 12px; font-size: 11px; letter-spacing: 0; }
 /* 浅色主题下勾选框统一北大红 */
 input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
 .tac-panel input[type="range"]:disabled { opacity: 0.3; cursor: default; }
@@ -5441,13 +5485,12 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
   #cipherAnalysisView .map-title-group { justify-self: start; gap: 6px; white-space: normal; }
   #cipherAnalysisView .map-title-en { padding-left: 6px; letter-spacing: .5px; }
   #cipherAnalysisView .top-bar .reset-btn { min-height: 30px; padding: 4px 7px; font-size: 11px; letter-spacing: 0; }
-  #regionMapToolbar { grid-template-columns: minmax(0, 1fr) auto; }
+  #regionMapToolbar { grid-template-columns: minmax(0, 1fr); }
   #cipherAnalysisView #regionMapToolbar .map-title-group { grid-column: 1; }
-  #regionMapToolbar .cipher-nav { gap: 3px; padding: 1px 4px; justify-self: end; }
-  #regionMapToolbar .switch-btn { width: 25px; height: 27px; font-size: 13px; }
-  #regionMapToolbar .cipher-info { min-width: 0; }
-  #regionMapToolbar .cipher-text { font-size: 11px; letter-spacing: 0; }
-  #regionMapToolbar .cipher-dots { gap: 3px; margin-top: 2px; }
+  #regionAnalysisCard .cipher-nav { min-height: 37px; padding: 3px 8px; }
+  #regionAnalysisCard .cipher-nav .switch-btn { width: 24px; height: 24px; font-size: 13px; }
+  #regionAnalysisCard .cipher-text { font-size: 11px; letter-spacing: 0; }
+  #regionAnalysisCard .cipher-dots { gap: 3px; }
   #cipherAnalysisView #regionMapToolbar .side-actions {
     grid-column: 1 / -1;
     min-width: 0;
