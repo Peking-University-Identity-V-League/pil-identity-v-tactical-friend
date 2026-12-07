@@ -1,5 +1,6 @@
 import { test, expect, tab, switchMap, read } from './helpers.js';
 import { estimateSpawnDistributions, SPAWN_MODEL_PRESETS, weightSpawnCandidates } from '../../js/cipher-analysis/spawn-model.js';
+import { SPAWN_DISTANCE_BY_MAP } from '../../js/data/spawn-samples.js';
 
 test('spawn estimates use height as part of the nearest-player distance', () => {
   const candidate = (x, height = 0) => [{ x, y: 0, height, weight: 1 }];
@@ -40,6 +41,17 @@ test('spawn estimates distinguish survivor spacing at equal hunter distance', ()
   pools[1] = [point(44, 0, 1e-12), point(80, 0, 1 - 1e-12)];
   pools[2] = [point(65, 40)];
   expect(estimateSpawnDistributions(pools, 1)[1].map(p => p.probability)).toEqual([1, 0]);
+});
+
+test('larger map distance profiles tolerate wider births with the same nearest opponent', () => {
+  const point = (x, y, weight = 1) => ({ x, y, height: 0, weight });
+  const pools = [
+    [point(0, 0)], [point(44, 0)], [point(66, 28)], [point(54, 65)],
+    [point(95, 47, 0.5), point(130, 55, 0.5)],
+  ];
+  const church = estimateSpawnDistributions(pools, 1, undefined, SPAWN_DISTANCE_BY_MAP[2]);
+  const park = estimateSpawnDistributions(pools, 1, undefined, SPAWN_DISTANCE_BY_MAP[4]);
+  expect(park[4][1].probability).toBeGreaterThan(church[4][1].probability);
 });
 
 test('spawn grid excludes the exit corridor beyond the hospital gate', async ({ page }) => {

@@ -1,3 +1,4 @@
+import { SPAWN_DISTANCE_DEFAULT } from '../data/spawn-samples.js';
 import { spawnHeightsAt } from './spawn-grid.js';
 
 // Nested bands approximate the observed nearest hunter–survivor distance.
@@ -96,8 +97,11 @@ function distanceWeight(distance, min, max, falloff) {
   return 1 / (1 + deviation * deviation);
 }
 
-export function estimateSpawnDistributions(pools, metersPerPixel, spacingFalloff = SPAWN_MODEL_PRESETS.spacing.default) {
+export function estimateSpawnDistributions(
+  pools, metersPerPixel, spacingFalloff = SPAWN_MODEL_PRESETS.spacing.default, distanceProfile = SPAWN_DISTANCE_DEFAULT,
+) {
   if (pools.length !== 5 || pools.some(pool => !pool.length)) return null;
+  const [survivorMin, survivorMax, hunterFar] = distanceProfile;
   const [hunters, ...survivors] = pools;
   const masses = pools.map(pool => new Float64Array(pool.length));
   // Stratify by hunter position, then use deterministic joint draws of all four survivors.
@@ -116,7 +120,7 @@ export function estimateSpawnDistributions(pools, metersPerPixel, spacingFalloff
         const d = distances[slot][index];
         if (d < minHunterDistance) continue;
         const group = d <= nearestHunterLimit ? near : far;
-        group.push({ index, weight: point.weight * distanceWeight(d, minHunterDistance, 60, 24) });
+        group.push({ index, weight: point.weight * distanceWeight(d, minHunterDistance, hunterFar, 24) });
       }
       const candidates = near.concat(far);
       let sum = 0;
@@ -153,10 +157,10 @@ export function estimateSpawnDistributions(pools, metersPerPixel, spacingFalloff
         if (nearest >= min && nearest <= max) layoutWeight += weight;
       }
       if (!layoutWeight) continue;
-      // Model assumptions: prefer separation between survivors without using a hard cutoff.
+      // Replay quantiles guide survivor separation, with soft tails for less common layouts.
       for (let a = 0; a < positions.length; a++) {
         for (let b = a + 1; b < positions.length; b++) {
-          layoutWeight *= distanceWeight(distance(positions[a], positions[b], metersPerPixel), 22, 65, spacingFalloff);
+          layoutWeight *= distanceWeight(distance(positions[a], positions[b], metersPerPixel), survivorMin, survivorMax, spacingFalloff);
         }
       }
       const mass = proposalMass * layoutWeight / trialCount;

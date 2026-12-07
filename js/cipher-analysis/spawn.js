@@ -3,7 +3,7 @@ import { translate } from '../core/i18n.js';
 import { loadSpawnGrid, spawnHeightsAt } from './spawn-grid.js';
 import { MAPS_DATA } from '../data/maps.js';
 import { mapsZonesRelative } from '../data/geo.js';
-import { SPAWN_SAMPLES } from '../data/spawn-samples.js';
+import { SPAWN_DISTANCE_BY_MAP, SPAWN_SAMPLES } from '../data/spawn-samples.js';
 import { buildSpawnCandidates, estimateSpawnDistributions, SPAWN_MODEL_PRESETS, weightSpawnCandidates } from './spawn-model.js';
 import { renderSpawnHeatmap } from './spawn-heatmap.js';
 
@@ -201,7 +201,9 @@ export function refreshSpawn() {
       const elevations = spawnHeightsAt(grid, x, y).map(height => ({ x, y, height, area: 1 }));
       return weightSpawnCandidates(elevations, samplesFor(slot, zone), grid.metersPerCell, sampleInfluence);
     });
-    result = estimateSpawnDistributions(pools, grid.metersPerCell, SPAWN_MODEL_PRESETS.spacing[modelSettings.spacing]);
+    result = estimateSpawnDistributions(
+      pools, grid.metersPerCell, SPAWN_MODEL_PRESETS.spacing[modelSettings.spacing], SPAWN_DISTANCE_BY_MAP[mapId],
+    );
     heatmap = null;
     lastKey = key;
   }
