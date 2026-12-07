@@ -23,6 +23,7 @@ import {
 import { bindPortraitScrollbar } from '../core/horizontal-scrollbar.js';
 import { translate } from '../core/i18n.js';
 import { isExternalMap3dEntry, measurementEndpoints, resolveMap3dTarget } from '../core/map-handoff.js';
+import { promptExternalNavigation } from '../core/toy-navigation.js';
 import { flushSave, tacBoard, tacSave } from '../core/persist.js';
 import { S } from '../core/state.js';
 import { MAPS_DATA } from '../data/maps.js';
@@ -208,7 +209,10 @@ export function initializeAnalysisCards() {
 }
 
 function bindSettingsScrollbars() {
-  const rows = document.querySelectorAll(':is(#tacCipherCard, #tacCarryCard, #tacDisplayCard) .tac-manage-entry');
+  // 兼容旧内核：不用 :is()（Chrome < 88 的 querySelectorAll 会抛 SyntaxError），
+  // 改为等价的逗号分隔选择器。
+  const rows = document.querySelectorAll(
+    '#tacCipherCard .tac-manage-entry, #tacCarryCard .tac-manage-entry, #tacDisplayCard .tac-manage-entry');
   for (const row of rows) {
     if (!row.querySelector('.tac-display-row')) continue;
     const scrollbar = bindPortraitScrollbar(row, translate('ui.tac.settings.horizontalScroll'));
@@ -259,8 +263,10 @@ export function bindMap3dNavigation() {
         flushSave();
         // Off-origin deployments (e.g. the bilibili toy) cannot host the 3D assets:
         // open the official 3D page in a new window; closing it returns to the 2D board.
-        if (isExternalMap3dEntry(target)) window.open(target, '_blank', 'noopener');
-        else window.location.assign(target);
+        // B站 App 会拦截站外跳转，改为复制链接提示。
+        const external = isExternalMap3dEntry(target);
+        if (external && !promptExternalNavigation(target)) window.open(target, '_blank', 'noopener');
+        else if (!external) window.location.assign(target);
       } catch {
         showToast(translate('ui.map3d.error'));
       }

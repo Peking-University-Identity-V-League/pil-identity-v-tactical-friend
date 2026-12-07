@@ -1,7 +1,12 @@
 const portraitLayout = globalThis.window?.matchMedia?.('(orientation: portrait) and (max-width: 768px)');
 
 export function bindSettingsRowScrollbars(container, label) {
-  for (const row of container.querySelectorAll('.tac-manage-entry:has(> .tac-display-row)')) {
+  // 兼容旧内核：不用 :has()（Chrome < 105 的 querySelectorAll 会抛 SyntaxError），
+  // 改为遍历后按「直接子元素」判断。
+  for (const row of container.querySelectorAll('.tac-manage-entry')) {
+    const hasDisplayRow = Array.prototype.some.call(row.children,
+      (child) => child.classList.contains('tac-display-row'));
+    if (!hasDisplayRow) continue;
     const scrollbar = bindPortraitScrollbar(row, label);
     if (!scrollbar) continue;
     row.classList.add('tac-settings-scroller');

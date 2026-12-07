@@ -2005,5 +2005,11 @@
   "ui.theme.toDark": "Chuyển sang tối",
   "ui.theme.toLight": "Chuyển sang sáng",
   "ui.toolbar.horizontalScroll": "Cuộn ngang thanh công cụ",
+  "ui.toyLink.title": "Liên kết ngoài",
+  "ui.toyLink.desc": "Ứng dụng Bilibili không thể mở liên kết ngoài. Hãy sao chép liên kết rồi dán vào trình duyệt.",
+  "ui.toyLink.hint": "Bạn cũng có thể nhấn giữ liên kết ở trên để sao chép.",
+  "ui.toyLink.copy": "Sao chép liên kết",
+  "ui.toyLink.copied": "Đã sao chép liên kết. Hãy dán vào trình duyệt.",
+  "ui.toyLink.copyFailed": "Sao chép thất bại. Hãy nhấn giữ liên kết để sao chép thủ công.",
   "ui.title": "Công cụ học tập diễn tập chiến thuật Identity V"
 }
