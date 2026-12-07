@@ -115,6 +115,78 @@ test('Toy routes Bilibili posts through the SDK and preserves the original URL o
   await expect(page).toHaveURL(opusUrl);
 });
 
+test.describe('Toy external links inside the Bilibili app', () => {
+  test.use({
+    userAgent: 'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) '
+      + 'Chrome/120.0.0.0 Mobile Safari/537.36 BiliApp/7.0.0',
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  });
+
+  test('offers a copy prompt instead of navigating to an external site', async ({ page, baseURL }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { writeText: async (text) => { window.__toyCopied = text; } },
+      });
+    });
+    await mockToy(page, baseURL, `window.toy = {
+      isSupport: async ability => ability === 'navigate',
+      navigate: async () => {}
+    };`);
+    await page.goto('https://www.bilibilitoy.com' + toyPath);
+    await page.locator('.home-card').first().click();
+    await page.locator('[data-tab="moreSites"]').click();
+
+    const external = page.locator('.site-btn-go[href="https://pkuidv.com"]').first();
+    await external.click();
+    await expect(page).toHaveURL('https://www.bilibilitoy.com' + toyPath);
+    const overlay = page.locator('#toyLinkOverlay');
+    await expect(overlay).toBeVisible();
+    await expect(page.locator('.toy-link-title')).toHaveText('站外链接');
+    await expect(page.locator('#toyLinkUrl')).toHaveValue('https://pkuidv.com/');
+
+    await page.locator('#toyLinkCopy').click();
+    await expect(overlay).toBeHidden();
+    await expect(page.locator('#toastMessage')).toHaveText('链接已复制，请到浏览器中粘贴打开');
+    expect(await page.evaluate(() => window.__toyCopied)).toBe('https://pkuidv.com/');
+
+    // B站站内链接仍然交给 SDK，不弹复制框。
+    await page.locator('.site-btn-source[href^="https://www.bilibili.com/video/"]').first().click();
+    await expect(overlay).toBeHidden();
+  });
+
+  test('keeps the prompt open with the link selected when copying is unavailable', async ({ page, baseURL }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { writeText: async () => { throw new Error('Clipboard denied'); } },
+      });
+      Object.defineProperty(document, 'execCommand', {
+        configurable: true,
+        value: () => false,
+      });
+    });
+    await mockToy(page, baseURL, `window.toy = {
+      isSupport: async ability => ability === 'navigate',
+      navigate: async () => {}
+    };`);
+    await page.goto('https://www.bilibilitoy.com' + toyPath);
+    await page.locator('.home-card').first().click();
+    await page.locator('[data-tab="moreSites"]').click();
+    await page.locator('.site-btn-go[href="https://pkuidv.com"]').first().click();
+
+    await page.locator('#toyLinkCopy').click();
+    const overlay = page.locator('#toyLinkOverlay');
+    await expect(overlay).toBeVisible();
+    await expect(page.locator('#toastMessage')).toHaveText('复制失败，请长按链接手动复制');
+    const selected = await page.locator('#toyLinkUrl').evaluate((input) =>
+      input.value.slice(input.selectionStart, input.selectionEnd));
+    expect(selected).toBe('https://pkuidv.com/');
+  });
+});
+
 test.describe('Toy mobile container', () => {
   test.use({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
 

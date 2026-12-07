@@ -5302,6 +5302,88 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
   --safe-r: env(safe-area-inset-right, 0px);
 }
 
+/* 站外链接复制提示（B站 App 内无法直接打开站外链接） */
+.toy-link-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 990;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(5, 8, 18, 0.72);
+}
+.toy-link-overlay[hidden] { display: none; }
+.toy-link-box {
+  width: min(92vw, 440px);
+  max-height: calc(100% - 40px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--menu-bg);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+}
+.toy-link-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.toy-link-title {
+  color: var(--amber-text);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+.toy-link-close {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 20px;
+  line-height: 1;
+  padding: 2px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.toy-link-close:hover { background: var(--hover-bg); color: var(--text); }
+.toy-link-desc,
+.toy-link-hint {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.toy-link-url {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--btn-bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.toy-link-url:focus { outline: 2px solid var(--focus-border); outline-offset: 1px; }
+.toy-link-actions { display: flex; justify-content: flex-end; }
+.toy-link-copy {
+  padding: 8px 22px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--btn-bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.toy-link-copy:hover { background: var(--hover-bg); color: var(--hover-text); }
+
 /* 长按保存弹层（微信 / B 站 App 内导出） */
 .tac-save-overlay {
   position: fixed;

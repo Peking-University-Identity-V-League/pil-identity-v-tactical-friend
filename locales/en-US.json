@@ -2004,5 +2004,11 @@
   "ui.theme.toDark": "Switch to dark",
   "ui.theme.toLight": "Switch to light",
   "ui.toolbar.horizontalScroll": "Scroll toolbar horizontally",
+  "ui.toyLink.title": "External link",
+  "ui.toyLink.desc": "The Bilibili app blocks external links. Copy this link and open it in your browser.",
+  "ui.toyLink.hint": "You can also long-press the link above to copy it.",
+  "ui.toyLink.copy": "Copy link",
+  "ui.toyLink.copied": "Link copied. Paste it in your browser.",
+  "ui.toyLink.copyFailed": "Copy failed. Long-press the link to copy it manually.",
   "ui.title": "Identity V Tactical Friend"
 }

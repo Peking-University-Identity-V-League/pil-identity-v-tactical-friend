@@ -2004,5 +2004,11 @@
   "ui.theme.toDark": "切换暗色",
   "ui.theme.toLight": "切换浅色",
   "ui.toolbar.horizontalScroll": "横向滚动工具栏",
+  "ui.toyLink.title": "站外链接",
+  "ui.toyLink.desc": "B站 App 内无法直接打开站外链接。请复制链接后，到浏览器中粘贴打开。",
+  "ui.toyLink.hint": "也可以长按上方链接手动复制。",
+  "ui.toyLink.copy": "复制链接",
+  "ui.toyLink.copied": "链接已复制，请到浏览器中粘贴打开",
+  "ui.toyLink.copyFailed": "复制失败，请长按链接手动复制",
   "ui.title": "第五人格战术演练学习工具"
 }
