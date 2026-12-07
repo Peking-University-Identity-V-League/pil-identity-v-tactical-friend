@@ -401,7 +401,42 @@ function createAcrobatJumpReader(isUid, isPosition) {
   };
 }
 
-export function createRoleMovementReader(isUid, isPosition, lastPosition) {
+function createMagnetMovementReader(isUid, isPosition, componentOwner, isHunter) {
+  const motions = new Map();
+  return (event, time, record) => {
+    const { uid, et, op, state_id: state, params, data } = event;
+    if (et === 202 && isHunter(uid)) {
+      const next = op === 1 ? params?.new_state : state;
+      const args = op === 1 ? params?.new_state_args : params;
+      if ((op === 0 || op === 1) && (next === 61 || next === 62)
+          && isUid(args?.magnet_stun_creator) && isPosition(args.start_pos)) {
+        if (motions.get(uid)?.start !== time) {
+          motions.set(uid, { start: time, state: next });
+          record(time, uid, args.start_pos, 4, null, { keep: true });
+        }
+      } else if (op === 1 && motions.get(uid)?.state === state && next !== state) {
+        motions.get(uid).exit = time;
+      }
+      return;
+    }
+    const packet = data?.args?.[0];
+    const owner = et === 10999 && data?.func === 'handle_magnet_event' && packet?.opt === 9
+      ? componentOwner(data.id) : event.key === 'sync_position_and_direction' && event.sync_position ? uid : null;
+    const motion = motions.get(owner);
+    if (!motion) return;
+    const pos = packet?.pos ?? event.position;
+    if (time - motion.start > 2 || (motion.exit != null && time - motion.exit > 0.15)) {
+      motions.delete(owner);
+      return;
+    }
+    if (isPosition(pos)) {
+      record(time, owner, pos, 4, worldDirection(packet?.dir) ?? event.direction, { keep: true, gap: false });
+      if (motion.exit != null || packet?.opt === 9) motions.delete(owner);
+    }
+  };
+}
+
+export function createRoleMovementReader(isUid, isPosition, lastPosition, componentOwner, isHunter) {
   const swarmRiders = new Map();
   const cueistTrackOwners = new Map();
   const readGeishaDash = createGeishaDashReader(isPosition, lastPosition);
@@ -415,7 +450,9 @@ export function createRoleMovementReader(isUid, isPosition, lastPosition) {
   const readWarpMovement = createWarpMovementReader(isUid, isPosition, lastPosition);
   const readMemoryFragmentMovement = createMemoryFragmentMovementReader(isUid, isPosition, lastPosition);
   const readAcrobatJump = createAcrobatJumpReader(isUid, isPosition);
+  const readMagnetMovement = createMagnetMovementReader(isUid, isPosition, componentOwner, isHunter);
   return (event, time, record) => {
+    readMagnetMovement(event, time, record);
     readAcrobatJump(event, time, record);
     readWarpMovement(event, time, record);
     readMemoryFragmentMovement(event, time, record);
@@ -541,6 +578,8 @@ export function createRoleObjectRecorder(isUid, isPosition) {
   const warpsByComponent = new Map();
   const livingImages = new Map();
   const thrownPickaxes = new Set();
+  const guardBombs = new Map();
+  const bombsByComponent = new Map();
   const magnetsByComponent = new Map();
   const latestMagnetByController = new Map();
   const violinNotesByComponent = new Map();
@@ -728,6 +767,47 @@ export function createRoleObjectRecorder(isUid, isPosition) {
     } else if (opt === 2 && thrownPickaxes.delete(info?.uid)) {
       end('pickaxe', info.uid, time);
     }
+  }
+  function landGuardBomb(bomb, pos, time) {
+    if (!isPosition(pos)) return;
+    create(bomb.type, { uid: bomb.uid, pos }, time, { duration: bomb.duration, rangeTier: bomb.rangeTier });
+  }
+  function endGuardBomb(bomb, time) {
+    if (!bomb) return;
+    end(bomb.type, bomb.uid, time);
+    guardBombs.delete(bomb.uid);
+    if (bombsByComponent.get(bomb.component) === bomb) bombsByComponent.delete(bomb.component);
+  }
+  function readGuardBomb(func, component, packet, time) {
+    if (func === 'handle_bomber_event') {
+      if (packet?.key === 'destroy_bomb') {
+        endGuardBomb(guardBombs.get(packet.bomb_uid), time);
+        return;
+      }
+      const info = packet?.info;
+      if (packet?.key !== 'create_bomb' || (info?.state !== 1 && info?.state !== 3)
+          || !isUid(info.uid) || objects.has(info.uid) || guardBombs.has(info.uid)
+          || guardBombs.size >= 1024) return;
+      const type = info.unit_type === 310 ? 'timeBomb' : info.unit_type === 311 ? 'remoteControlledBomb' : null;
+      if (!type) return;
+      const rpc = info.combat?.components;
+      const bomb = {
+        uid: info.uid, type, component: rpc?.[161]?.shadow_instance_id,
+        duration: info.left_explode_time, ground: info.throw_info_dict?.ground_hit_point, rangeTier: info.is_promoted === true ? 1 : 0,
+      };
+      guardBombs.set(bomb.uid, bomb);
+      if (isUid(bomb.component)) bombsByComponent.set(bomb.component, bomb);
+      // State 0 is still held. State 3 starts on the ground, without a flight.
+      if (info.state === 3) {
+        landGuardBomb(bomb, info.pos, time);
+        bomb.confirmed = true;
+      }
+      return;
+    }
+    const bomb = bombsByComponent.get(component);
+    if (!bomb) return;
+    if (packet?.key === 'set_explode_timer') landGuardBomb(bomb, bomb.ground, time);
+    else if (packet?.key === 'explode') endGuardBomb(bomb, time);
   }
   function createStatue(info, time) {
     const type = info.unit_type === 314 ? 'sculptureOfNobility' : 'sculpture';
@@ -1106,6 +1186,17 @@ export function createRoleObjectRecorder(isUid, isPosition) {
     },
     read(event, time) {
       const { et, opt, op, info } = event;
+      if (et === 442 && event.key === 'sync_position_and_direction' && event.sync_position && isPosition(event.position)) {
+        const bomb = guardBombs.get(event.uid);
+        if (bomb && !bomb.confirmed) {
+          // The landing sync can differ from the trajectory's original ground target.
+          landGuardBomb(bomb, event.position, time);
+          const object = active(bomb.type, bomb.uid, time);
+          if (object) object.pos = event.position;
+          bomb.confirmed = true;
+        }
+        return;
+      }
       if (et === 11007) {
         readLivingImage(event, time);
         return;
@@ -1155,6 +1246,10 @@ export function createRoleObjectRecorder(isUid, isPosition) {
       if (et === 10999) {
         const { func, args, id } = event.data ?? {};
         const arg = args?.[0];
+        if (func === 'handle_bomber_event' || func === 'handle_bomb_event') {
+          readGuardBomb(func, id, arg, time);
+          return;
+        }
         if (func === 'process_magic_clone_create' && arg?.info?.unit_type === 17
             && arg.info.create_reason === 'magic_blink') {
           // Use the item's creation packet, independent of who uses the wand.
@@ -1325,7 +1420,8 @@ export function createRoleObjectRecorder(isUid, isPosition) {
         pos, moves, directions, duration, motion, catFields, moving, rider, direction, speed, ...object
       }) => {
         const xy = project(pos);
-        if (object.end === null && Number.isFinite(duration) && duration > 0 && (directions || object.type === 'wand')) {
+        if (object.end === null && Number.isFinite(duration) && duration > 0
+            && (directions || ['wand', 'timeBomb', 'remoteControlledBomb'].includes(object.type))) {
           object.end = object.start + duration;
         }
         if (directions) {

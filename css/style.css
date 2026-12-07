@@ -5105,13 +5105,13 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
   pointer-events: none;
   border-style: dashed;
 }
-.tac-item-circle.tac-item-cross {
+:is(.tac-item-circle, .tac-replay-item-range).tac-item-cross {
   border: none;
   border-radius: 0;
   background: none;
   box-shadow: none;
 }
-.tac-item-circle.tac-item-cross .tac-item-cross-svg {
+:is(.tac-item-circle, .tac-replay-item-range).tac-item-cross .tac-item-cross-svg {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -5119,9 +5119,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
   overflow: visible;
   pointer-events: none;
 }
-.tac-item-circle.tac-item-cross .tac-item-cross-svg rect {
+:is(.tac-item-circle, .tac-replay-item-range).tac-item-cross .tac-item-cross-svg rect {
   fill: var(--ic-fill, none);
-  stroke: var(--ic);
+  stroke: var(--ic, #e2e8f0);
   stroke-width: var(--tac-range-stroke);
   stroke-dasharray: 7 5;
   vector-effect: non-scaling-stroke;

@@ -13,13 +13,13 @@ import { switchMap } from '../shell.js';
 import { renderTacCiphers, syncTacCipherCard, tacCipherIconFor, tacCipherPctOf, tacCipherSetProgress, tacLayer } from './board.js';
 import { replayMapProfiles, replayRoleIds as roleIds } from './replay-profiles.js';
 import { bindReplayTalentTree, closeReplayTalentTree, openReplayTalentTree } from './replay-talents.js';
-import { tacItemMetersToPercent } from './roles-items.js';
+import { tacCrossSvg, tacItemMetersToPercent } from './roles-items.js';
 import { tacUndoStack } from './selection.js';
 
 const $ = id => document.getElementById('tacReplay' + id);
 const tr = (key, params) => translate('ui.replay.' + key, params);
 const usable = xy => xy.every(v => Number.isFinite(v) && v >= 0 && v <= 1);
-const demoNumbers = Array.from({ length: 8 }, (_, index) => String(index + 1).padStart(2, '0'));
+const demoNumbers = Array.from({ length: 9 }, (_, index) => String(index + 1).padStart(2, '0'));
 
 let session = null;
 let job = null;
@@ -463,8 +463,10 @@ function makeRoleObjectPins(replay, svg) {
     };
     if (width != null) styleRange(el);
     let range;
-    const size = item.ranges?.options?.[0]?.size_m;
-    const radius = ['thurible', 'umbrella', 'hieroglyphicGraveyard', 'cueBall', 'corruptedOstracon', 'memoryFragment',
+    const rangeOption = item.ranges?.options?.[object.rangeTier === 1 ? 1 : 0];
+    const size = rangeOption?.size_m;
+    const cross = rangeOption?.crossWidth != null;
+    const radius = cross || ['thurible', 'umbrella', 'hieroglyphicGraveyard', 'cueBall', 'corruptedOstracon', 'memoryFragment',
       'meteoriteMagnetN', 'meteoriteMagnetS'].includes(object.type) ? size
       : object.rangeScale > 0 ? size?.max * object.rangeScale : null;
     if (radius > 0) {
@@ -472,6 +474,10 @@ function makeRoleObjectPins(replay, svg) {
       if (diameter != null) {
         range = makeRange('tac-replay-' + object.type + '-range');
         range.style.width = diameter + '%';
+        if (cross) {
+          range.classList.add('tac-item-cross');
+          range.insertAdjacentHTML('beforeend', tacCrossSvg(rangeOption, radius, 0));
+        }
       }
     }
     const catRanges = Object.entries(object.catFields ?? {}).filter(([, samples]) => samples.length)

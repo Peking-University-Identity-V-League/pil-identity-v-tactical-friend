@@ -943,6 +943,56 @@ test('the Entomologist follows recorded swarm positions until she dismounts', as
   expect(await xAt('6')).toBeCloseTo(moving);
 });
 
+test('Guard 26 demo shows bomb cross ranges and continuous magnet pulls', async ({ page }) => {
+  await tool(page, 'replay');
+  await page.locator('#tacReplayTryDemo').click();
+  await page.getByRole('dialog', { name: '内置回放文件' }).getByRole('button', { name: '示例09' }).click();
+  await expect(page.locator('#tacReplayPath')).toHaveValue('replay_reference/replay_09.json');
+  await expect(page.locator('#tacReplayTimeline')).toBeVisible();
+
+  const seek = time => page.locator('#tacReplayScrub').evaluate((input, value) => {
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+  }, time);
+  const timed = page.locator('.tac-replay-timeBomb:visible');
+  const remote = page.locator('.tac-replay-remoteControlledBomb:visible');
+  const timedCross = page.locator('.tac-replay-timeBomb-range:visible');
+  const remoteCross = page.locator('.tac-replay-remoteControlledBomb-range:visible');
+  await seek('48.5');
+  await expect(timed).toHaveCount(0);
+  await expect(timedCross).toHaveCount(0);
+  await seek('49');
+  await expect(timed).toHaveCount(1);
+  await expect(timedCross.locator('svg rect')).toHaveCount(2);
+  const hunter = page.locator('.tac-replay-player[title^="26号守卫"]');
+  const xAt = async time => {
+    await seek(time);
+    return hunter.evaluate(marker => parseFloat(marker.style.left));
+  };
+  const startX = await xAt('48.966');
+  const midX = await xAt('49.216');
+  const endX = await xAt('49.466');
+  expect(startX - endX).toBeGreaterThan(1);
+  expect(midX).toBeCloseTo((startX + endX) / 2, 1);
+  await seek('51');
+  await expect(timed).toHaveCount(0);
+  await expect(timedCross).toHaveCount(0);
+  await seek('103');
+  await expect(remote).toHaveCount(0);
+  await seek('103.3');
+  await expect(remote).toHaveCount(1);
+  await expect(remoteCross.locator('svg rect')).toHaveCount(2);
+  const basicWidth = await remoteCross.evaluate(range => parseFloat(range.style.width));
+  await seek('104');
+  await expect(remote).toHaveCount(0);
+  await expect(remoteCross).toHaveCount(0);
+  await seek('103.3');
+  await expect(remote).toHaveCount(1);
+  await seek('145.9');
+  await expect(remoteCross).toHaveCount(1);
+  expect(await remoteCross.evaluate(range => parseFloat(range.style.width))).toBeCloseTo(basicWidth * 13 / 10.5);
+});
+
 test('demo picker imports the chosen bundled reference replay', async ({ page }) => {
   const requests = [];
   page.on('request', request => {
@@ -961,7 +1011,7 @@ test('demo picker imports the chosen bundled reference replay', async ({ page })
   const cardDemo = page.locator('#tacReplayTryDemo');
   await cardDemo.click();
   await expect(demoDialog).toBeVisible();
-  await expect(options.getByRole('button')).toHaveText(Array.from({ length: 8 }, (_, i) => `示例0${i + 1}`));
+  await expect(options.getByRole('button')).toHaveText(Array.from({ length: 9 }, (_, i) => `示例0${i + 1}`));
   await demoDialog.getByRole('button', { name: '关闭' }).click();
   await expect(demoDialog).toBeHidden();
   await page.locator('#tacReplayHelp').click();
