@@ -1946,6 +1946,8 @@
   "ui.replay.import.requiredFiles": "3、文件夹内需要有以下文件：",
   "ui.replay.import.requiredTree": "├── game_info.txt\n  ├── total_info.txt\n  └── battle_frames_snapshot_**.txt",
   "ui.replay.import.noFile": "4、没有回放文件？",
+  "ui.replay.import.noFileQuestion": "没有回放文件？",
+  "ui.replay.import.demoTitle": "内置回放文件",
   "ui.replay.import.tryDemo": "点我体验",
   "ui.replay.import.demoOption": "示例{number}",
   "ui.replay.import.demoLoading": "正在导入示例{number}，请稍等……",

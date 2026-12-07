@@ -209,6 +209,10 @@ try {
                 </svg><span data-i18n="ui.replay.import.tutorial2"></span>
               </a>
             </div>
+            <p class="tac-replay-guide-try"><span data-i18n="ui.replay.import.noFileQuestion"></span>
+              <button type="button" class="tac-add-btn" id="tacReplayTryDemo" aria-haspopup="dialog"
+                aria-controls="tacReplayDemoDialog" data-i18n="ui.replay.import.tryDemo"></button>
+            </p>
           </div>
         </div>
       </details>
@@ -1784,11 +1788,19 @@ try {
         <p data-i18n="ui.replay.import.requiredFiles"></p>
         <p class="tac-replay-guide-files" data-i18n="ui.replay.import.requiredTree"></p>
         <p class="tac-replay-guide-try"><span data-i18n="ui.replay.import.noFile"></span>
-          <button type="button" class="tac-add-btn" id="tacReplayDemo" aria-controls="tacReplayDemos" aria-expanded="false" data-i18n="ui.replay.import.tryDemo"></button>
+          <button type="button" class="tac-add-btn" id="tacReplayDemo" aria-haspopup="dialog"
+            aria-controls="tacReplayDemoDialog" data-i18n="ui.replay.import.tryDemo"></button>
         </p>
-        <fieldset id="tacReplayDemos" class="tac-replay-demos" aria-labelledby="tacReplayDemo" hidden></fieldset>
-        <p id="tacReplayDemoStatus" role="status" hidden></p>
       </div>
+    </div>
+  </dialog>
+  <dialog id="tacReplayDemoDialog" class="tac-modal tac-replay-dialog tac-replay-demo-dialog" aria-labelledby="tacReplayDemoTitle">
+    <form method="dialog" class="tac-modal-head">
+      <span id="tacReplayDemoTitle" data-i18n="ui.replay.import.demoTitle"></span>
+      <button data-i18n-attributes='{"aria-label":"common.close"}'>×</button>
+    </form>
+    <div class="tac-modal-body">
+      <fieldset id="tacReplayDemos" class="tac-replay-demos" aria-labelledby="tacReplayDemoTitle"></fieldset>
     </div>
   </dialog>
   <dialog id="tacReplayTalentDialog" class="tac-modal tac-replay-dialog tac-replay-talent-dialog" role="dialog"

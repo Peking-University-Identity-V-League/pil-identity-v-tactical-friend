@@ -95,6 +95,7 @@ function syncImport() {
   $('Start').disabled = !!job;
   $('FolderButton').disabled = !!job;
   $('Demo').disabled = !!job;
+  $('TryDemo').disabled = !!job;
   $('Demos').disabled = !!job;
   const path = $('Path');
   path.disabled = !!job;
@@ -105,21 +106,13 @@ function syncImport() {
   $('Selection').textContent = pending?.files ? tr('import.selected', { folder: pending.folder, count: pending.files.length }) : '';
 }
 
-function setDemoStatus(text = '') {
-  const status = $('DemoStatus');
-  status.textContent = text;
-  status.hidden = !text;
-}
-
 async function runImport(readReplay, demo = null) {
   cancelImport();
   pause();
-  const help = $('HelpDialog');
-  const task = { cancelled: false, stop: null, demo, fromDialog: demo && help.open };
+  const task = { cancelled: false, stop: null };
   job = task;
   syncImport();
-  $('Status').textContent = tr('status.reading');
-  if (demo) setDemoStatus(tr('import.demoLoading', { number: demo.number }));
+  $('Status').textContent = demo ? tr('import.demoLoading', { number: demo.number }) : tr('status.reading');
   try {
     const result = await readReplay(task);
     if (job !== task) return;
@@ -127,8 +120,6 @@ async function runImport(readReplay, demo = null) {
     if (demo) {
       pending = { demo: demo.number, folder: demo.fileName };
       $('Path').value = demo.path;
-      setDemoStatus();
-      if (help.open) help.close();
     }
     $('Status').textContent = '';
     if (active && tacticView.classList.contains('active')) goToReplayMap();
@@ -137,8 +128,7 @@ async function runImport(readReplay, demo = null) {
       const message = demo ? tr('error.invalid', { file: demo.fileName })
         : tr('error.' + (error.code || 'invalid'), error.params || { file: '' });
       $('Status').textContent = message;
-      if (demo && help.open) setDemoStatus(message);
-      else if (active && tacticView.classList.contains('active')) showToast(message);
+      if (active && tacticView.classList.contains('active')) showToast(message);
     }
   } finally {
     if (job === task) {
@@ -187,7 +177,6 @@ function cancelImport() {
   job = null;
   task.cancelled = true;
   task.stop?.();
-  if (task.demo) setDemoStatus();
   $('Status').textContent = tr('status.cancelled');
   syncImport();
 }
@@ -1035,28 +1024,26 @@ export function bindReplay(onAdd) {
     });
   }
   const help = $('HelpDialog');
-  $('Help').addEventListener('click', () => {
-    if (!job?.demo) setDemoStatus();
-    help.showModal();
-  });
+  $('Help').addEventListener('click', () => help.showModal());
   help.addEventListener('click', event => { if (event.target === help) help.close(); });
-  help.addEventListener('close', () => {
-    if (!help.open && job?.fromDialog) cancelImport();
-  });
-  const demoToggle = $('Demo');
+  const demoDialog = $('DemoDialog');
+  const openDemoDialog = () => demoDialog.showModal();
+  $('Demo').addEventListener('click', openDemoDialog);
+  $('TryDemo').addEventListener('click', openDemoDialog);
+  demoDialog.addEventListener('click', event => { if (event.target === demoDialog) demoDialog.close(); });
   const demos = $('Demos');
   for (const number of demoNumbers) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'tac-add-btn';
     button.textContent = tr('import.demoOption', { number });
-    button.addEventListener('click', () => void importDemo(number));
+    button.addEventListener('click', () => {
+      demoDialog.close();
+      if (help.open) help.close();
+      void importDemo(number);
+    });
     demos.appendChild(button);
   }
-  demoToggle.addEventListener('click', () => {
-    demos.hidden = !demos.hidden;
-    demoToggle.setAttribute('aria-expanded', String(!demos.hidden));
-  });
   const input = $('Folder');
   const path = $('Path');
   const enteredPath = () => path.value.trim().replace(/^"|"$/g, '');

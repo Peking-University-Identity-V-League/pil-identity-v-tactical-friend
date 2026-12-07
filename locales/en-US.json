@@ -1946,6 +1946,8 @@
   "ui.replay.import.requiredFiles": "3. The folder must contain the following files:",
   "ui.replay.import.requiredTree": "├── game_info.txt\n  ├── total_info.txt\n  └── battle_frames_snapshot_**.txt",
   "ui.replay.import.noFile": "4. No replay file at hand?",
+  "ui.replay.import.noFileQuestion": "No replay file at hand?",
+  "ui.replay.import.demoTitle": "Built-in replays",
   "ui.replay.import.tryDemo": "Try a demo",
   "ui.replay.import.demoOption": "Demo {number}",
   "ui.replay.import.demoLoading": "Importing demo {number}. Please wait…",

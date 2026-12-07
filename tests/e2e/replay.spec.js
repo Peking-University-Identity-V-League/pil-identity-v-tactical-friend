@@ -956,21 +956,30 @@ test('demo picker imports the chosen bundled reference replay', async ({ page })
     await route.continue();
   });
   await tool(page, 'replay');
+  const demoDialog = page.getByRole('dialog', { name: '内置回放文件' });
+  const options = demoDialog.locator('#tacReplayDemos');
+  const cardDemo = page.locator('#tacReplayTryDemo');
+  await cardDemo.click();
+  await expect(demoDialog).toBeVisible();
+  await expect(options.getByRole('button')).toHaveText(Array.from({ length: 8 }, (_, i) => `示例0${i + 1}`));
+  await demoDialog.getByRole('button', { name: '关闭' }).click();
+  await expect(demoDialog).toBeHidden();
   await page.locator('#tacReplayHelp').click();
   const dialog = page.getByRole('dialog', { name: '导入须知' });
   const demo = dialog.getByRole('button', { name: '点我体验' });
-  const options = dialog.locator('#tacReplayDemos');
   await expect(options).toBeHidden();
   await demo.click();
-  await expect(demo).toHaveAttribute('aria-expanded', 'true');
-  await expect(options.getByRole('button')).toHaveText(Array.from({ length: 8 }, (_, i) => `示例0${i + 1}`));
+  await expect(demoDialog).toBeVisible();
   expect(requests).toEqual([]);
   const demo04 = options.getByRole('button', { name: '示例04' });
   await demo04.click();
   try {
-    await expect(dialog.getByRole('status')).toHaveText('正在导入示例04，请稍等……');
-    await expect(dialog.getByRole('status')).toBeVisible();
-    await expect(demo04).toBeDisabled();
+    await expect(demoDialog).toBeHidden();
+    await expect(dialog).toBeHidden();
+    const cardStatus = page.locator('#tacReplayStatus');
+    await expect(cardStatus).toHaveText('正在导入示例04，请稍等……');
+    await expect(cardStatus).toBeVisible();
+    await expect(cardDemo).toBeDisabled();
   } finally {
     finishDownload();
   }

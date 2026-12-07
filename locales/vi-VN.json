@@ -1947,6 +1947,8 @@
   "ui.replay.import.requiredFiles": "3. Thư mục cần chứa các tệp sau:",
   "ui.replay.import.requiredTree": "├── game_info.txt\n  ├── total_info.txt\n  └── battle_frames_snapshot_**.txt",
   "ui.replay.import.noFile": "4. Chưa có tệp phát lại?",
+  "ui.replay.import.noFileQuestion": "Chưa có tệp phát lại?",
+  "ui.replay.import.demoTitle": "Tệp phát lại có sẵn",
   "ui.replay.import.tryDemo": "Dùng thử ngay",
   "ui.replay.import.demoOption": "Mẫu {number}",
   "ui.replay.import.demoLoading": "Đang nhập mẫu {number}, vui lòng đợi…",
