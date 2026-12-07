@@ -388,7 +388,11 @@ test.describe('portrait phone', () => {
       await page.locator('#tacTopTools [data-tool="replay"]').tap();
       const replaySwitcher = await page.locator('#tacReplayToolbar').boundingBox();
       await page.locator('[data-tab="cipherAnalysis"]').tap();
-      await page.locator('[data-analysis-tool="deduce"]').tap();
+      const deduction = page.locator('[data-analysis-tool="deduce"]');
+      const target = await deduction.boundingBox();
+      expect(target.x + target.width).toBeLessThanOrEqual(width);
+      await page.touchscreen.tap(target.x + target.width / 2, target.y + target.height / 2);
+      await expect(deduction).toHaveAttribute('aria-pressed', 'true');
       const deduceMap = page.locator('#deduceMapToolbar');
       await expectOneLine(deduceMap, '.ded-progress, .map-view-actions, .ded-conclusion');
       expect((await deduceMap.boundingBox()).height).toBeLessThan(72);
@@ -441,6 +445,9 @@ test.describe('portrait phone', () => {
       await expect(regionSettings.locator('.tac-display-list')).toHaveCSS('margin-top', '8px');
       await expect(regionSettings.locator('#selCipherText')).toHaveText(await group.textContent());
       await expect(regionSettings.locator('#selRoleSize')).toHaveValue('50');
+      const roleSettings = regionSettings.locator('.tac-manage-entry:has(#selRoleSize)');
+      await expectOneLine(roleSettings, '.tac-head-toggle, .tac-manage-slider, .tac-manage-def');
+      expect((await roleSettings.boundingBox()).height).toBeLessThan(32);
       await expectOneLine(regionSettings, '.tac-display-snap > *');
       await page.locator('[data-tab="moreSites"]').tap();
       const category = page.locator('.more-sites-panel:visible').first();
@@ -448,6 +455,36 @@ test.describe('portrait phone', () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     });
   }
+
+  test('portrait: replay information keeps its tabs visible and scrolls both tables', async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 320, height: 844 });
+    await page.addInitScript(() => localStorage.setItem('identityV.locale', 'vi-VN'));
+    await page.goto('/');
+    await page.locator('.home-card').first().tap();
+    await page.locator('#tacTopTools [data-tool="replay"]').tap();
+    await page.locator('#tacReplayFolder').setInputFiles(await writeReplayFolder(testInfo, 'compact-replay', files()));
+    await page.locator('#tacReplayStart').tap();
+    await page.locator('#tacReplayToolbar [aria-controls="tacReplayInfoCard"]').tap();
+    const info = page.locator('#tacReplayInfoCard');
+    const nav = info.locator('#tacReplayPlayerNav');
+    await expectOneLine(nav, 'button');
+    const scrollbars = info.locator('.tac-replay-table-scroll + .horizontal-scrollbar');
+    const expectScroll = async (index) => {
+      const scrollbar = scrollbars.nth(index);
+      await expect(scrollbar).toBeVisible();
+      await scrollbar.fill(await scrollbar.getAttribute('max'));
+      expect(await info.locator('.tac-replay-table-scroll').nth(index).evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
+    };
+    for (const id of ['tacReplayPlayerOverview', 'tacReplayPlayerStats', 'tacReplayPlayerExtended']) {
+      await nav.locator(`[aria-controls="${id}"]`).tap();
+      await expect(info.locator('#' + id)).toBeVisible();
+      await expectScroll(0);
+    }
+    await expectScroll(1);
+    await expectOneLine(info.locator('.tac-manage-entry:has(#tacReplayRoleSize)'), '.tac-head-toggle, .tac-manage-slider, .tac-manage-def');
+    await expectOneLine(info.locator('.tac-manage-entry:has(#tacReplayItemSize)'), '.tac-head-toggle, .tac-manage-slider, .tac-manage-def');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  });
 
   test('portrait: all toolbars align left and the theme is centered with the footer buttons', async ({ page }) => {
     await page.goto('/');

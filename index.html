@@ -266,26 +266,28 @@ try {
         <div class="tac-replay-body">
           <details class="tac-replay-section" open>
             <summary id="tacReplayPlayersTitle" data-i18n="ui.replay.player.info"></summary>
-            <div class="side-toggle card-switcher tac-replay-player-nav" id="tacReplayPlayerNav" role="group" aria-labelledby="tacReplayPlayersTitle">
+            <div class="side-toggle card-switcher card-switcher-panel tac-replay-player-nav" id="tacReplayPlayerNav" role="group" aria-labelledby="tacReplayPlayersTitle">
               <button type="button" class="side-btn active" aria-pressed="true" aria-controls="tacReplayPlayerOverview" data-i18n="ui.replay.player.overview"></button>
               <button type="button" class="side-btn" aria-pressed="false" aria-controls="tacReplayPlayerStats" data-i18n="ui.replay.player.stats"></button>
               <button type="button" class="side-btn" aria-pressed="false" aria-controls="tacReplayPlayerExtended" data-i18n="ui.replay.player.extended"></button>
             </div>
-            <table class="tac-replay-player-table" id="tacReplayPlayerOverview" aria-labelledby="tacReplayPlayersTitle">
-              <tbody id="tacReplayPlayers"></tbody>
-            </table>
-            <table class="tac-replay-player-table tac-replay-stats-table" id="tacReplayPlayerStats" data-i18n-attributes='{"aria-label":"ui.replay.player.stats"}' hidden>
-              <tbody id="tacReplaySurvivorStats"></tbody>
-              <tbody id="tacReplayHunterStats"></tbody>
-            </table>
-            <table class="tac-replay-player-table tac-replay-stats-table" id="tacReplayPlayerExtended" data-i18n-attributes='{"aria-label":"ui.replay.player.extended"}' hidden>
-              <tbody id="tacReplaySurvivorExtended"></tbody>
-              <tbody id="tacReplayHunterExtended"></tbody>
-            </table>
+            <div class="tac-replay-table-scroll">
+              <table class="tac-replay-player-table" id="tacReplayPlayerOverview" aria-labelledby="tacReplayPlayersTitle">
+                <tbody id="tacReplayPlayers"></tbody>
+              </table>
+              <table class="tac-replay-player-table tac-replay-stats-table" id="tacReplayPlayerStats" data-i18n-attributes='{"aria-label":"ui.replay.player.stats"}' hidden>
+                <tbody id="tacReplaySurvivorStats"></tbody>
+                <tbody id="tacReplayHunterStats"></tbody>
+              </table>
+              <table class="tac-replay-player-table tac-replay-stats-table" id="tacReplayPlayerExtended" data-i18n-attributes='{"aria-label":"ui.replay.player.extended"}' hidden>
+                <tbody id="tacReplaySurvivorExtended"></tbody>
+                <tbody id="tacReplayHunterExtended"></tbody>
+              </table>
+            </div>
           </details>
           <details class="tac-replay-section" open>
             <summary id="tacReplayRescuesTitle" data-i18n="ui.replay.rescue.title"></summary>
-            <div class="tac-replay-rescue-scroll">
+            <div class="tac-replay-table-scroll">
               <table class="tac-replay-player-table tac-replay-stats-table tac-replay-rescue-table" aria-labelledby="tacReplayRescuesTitle">
                 <thead>
                   <tr>
@@ -308,28 +310,36 @@ try {
           </details>
           <details class="tac-replay-section" open>
             <summary id="tacReplayRoleSettingsTitle" data-i18n="ui.replay.settings.roles"></summary>
-            <div class="tac-replay-actions" role="group" aria-labelledby="tacReplayRoleSettingsTitle">
-              <div class="tac-manage-row tac-display-row">
-                <label class="tac-display-toggle"><input type="checkbox" id="tacReplayCircle"><span data-i18n="ui.replay.settings.circle"></span></label>
-                <label class="tac-manage-slider"><span data-i18n="application.common.icon.size"></span><input type="range" id="tacReplayRoleSize" min="3" max="12" step="0.5"></label>
-                <label class="tac-manage-def"><input type="checkbox" id="tacReplayRoleSizeDefault" checked><span data-i18n="common.default"></span></label>
+            <div class="tac-display-list tac-replay-settings" role="group" aria-labelledby="tacReplayRoleSettingsTitle">
+              <div class="tac-manage-entry">
+                <div class="tac-manage-head"><label class="tac-display-toggle tac-head-toggle"><input type="checkbox" id="tacReplayCircle"><span data-i18n="ui.replay.settings.circle"></span></label></div>
+                <div class="tac-manage-row tac-display-row">
+                  <span class="tac-display-mid"></span>
+                  <label class="tac-manage-slider"><span data-i18n="application.common.icon.size"></span><input type="range" id="tacReplayRoleSize" min="3" max="12" step="0.5"></label>
+                  <label class="tac-manage-def"><input type="checkbox" id="tacReplayRoleSizeDefault" checked><span data-i18n="common.default"></span></label>
+                </div>
               </div>
-              <div class="tac-manage-row tac-display-row">
-                <label class="tac-display-toggle"><input type="checkbox" id="tacReplayDirection" checked><span data-i18n="ui.replay.settings.direction"></span></label>
-                <label class="tac-display-toggle"><input type="checkbox" id="tacReplayTrail" checked><span data-i18n="ui.replay.settings.trail"></span></label>
-                <input type="range" id="tacReplayTrailSeconds" min="1" max="30" step="1" value="8"
-                  data-i18n-attributes='{"aria-label":"ui.replay.settings.trailLength"}'>
-                <output id="tacReplayTrailLength" for="tacReplayTrailSeconds"></output>
+              <div class="tac-manage-entry">
+                <div class="tac-manage-head"><label class="tac-display-toggle tac-head-toggle"><input type="checkbox" id="tacReplayDirection" checked><span data-i18n="ui.replay.settings.direction"></span></label></div>
+                <div class="tac-manage-row tac-display-row">
+                  <span class="tac-display-mid"><label class="tac-display-toggle"><input type="checkbox" id="tacReplayTrail" checked><span data-i18n="ui.replay.settings.trail"></span></label></span>
+                  <label class="tac-manage-slider"><input type="range" id="tacReplayTrailSeconds" min="1" max="30" step="1" value="8"
+                    data-i18n-attributes='{"aria-label":"ui.replay.settings.trailLength"}'></label>
+                  <output id="tacReplayTrailLength" for="tacReplayTrailSeconds"></output>
+                </div>
               </div>
             </div>
           </details>
           <details class="tac-replay-section" open>
             <summary id="tacReplayItemSettingsTitle" data-i18n="ui.replay.settings.items"></summary>
-            <div class="tac-replay-actions" role="group" aria-labelledby="tacReplayItemSettingsTitle">
-              <div class="tac-manage-row tac-display-row">
-                <label class="tac-display-toggle"><input type="checkbox" id="tacReplayItemCircle"><span data-i18n="ui.replay.settings.circle"></span></label>
-                <label class="tac-manage-slider"><span data-i18n="application.common.icon.size"></span><input type="range" id="tacReplayItemSize" min="1" max="12" step="0.5"></label>
-                <label class="tac-manage-def"><input type="checkbox" id="tacReplayItemSizeDefault" checked><span data-i18n="common.default"></span></label>
+            <div class="tac-display-list tac-replay-settings" role="group" aria-labelledby="tacReplayItemSettingsTitle">
+              <div class="tac-manage-entry">
+                <div class="tac-manage-head"><label class="tac-display-toggle tac-head-toggle"><input type="checkbox" id="tacReplayItemCircle"><span data-i18n="ui.replay.settings.circle"></span></label></div>
+                <div class="tac-manage-row tac-display-row">
+                  <span class="tac-display-mid"></span>
+                  <label class="tac-manage-slider"><span data-i18n="application.common.icon.size"></span><input type="range" id="tacReplayItemSize" min="1" max="12" step="0.5"></label>
+                  <label class="tac-manage-def"><input type="checkbox" id="tacReplayItemSizeDefault" checked><span data-i18n="common.default"></span></label>
+                </div>
               </div>
             </div>
           </details>

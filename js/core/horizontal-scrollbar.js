@@ -1,5 +1,14 @@
 const portraitLayout = globalThis.window?.matchMedia?.('(orientation: portrait) and (max-width: 768px)');
 
+export function bindSettingsRowScrollbars(container, label) {
+  for (const row of container.querySelectorAll('.tac-manage-entry:has(> .tac-display-row)')) {
+    const scrollbar = bindPortraitScrollbar(row, label);
+    if (!scrollbar) continue;
+    row.classList.add('tac-settings-scroller');
+    scrollbar.classList.add('tac-settings-scrollbar');
+  }
+}
+
 export function bindPortraitScrollbar(scroller, label) {
   if (!portraitLayout) return null;
 

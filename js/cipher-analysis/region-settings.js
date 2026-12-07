@@ -1,5 +1,5 @@
 import { TAC_LS_KEY, saveRegionSel } from '../core/persist.js';
-import { bindPortraitScrollbar } from '../core/horizontal-scrollbar.js';
+import { bindSettingsRowScrollbars } from '../core/horizontal-scrollbar.js';
 import { translate } from '../core/i18n.js';
 import { drawCanvas, switchCipher } from './region.js';
 
@@ -97,10 +97,5 @@ export function bindSelDisplay() {
   }
   byId('selCipherPrev').addEventListener('click', () => switchCipher(-1));
   byId('selCipherNext').addEventListener('click', () => switchCipher(1));
-  for (const row of document.querySelectorAll('#regionSettingsCard .tac-manage-entry:has(.tac-display-row)')) {
-    const scrollbar = bindPortraitScrollbar(row, translate('ui.tac.settings.horizontalScroll'));
-    if (!scrollbar) continue;
-    row.classList.add('tac-settings-scroller');
-    scrollbar.classList.add('tac-settings-scrollbar');
-  }
+  bindSettingsRowScrollbars(byId('regionSettingsCard'), translate('ui.tac.settings.horizontalScroll'));
 }
