@@ -1,5 +1,5 @@
 import { test, expect, tab, switchMap, read } from './helpers.js';
-import { estimateSpawnDistributions, SPAWN_MODEL_PRESETS, weightSpawnCandidates } from '../../js/cipher-analysis/spawn-model.js';
+import { estimateSpawnDistributions, matchSpawnHistory, SPAWN_MODEL_PRESETS, weightSpawnCandidates } from '../../js/cipher-analysis/spawn-model.js';
 import { SPAWN_DISTANCE_BY_MAP } from '../../js/data/spawn-samples.js';
 
 test('spawn estimates use height as part of the nearest-player distance', () => {
@@ -33,6 +33,9 @@ test('spawn estimates distinguish survivor spacing at equal hunter distance', ()
   const strict = estimateSpawnDistributions(pools, 1, SPAWN_MODEL_PRESETS.spacing.strict);
   expect(relaxed[2][1].probability).toBeLessThan(probabilities[2][1].probability);
   expect(strict[2][1].probability).toBeGreaterThan(probabilities[2][1].probability);
+  const recorded = pools.map(([p], slot) => [String(slot), p.x, p.y, p.height]);
+  const withJoint = estimateSpawnDistributions(pools, 1, undefined, undefined, [{ points: recorded, weight: 1 }]);
+  expect(withJoint[2][0].probability).toBeGreaterThan(probabilities[2][0].probability);
   expect(estimateSpawnDistributions(pools, 1)).toEqual(probabilities);
   for (const distribution of probabilities) {
     expect(distribution.reduce((sum, p) => sum + p.probability, 0)).toBeCloseTo(1);
@@ -52,6 +55,25 @@ test('larger map distance profiles tolerate wider births with the same nearest o
   const church = estimateSpawnDistributions(pools, 1, undefined, SPAWN_DISTANCE_BY_MAP[2]);
   const park = estimateSpawnDistributions(pools, 1, undefined, SPAWN_DISTANCE_BY_MAP[4]);
   expect(park[4][1].probability).toBeGreaterThan(church[4][1].probability);
+});
+
+test('spawn history prefers matching lineups and conditions on fixed points by zone', () => {
+  const full = { hunter: ['H', 50, 50, 0], survivors: [
+    ['B', 10, 10, 0], ['A', 20, 20, 0], ['C', 30, 30, 0], ['D', 40, 40, 0],
+  ] };
+  const partial = { hunter: ['X', 50, 50, 0], survivors: [
+    ['A', 10, 20, 0], ['B', 30, 10, 0], ['C', 30, 30, 0], ['E', 40, 40, 0],
+  ] };
+  const zones = ['H', 'A', 'B', 'C', 'D'];
+  const matched = matchSpawnHistory([full, partial], zones, new Map(), 1);
+  expect(matched.samples[1][0]).toEqual([20, 20, 0, 3]);
+  expect(matched.samples[1][1][3]).toBeLessThan(1.4);
+  expect(matched.joint).toHaveLength(1);
+  expect(matched.joint[0].points[2]).toEqual(full.survivors[0]);
+  const fixed = new Map([[2, { x: 35, y: 10 }]]);
+  const different = matchSpawnHistory([full, partial], zones, fixed, 1);
+  expect(different.samples[1][0][3]).toBeLessThan(matched.samples[1][0][3]);
+  expect(different.samples[1][1][3]).toBeGreaterThan(1);
 });
 
 test('spawn grid excludes the exit corridor beyond the hospital gate', async ({ page }) => {
