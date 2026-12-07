@@ -161,6 +161,14 @@ test('zone selection estimates unpinned players and supports up to three fixed p
   await point(361, 100);
   await expect(fixed).toHaveCount(3);
   const captureMap = () => map.evaluate(node => node.toDataURL());
+  const heatModes = page.locator('#regionSpawnHeatModes');
+  const hotspots = heatModes.getByRole('button', { name: '高概率区' });
+  const fullHeat = heatModes.getByRole('button', { name: '完整分布' });
+  await expect(hotspots).toHaveAttribute('aria-pressed', 'true');
+  const hotspotMap = await captureMap();
+  await fullHeat.click();
+  expect(await captureMap()).not.toBe(hotspotMap);
+  await expect(fixed).toHaveCount(3);
   const withFixed = await captureMap();
   const advanced = page.locator('#regionSpawnAdvancedBody');
   const advancedToggle = page.locator('#regionSpawnAdvancedToggle');
@@ -254,7 +262,7 @@ test('spawn heatmap clips walls and distinguishes high and low probability', asy
     const gridW = 30, gridH = 12;
     const walkable = new Uint8Array(gridW * gridH).fill(1);
     walkable[6 * gridW + 6] = 0;
-    const canvas = renderSpawnHeatmap({ grid: walkable, gridW, gridH, metersPerCell: 1 }, [{
+    const { canvas } = renderSpawnHeatmap({ grid: walkable, gridW, gridH, metersPerCell: 1 }, [{
       points: [{ x: 5.5, y: 6.5, probability: 0.8 }, { x: 20.5, y: 6.5, probability: 0.2 }],
       color: '#50b8ff',
       zone: { x: 0, y: 0, width: 1, height: 1 },
@@ -265,6 +273,34 @@ test('spawn heatmap clips walls and distinguishes high and low probability', asy
   expect(alpha[1]).toBe(0);
   expect(alpha[2]).toBeGreaterThan(0);
   expect(alpha[0]).toBeGreaterThan(alpha[2] * 3);
+});
+
+test('hotspot mode compares density against walkable area and leaves uniform zones clear', async ({ page }) => {
+  const modes = await page.evaluate(async () => {
+    const { renderSpawnHeatmap } = await import('/js/cipher-analysis/spawn-heatmap.js');
+    const grid = { grid: new Uint8Array(27).fill(1), gridW: 9, gridH: 3, metersPerCell: 1 };
+    grid.grid[9] = 0;
+    const render = (probabilities, mode) => {
+      const { canvas, hasHotspots } = renderSpawnHeatmap(grid, [{
+        points: probabilities.map((probability, i) => ({ x: 1.5 + 3 * i, y: 1.5, probability })),
+        color: '#50b8ff',
+        zone: { x: 0, y: 0, width: 1, height: 1 },
+      }], mode);
+      const ctx = canvas.getContext('2d');
+      return { hasHotspots, alphas: [0, 1, 4, 7].map(x => ctx.getImageData(x, 1, 1, 1).data[3]) };
+    };
+    return {
+      flat: render([8 / 26, 9 / 26, 9 / 26], 'hotspots'),
+      hotspots: render([0.8, 0.1, 0.1], 'hotspots'),
+      full: render([0.8, 0.1, 0.1], 'full'),
+    };
+  });
+  expect(modes.flat).toEqual({ hasHotspots: false, alphas: [0, 0, 0, 0] });
+  expect(modes.hotspots.hasHotspots).toBe(true);
+  expect(modes.hotspots.alphas).toEqual([0, expect.any(Number), 0, 0]);
+  expect(modes.hotspots.alphas[1]).toBeGreaterThan(0);
+  expect(modes.full.alphas[2]).toBeGreaterThan(0);
+  expect(modes.full.alphas[3]).toBeGreaterThan(0);
 });
 
 test('cipher analysis keeps its selected tool, shares the cipher group and handles maps without deduction', async ({ page }) => {

@@ -1196,9 +1196,15 @@ try {
             <button type="button" class="tac-add-btn" id="regionSpawnCancel" hidden></button>
             <p class="region-spawn-status" id="regionSpawnStatus" role="status"></p>
           </div>
-          <div class="region-spawn-footer region-spawn-legend">
-            <button type="button" class="tac-add-btn" id="regionSpawnToggleHeat" aria-controls="mapCanvas" data-i18n="ui.cipherAnalysis.spawn.hideHeat"></button>
-            <p class="region-spawn-status" data-i18n="ui.cipherAnalysis.spawn.estimate"></p>
+          <div class="region-spawn-legend">
+            <div class="region-spawn-footer region-spawn-heat-controls">
+              <div class="side-toggle card-switcher" id="regionSpawnHeatModes" role="group" data-i18n-attributes='{"aria-label":"ui.cipherAnalysis.spawn.heatMode"}'>
+                <button type="button" class="side-btn active" value="hotspots" aria-pressed="true" aria-controls="mapCanvas" data-i18n="ui.cipherAnalysis.spawn.hotspots"></button>
+                <button type="button" class="side-btn" value="full" aria-pressed="false" aria-controls="mapCanvas" data-i18n="ui.cipherAnalysis.spawn.fullHeat"></button>
+              </div>
+              <button type="button" class="tac-add-btn" id="regionSpawnToggleHeat" aria-controls="mapCanvas" data-i18n="ui.cipherAnalysis.spawn.hideHeat"></button>
+            </div>
+            <p class="region-spawn-status" id="regionSpawnHeatLegend" role="status" data-i18n="ui.cipherAnalysis.spawn.hotspotsLegend"></p>
           </div>
           <div class="tac-carry-sep"></div>
           <div class="tac-detail">
