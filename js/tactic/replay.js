@@ -1,5 +1,6 @@
 import { formatTimelineTime } from '../core/anim.js';
 import { showToast, tacMapWrap, tacticView } from '../core/dom.js';
+import { bindPortraitScrollbar, bindSettingsRowScrollbars } from '../core/horizontal-scrollbar.js';
 import { translate } from '../core/i18n.js';
 import { tacBoard, tacDisplay, tacSave } from '../core/persist.js';
 import { S } from '../core/state.js';
@@ -1017,6 +1018,13 @@ function bindReplaySettings() {
 export function bindReplay(onAdd) {
   bindReplayTalentTree();
   bindReplaySettings();
+  const scrollLabel = translate('ui.tac.settings.horizontalScroll');
+  for (const table of $('InfoCard').querySelectorAll('.tac-replay-table-scroll')) {
+    bindPortraitScrollbar(table, scrollLabel);
+  }
+  for (const settings of $('InfoCard').querySelectorAll('.tac-replay-settings')) {
+    bindSettingsRowScrollbars(settings, scrollLabel);
+  }
   for (const button of $('PlayerNav').querySelectorAll('button')) {
     button.addEventListener('click', () => selectPlayerPanel(button));
   }

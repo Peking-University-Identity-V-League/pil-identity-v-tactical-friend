@@ -26,7 +26,7 @@ async function startApplication() {
   bindLandscapeLayout();
   initUpdatesUI();
   await import('./main.js');
-  for (const toolbar of document.querySelectorAll('#tacTopTools, #moreSitesTools')) {
+  for (const toolbar of document.querySelectorAll('#tacTopTools, #cipherAnalysisTools, #moreSitesTools')) {
     bindPortraitScrollbar(toolbar, translate('ui.toolbar.horizontalScroll'));
   }
 

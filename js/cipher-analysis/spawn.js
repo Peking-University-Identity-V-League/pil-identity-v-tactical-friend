@@ -3,14 +3,15 @@ import { translate } from '../core/i18n.js';
 import { loadSpawnGrid, spawnHeightsAt } from './spawn-grid.js';
 import { MAPS_DATA } from '../data/maps.js';
 import { mapsZonesRelative } from '../data/geo.js';
-import { SPAWN_SAMPLES } from '../data/spawn-samples.js';
-import { buildSpawnCandidates, estimateSpawnDistributions, weightSpawnCandidates } from './spawn-model.js';
+import { SPAWN_DISTANCE_BY_MAP, SPAWN_SAMPLES } from '../data/spawn-samples.js';
+import { buildSpawnCandidates, estimateSpawnDistributions, SPAWN_MODEL_PRESETS, weightSpawnCandidates } from './spawn-model.js';
 import { renderSpawnHeatmap } from './spawn-heatmap.js';
 
 const tr = (key, params) => translate('ui.cipherAnalysis.spawn.' + key, params);
 const byId = suffix => document.getElementById('regionSpawn' + suffix);
 const colors = ['#ff6478', '#50b8ff', '#4ee59e', '#ffd658', '#c795ff'];
 const cancel = byId('Cancel'), clear = byId('Clear'), toggleHeat = byId('ToggleHeat');
+const heatModes = byId('HeatModes'), heatLegend = byId('HeatLegend');
 const players = byId('Players'), status = byId('Status');
 const maxFixed = 3;
 const candidateCache = new Map();
@@ -22,6 +23,8 @@ let mapId = -1, grid = null, gridState = '', picking = null;
 let result = null, lastKey = '', redraw;
 let heatmap;
 let heatVisible = true;
+let heatMode = 'hotspots';
+const modelSettings = { samples: 'default', spacing: 'default' };
 
 const slotName = slot => slot === 0 ? translate('common.hunter') : tr('survivor', { number: slot });
 
@@ -36,6 +39,7 @@ function makeButton(label, activate) {
 
 export function bindSpawnControls(draw) {
   redraw = draw;
+  bindModelSettings();
   colors.forEach((color, slot) => {
     const row = players.insertRow();
     const player = document.createElement('span');
@@ -64,6 +68,22 @@ export function bindSpawnControls(draw) {
     rows.push({ row, zone, point, pick, remove });
   });
   cancel.addEventListener('click', endSpawnPicking);
+  heatModes.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button || (button.value === heatMode && heatVisible)) return;
+    if (button.value !== heatMode) {
+      heatMode = button.value;
+      heatmap = null;
+    }
+    heatVisible = true;
+    toggleHeat.textContent = tr('hideHeat');
+    for (const candidate of heatModes.querySelectorAll('button')) {
+      const active = candidate === button;
+      candidate.classList.toggle('active', active);
+      candidate.setAttribute('aria-pressed', String(active));
+    }
+    redraw();
+  });
   toggleHeat.addEventListener('click', () => {
     heatVisible = !heatVisible;
     toggleHeat.textContent = tr(heatVisible ? 'hideHeat' : 'showHeat');
@@ -77,6 +97,38 @@ export function bindSpawnControls(draw) {
   });
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape') endSpawnPicking();
+  });
+}
+
+function bindModelSettings() {
+  const toggle = byId('AdvancedToggle'), body = byId('AdvancedBody');
+  const buttons = [...body.querySelectorAll('[data-spawn-setting]')];
+  const reset = byId('AdvancedReset');
+  const update = () => {
+    for (const button of buttons) {
+      const selected = modelSettings[button.dataset.spawnSetting] === button.value;
+      button.classList.toggle('active', selected);
+      button.setAttribute('aria-pressed', String(selected));
+    }
+    reset.disabled = Object.values(modelSettings).every(value => value === 'default');
+    refreshSpawn();
+    redraw();
+  };
+  toggle.addEventListener('click', () => {
+    body.hidden = !body.hidden;
+    toggle.setAttribute('aria-expanded', String(!body.hidden));
+  });
+  for (const button of buttons) {
+    button.addEventListener('click', () => {
+      const setting = button.dataset.spawnSetting;
+      if (modelSettings[setting] === button.value) return;
+      modelSettings[setting] = button.value;
+      update();
+    });
+  }
+  reset.addEventListener('click', () => {
+    modelSettings.samples = modelSettings.spacing = 'default';
+    update();
   });
 }
 
@@ -124,11 +176,11 @@ function samplesFor(slot, zone) {
   return SPAWN_SAMPLES[mapId]?.[slot === 0 ? 0 : 1]?.[zoneId] ?? [];
 }
 
-function candidatesFor(slot, zone) {
+function candidatesFor(slot, zone, sampleInfluence) {
   const camp = slot === 0 ? 0 : 1;
-  const key = [mapId, camp, zone].join(':');
+  const key = [mapId, camp, zone, sampleInfluence].join(':');
   if (!candidateCache.has(key)) {
-    candidateCache.set(key, buildSpawnCandidates(mapsZonesRelative[mapId][zone], grid, samplesFor(slot, zone)));
+    candidateCache.set(key, buildSpawnCandidates(mapsZonesRelative[mapId][zone], grid, samplesFor(slot, zone), sampleInfluence));
   }
   return candidateCache.get(key);
 }
@@ -153,20 +205,23 @@ export function refreshSpawn() {
     });
   }
   const missing = zonesBySlot.slice(1).filter(zone => zone < 0).length;
-  const key = JSON.stringify([mapId, zonesBySlot, [...fixed]]);
+  const key = JSON.stringify([mapId, zonesBySlot, [...fixed], modelSettings]);
   if (!grid || zonesBySlot.includes(-1)) {
     result = null;
     heatmap = null;
     lastKey = '';
   } else if (key !== lastKey) {
+    const sampleInfluence = SPAWN_MODEL_PRESETS.samples[modelSettings.samples];
     const pools = zonesBySlot.map((zone, slot) => {
       const point = fixed.get(slot);
-      if (!point) return candidatesFor(slot, zone);
+      if (!point) return candidatesFor(slot, zone, sampleInfluence);
       const { x, y } = point;
       const elevations = spawnHeightsAt(grid, x, y).map(height => ({ x, y, height, area: 1 }));
-      return weightSpawnCandidates(elevations, samplesFor(slot, zone), grid.metersPerCell);
+      return weightSpawnCandidates(elevations, samplesFor(slot, zone), grid.metersPerCell, sampleInfluence);
     });
-    result = estimateSpawnDistributions(pools, grid.metersPerCell);
+    result = estimateSpawnDistributions(
+      pools, grid.metersPerCell, SPAWN_MODEL_PRESETS.spacing[modelSettings.spacing], SPAWN_DISTANCE_BY_MAP[mapId],
+    );
     heatmap = null;
     lastKey = key;
   }
@@ -220,13 +275,20 @@ export function trySpawnPick(zone, rx, ry, assign) {
 }
 
 export function drawSpawnHeat(ctx, w, h) {
-  if (!heatVisible || !grid || !result) return;
-  heatmap ??= renderSpawnHeatmap(grid, result.flatMap((points, slot) =>
-    fixed.has(slot) ? [] :
-      [{ points, color: colors[slot], zone: mapsZonesRelative[mapId][zonesBySlot[slot]] }]));
+  heatLegend.hidden = !heatVisible;
+  if (!heatVisible) return;
+  if (grid && result) {
+    heatmap ??= renderSpawnHeatmap(grid, result.flatMap((points, slot) =>
+      fixed.has(slot) ? [] :
+        [{ points, color: colors[slot], zone: mapsZonesRelative[mapId][zonesBySlot[slot]] }]), heatMode);
+  }
+  const message = tr(heatMode === 'full' ? 'estimate'
+    : heatmap && !heatmap.hasHotspots ? 'noHotspots' : 'hotspotsLegend');
+  if (heatLegend.textContent !== message) heatLegend.textContent = message;
+  if (!heatmap) return;
   ctx.save();
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(heatmap, 0, 0, w, h);
+  ctx.drawImage(heatmap.canvas, 0, 0, w, h);
   ctx.restore();
 }
 

@@ -1,5 +1,6 @@
 import { test, expect, tab, switchMap, read } from './helpers.js';
-import { estimateSpawnDistributions } from '../../js/cipher-analysis/spawn-model.js';
+import { estimateSpawnDistributions, SPAWN_MODEL_PRESETS, weightSpawnCandidates } from '../../js/cipher-analysis/spawn-model.js';
+import { SPAWN_DISTANCE_BY_MAP } from '../../js/data/spawn-samples.js';
 
 test('spawn estimates use height as part of the nearest-player distance', () => {
   const candidate = (x, height = 0) => [{ x, y: 0, height, weight: 1 }];
@@ -7,6 +8,50 @@ test('spawn estimates use height as part of the nearest-player distance', () => 
   expect(estimateSpawnDistributions(flat, 1)).toBeNull();
   const elevated = [flat[0], candidate(38, 18), ...flat.slice(2)];
   expect(estimateSpawnDistributions(elevated, 1)[1][0].probability).toBe(1);
+});
+
+test('sparse replay observations only weakly shift the walkable-area prior', () => {
+  const points = [{ x: 0, y: 0, height: 0, area: 1 }, { x: 20, y: 0, height: 0, area: 1 }];
+  expect(weightSpawnCandidates(points, [], 1).map(p => p.weight)).toEqual([0.5, 0.5]);
+  const [near, far] = weightSpawnCandidates(points, [[0, 0, 0]], 1);
+  expect(near.weight).toBeGreaterThan(far.weight);
+  expect(near.weight).toBeLessThan(0.52);
+  expect(weightSpawnCandidates(points, [[0, 0, 0]], 1, SPAWN_MODEL_PRESETS.samples.off).map(p => p.weight)).toEqual([0.5, 0.5]);
+  expect(weightSpawnCandidates(points, [[0, 0, 0]], 1, SPAWN_MODEL_PRESETS.samples.strong)[0].weight).toBeGreaterThan(near.weight);
+});
+
+test('spawn estimates distinguish survivor spacing at equal hunter distance', () => {
+  const point = (x, y, weight = 1) => ({ x, y, height: 0, weight });
+  const pools = [
+    [point(0, 0)], [point(44, 0)],
+    [point(44, 4, 0.5), point(4, 44, 0.5)],
+    [point(44, 45)], [point(68, 30)],
+  ];
+  const probabilities = estimateSpawnDistributions(pools, 1);
+  expect(probabilities[2][1].probability).toBeGreaterThan(probabilities[2][0].probability);
+  const relaxed = estimateSpawnDistributions(pools, 1, SPAWN_MODEL_PRESETS.spacing.relaxed);
+  const strict = estimateSpawnDistributions(pools, 1, SPAWN_MODEL_PRESETS.spacing.strict);
+  expect(relaxed[2][1].probability).toBeLessThan(probabilities[2][1].probability);
+  expect(strict[2][1].probability).toBeGreaterThan(probabilities[2][1].probability);
+  expect(estimateSpawnDistributions(pools, 1)).toEqual(probabilities);
+  for (const distribution of probabilities) {
+    expect(distribution.reduce((sum, p) => sum + p.probability, 0)).toBeCloseTo(1);
+  }
+  // A single rare nearby candidate is still picked when every other point is far away.
+  pools[1] = [point(44, 0, 1e-12), point(80, 0, 1 - 1e-12)];
+  pools[2] = [point(65, 40)];
+  expect(estimateSpawnDistributions(pools, 1)[1].map(p => p.probability)).toEqual([1, 0]);
+});
+
+test('larger map distance profiles tolerate wider births with the same nearest opponent', () => {
+  const point = (x, y, weight = 1) => ({ x, y, height: 0, weight });
+  const pools = [
+    [point(0, 0)], [point(44, 0)], [point(66, 28)], [point(54, 65)],
+    [point(95, 47, 0.5), point(130, 55, 0.5)],
+  ];
+  const church = estimateSpawnDistributions(pools, 1, undefined, SPAWN_DISTANCE_BY_MAP[2]);
+  const park = estimateSpawnDistributions(pools, 1, undefined, SPAWN_DISTANCE_BY_MAP[4]);
+  expect(park[4][1].probability).toBeGreaterThan(church[4][1].probability);
 });
 
 test('spawn grid excludes the exit corridor beyond the hospital gate', async ({ page }) => {
@@ -116,7 +161,35 @@ test('zone selection estimates unpinned players and supports up to three fixed p
   await point(361, 100);
   await expect(fixed).toHaveCount(3);
   const captureMap = () => map.evaluate(node => node.toDataURL());
+  const heatModes = page.locator('#regionSpawnHeatModes');
+  const hotspots = heatModes.getByRole('button', { name: '高概率区' });
+  const fullHeat = heatModes.getByRole('button', { name: '完整分布' });
+  await expect(hotspots).toHaveAttribute('aria-pressed', 'true');
+  const hotspotMap = await captureMap();
+  await fullHeat.click();
+  expect(await captureMap()).not.toBe(hotspotMap);
+  await expect(fixed).toHaveCount(3);
   const withFixed = await captureMap();
+  const advanced = page.locator('#regionSpawnAdvancedBody');
+  const advancedToggle = page.locator('#regionSpawnAdvancedToggle');
+  await expect(advanced).toBeHidden();
+  await advancedToggle.click();
+  await expect(advancedToggle).toHaveAttribute('aria-expanded', 'true');
+  const sampleButtons = advanced.getByRole('group', { name: '回放样本影响' });
+  const spacingButtons = advanced.getByRole('group', { name: '求生者间距偏好' });
+  const resetModel = advanced.getByRole('button', { name: '恢复默认' });
+  await expect(resetModel).toBeDisabled();
+  await sampleButtons.getByRole('button', { name: '关闭' }).click();
+  await expect(sampleButtons.getByRole('button', { name: '关闭' })).toHaveAttribute('aria-pressed', 'true');
+  const noSamples = await captureMap();
+  expect(noSamples).not.toBe(withFixed);
+  await spacingButtons.getByRole('button', { name: '严格' }).click();
+  expect(await captureMap()).not.toBe(noSamples);
+  await expect(fixed).toHaveCount(3);
+  await resetModel.click();
+  await expect(advanced.getByRole('button', { name: '默认', exact: true, pressed: true })).toHaveCount(2);
+  expect(await captureMap()).toBe(withFixed);
+  await advancedToggle.click();
   const heatToggle = page.locator('#regionSpawnToggleHeat');
   await expect(heatToggle).toHaveText('隐藏出生概率分布');
   await heatToggle.click();
@@ -189,7 +262,7 @@ test('spawn heatmap clips walls and distinguishes high and low probability', asy
     const gridW = 30, gridH = 12;
     const walkable = new Uint8Array(gridW * gridH).fill(1);
     walkable[6 * gridW + 6] = 0;
-    const canvas = renderSpawnHeatmap({ grid: walkable, gridW, gridH, metersPerCell: 1 }, [{
+    const { canvas } = renderSpawnHeatmap({ grid: walkable, gridW, gridH, metersPerCell: 1 }, [{
       points: [{ x: 5.5, y: 6.5, probability: 0.8 }, { x: 20.5, y: 6.5, probability: 0.2 }],
       color: '#50b8ff',
       zone: { x: 0, y: 0, width: 1, height: 1 },
@@ -200,6 +273,34 @@ test('spawn heatmap clips walls and distinguishes high and low probability', asy
   expect(alpha[1]).toBe(0);
   expect(alpha[2]).toBeGreaterThan(0);
   expect(alpha[0]).toBeGreaterThan(alpha[2] * 3);
+});
+
+test('hotspot mode compares density against walkable area and leaves uniform zones clear', async ({ page }) => {
+  const modes = await page.evaluate(async () => {
+    const { renderSpawnHeatmap } = await import('/js/cipher-analysis/spawn-heatmap.js');
+    const grid = { grid: new Uint8Array(27).fill(1), gridW: 9, gridH: 3, metersPerCell: 1 };
+    grid.grid[9] = 0;
+    const render = (probabilities, mode) => {
+      const { canvas, hasHotspots } = renderSpawnHeatmap(grid, [{
+        points: probabilities.map((probability, i) => ({ x: 1.5 + 3 * i, y: 1.5, probability })),
+        color: '#50b8ff',
+        zone: { x: 0, y: 0, width: 1, height: 1 },
+      }], mode);
+      const ctx = canvas.getContext('2d');
+      return { hasHotspots, alphas: [0, 1, 4, 7].map(x => ctx.getImageData(x, 1, 1, 1).data[3]) };
+    };
+    return {
+      flat: render([8 / 26, 9 / 26, 9 / 26], 'hotspots'),
+      hotspots: render([0.8, 0.1, 0.1], 'hotspots'),
+      full: render([0.8, 0.1, 0.1], 'full'),
+    };
+  });
+  expect(modes.flat).toEqual({ hasHotspots: false, alphas: [0, 0, 0, 0] });
+  expect(modes.hotspots.hasHotspots).toBe(true);
+  expect(modes.hotspots.alphas).toEqual([0, expect.any(Number), 0, 0]);
+  expect(modes.hotspots.alphas[1]).toBeGreaterThan(0);
+  expect(modes.full.alphas[2]).toBeGreaterThan(0);
+  expect(modes.full.alphas[3]).toBeGreaterThan(0);
 });
 
 test('cipher analysis keeps its selected tool, shares the cipher group and handles maps without deduction', async ({ page }) => {
