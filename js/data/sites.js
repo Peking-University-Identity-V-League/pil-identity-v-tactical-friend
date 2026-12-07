@@ -190,6 +190,13 @@ export const MORE_SITE_CATEGORIES = [
         time: '2026-11-23',
       },
       {
+        id: 3,
+        recommend: true,
+        url: 'http://47.103.27.199:8888',
+        source: 'https://www.bilibili.com/video/BV1SsGK6YETS',
+        time: '2026-08-01',
+      },
+      {
         id: 4,
         url: 'https://gitee.com/not_clever_syl/id5-bp-helper',
         source: 'https://www.bilibili.com/video/BV16v4s6zEAQ',
@@ -546,6 +553,12 @@ export const MORE_SITE_CATEGORIES = [
         url: 'https://niuge-idv-draw.netlify.app',
         source: 'https://v.douyin.com/6U6R-bGW1Iw',
         time: '2026-11-09',
+      },
+      {
+        id: 3,
+        url: 'https://xhslink.cn/o/6oFEbsKyxXe',
+        source: 'https://xhslink.cn/o/6oFEbsKyxXe',
+        time: '2026-11-27',
       },
       {
         id: 5,
