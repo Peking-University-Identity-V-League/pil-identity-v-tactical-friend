@@ -91,7 +91,7 @@ test('spawn grid excludes the exit corridor beyond the hospital gate', async ({ 
   ]);
 });
 
-test('zone selection estimates unpinned players and supports up to three fixed points', async ({ page }) => {
+test('zone selection estimates unpinned players and keeps fixed points editable', async ({ page }) => {
   await tab(page, 'region');
   const map = page.locator('#mapCanvas');
   const point = async (x, y) => {
@@ -114,6 +114,18 @@ test('zone selection estimates unpinned players and supports up to three fixed p
   await point(385, 534);
   await pick(4).click();
   await expect(cancel).toHaveText('取消选择求生4');
+  const toast = page.locator('#toastMessage');
+  await point(385, 534);
+  await expect(toast).toHaveText('该区域已被监管者选择，求生者无法选择');
+  await expect(fixed).toHaveCount(0);
+  await expect(pick(4)).toHaveAttribute('aria-pressed', 'true');
+  await point(361, 100);
+  await expect(cancel).toHaveText('取消选择求生1');
+  await expect(pick(1)).toHaveAttribute('aria-pressed', 'true');
+  await expect(players.getByRole('row').nth(1).locator('.region-spawn-point')).toHaveText(/^36\d, (99|10[01])$/);
+  await expect(players.getByRole('row').nth(4).locator('.region-spawn-point')).toHaveText('未固定');
+  await players.getByRole('row').nth(1).getByRole('button', { name: '取消固定' }).click();
+  await pick(4).click();
   await point(181, 530);
   await expect(fixed).toHaveCount(1);
   const readMarkers = () => page.evaluate(async () => {
@@ -165,7 +177,9 @@ test('zone selection estimates unpinned players and supports up to three fixed p
   await expect(pick(4)).toHaveAttribute('aria-pressed', 'true');
   await point(170, 150);
   expect((await read(page)).survivors).toEqual([1, 0, 0, 1, 1, 0, 0, 0, 1]);
-  await expect(fixed.first()).toHaveText(/^17\d, 15\d$/);
+  await expect(fixed.first()).toHaveText(/^\d+, \d+$/);
+  const [fixedX, fixedY] = (await fixed.first().textContent()).split(', ').map(Number);
+  expect(Math.hypot(fixedX - 170, fixedY - 150)).toBeLessThan(2);
   await point(181, 530);
   expect((await read(page)).survivors).toEqual([0, 0, 1, 1, 1, 0, 0, 0, 1]);
   await expect(players.getByRole('button', { name: '求生者1' })).toHaveCount(0);
@@ -175,7 +189,8 @@ test('zone selection estimates unpinned players and supports up to three fixed p
   await pick(0).click();
   await expect(cancel).toHaveText('取消选择监管者');
   await point(361, 100);
-  await expect(status).toHaveText('请选择该玩家自己的区域或空闲区域');
+  await expect(toast).toHaveText('该区域已被求生者选择，监管者无法选择');
+  await expect(pick(0)).toHaveAttribute('aria-pressed', 'true');
   await point(385, 534);
   await expect(fixed).toHaveCount(2);
   await expect(clear).toBeVisible();
@@ -231,7 +246,7 @@ test('zone selection estimates unpinned players and supports up to three fixed p
   await page.locator('#selShowFixedSpawns').check();
   expect(await captureMap()).toBe(withFixed);
   await page.locator('#regionToolbar').getByRole('button', { name: '出生推算' }).click();
-  await expect(pick(2)).toBeDisabled();
+  await expect(pick(2)).toBeEnabled();
   await expect(pick(0)).toBeEnabled();
   await players.getByRole('row').first().getByRole('button', { name: '取消固定' }).click();
   await expect(fixed).toHaveCount(2);
@@ -248,6 +263,53 @@ test('zone selection estimates unpinned players and supports up to three fixed p
   await expect(clear).toBeHidden();
   await expect(players.getByText('未固定')).toHaveCount(5);
   await expect(players.getByText('未选区')).toHaveCount(5);
+});
+
+test('the map toolbar toggles direct fixed points for both camps and restores zone selection', async ({ page }) => {
+  await tab(page, 'region');
+  const toolbar = page.locator('#regionMapToolbar');
+  const mode = toolbar.locator('#regionSpawnMapMode');
+  const fixedMode = mode.getByRole('button', { name: '固定点', exact: true });
+  const zoneMode = mode.getByRole('button', { name: '区域', exact: true });
+  await expect(toolbar.locator('[data-map-3d]')).toHaveCount(0);
+  await expect(mode.getByRole('button')).toHaveText(['固定点', '区域']);
+  await expect(zoneMode).toHaveAttribute('aria-pressed', 'true');
+  const map = page.locator('#mapCanvas');
+  const tapPoint = async (x, y) => {
+    const { width, height } = await map.boundingBox();
+    await map.click({ position: { x: width * x / 750, y: height * y / 644 } });
+  };
+  const rows = page.locator('#regionSpawnPlayers tr');
+  const fixedAt = index => rows.nth(index).locator('.region-spawn-point');
+  await expect(rows.locator('[data-spawn-pick="0"]')).toBeEnabled();
+  await toolbar.locator('[data-side="-1"]').click();
+  await tapPoint(385, 534);
+  await toolbar.locator('[data-side="1"]').click();
+  await fixedMode.click();
+  await expect(fixedMode).toHaveAttribute('aria-pressed', 'true');
+  await tapPoint(361, 100);
+  await expect(fixedAt(1)).toHaveText(/^\d+, \d+$/);
+  await tapPoint(385, 534);
+  await expect(fixedAt(0)).toHaveText(/^\d+, \d+$/);
+  await expect(page.locator('#regionSpawnCancel')).toBeHidden();
+  await zoneMode.click();
+  await expect(zoneMode).toHaveAttribute('aria-pressed', 'true');
+  await tapPoint(352, 334);
+  await expect(fixedAt(2)).toHaveText('未固定');
+  await expect(rows.nth(2).locator('td').nth(1)).not.toHaveText('未选区');
+  await expect(fixedAt(0)).toHaveText(/^\d+, \d+$/);
+  await expect(fixedAt(1)).toHaveText(/^\d+, \d+$/);
+  await fixedMode.click();
+  for (const [x, y] of [[352, 334], [588, 565], [181, 530]]) await tapPoint(x, y);
+  await expect(rows.locator('.region-spawn-point').filter({ hasText: /^\d+, \d+$/ })).toHaveCount(5);
+  const legend = page.locator('#regionSpawnHeatLegend');
+  await expect(legend).toContainText('五名玩家的出生点均已固定');
+  const original = await fixedAt(1).textContent();
+  await tapPoint(360, 104);
+  await expect(fixedAt(1)).not.toHaveText(original);
+  await rows.nth(4).getByRole('button', { name: '取消固定' }).click();
+  await expect(fixedAt(4)).toHaveText('未固定');
+  await expect(legend).not.toContainText('五名玩家的出生点均已固定');
 });
 
 test('region panel toolbar groups blocking analysis and tips and ends point selection', async ({ page }) => {
@@ -323,6 +385,33 @@ test('hotspot mode compares density against walkable area and leaves uniform zon
   expect(modes.hotspots.alphas[1]).toBeGreaterThan(0);
   expect(modes.full.alphas[2]).toBeGreaterThan(0);
   expect(modes.full.alphas[3]).toBeGreaterThan(0);
+});
+
+test('pinned hunter hotspot view suppresses a uniform ring and retains a local peak', async ({ page }) => {
+  const results = await page.evaluate(async () => {
+    const { renderSpawnHeatmap } = await import('/js/cipher-analysis/spawn-heatmap.js');
+    const size = 25, center = { x: 12.5, y: 12.5 };
+    const grid = { grid: new Uint8Array(size ** 2).fill(1), gridW: size, gridH: size, metersPerCell: 3 };
+    const ring = [];
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const radius = Math.hypot(x - 12, y - 12);
+        if (radius >= 7 && radius < 9) ring.push({ x: x + 0.5, y: y + 0.5, probability: 1 });
+      }
+    }
+    const zone = { x: 0, y: 0, width: 1, height: 1 };
+    const render = (mode, hunter) => renderSpawnHeatmap(grid, [{ points: ring, color: '#50b8ff', zone }], mode, hunter);
+    const full = render('full', center).canvas.getContext('2d').getImageData(20, 12, 1, 1).data[3];
+    const uniform = render('hotspots', center).hasHotspots;
+    ring.find(p => p.x === 20.5 && p.y === 12.5).probability = 4;
+    const local = render('hotspots', center);
+    const ctx = local.canvas.getContext('2d');
+    return { full, uniform, peak: ctx.getImageData(20, 12, 1, 1).data[3], opposite: ctx.getImageData(4, 12, 1, 1).data[3] };
+  });
+  expect(results.uniform).toBe(false);
+  expect(results.full).toBeGreaterThan(0);
+  expect(results.peak).toBeGreaterThan(0);
+  expect(results.opposite).toBe(0);
 });
 
 test('cipher analysis keeps its selected tool, shares the cipher group and handles maps without deduction', async ({ page }) => {

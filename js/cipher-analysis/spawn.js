@@ -1,4 +1,5 @@
 import { S } from '../core/state.js';
+import { showToast } from '../core/dom.js';
 import { translate } from '../core/i18n.js';
 import { loadSpawnGrid, spawnHeightsAt } from './spawn-grid.js';
 import { MAPS_DATA } from '../data/maps.js';
@@ -12,8 +13,8 @@ const byId = suffix => document.getElementById('regionSpawn' + suffix);
 const colors = ['#ff6478', '#50b8ff', '#4ee59e', '#ffd658', '#c795ff'];
 const cancel = byId('Cancel'), clear = byId('Clear'), toggleHeat = byId('ToggleHeat');
 const heatModes = byId('HeatModes'), heatLegend = byId('HeatLegend');
+const mapMode = byId('MapMode');
 const players = byId('Players'), status = byId('Status');
-const maxFixed = 3;
 const candidateCache = new Map();
 const fixed = new Map();
 const rows = [];
@@ -24,6 +25,7 @@ let result = null, lastKey = '', redraw;
 let heatmap;
 let heatVisible = true;
 let heatMode = 'hotspots';
+let mapFixedMode = false;
 const modelSettings = { samples: 'default', spacing: 'default' };
 
 const slotName = slot => slot === 0 ? translate('common.hunter') : tr('survivor', { number: slot });
@@ -68,6 +70,12 @@ export function bindSpawnControls(draw) {
     rows.push({ row, zone, point, pick, remove });
   });
   cancel.addEventListener('click', endSpawnPicking);
+  mapMode.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button || (picking === null && button.getAttribute('aria-pressed') === 'true')) return;
+    setMapFixedMode(button.value === 'fixed');
+    refreshSpawn();
+  });
   heatModes.addEventListener('click', event => {
     const button = event.target.closest('button');
     if (!button || (button.value === heatMode && heatVisible)) return;
@@ -96,8 +104,22 @@ export function bindSpawnControls(draw) {
     redraw();
   });
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape') endSpawnPicking();
+    if (event.key !== 'Escape' || !mapMode.getClientRects().length) return;
+    if (mapFixedMode) {
+      setMapFixedMode(false);
+      refreshSpawn();
+    } else endSpawnPicking();
   });
+}
+
+function setMapFixedMode(active) {
+  mapFixedMode = active;
+  picking = null;
+  for (const button of mapMode.querySelectorAll('button')) {
+    const selected = button.value === (active ? 'fixed' : 'zone');
+    button.classList.toggle('active', selected);
+    button.setAttribute('aria-pressed', String(selected));
+  }
 }
 
 function bindModelSettings() {
@@ -149,7 +171,7 @@ export function setSpawnPanelActive(active) {
 export function resetSpawnSelection() {
   zonesBySlot = Array(5).fill(-1);
   fixed.clear();
-  picking = null;
+  setMapFixedMode(false);
   lastKey = '';
   result = null;
   heatmap = null;
@@ -233,7 +255,7 @@ export function refreshSpawn() {
     const selected = picking === slot;
     zone.textContent = MAPS_DATA[mapId].zones[zonesBySlot[slot]]?.name ?? tr('noZone');
     point.textContent = pinned ? `${Math.round(pinned.x)}, ${Math.round(pinned.y)}` : tr('unfixed');
-    pick.disabled = !panelActive || !grid || (fixed.size >= maxFixed && !pinned);
+    pick.disabled = !panelActive || !grid;
     pick.textContent = tr(pinned ? 'movePoint' : 'pickPoint');
     pick.setAttribute('aria-pressed', String(selected));
     remove.hidden = !pinned;
@@ -241,30 +263,36 @@ export function refreshSpawn() {
   });
   if (!panelActive) status.textContent = '';
   else if (!grid) status.textContent = tr(gridState);
-  else if (picking !== null) {
-    const instruction = tr('choosePoint', { player: slotName(picking) });
+  else if (picking !== null || mapFixedMode) {
+    const instruction = picking === null ? tr('mapFixHint') : tr('choosePoint', { player: slotName(picking) });
     status.textContent = !result && !zonesBySlot.includes(-1) ? instruction + ' · ' + tr('noLayout') : instruction;
   }
   else if (missing || zonesBySlot[0] < 0) status.textContent = tr('missing', { survivors: missing, hunter: Number(zonesBySlot[0] < 0) });
   else status.textContent = result ? '' : tr('noLayout');
-  if (panelActive && grid && picking === null && fixed.size >= maxFixed) {
-    status.textContent = [status.textContent, tr('fixedLimit')].filter(Boolean).join(' · ');
-  }
 }
 
 export function trySpawnPick(zone, rx, ry, assign) {
-  if (picking === null || !panelActive || !grid) return false;
-  const slot = picking;
-  const own = zonesBySlot[slot];
-  if (zone < 0 || (zone !== own && zonesBySlot.includes(zone))) {
-    status.textContent = tr('emptyZone');
+  if (!mapFixedMode && (picking === null || !panelActive)) return false;
+  const reject = key => {
+    if (panelActive) status.textContent = tr(key);
+    else showToast(tr(key));
+    return true;
+  };
+  if (!grid) return reject(gridState || 'loading');
+  if (zone < 0) return reject('emptyZone');
+  const occupant = zonesBySlot.indexOf(zone);
+  if (picking !== null && occupant >= 0 && (occupant === 0) !== (picking === 0)) {
+    const note = picking === 0 ? 'false1' : 'false2';
+    showToast(translate('ui.cipherAnalysis.region.nav.note.' + note));
     return true;
   }
+  const slot = occupant >= 0 ? occupant
+    : picking ?? (S.currentSide < 0 ? 0 : zonesBySlot.indexOf(-1, 1));
+  if (slot < 0) return reject('mapFixNoFreeSurvivor');
   const x = rx * grid.gridW, y = ry * grid.gridH;
-  if (!spawnHeightsAt(grid, x, y).length) {
-    status.textContent = tr('blocked');
-    return true;
-  }
+  if (!spawnHeightsAt(grid, x, y).length) return reject('blocked');
+  const own = zonesBySlot[slot];
+  if (picking !== null) picking = slot;
   fixed.set(slot, { zone, x, y });
   zonesBySlot[slot] = zone;
   assign(slot, zone, own);
@@ -274,13 +302,19 @@ export function trySpawnPick(zone, rx, ry, assign) {
 export function drawSpawnHeat(ctx, w, h) {
   heatLegend.hidden = !heatVisible;
   if (!heatVisible) return;
+  if (fixed.size === zonesBySlot.length) {
+    const message = tr('allFixed');
+    if (heatLegend.textContent !== message) heatLegend.textContent = message;
+    return;
+  }
+  const fixedHunter = fixed.get(0);
   if (grid && result) {
     heatmap ??= renderSpawnHeatmap(grid, result.flatMap((points, slot) =>
       fixed.has(slot) ? [] :
-        [{ points, color: colors[slot], zone: mapsZonesRelative[mapId][zonesBySlot[slot]] }]), heatMode);
+        [{ points, color: colors[slot], zone: mapsZonesRelative[mapId][zonesBySlot[slot]] }]), heatMode, fixedHunter);
   }
-  const message = tr(heatMode === 'full' ? 'estimate'
-    : heatmap && !heatmap.hasHotspots ? 'noHotspots' : 'hotspotsLegend');
+  const message = heatMode === 'full' ? [tr('estimate'), fixedHunter && tr('fixedHunterFullLegend')].filter(Boolean).join(' ')
+    : tr(heatmap && !heatmap.hasHotspots ? 'noHotspots' : fixedHunter ? 'fixedHunterHotspotsLegend' : 'hotspotsLegend');
   if (heatLegend.textContent !== message) heatLegend.textContent = message;
   if (!heatmap) return;
   ctx.save();

@@ -13,13 +13,13 @@ import { switchMap } from '../shell.js';
 import { renderTacCiphers, syncTacCipherCard, tacCipherIconFor, tacCipherPctOf, tacCipherSetProgress, tacLayer } from './board.js';
 import { replayMapProfiles, replayRoleIds as roleIds } from './replay-profiles.js';
 import { bindReplayTalentTree, closeReplayTalentTree, openReplayTalentTree } from './replay-talents.js';
-import { tacItemMetersToPercent } from './roles-items.js';
+import { tacCrossSvg, tacItemMetersToPercent } from './roles-items.js';
 import { tacUndoStack } from './selection.js';
 
 const $ = id => document.getElementById('tacReplay' + id);
 const tr = (key, params) => translate('ui.replay.' + key, params);
 const usable = xy => xy.every(v => Number.isFinite(v) && v >= 0 && v <= 1);
-const demoNumbers = Array.from({ length: 8 }, (_, index) => String(index + 1).padStart(2, '0'));
+const demoNumbers = Array.from({ length: 9 }, (_, index) => String(index + 1).padStart(2, '0'));
 
 let session = null;
 let job = null;
@@ -95,6 +95,7 @@ function syncImport() {
   $('Start').disabled = !!job;
   $('FolderButton').disabled = !!job;
   $('Demo').disabled = !!job;
+  $('TryDemo').disabled = !!job;
   $('Demos').disabled = !!job;
   const path = $('Path');
   path.disabled = !!job;
@@ -105,21 +106,13 @@ function syncImport() {
   $('Selection').textContent = pending?.files ? tr('import.selected', { folder: pending.folder, count: pending.files.length }) : '';
 }
 
-function setDemoStatus(text = '') {
-  const status = $('DemoStatus');
-  status.textContent = text;
-  status.hidden = !text;
-}
-
 async function runImport(readReplay, demo = null) {
   cancelImport();
   pause();
-  const help = $('HelpDialog');
-  const task = { cancelled: false, stop: null, demo, fromDialog: demo && help.open };
+  const task = { cancelled: false, stop: null };
   job = task;
   syncImport();
-  $('Status').textContent = tr('status.reading');
-  if (demo) setDemoStatus(tr('import.demoLoading', { number: demo.number }));
+  $('Status').textContent = demo ? tr('import.demoLoading', { number: demo.number }) : tr('status.reading');
   try {
     const result = await readReplay(task);
     if (job !== task) return;
@@ -127,8 +120,6 @@ async function runImport(readReplay, demo = null) {
     if (demo) {
       pending = { demo: demo.number, folder: demo.fileName };
       $('Path').value = demo.path;
-      setDemoStatus();
-      if (help.open) help.close();
     }
     $('Status').textContent = '';
     if (active && tacticView.classList.contains('active')) goToReplayMap();
@@ -137,8 +128,7 @@ async function runImport(readReplay, demo = null) {
       const message = demo ? tr('error.invalid', { file: demo.fileName })
         : tr('error.' + (error.code || 'invalid'), error.params || { file: '' });
       $('Status').textContent = message;
-      if (demo && help.open) setDemoStatus(message);
-      else if (active && tacticView.classList.contains('active')) showToast(message);
+      if (active && tacticView.classList.contains('active')) showToast(message);
     }
   } finally {
     if (job === task) {
@@ -187,7 +177,6 @@ function cancelImport() {
   job = null;
   task.cancelled = true;
   task.stop?.();
-  if (task.demo) setDemoStatus();
   $('Status').textContent = tr('status.cancelled');
   syncImport();
 }
@@ -474,8 +463,10 @@ function makeRoleObjectPins(replay, svg) {
     };
     if (width != null) styleRange(el);
     let range;
-    const size = item.ranges?.options?.[0]?.size_m;
-    const radius = ['thurible', 'umbrella', 'hieroglyphicGraveyard', 'cueBall', 'corruptedOstracon', 'memoryFragment',
+    const rangeOption = item.ranges?.options?.[object.rangeTier === 1 ? 1 : 0];
+    const size = rangeOption?.size_m;
+    const cross = rangeOption?.crossWidth != null;
+    const radius = cross || ['thurible', 'umbrella', 'hieroglyphicGraveyard', 'cueBall', 'corruptedOstracon', 'memoryFragment',
       'meteoriteMagnetN', 'meteoriteMagnetS'].includes(object.type) ? size
       : object.rangeScale > 0 ? size?.max * object.rangeScale : null;
     if (radius > 0) {
@@ -483,6 +474,10 @@ function makeRoleObjectPins(replay, svg) {
       if (diameter != null) {
         range = makeRange('tac-replay-' + object.type + '-range');
         range.style.width = diameter + '%';
+        if (cross) {
+          range.classList.add('tac-item-cross');
+          range.insertAdjacentHTML('beforeend', tacCrossSvg(rangeOption, radius, 0));
+        }
       }
     }
     const catRanges = Object.entries(object.catFields ?? {}).filter(([, samples]) => samples.length)
@@ -1035,28 +1030,26 @@ export function bindReplay(onAdd) {
     });
   }
   const help = $('HelpDialog');
-  $('Help').addEventListener('click', () => {
-    if (!job?.demo) setDemoStatus();
-    help.showModal();
-  });
+  $('Help').addEventListener('click', () => help.showModal());
   help.addEventListener('click', event => { if (event.target === help) help.close(); });
-  help.addEventListener('close', () => {
-    if (!help.open && job?.fromDialog) cancelImport();
-  });
-  const demoToggle = $('Demo');
+  const demoDialog = $('DemoDialog');
+  const openDemoDialog = () => demoDialog.showModal();
+  $('Demo').addEventListener('click', openDemoDialog);
+  $('TryDemo').addEventListener('click', openDemoDialog);
+  demoDialog.addEventListener('click', event => { if (event.target === demoDialog) demoDialog.close(); });
   const demos = $('Demos');
   for (const number of demoNumbers) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'tac-add-btn';
     button.textContent = tr('import.demoOption', { number });
-    button.addEventListener('click', () => void importDemo(number));
+    button.addEventListener('click', () => {
+      demoDialog.close();
+      if (help.open) help.close();
+      void importDemo(number);
+    });
     demos.appendChild(button);
   }
-  demoToggle.addEventListener('click', () => {
-    demos.hidden = !demos.hidden;
-    demoToggle.setAttribute('aria-expanded', String(!demos.hidden));
-  });
   const input = $('Folder');
   const path = $('Path');
   const enteredPath = () => path.value.trim().replace(/^"|"$/g, '');
