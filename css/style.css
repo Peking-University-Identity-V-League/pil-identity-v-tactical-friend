@@ -5273,7 +5273,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
 }
 
 /* The map switch remains available in each 2D module and on narrow screens. */
-.map-3d-button { white-space: nowrap; padding: 8px 12px; background: linear-gradient(135deg, #7a5c2e, #c9a063); }
+:is(.map-3d-button, .region-fixed-mode) { white-space: nowrap; padding: 8px 12px; background: linear-gradient(135deg, #7a5c2e, #c9a063); }
+.region-fixed-mode[aria-pressed="true"] { background: var(--active-grad); }
 .map-view-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 .map-view-actions .reset-btn { flex: 0 0 auto; }
 @media (max-width: 480px) {
