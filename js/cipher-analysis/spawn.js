@@ -3,8 +3,8 @@ import { translate } from '../core/i18n.js';
 import { loadSpawnGrid, spawnHeightsAt } from './spawn-grid.js';
 import { MAPS_DATA } from '../data/maps.js';
 import { mapsZonesRelative } from '../data/geo.js';
-import { SPAWN_DISTANCE_BY_MAP, SPAWN_SAMPLES } from '../data/spawn-samples.js';
-import { buildSpawnCandidates, estimateSpawnDistributions, SPAWN_MODEL_PRESETS, weightSpawnCandidates } from './spawn-model.js';
+import { SPAWN_DISTANCE_BY_MAP, SPAWN_REPLAYS } from '../data/spawn-samples.js';
+import { buildSpawnCandidates, estimateSpawnDistributions, matchSpawnHistory, SPAWN_MODEL_PRESETS, weightSpawnCandidates } from './spawn-model.js';
 import { renderSpawnHeatmap } from './spawn-heatmap.js';
 
 const tr = (key, params) => translate('ui.cipherAnalysis.spawn.' + key, params);
@@ -171,16 +171,10 @@ function reconcileZones() {
   }
 }
 
-function samplesFor(slot, zone) {
-  const zoneId = MAPS_DATA[mapId].zones[zone]?.game_id;
-  return SPAWN_SAMPLES[mapId]?.[slot === 0 ? 0 : 1]?.[zoneId] ?? [];
-}
-
-function candidatesFor(slot, zone, sampleInfluence) {
-  const camp = slot === 0 ? 0 : 1;
-  const key = [mapId, camp, zone, sampleInfluence].join(':');
+function candidatesFor(zone) {
+  const key = [mapId, zone].join(':');
   if (!candidateCache.has(key)) {
-    candidateCache.set(key, buildSpawnCandidates(mapsZonesRelative[mapId][zone], grid, samplesFor(slot, zone), sampleInfluence));
+    candidateCache.set(key, buildSpawnCandidates(mapsZonesRelative[mapId][zone], grid));
   }
   return candidateCache.get(key);
 }
@@ -212,15 +206,18 @@ export function refreshSpawn() {
     lastKey = '';
   } else if (key !== lastKey) {
     const sampleInfluence = SPAWN_MODEL_PRESETS.samples[modelSettings.samples];
+    const zoneIds = zonesBySlot.map(zone => String(MAPS_DATA[mapId].zones[zone].game_id));
+    const history = matchSpawnHistory(sampleInfluence ? SPAWN_REPLAYS[mapId] ?? [] : [], zoneIds, fixed, grid.metersPerCell);
     const pools = zonesBySlot.map((zone, slot) => {
       const point = fixed.get(slot);
-      if (!point) return candidatesFor(slot, zone, sampleInfluence);
+      if (!point) return weightSpawnCandidates(candidatesFor(zone), history.samples[slot], grid.metersPerCell, sampleInfluence);
       const { x, y } = point;
       const elevations = spawnHeightsAt(grid, x, y).map(height => ({ x, y, height, area: 1 }));
-      return weightSpawnCandidates(elevations, samplesFor(slot, zone), grid.metersPerCell, sampleInfluence);
+      return weightSpawnCandidates(elevations, history.samples[slot], grid.metersPerCell, sampleInfluence);
     });
     result = estimateSpawnDistributions(
       pools, grid.metersPerCell, SPAWN_MODEL_PRESETS.spacing[modelSettings.spacing], SPAWN_DISTANCE_BY_MAP[mapId],
+      history.joint, sampleInfluence,
     );
     heatmap = null;
     lastKey = key;

@@ -13,7 +13,7 @@ export const SPAWN_MODEL_PRESETS = {
   spacing: { relaxed: 25, default: 17, strict: 10 },
 };
 
-export function buildSpawnCandidates(zone, grid, samples, sampleInfluence) {
+export function buildSpawnCandidates(zone, grid) {
   const { grid: walkable, gridW, gridH, metersPerCell } = grid;
   const [left, top, right, bottom] = [
     zone.x * gridW, zone.y * gridH,
@@ -40,22 +40,23 @@ export function buildSpawnCandidates(zone, grid, samples, sampleInfluence) {
       }
     }
   }
-  return weightSpawnCandidates([...cells.values()].flat(), samples, metersPerCell, sampleInfluence);
+  return [...cells.values()].flat();
 }
 
 export function weightSpawnCandidates(points, samples, metersPerCell, sampleInfluence = SPAWN_MODEL_PRESETS.samples.default) {
   if (!sampleInfluence) samples = [];
   const candidates = points.map(point => ({
     ...point,
-    density: samples.reduce((sum, [sx, sy, height]) => {
+    density: samples.reduce((sum, [sx, sy, height, weight = 1]) => {
       const planar = ((sx - point.x) ** 2 + (sy - point.y) ** 2) * metersPerCell ** 2;
-      return sum + (planar < 144 ? Math.exp(-planar / 32 - ((height - point.height) ** 2) / 2) : 0);
+      return sum + (planar < 144 ? weight * Math.exp(-planar / 32 - ((height - point.height) ** 2) / 2) : 0);
     }, 0),
   }));
   const totalArea = candidates.reduce((sum, c) => sum + c.area, 0);
   const totalDensity = candidates.reduce((sum, c) => sum + c.area * c.density, 0);
   const meanDensity = totalDensity / totalArea;
-  const sampleStrength = sampleInfluence * samples.length / (samples.length + 16);
+  const support = samples.reduce((sum, sample) => sum + (sample[3] ?? 1), 0);
+  const sampleStrength = sampleInfluence * support / (support + 16);
   // Even a dense cluster of replays can only modestly increase a cell's prior.
   const weighted = candidates.map(({ x, y, height, area, density }) => ({
     x, y, height,
@@ -64,6 +65,36 @@ export function weightSpawnCandidates(points, samples, metersPerCell, sampleInfl
   const normalizer = weighted.reduce((sum, point) => sum + point.weight, 0);
   for (const point of weighted) point.weight /= normalizer;
   return weighted;
+}
+
+export function matchSpawnHistory(matches, zones, fixed, metersPerPixel) {
+  const samples = zones.map(() => []);
+  const joint = [];
+  for (const { hunter, survivors } of matches) {
+    const points = zones.map((zone, slot) => slot === 0
+      ? (hunter[0] === zone ? hunter : undefined)
+      : survivors.find(point => point[0] === zone));
+    const sharedSurvivors = points.slice(1).filter(Boolean).length;
+    const layoutWeight = (points[0] ? 1 : 0.15) * 0.32 ** (4 - sharedSurvivors);
+    let fixedWeight = 1;
+    for (const [slot, point] of fixed) {
+      const recorded = points[slot];
+      if (!recorded) {
+        fixedWeight *= 0.35;
+        continue;
+      }
+      const [, x, y] = recorded;
+      const planar = ((point.x - x) ** 2 + (point.y - y) ** 2) * metersPerPixel ** 2;
+      fixedWeight *= Math.exp(-planar / (2 * 8 ** 2));
+    }
+    const contextWeight = layoutWeight * fixedWeight;
+    points.forEach((point, slot) => {
+      // Retain the regional baseline when exact matches are scarce, and boost compatible replays.
+      if (point) samples[slot].push([...point.slice(1), 1.08 + 1.92 * contextWeight]);
+    });
+    if (points.every(Boolean) && fixedWeight >= 0.01) joint.push({ points, weight: fixedWeight });
+  }
+  return { samples, joint };
 }
 
 function radicalInverse(index, base) {
@@ -99,6 +130,7 @@ function distanceWeight(distance, min, max, falloff) {
 
 export function estimateSpawnDistributions(
   pools, metersPerPixel, spacingFalloff = SPAWN_MODEL_PRESETS.spacing.default, distanceProfile = SPAWN_DISTANCE_DEFAULT,
+  jointSamples = [], sampleInfluence = SPAWN_MODEL_PRESETS.samples.default,
 ) {
   if (pools.length !== 5 || pools.some(pool => !pool.length)) return null;
   const [survivorMin, survivorMax, hunterFar] = distanceProfile;
@@ -162,6 +194,20 @@ export function estimateSpawnDistributions(
         for (let b = a + 1; b < positions.length; b++) {
           layoutWeight *= distanceWeight(distance(positions[a], positions[b], metersPerPixel), survivorMin, survivorMax, spacingFalloff);
         }
+      }
+      if (jointSamples.length && sampleInfluence) {
+        let support = 0;
+        for (const { points, weight } of jointSamples) {
+          let error = 0;
+          for (const [slot, [, x, y, height]] of points.entries()) {
+            const p = slot === 0 ? hunter : positions[slot - 1];
+            const planar = ((p.x - x) ** 2 + (p.y - y) ** 2) * metersPerPixel ** 2;
+            error += planar / (2 * 8 ** 2) + ((p.height ?? 0) - height) ** 2 / (2 * 1.5 ** 2);
+          }
+          support += weight * Math.exp(-error);
+        }
+        // Award a bounded bonus only for proximity to one coherent recorded layout.
+        layoutWeight *= 1 + sampleInfluence * Math.min(1, support);
       }
       const mass = proposalMass * layoutWeight / trialCount;
       total += mass;
