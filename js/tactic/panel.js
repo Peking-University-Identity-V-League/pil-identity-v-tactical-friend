@@ -209,7 +209,10 @@ export function initializeAnalysisCards() {
 }
 
 function bindSettingsScrollbars() {
-  const rows = document.querySelectorAll(':is(#tacCipherCard, #tacCarryCard, #tacDisplayCard) .tac-manage-entry');
+  // 兼容旧内核：不用 :is()（Chrome < 88 的 querySelectorAll 会抛 SyntaxError），
+  // 改为等价的逗号分隔选择器。
+  const rows = document.querySelectorAll(
+    '#tacCipherCard .tac-manage-entry, #tacCarryCard .tac-manage-entry, #tacDisplayCard .tac-manage-entry');
   for (const row of rows) {
     if (!row.querySelector('.tac-display-row')) continue;
     const scrollbar = bindPortraitScrollbar(row, translate('ui.tac.settings.horizontalScroll'));
