@@ -2654,7 +2654,13 @@ html[lang="vi-VN"] .coord-pair .coord-value {
 .region-spawn-setting .side-btn { letter-spacing: 0; overflow-wrap: anywhere; }
 @media (orientation: portrait) and (max-width: 768px) {
   .region-spawn-setting { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
-  .region-spawn-setting .side-btn { font-size: 11px; padding-block: 5px; }
+  #regionSpawnCard .card-switcher { padding: 2px; }
+  #regionSpawnCard .card-switcher .side-btn {
+    min-height: 24px;
+    padding: 2px 4px;
+    font-size: 10px;
+    line-height: 1.15;
+  }
 }
 .region-spawn-status { flex: 1; margin: 0; font-size: 12px; color: var(--text-secondary); }
 .region-spawn-status:empty { display: none; }
@@ -5273,8 +5279,15 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
 }
 
 /* The map switch remains available in each 2D module and on narrow screens. */
-:is(.map-3d-button, .region-fixed-mode) { white-space: nowrap; padding: 8px 12px; background: linear-gradient(135deg, #7a5c2e, #c9a063); }
-.region-fixed-mode[aria-pressed="true"] { background: var(--active-grad); }
+.map-3d-button { white-space: nowrap; padding: 8px 12px; background: linear-gradient(135deg, #7a5c2e, #c9a063); }
+#regionSpawnMapMode { flex: none; }
+#regionSpawnMapMode .side-btn { flex: 1 0 auto; padding-inline: 9px; white-space: nowrap; letter-spacing: 0; }
+#regionSpawnMapMode .side-btn.active {
+  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+  color: #2d2007;
+  box-shadow: 0 2px 7px var(--gold-border);
+}
+.region-reset-icon { display: none; }
 .map-view-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 .map-view-actions .reset-btn { flex: 0 0 auto; }
 @media (max-width: 480px) {
@@ -5534,6 +5547,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
   }
   #regionMapToolbar .side-toggle { margin-inline-end: auto; padding: 2px; }
   #regionMapToolbar .side-btn { min-height: 24px; padding: 3px 6px; font-size: 11px; letter-spacing: 0; }
+  #regionMapToolbar #regionSpawnMapMode { margin-inline-end: 0; }
+  #regionSpawnMapMode .side-btn { padding-inline: 5px; line-height: 1.15; }
   #cipherAnalysisView .deduce-view .top-bar {
     grid-template-columns: minmax(56px, 1fr) auto minmax(min(100px, 34%), max-content);
   }
@@ -5710,6 +5725,17 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
 }
 
 @media (orientation: portrait) and (max-width: 360px) {
+  #cipherAnalysisView #regionMapToolbar .side-actions { gap: 3px; }
+  #regionMapToolbar :is(#sideToggle, #regionSpawnMapMode) .side-btn {
+    padding-inline: 4px;
+    font-size: 10px;
+  }
+  #cipherAnalysisView #regionMapToolbar #resetBtn {
+    flex: 0 0 28px;
+    padding-inline: 0;
+  }
+  #regionMapToolbar .region-reset-label { display: none; }
+  #regionMapToolbar .region-reset-icon { display: inline; font-size: 14px; }
   :is(.tac-settings-scroller, .tac-display-checkbox-row, .tac-manage-entry:has(> .tac-display-row)) { zoom: .68; gap: 4px; }
   .ded-card .tac-manage-row { gap: 4px; padding-inline: 4px; }
   .tac-display-mid { gap: 3px; }

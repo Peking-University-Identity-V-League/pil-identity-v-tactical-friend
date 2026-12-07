@@ -13,9 +13,8 @@ const byId = suffix => document.getElementById('regionSpawn' + suffix);
 const colors = ['#ff6478', '#50b8ff', '#4ee59e', '#ffd658', '#c795ff'];
 const cancel = byId('Cancel'), clear = byId('Clear'), toggleHeat = byId('ToggleHeat');
 const heatModes = byId('HeatModes'), heatLegend = byId('HeatLegend');
-const mapModeButton = byId('MapMode');
+const mapMode = byId('MapMode');
 const players = byId('Players'), status = byId('Status');
-const maxFixed = 3;
 const candidateCache = new Map();
 const fixed = new Map();
 const rows = [];
@@ -71,8 +70,10 @@ export function bindSpawnControls(draw) {
     rows.push({ row, zone, point, pick, remove });
   });
   cancel.addEventListener('click', endSpawnPicking);
-  mapModeButton.addEventListener('click', () => {
-    setMapFixedMode(!mapFixedMode);
+  mapMode.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button || (picking === null && button.getAttribute('aria-pressed') === 'true')) return;
+    setMapFixedMode(button.value === 'fixed');
     refreshSpawn();
   });
   heatModes.addEventListener('click', event => {
@@ -103,7 +104,7 @@ export function bindSpawnControls(draw) {
     redraw();
   });
   document.addEventListener('keydown', event => {
-    if (event.key !== 'Escape' || !mapModeButton.getClientRects().length) return;
+    if (event.key !== 'Escape' || !mapMode.getClientRects().length) return;
     if (mapFixedMode) {
       setMapFixedMode(false);
       refreshSpawn();
@@ -114,8 +115,11 @@ export function bindSpawnControls(draw) {
 function setMapFixedMode(active) {
   mapFixedMode = active;
   picking = null;
-  mapModeButton.setAttribute('aria-pressed', String(active));
-  mapModeButton.textContent = tr(active ? 'mapZoneMode' : 'mapFixMode');
+  for (const button of mapMode.querySelectorAll('button')) {
+    const selected = button.value === (active ? 'fixed' : 'zone');
+    button.classList.toggle('active', selected);
+    button.setAttribute('aria-pressed', String(selected));
+  }
 }
 
 function bindModelSettings() {
@@ -251,7 +255,7 @@ export function refreshSpawn() {
     const selected = picking === slot;
     zone.textContent = MAPS_DATA[mapId].zones[zonesBySlot[slot]]?.name ?? tr('noZone');
     point.textContent = pinned ? `${Math.round(pinned.x)}, ${Math.round(pinned.y)}` : tr('unfixed');
-    pick.disabled = !panelActive || !grid || (fixed.size >= maxFixed && !pinned);
+    pick.disabled = !panelActive || !grid;
     pick.textContent = tr(pinned ? 'movePoint' : 'pickPoint');
     pick.setAttribute('aria-pressed', String(selected));
     remove.hidden = !pinned;
@@ -259,16 +263,12 @@ export function refreshSpawn() {
   });
   if (!panelActive) status.textContent = '';
   else if (!grid) status.textContent = tr(gridState);
-  else if (picking !== null) {
-    const instruction = tr('choosePoint', { player: slotName(picking) });
+  else if (picking !== null || mapFixedMode) {
+    const instruction = picking === null ? tr('mapFixHint') : tr('choosePoint', { player: slotName(picking) });
     status.textContent = !result && !zonesBySlot.includes(-1) ? instruction + ' · ' + tr('noLayout') : instruction;
   }
-  else if (mapFixedMode) status.textContent = tr('mapFixHint');
   else if (missing || zonesBySlot[0] < 0) status.textContent = tr('missing', { survivors: missing, hunter: Number(zonesBySlot[0] < 0) });
   else status.textContent = result ? '' : tr('noLayout');
-  if (panelActive && grid && picking === null && fixed.size >= maxFixed) {
-    status.textContent = [status.textContent, tr('fixedLimit')].filter(Boolean).join(' · ');
-  }
 }
 
 export function trySpawnPick(zone, rx, ry, assign) {
@@ -289,7 +289,6 @@ export function trySpawnPick(zone, rx, ry, assign) {
   const slot = occupant >= 0 ? occupant
     : picking ?? (S.currentSide < 0 ? 0 : zonesBySlot.indexOf(-1, 1));
   if (slot < 0) return reject('mapFixNoFreeSurvivor');
-  if (fixed.size >= maxFixed && !fixed.has(slot)) return reject('fixedLimit');
   const x = rx * grid.gridW, y = ry * grid.gridH;
   if (!spawnHeightsAt(grid, x, y).length) return reject('blocked');
   const own = zonesBySlot[slot];
@@ -303,6 +302,11 @@ export function trySpawnPick(zone, rx, ry, assign) {
 export function drawSpawnHeat(ctx, w, h) {
   heatLegend.hidden = !heatVisible;
   if (!heatVisible) return;
+  if (fixed.size === zonesBySlot.length) {
+    const message = tr('allFixed');
+    if (heatLegend.textContent !== message) heatLegend.textContent = message;
+    return;
+  }
   const fixedHunter = fixed.get(0);
   if (grid && result) {
     heatmap ??= renderSpawnHeatmap(grid, result.flatMap((points, slot) =>

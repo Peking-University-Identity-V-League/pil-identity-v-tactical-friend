@@ -424,6 +424,20 @@ test.describe('portrait phone', () => {
       await expect(spawnTable.locator('tbody tr')).toHaveCount(5);
       const tableBounds = await spawnTable.boundingBox();
       expect(tableBounds.x + tableBounds.width).toBeLessThanOrEqual(width);
+      const mapModes = regionMap.locator('#regionSpawnMapMode button');
+      for (const button of await mapModes.all()) await expect(button).toHaveCSS('white-space', 'nowrap');
+      await mapModes.first().tap();
+      await expect(mapModes.first()).toHaveAttribute('aria-pressed', 'true');
+      await expect(mapModes.first()).toHaveCSS('background-image', /rgb\(251, 191, 36\)/);
+      await mapModes.last().tap();
+      await expect(mapModes.last()).toHaveAttribute('aria-pressed', 'true');
+      await expect(mapModes.last()).toHaveCSS('background-image', /rgb\(251, 191, 36\)/);
+      await page.locator('#regionSpawnAdvancedToggle').tap();
+      const heights = await page.locator('#regionSpawnCard .card-switcher .side-btn').evaluateAll(
+        buttons => buttons.map(button => button.getBoundingClientRect().height),
+      );
+      expect(heights).toHaveLength(8);
+      expect(Math.max(...heights)).toBeLessThanOrEqual(29);
       await regionToolbar.locator('[aria-controls~="regionAnalysisCard"]').tap();
       const analysis = page.locator('.sel-analysis-card');
       const group = analysis.locator('#cipherText');

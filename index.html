@@ -1126,8 +1126,14 @@ try {
               <div class="side-btn active" data-side="1" data-i18n="common.survivor"></div>
               <div class="side-btn" data-side="-1" data-i18n="common.hunter"></div>
             </div>
-            <button type="button" class="reset-btn region-fixed-mode" id="regionSpawnMapMode" aria-controls="mapCanvas" aria-pressed="false" data-i18n="ui.cipherAnalysis.spawn.mapFixMode"></button>
-            <button class="reset-btn" id="resetBtn" data-i18n="ui.cipherAnalysis.region.nav.reset.button"></button>
+            <div class="side-toggle card-switcher" id="regionSpawnMapMode" role="group" data-i18n-attributes='{"aria-label":"ui.cipherAnalysis.spawn.mapMode"}'>
+              <button type="button" class="side-btn" value="fixed" aria-controls="mapCanvas" aria-pressed="false" data-i18n="ui.cipherAnalysis.spawn.mapFixMode"></button>
+              <button type="button" class="side-btn active" value="zone" aria-controls="mapCanvas" aria-pressed="true" data-i18n="ui.cipherAnalysis.spawn.mapZoneMode"></button>
+            </div>
+            <button class="reset-btn" id="resetBtn" data-i18n-attributes='{"aria-label":"ui.cipherAnalysis.region.nav.reset.button"}'>
+              <span class="region-reset-label" aria-hidden="true" data-i18n="ui.cipherAnalysis.region.nav.reset.button"></span>
+              <span class="region-reset-icon" aria-hidden="true">⟲</span>
+            </button>
           </div>
         </div>
         <div class="map-container" id="regionMapContainer">
