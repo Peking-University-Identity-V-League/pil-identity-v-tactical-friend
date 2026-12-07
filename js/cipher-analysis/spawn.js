@@ -4,7 +4,7 @@ import { loadSpawnGrid, spawnHeightsAt } from './spawn-grid.js';
 import { MAPS_DATA } from '../data/maps.js';
 import { mapsZonesRelative } from '../data/geo.js';
 import { SPAWN_SAMPLES } from '../data/spawn-samples.js';
-import { buildSpawnCandidates, estimateSpawnDistributions, weightSpawnCandidates } from './spawn-model.js';
+import { buildSpawnCandidates, estimateSpawnDistributions, SPAWN_MODEL_PRESETS, weightSpawnCandidates } from './spawn-model.js';
 import { renderSpawnHeatmap } from './spawn-heatmap.js';
 
 const tr = (key, params) => translate('ui.cipherAnalysis.spawn.' + key, params);
@@ -22,6 +22,7 @@ let mapId = -1, grid = null, gridState = '', picking = null;
 let result = null, lastKey = '', redraw;
 let heatmap;
 let heatVisible = true;
+const modelSettings = { samples: 'default', spacing: 'default' };
 
 const slotName = slot => slot === 0 ? translate('common.hunter') : tr('survivor', { number: slot });
 
@@ -36,6 +37,7 @@ function makeButton(label, activate) {
 
 export function bindSpawnControls(draw) {
   redraw = draw;
+  bindModelSettings();
   colors.forEach((color, slot) => {
     const row = players.insertRow();
     const player = document.createElement('span');
@@ -77,6 +79,38 @@ export function bindSpawnControls(draw) {
   });
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape') endSpawnPicking();
+  });
+}
+
+function bindModelSettings() {
+  const toggle = byId('AdvancedToggle'), body = byId('AdvancedBody');
+  const buttons = [...body.querySelectorAll('[data-spawn-setting]')];
+  const reset = byId('AdvancedReset');
+  const update = () => {
+    for (const button of buttons) {
+      const selected = modelSettings[button.dataset.spawnSetting] === button.value;
+      button.classList.toggle('active', selected);
+      button.setAttribute('aria-pressed', String(selected));
+    }
+    reset.disabled = Object.values(modelSettings).every(value => value === 'default');
+    refreshSpawn();
+    redraw();
+  };
+  toggle.addEventListener('click', () => {
+    body.hidden = !body.hidden;
+    toggle.setAttribute('aria-expanded', String(!body.hidden));
+  });
+  for (const button of buttons) {
+    button.addEventListener('click', () => {
+      const setting = button.dataset.spawnSetting;
+      if (modelSettings[setting] === button.value) return;
+      modelSettings[setting] = button.value;
+      update();
+    });
+  }
+  reset.addEventListener('click', () => {
+    modelSettings.samples = modelSettings.spacing = 'default';
+    update();
   });
 }
 
@@ -124,11 +158,11 @@ function samplesFor(slot, zone) {
   return SPAWN_SAMPLES[mapId]?.[slot === 0 ? 0 : 1]?.[zoneId] ?? [];
 }
 
-function candidatesFor(slot, zone) {
+function candidatesFor(slot, zone, sampleInfluence) {
   const camp = slot === 0 ? 0 : 1;
-  const key = [mapId, camp, zone].join(':');
+  const key = [mapId, camp, zone, sampleInfluence].join(':');
   if (!candidateCache.has(key)) {
-    candidateCache.set(key, buildSpawnCandidates(mapsZonesRelative[mapId][zone], grid, samplesFor(slot, zone)));
+    candidateCache.set(key, buildSpawnCandidates(mapsZonesRelative[mapId][zone], grid, samplesFor(slot, zone), sampleInfluence));
   }
   return candidateCache.get(key);
 }
@@ -153,20 +187,21 @@ export function refreshSpawn() {
     });
   }
   const missing = zonesBySlot.slice(1).filter(zone => zone < 0).length;
-  const key = JSON.stringify([mapId, zonesBySlot, [...fixed]]);
+  const key = JSON.stringify([mapId, zonesBySlot, [...fixed], modelSettings]);
   if (!grid || zonesBySlot.includes(-1)) {
     result = null;
     heatmap = null;
     lastKey = '';
   } else if (key !== lastKey) {
+    const sampleInfluence = SPAWN_MODEL_PRESETS.samples[modelSettings.samples];
     const pools = zonesBySlot.map((zone, slot) => {
       const point = fixed.get(slot);
-      if (!point) return candidatesFor(slot, zone);
+      if (!point) return candidatesFor(slot, zone, sampleInfluence);
       const { x, y } = point;
       const elevations = spawnHeightsAt(grid, x, y).map(height => ({ x, y, height, area: 1 }));
-      return weightSpawnCandidates(elevations, samplesFor(slot, zone), grid.metersPerCell);
+      return weightSpawnCandidates(elevations, samplesFor(slot, zone), grid.metersPerCell, sampleInfluence);
     });
-    result = estimateSpawnDistributions(pools, grid.metersPerCell);
+    result = estimateSpawnDistributions(pools, grid.metersPerCell, SPAWN_MODEL_PRESETS.spacing[modelSettings.spacing]);
     heatmap = null;
     lastKey = key;
   }

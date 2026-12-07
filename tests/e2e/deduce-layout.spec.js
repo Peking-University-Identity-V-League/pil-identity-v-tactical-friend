@@ -1,5 +1,5 @@
 import { test, expect, tab, switchMap, read } from './helpers.js';
-import { estimateSpawnDistributions, weightSpawnCandidates } from '../../js/cipher-analysis/spawn-model.js';
+import { estimateSpawnDistributions, SPAWN_MODEL_PRESETS, weightSpawnCandidates } from '../../js/cipher-analysis/spawn-model.js';
 
 test('spawn estimates use height as part of the nearest-player distance', () => {
   const candidate = (x, height = 0) => [{ x, y: 0, height, weight: 1 }];
@@ -15,6 +15,8 @@ test('sparse replay observations only weakly shift the walkable-area prior', () 
   const [near, far] = weightSpawnCandidates(points, [[0, 0, 0]], 1);
   expect(near.weight).toBeGreaterThan(far.weight);
   expect(near.weight).toBeLessThan(0.52);
+  expect(weightSpawnCandidates(points, [[0, 0, 0]], 1, SPAWN_MODEL_PRESETS.samples.off).map(p => p.weight)).toEqual([0.5, 0.5]);
+  expect(weightSpawnCandidates(points, [[0, 0, 0]], 1, SPAWN_MODEL_PRESETS.samples.strong)[0].weight).toBeGreaterThan(near.weight);
 });
 
 test('spawn estimates distinguish survivor spacing at equal hunter distance', () => {
@@ -26,6 +28,10 @@ test('spawn estimates distinguish survivor spacing at equal hunter distance', ()
   ];
   const probabilities = estimateSpawnDistributions(pools, 1);
   expect(probabilities[2][1].probability).toBeGreaterThan(probabilities[2][0].probability);
+  const relaxed = estimateSpawnDistributions(pools, 1, SPAWN_MODEL_PRESETS.spacing.relaxed);
+  const strict = estimateSpawnDistributions(pools, 1, SPAWN_MODEL_PRESETS.spacing.strict);
+  expect(relaxed[2][1].probability).toBeLessThan(probabilities[2][1].probability);
+  expect(strict[2][1].probability).toBeGreaterThan(probabilities[2][1].probability);
   expect(estimateSpawnDistributions(pools, 1)).toEqual(probabilities);
   for (const distribution of probabilities) {
     expect(distribution.reduce((sum, p) => sum + p.probability, 0)).toBeCloseTo(1);
@@ -144,6 +150,26 @@ test('zone selection estimates unpinned players and supports up to three fixed p
   await expect(fixed).toHaveCount(3);
   const captureMap = () => map.evaluate(node => node.toDataURL());
   const withFixed = await captureMap();
+  const advanced = page.locator('#regionSpawnAdvancedBody');
+  const advancedToggle = page.locator('#regionSpawnAdvancedToggle');
+  await expect(advanced).toBeHidden();
+  await advancedToggle.click();
+  await expect(advancedToggle).toHaveAttribute('aria-expanded', 'true');
+  const sampleButtons = advanced.getByRole('group', { name: '回放样本影响' });
+  const spacingButtons = advanced.getByRole('group', { name: '求生者间距偏好' });
+  const resetModel = advanced.getByRole('button', { name: '恢复默认' });
+  await expect(resetModel).toBeDisabled();
+  await sampleButtons.getByRole('button', { name: '关闭' }).click();
+  await expect(sampleButtons.getByRole('button', { name: '关闭' })).toHaveAttribute('aria-pressed', 'true');
+  const noSamples = await captureMap();
+  expect(noSamples).not.toBe(withFixed);
+  await spacingButtons.getByRole('button', { name: '严格' }).click();
+  expect(await captureMap()).not.toBe(noSamples);
+  await expect(fixed).toHaveCount(3);
+  await resetModel.click();
+  await expect(advanced.getByRole('button', { name: '默认', exact: true, pressed: true })).toHaveCount(2);
+  expect(await captureMap()).toBe(withFixed);
+  await advancedToggle.click();
   const heatToggle = page.locator('#regionSpawnToggleHeat');
   await expect(heatToggle).toHaveText('隐藏出生概率分布');
   await heatToggle.click();

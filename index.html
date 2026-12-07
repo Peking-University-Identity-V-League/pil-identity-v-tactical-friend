@@ -1200,6 +1200,31 @@ try {
             <button type="button" class="tac-add-btn" id="regionSpawnToggleHeat" aria-controls="mapCanvas" data-i18n="ui.cipherAnalysis.spawn.hideHeat"></button>
             <p class="region-spawn-status" data-i18n="ui.cipherAnalysis.spawn.estimate"></p>
           </div>
+          <div class="tac-carry-sep"></div>
+          <div class="tac-detail">
+            <div class="tac-detail-head">
+              <button type="button" class="tac-detail-toggle tac-lvl1" id="regionSpawnAdvancedToggle" aria-expanded="false" aria-controls="regionSpawnAdvancedBody" data-i18n="ui.cipherAnalysis.spawn.advanced.title"></button>
+            </div>
+            <div class="tac-detail-body region-spawn-advanced" id="regionSpawnAdvancedBody" hidden>
+              <div class="region-spawn-setting">
+                <span class="tac-sub-label" id="regionSpawnSamplesLabel" data-i18n="ui.cipherAnalysis.spawn.advanced.samples"></span>
+                <div class="side-toggle card-switcher" role="group" aria-labelledby="regionSpawnSamplesLabel">
+                  <button type="button" class="side-btn" data-spawn-setting="samples" value="off" aria-pressed="false" data-i18n="ui.cipherAnalysis.spawn.advanced.off"></button>
+                  <button type="button" class="side-btn active" data-spawn-setting="samples" value="default" aria-pressed="true" data-i18n="common.default"></button>
+                  <button type="button" class="side-btn" data-spawn-setting="samples" value="strong" aria-pressed="false" data-i18n="ui.cipherAnalysis.spawn.advanced.strong"></button>
+                </div>
+              </div>
+              <div class="region-spawn-setting">
+                <span class="tac-sub-label" id="regionSpawnSpacingLabel" data-i18n="ui.cipherAnalysis.spawn.advanced.spacing"></span>
+                <div class="side-toggle card-switcher" role="group" aria-labelledby="regionSpawnSpacingLabel">
+                  <button type="button" class="side-btn" data-spawn-setting="spacing" value="relaxed" aria-pressed="false" data-i18n="ui.cipherAnalysis.spawn.advanced.relaxed"></button>
+                  <button type="button" class="side-btn active" data-spawn-setting="spacing" value="default" aria-pressed="true" data-i18n="common.default"></button>
+                  <button type="button" class="side-btn" data-spawn-setting="spacing" value="strict" aria-pressed="false" data-i18n="ui.cipherAnalysis.spawn.advanced.strict"></button>
+                </div>
+              </div>
+              <button type="button" class="tac-add-btn" id="regionSpawnAdvancedReset" disabled data-i18n="ui.cipherAnalysis.spawn.advanced.reset"></button>
+            </div>
+          </div>
         </div>
       </details>
       

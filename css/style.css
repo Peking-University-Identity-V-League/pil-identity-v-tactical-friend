@@ -2637,6 +2637,22 @@ html[lang="vi-VN"] .coord-pair .coord-value {
   font-weight: 700;
 }
 .region-spawn-legend { border-top: 1px solid var(--border); margin-top: 8px; padding-top: 8px; }
+#regionSpawnAdvancedToggle::before { content: '▸ '; }
+#regionSpawnAdvancedToggle[aria-expanded="true"]::before { content: '▾ '; }
+.region-spawn-advanced[hidden] { display: none; }
+.region-spawn-advanced { display: grid; gap: 8px; justify-items: start; }
+.region-spawn-setting {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  align-items: center;
+}
+.region-spawn-setting .side-btn { letter-spacing: 0; overflow-wrap: anywhere; }
+@media (orientation: portrait) and (max-width: 768px) {
+  .region-spawn-setting { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  .region-spawn-setting .side-btn { font-size: 11px; padding-block: 5px; }
+}
 .region-spawn-status { flex: 1; margin: 0; font-size: 12px; color: var(--text-secondary); }
 .region-spawn-status:empty { display: none; }
 

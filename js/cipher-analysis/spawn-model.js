@@ -7,8 +7,12 @@ const minHunterDistance = distanceBands[0][0];
 const nearestHunterLimit = distanceBands[0][1];
 const sampleBases = [2, 3, 5, 7, 11];
 export const SPAWN_CELL_M = 3;
+export const SPAWN_MODEL_PRESETS = {
+  samples: { off: 0, default: 0.25, strong: 0.5 },
+  spacing: { relaxed: 25, default: 17, strict: 10 },
+};
 
-export function buildSpawnCandidates(zone, grid, samples) {
+export function buildSpawnCandidates(zone, grid, samples, sampleInfluence) {
   const { grid: walkable, gridW, gridH, metersPerCell } = grid;
   const [left, top, right, bottom] = [
     zone.x * gridW, zone.y * gridH,
@@ -35,10 +39,11 @@ export function buildSpawnCandidates(zone, grid, samples) {
       }
     }
   }
-  return weightSpawnCandidates([...cells.values()].flat(), samples, metersPerCell);
+  return weightSpawnCandidates([...cells.values()].flat(), samples, metersPerCell, sampleInfluence);
 }
 
-export function weightSpawnCandidates(points, samples, metersPerCell) {
+export function weightSpawnCandidates(points, samples, metersPerCell, sampleInfluence = SPAWN_MODEL_PRESETS.samples.default) {
+  if (!sampleInfluence) samples = [];
   const candidates = points.map(point => ({
     ...point,
     density: samples.reduce((sum, [sx, sy, height]) => {
@@ -49,7 +54,7 @@ export function weightSpawnCandidates(points, samples, metersPerCell) {
   const totalArea = candidates.reduce((sum, c) => sum + c.area, 0);
   const totalDensity = candidates.reduce((sum, c) => sum + c.area * c.density, 0);
   const meanDensity = totalDensity / totalArea;
-  const sampleStrength = 0.25 * samples.length / (samples.length + 16);
+  const sampleStrength = sampleInfluence * samples.length / (samples.length + 16);
   // Even a dense cluster of replays can only modestly increase a cell's prior.
   const weighted = candidates.map(({ x, y, height, area, density }) => ({
     x, y, height,
@@ -91,7 +96,7 @@ function distanceWeight(distance, min, max, falloff) {
   return 1 / (1 + deviation * deviation);
 }
 
-export function estimateSpawnDistributions(pools, metersPerPixel) {
+export function estimateSpawnDistributions(pools, metersPerPixel, spacingFalloff = SPAWN_MODEL_PRESETS.spacing.default) {
   if (pools.length !== 5 || pools.some(pool => !pool.length)) return null;
   const [hunters, ...survivors] = pools;
   const masses = pools.map(pool => new Float64Array(pool.length));
@@ -151,7 +156,7 @@ export function estimateSpawnDistributions(pools, metersPerPixel) {
       // Model assumptions: prefer separation between survivors without using a hard cutoff.
       for (let a = 0; a < positions.length; a++) {
         for (let b = a + 1; b < positions.length; b++) {
-          layoutWeight *= distanceWeight(distance(positions[a], positions[b], metersPerPixel), 22, 65, 17);
+          layoutWeight *= distanceWeight(distance(positions[a], positions[b], metersPerPixel), 22, 65, spacingFalloff);
         }
       }
       const mass = proposalMass * layoutWeight / trialCount;
