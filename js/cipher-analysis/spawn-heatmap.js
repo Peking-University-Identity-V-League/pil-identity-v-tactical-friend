@@ -23,7 +23,8 @@ export function renderSpawnHeatmap(grid, layers) {
       count++;
     }
     if (!peak) continue;
-    const opacity = 0.24 + 0.65 * (1 - total / (count * peak));
+    // A flat distribution is weak evidence of any specific location.
+    const opacity = 0.09 + 0.79 * (1 - total / (count * peak));
     const rgb = [1, 3, 5].map(offset => parseInt(color.slice(offset, offset + 2), 16));
     const left = Math.max(0, Math.ceil(zone.x * gridW - 0.5));
     const right = Math.min(gridW, Math.ceil((zone.x + zone.width) * gridW - 0.5));

@@ -1,5 +1,5 @@
 import { test, expect, tab, switchMap, read } from './helpers.js';
-import { estimateSpawnDistributions } from '../../js/cipher-analysis/spawn-model.js';
+import { estimateSpawnDistributions, weightSpawnCandidates } from '../../js/cipher-analysis/spawn-model.js';
 
 test('spawn estimates use height as part of the nearest-player distance', () => {
   const candidate = (x, height = 0) => [{ x, y: 0, height, weight: 1 }];
@@ -7,6 +7,33 @@ test('spawn estimates use height as part of the nearest-player distance', () => 
   expect(estimateSpawnDistributions(flat, 1)).toBeNull();
   const elevated = [flat[0], candidate(38, 18), ...flat.slice(2)];
   expect(estimateSpawnDistributions(elevated, 1)[1][0].probability).toBe(1);
+});
+
+test('sparse replay observations only weakly shift the walkable-area prior', () => {
+  const points = [{ x: 0, y: 0, height: 0, area: 1 }, { x: 20, y: 0, height: 0, area: 1 }];
+  expect(weightSpawnCandidates(points, [], 1).map(p => p.weight)).toEqual([0.5, 0.5]);
+  const [near, far] = weightSpawnCandidates(points, [[0, 0, 0]], 1);
+  expect(near.weight).toBeGreaterThan(far.weight);
+  expect(near.weight).toBeLessThan(0.52);
+});
+
+test('spawn estimates distinguish survivor spacing at equal hunter distance', () => {
+  const point = (x, y, weight = 1) => ({ x, y, height: 0, weight });
+  const pools = [
+    [point(0, 0)], [point(44, 0)],
+    [point(44, 4, 0.5), point(4, 44, 0.5)],
+    [point(44, 45)], [point(68, 30)],
+  ];
+  const probabilities = estimateSpawnDistributions(pools, 1);
+  expect(probabilities[2][1].probability).toBeGreaterThan(probabilities[2][0].probability);
+  expect(estimateSpawnDistributions(pools, 1)).toEqual(probabilities);
+  for (const distribution of probabilities) {
+    expect(distribution.reduce((sum, p) => sum + p.probability, 0)).toBeCloseTo(1);
+  }
+  // A single rare nearby candidate is still picked when every other point is far away.
+  pools[1] = [point(44, 0, 1e-12), point(80, 0, 1 - 1e-12)];
+  pools[2] = [point(65, 40)];
+  expect(estimateSpawnDistributions(pools, 1)[1].map(p => p.probability)).toEqual([1, 0]);
 });
 
 test('spawn grid excludes the exit corridor beyond the hospital gate', async ({ page }) => {
