@@ -3010,12 +3010,25 @@ details.ded-card[open] > summary .arrow { transform: rotate(90deg); }
   overflow-wrap: anywhere;
   transition: all 0.25s ease;
 }
-.site-btn-source:not(:where(.site-btn-source-bilibili)) {
+.site-btn-source.douyin-btn {
+  border-width: 1px;
+  border-style: solid;
+}
+.site-btn-source-xiaohongshu {
+  color: #fff;
+  border: 1px solid #ff2442;
+  background: #e6003e;
+}
+.site-btn-source-xiaohongshu:hover {
+  background: #c90036;
+  box-shadow: 0 0 13px rgba(255, 36, 66, 0.35);
+}
+.site-btn-source:not(:where(.site-btn-source-bilibili, .douyin-btn, .site-btn-source-xiaohongshu)) {
   color: var(--more-name-text);
   border: 1px solid var(--more-name-border);
   background: var(--more-name-bg);
 }
-.site-btn-source:hover:not(:where(.site-btn-source-bilibili)) {
+.site-btn-source:hover:not(:where(.site-btn-source-bilibili, .douyin-btn, .site-btn-source-xiaohongshu)) {
   color: var(--more-name-hover-text);
   background: var(--more-name-hover-bg);
   border-color: transparent;

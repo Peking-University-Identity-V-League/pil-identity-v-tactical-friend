@@ -333,8 +333,8 @@ export const MORE_SITE_CATEGORIES = [
       },
       {
         id: 22,
-        url: 'https://xhslink.cn/o/4BFP3utf1Jr',
-        source: 'https://xhslink.cn/o/4BFP3utf1Jr',
+        url: 'https://www.xiaohongshu.com/explore/6b0a9f63000000002903e216',
+        source: 'https://www.xiaohongshu.com/explore/6b0a9f63000000002903e216',
         time: '2026-11-30',
       },
       {
@@ -345,8 +345,8 @@ export const MORE_SITE_CATEGORIES = [
       }, 
       {
         id: 34,
-        url: 'https://xhslink.cn/o/AHOpM3tsy1m',
-        source: 'https://xhslink.cn/o/AHOpM3tsy1m',
+        url: 'https://www.xiaohongshu.com/explore/6b103cb7000000002100faa1',
+        source: 'https://www.xiaohongshu.com/explore/6b103cb7000000002100faa1',
         time: '2026-12-02',
       }, 
       {
@@ -387,7 +387,7 @@ export const MORE_SITE_CATEGORIES = [
       {
         id: 5,
         url: 'https://idv-ban-team-1hn4.zai.site',
-        source: 'https://xhslink.cn/o/3zfoui8fM2g',
+        source: 'https://www.xiaohongshu.com/explore/6afd406b00000000180386e7',
         time: '2026-11-18',
       },
       // {
@@ -439,7 +439,7 @@ export const MORE_SITE_CATEGORIES = [
         id: 3,
         recommend: true,
         url: 'https://skin.moonset.top',
-        source: 'https://xhslink.cn/o/1dmku06LAXm',
+        source: 'https://www.xiaohongshu.com/explore/6b0a8d67000000002b007df0',
         time: '2025-12-29',
       },
       {
@@ -475,38 +475,38 @@ export const MORE_SITE_CATEGORIES = [
       },
       {
         id: 16,
-        url: 'https://xhslink.cn/o/3NL1AqsIqeK',
-        source: 'https://xhslink.cn/o/3NL1AqsIqeK',
+        url: 'https://www.xiaohongshu.com/explore/6b0ed04b000000002c02211e',
+        source: 'https://www.xiaohongshu.com/explore/6b0ed04b000000002c02211e',
         time: '2026-10-14',
       }, 
       {
         id: 21,
         url: 'https://id5.shinyichi.com',
-        source: 'https://xhslink.cn/o/4M6SA8heaC7',
+        source: 'https://www.xiaohongshu.com/explore/6a63591b000000000f03db88',
         time: '2026-03-23',
       },
       {
         id: 22,
         url: 'https://skin.moonset.top/#tools',
-        source: 'https://xhslink.cn/o/iChjPMtWjY',
+        source: 'https://www.xiaohongshu.com/explore/67a60fc900000000180109ca',
         time: '2026-11-18',
       },
       {
         id: 24,
         url: 'https://www.xiaohongshu.com/s/poster?bgimg=https%3A%2F%2Fsns-redskillhub-s1.xhscdn.com%2Fred_app_image%2F1040g4m83287qlhkgmc305o8ntngg90ap43vmedo%3Fsign%3Ddcadc4a1aa6b016dd49f05bf5abe8ee9%26t%3D6cefb01f&xhsshare=&appuid=6117ede10000000001008159&apptime=1796111518&deeplink=xhsdiscover%3A%2F%2FminiTool%2F6a86e6bbb7bd4900156a3cdb%3Fsource%3Dh5%26page_key%3D28%26xhsMpScreenMode%3Dfull%26share_id%3Da47d08e22ac44bfd9e5de01c9e85734c%26share_channel%3Dcopy_link',
-        source: 'https://xhslink.cn/o/9sphbZ7pvg2',
+        source: 'https://www.xiaohongshu.com/explore/6a87aefb00000000270300bc',
         time: '2026-08-21',
       },
       {
         id: 26,
-        url: 'https://xhslink.cn/o/12y4StwsJWV',
-        source: 'https://xhslink.cn/o/12y4StwsJWV',
+        url: 'https://www.xiaohongshu.com/explore/6ae1aa4f000000002000b7d5',
+        source: 'https://www.xiaohongshu.com/explore/6ae1aa4f000000002000b7d5',
         time: '2026-10-28',
       }, 
       {
         id: 27,
-        url: 'https://xhslink.cn/o/8ZfX1cCMVw6',
-        source: 'https://xhslink.cn/o/8ZfX1cCMVw6',
+        url: 'https://www.xiaohongshu.com/explore/6aec943c000000001a0310ed',
+        source: 'https://www.xiaohongshu.com/explore/6aec943c000000001a0310ed',
         time: '2026-11-05',
       }, 
       {

@@ -87,8 +87,14 @@ test('Toy exports a PNG to the album and offers long-press saving if the SDK fai
       return { localPath: 'mock.png' };
     }
   };`);
+  await page.route('https://patchwiki.biligame.com/images/**', route => route.fulfill({
+    contentType: 'image/svg+xml',
+    headers: { 'access-control-allow-origin': '*' },
+    body: '<svg xmlns="http://www.w3.org/2000/svg" width="750" height="644"><rect width="750" height="644" fill="#ccc"/></svg>',
+  }));
   await page.goto('https://www.bilibilitoy.com' + toyPath);
   await page.locator('.home-card').first().click();
+  await expect(page.locator('#tacMapImage')).toBeVisible();
   await page.locator('#tacExportBtn').click();
   await expect.poll(() => page.evaluate(() => window.savedImage?.slice(0, 30))).toMatch(/^data:image\/png;base64,/);
   await expect(page.locator('#tacSaveOverlay')).toBeHidden();
@@ -136,13 +142,17 @@ test.describe('Toy external links inside the Bilibili app', () => {
       navigate: async () => {}
     };`);
     await page.goto('https://www.bilibilitoy.com' + toyPath);
+    const overlay = page.locator('#toyLinkOverlay');
+    await page.locator('.footer-brand-link').click();
+    await expect(overlay).toBeVisible();
+    await expect(page.locator('#toyLinkUrl')).toHaveValue('https://pkuidv.com/');
+    await overlay.getByRole('button', { name: '关闭' }).click();
     await page.locator('.home-card').first().click();
     await page.locator('[data-tab="moreSites"]').click();
 
     const external = page.locator('.site-btn-go[href="https://pkuidv.com"]').first();
     await external.click();
     await expect(page).toHaveURL('https://www.bilibilitoy.com' + toyPath);
-    const overlay = page.locator('#toyLinkOverlay');
     await expect(overlay).toBeVisible();
     await expect(page.locator('.toy-link-title')).toHaveText('站外链接');
     await expect(page.locator('#toyLinkUrl')).toHaveValue('https://pkuidv.com/');
@@ -155,6 +165,24 @@ test.describe('Toy external links inside the Bilibili app', () => {
     // B站站内链接仍然交给 SDK，不弹复制框。
     await page.locator('.site-btn-source[href^="https://www.bilibili.com/video/"]').first().click();
     await expect(overlay).toBeHidden();
+  });
+
+  test('uses the copy prompt on the official deployment inside the app', async ({ page, baseURL }) => {
+    const official = 'https://pkuidv.com/tactical-friend/';
+    await page.route('https://**/*', route => route.fulfill({ status: 404, body: '' }));
+    await page.route(`${official}**`, async route => {
+      const response = await route.fetch({ url: new URL(route.request().url().slice(official.length), baseURL).href });
+      await route.fulfill({ response });
+    });
+    await page.goto(official);
+    const overlay = page.locator('#toyLinkOverlay');
+    await page.locator('.footer-brand-link').click();
+    await expect(overlay).toBeVisible();
+    await expect(page.locator('#toyLinkUrl')).toHaveValue('https://pkuidv.com/');
+    await overlay.getByRole('button', { name: '关闭' }).click();
+    await page.locator('.footer-sponsor svg').click();
+    await expect(page.locator('#toyLinkUrl')).toHaveValue('https://afdian.com/a/pkuidv');
+    await expect(page).toHaveURL(official);
   });
 
   test('keeps the prompt open with the link selected when copying is unavailable', async ({ page, baseURL }) => {

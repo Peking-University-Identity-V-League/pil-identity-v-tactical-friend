@@ -76,6 +76,10 @@ function buildSiteCard(site, index, categoryId, assets) {
   source.className = 'site-btn site-btn-source';
   source.href = sourceUrl;
   if (getToyDestination(source)) source.classList.add('site-btn-source-bilibili');
+  else if (/(^|\.)(douyin|tiktok)\.com$/.test(source.hostname)) source.classList.add('douyin-btn');
+  else if (/(^|\.)(xhslink\.(com|cn)|xiaohongshu\.com)$/.test(source.hostname)) {
+    source.classList.add('site-btn-source-xiaohongshu');
+  }
   source.target = '_blank';
   source.rel = 'noopener noreferrer';
   source.textContent = translate('ui.moreSites.source');

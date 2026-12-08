@@ -8,15 +8,18 @@ let navigationSdk;
 let appOnlyCapability = false;
 
 export async function initToyNavigation() {
-  if (!isToyPage()) return;
+  const toyPage = isToyPage();
+  if (!toyPage && !isBilibiliApp()) return;
 
+  // 复制弹窗也适用于 B站 App 打开的独立部署，SDK 跳转只在 Toy 页面启用。
   document.addEventListener('click', event => {
     const link = event.target.closest?.('a[href]');
-    if (!link) return;
+    if (!link || link.hasAttribute('download')) return;
     if (tryToyNavigation(event, link.href)) return;
     tryToyLinkPrompt(event, link.href);
-  });
+  }, { capture: true });
 
+  if (!toyPage) return;
   navigationSdk = await getSupportedToySdk('navigate');
   if (!isBilibiliApp()) {
     // 少数定制 UA 不带 BiliApp：再用仅 App 支持的能力兜底识别容器。
@@ -80,7 +83,8 @@ export function promptExternalNavigation(href) {
   let url;
   try { url = new URL(href, window.location.href); } catch { return false; }
   if (url.protocol !== 'https:' && url.protocol !== 'http:') return false;
-  if (url.origin === window.location.origin || BILIBILI_LINK_HOSTS.test(url.hostname)) return false;
+  const { origin, pathname } = window.location;
+  if (BILIBILI_LINK_HOSTS.test(url.hostname) || (url.origin === origin && url.pathname === pathname)) return false;
   return showToyLinkPrompt(url.href);
 }
 
