@@ -810,7 +810,7 @@ function renderTacLockers() {
   const map = MAPS_DATA[S.currentMapId];
   if (!map || !map.lockers || !map.lockers.length) return;
   const [imgW, imgH] = map.mapSize;
-  map.lockers.forEach(([px, pz]) => {
+  map.lockers.forEach(({ location: [px, pz] }) => {
     const el = document.createElement('img');
     el.className = 'tac-locker';
     el.src = COMMON_ICON_URL.locker;

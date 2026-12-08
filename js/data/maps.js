@@ -105,7 +105,18 @@ export const MAPS_DATA = [
     const rocketChairAll = rocketChairs.map((c) => c.id);
 
 
-    const lockers = [[557, 112], [686, 161], [128, 166], [632, 182], [323, 184], [584, 189], [412, 368], [386, 560], [195, 583], [268, 594]];
+    const lockers = [
+      { location: [195, 583], model_name: 'dm65_scene_cabinet_01_3460' },
+      { location: [412, 368], model_name: 'dm65_scene_cabinet_01_34631' },
+      { location: [386, 560], model_name: 'dm65_scene_cabinet_01_34652' },
+      { location: [268, 594], model_name: 'dm65_scene_cabinet_01_3466' },
+      { location: [632, 182], model_name: 'dm65_scene_cabinet_01_3468' },
+      { location: [686, 161], model_name: 'dm65_scene_cabinet_01_3473' },
+      { location: [557, 112], model_name: 'dm65_scene_cabinet_01_3477' },
+      { location: [584, 189], model_name: 'dm65_scene_cabinet_01_3480' },
+      { location: [323, 184], model_name: 'dm65_scene_cabinet_01_3481' },
+      { location: [128, 166], model_name: 'dm65_scene_cabinet_01_3482' },
+    ];
 
     const chests = [[129, 140], [570, 186], [202, 303], [382, 357]];
 
@@ -383,7 +394,12 @@ export const MAPS_DATA = [
 
     const rocketChairAll = rocketChairs.map((c) => c.id);
 
-    const lockers = [[270, 41], [581, 277], [106, 291], [156, 306]];
+    const lockers = [
+      { location: [156, 306], model_name: 'dm65_scene_cabinet_01_3893' },
+      { location: [270, 41], model_name: 'dm65_scene_cabinet_01_3894' },
+      { location: [581, 277], model_name: 'dm65_scene_cabinet_01_3895' },
+      { location: [106, 291], model_name: 'dm65_scene_cabinet_01_3897' },
+    ];
 
     const chests = [[239, 58], [292, 108], [373, 1, 195], [150, 345], [391, 348], [366, 476], [564, 495]];
 
@@ -668,7 +684,18 @@ export const MAPS_DATA = [
 
     const rocketChairAll = rocketChairs.map((c) => c.id);
 
-    const lockers = [[549, 130], [431, 144], [328, 149], [487, 225], [523, 244], [239, 263], [449, 298], [123, 301], [204, 506], [362, 518]];
+    const lockers = [
+      { location: [549, 130], model_name: 'dm65_scene_cabinet_01_2221' },
+      { location: [123, 301], model_name: 'dm65_scene_cabinet_01_2222' },
+      { location: [431, 144], model_name: 'dm65_scene_cabinet_01_2224' },
+      { location: [523, 244], model_name: 'dm65_scene_cabinet_01_2225' },
+      { location: [362, 518], model_name: 'dm65_scene_cabinet_01_2226' },
+      { location: [204, 506], model_name: 'dm65_scene_cabinet_01_2227' },
+      { location: [449, 298], model_name: 'dm65_scene_cabinet_01_2228' },
+      { location: [239, 263], model_name: 'dm65_scene_cabinet_01_2229' },
+      { location: [328, 149], model_name: 'dm65_scene_cabinet_01_2230' },
+      { location: [487, 225], model_name: 'dm65_scene_cabinet_01_2234' },
+    ];
 
     const chests = [[153, 142], [145, 261], [442, 370], [132, 381], [138, 470], [525, 477], [330, 497]];
 
@@ -986,7 +1013,12 @@ export const MAPS_DATA = [
 
     const rocketChairAll = rocketChairs.map((c) => c.id);
 
-    const lockers = [[496, 296], [273, 402], [276, 579], [399, 995]];
+    const lockers = [
+      { location: [399, 995], model_name: 'dm65_scene_cabinet_01_2528' },
+      { location: [276, 579], model_name: 'dm65_scene_cabinet_01_2531' },
+      { location: [273, 402], model_name: 'dm65_scene_cabinet_01_2532' },
+      { location: [496, 296], model_name: 'dm65_scene_cabinet_01_2542' },
+    ];
 
     const chests = [[157, 516], [346, 555], [230, 668], [854, 703], [195, 839], [818, 996], [324, 1065]];
 
@@ -1322,7 +1354,12 @@ export const MAPS_DATA = [
 
     const rocketChairAll = rocketChairs.map((c) => c.id);
 
-    const lockers = [[454, 146], [144, 509], [1094, 520], [1005, 762]];
+    const lockers = [
+      { location: [144, 509], model_name: 'dm65_scene_cabinet_01_2948' },
+      { location: [1094, 520], model_name: 'dm65_scene_cabinet_01_2950' },
+      { location: [454, 146], model_name: 'dm65_scene_cabinet_01_2952' },
+      { location: [1005, 762], model_name: 'h55_playground_hauntedhouse06b_2652' },
+    ];
 
     const chests = [[834, 184], [63, 223], [1280, 319], [855, 458], [1402, 781], [734, 789], [249, 802]];
 
@@ -1649,7 +1686,16 @@ export const MAPS_DATA = [
 
     const rocketChairAll = rocketChairs.map((c) => c.id);
 
-    const lockers = [[248, 59], [89, 114], [388, 127], [635, 166], [112, 325], [652, 475], [126, 576], [75, 577]];
+    const lockers = [
+      { location: [635, 166], model_name: 'dm65_scene_cabinet_01_4678' },
+      { location: [112, 325], model_name: 'dm65_scene_cabinet_01_4679' },
+      { location: [248, 59], model_name: 'dm65_scene_cabinet_01_4680' },
+      { location: [652, 475], model_name: 'dm65_scene_cabinet_01_4682' },
+      { location: [126, 576], model_name: 'dm65_scene_cabinet_01_4683' },
+      { location: [89, 114], model_name: 'dm65_scene_cabinet_01_4684' },
+      { location: [388, 127], model_name: 'dm65_scene_cabinet_01_4685' },
+      { location: [75, 577], model_name: 'dm65_scene_cabinet_01_4686' },
+    ];
 
     const chests = [[274, 115], [538, 166], [622, 234], [175, 337], [381, 402], [592, 423], [183, 556]];
 
@@ -1989,7 +2035,15 @@ export const MAPS_DATA = [
 
     const rocketChairAll = rocketChairs.map((c) => c.id);
 
-    const lockers = [[564, 210], [229, 328], [412, 358], [458, 548], [105, 597], [674, 743], [348, 850]];
+    const lockers = [
+      { location: [412, 358], model_name: 'dm65_scene_cabinet_03_2584_12' },
+      { location: [564, 210], model_name: 'dm65_scene_cabinet_03_2585_14' },
+      { location: [105, 597], model_name: 'dm65_scene_cabinet_03_2586_16' },
+      { location: [348, 850], model_name: 'dm65_scene_cabinet_03_6871_2' },
+      { location: [674, 743], model_name: 'dm65_scene_cabinet_03_6881_22' },
+      { location: [458, 548], model_name: 'dm65_scene_cabinet_03_6882_24' },
+      { location: [229, 328], model_name: 'dm65_scene_cabinet_03_6885_30' },
+    ];
 
     const chests = [[231, 139], [576, 217], [302, 358], [180, 371], [428, 704]];
 
@@ -2295,7 +2349,14 @@ export const MAPS_DATA = [
 
     const rocketChairAll = rocketChairs.map((c) => c.id);
 
-    const lockers = [[259, 148], [824, 184], [942, 382], [1259, 539], [229, 904], [936, 1114]];
+    const lockers = [
+      { location: [942, 382], model_name: 'dm65_scene_cabinet_01_4079_1' },
+      { location: [229, 904], model_name: 'dm65_scene_cabinet_01_4081_3' },
+      { location: [259, 148], model_name: 'dm65_scene_cabinet_01_4082_5' },
+      { location: [1259, 539], model_name: 'dm65_scene_cabinet_01_4083_8' },
+      { location: [824, 184], model_name: 'dm65_scene_cabinet_01_4084_10' },
+      { location: [936, 1114], model_name: 'dm65_scene_cabinet_01_4085_12' },
+    ];
 
     const chests = [[959, 1, 324], [225, 1, 527], [505, 1, 918], [950, 1, 1038]];
 
@@ -2598,7 +2659,17 @@ export const MAPS_DATA = [
 
     const rocketChairAll = rocketChairs.map((c) => c.id);
 
-    const lockers = [[307, 71], [1013, 206], [672, 261], [512, 436], [959, 549], [128, 656], [1029, 893], [128, 982], [686, 1043]];
+    const lockers = [
+      { location: [1013, 206], model_name: 'dm65_scene_cabinet_01_5353_14' },
+      { location: [512, 436], model_name: 'dm65_scene_cabinet_01_5354_16' },
+      { location: [128, 656], model_name: 'dm65_scene_cabinet_01_5355_18' },
+      { location: [128, 982], model_name: 'dm65_scene_cabinet_01_5356_20' },
+      { location: [686, 1043], model_name: 'dm65_scene_cabinet_01_5357_22' },
+      { location: [959, 549], model_name: 'dm65_scene_cabinet_01_5358_24' },
+      { location: [307, 71], model_name: 'dm65_scene_cabinet_01_5359_26' },
+      { location: [1029, 893], model_name: 'dm65_scene_cabinet_01_5360_28' },
+      { location: [672, 261], model_name: 'dm65_scene_cabinet_01_5361_30' },
+    ];
 
     const chests = [[305, 125], [1023, 223], [503, 574], [966, 882], [418, 57, 983]];
 

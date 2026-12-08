@@ -1649,12 +1649,15 @@ function buildTacSpeedPanel() {
     tacBuffModal.style.display = 'none';
     if (!pct) { showToast(translate("application.velocity.buff.note.false5")); return; }
     const dur = parseFloat(tacBuffDur.value) || 0;
+    const delayInput = document.getElementById('tacBuffDelay');
+    const delay = Math.max(0, Number(delayInput.value) || 0);
     const name = (tacBuffName.value || '').trim() || translate("common.custom");
-    const ok = tacAddBuffEntry({ type: 'custom', key: '', name, mult: 1 + pct / 100, duration: dur });
+    const ok = tacAddBuffEntry({ type: 'custom', key: '', name, mult: 1 + pct / 100, duration: dur, delay });
     if (ok) {
       tacBuffName.value = '';
       tacBuffPct.value = '';
       tacBuffDur.value = '';
+      delayInput.value = '';
       showToast(translate("application.velocity.buff.note.true", { name: name }));
       updateTacMeasureInfo();
       renderTacArrows();

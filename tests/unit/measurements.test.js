@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { measureIdCounters, restoreMeasureReferences, simulateMovement } from '../../js/core/measurements.js';
+import { createTideProfile } from '../../js/core/tide-model.js';
 
 const config = (speed = 5, n = 2, buffs = []) => ({
   lid: 1, bases: [{ from: 0, to: n, speed }], buffs,
@@ -37,6 +38,21 @@ test('unmodified speed produces distance / speed', () => {
   assert.equal(result.total, 6);
   assert.equal(result.dist, 30);
   assert.deepEqual(result.arrival, [0, 2, 6]);
+});
+
+test('delayed buffs start after the selected vertex and only affect distance left to travel', () => {
+  const buff = { from: 1, to: 2, mult: 2, delay: 2, duration: 1 };
+  const lc = config(5, 2, [buff]);
+  assert.deepEqual(simulateMovement([5, 10], lc).arrival, [0, 1, 3]);
+  assert.deepEqual(simulateMovement([5, 25], lc).segs[1].parts, [
+    { dist: 10, t: 2, v: 5, pct: 0 },
+    { dist: 10, t: 1, v: 10, pct: 100 },
+    { dist: 5, t: 1, v: 5, pct: 0 },
+  ]);
+  const profile = createTideProfile({ baseSpeed: 5, buffs: [buff] });
+  assert.equal(profile.secondsForDistance(9), 1.8);
+  assert.equal(profile.secondsForDistance(25), 4);
+  assert.equal(profile.secondsForDistance(5, 1.5), 0.75);
 });
 
 test('timed bonus expires inside a segment and continues across vertices', () => {

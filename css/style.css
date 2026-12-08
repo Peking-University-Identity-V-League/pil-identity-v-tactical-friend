@@ -3704,14 +3704,15 @@ body.tac-timeline-visible .footer { display: none; }
   transition: all 0.2s;
 }
 .tac-add-btn:hover { border-color: var(--gold-border); color: var(--gold-text); background: var(--gold-bg); }
-#tacBuffModal .tac-buff-rows { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 4px 2px; }
-#tacBuffModal .tac-buff-rows input {
+.tac-buff-rows { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 4px 2px; }
+.tac-buff-rows input {
   width: 200px; box-sizing: border-box; padding: 6px 8px;
   border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.15);
   background: rgba(255, 255, 255, 0.06);
   color: var(--text-primary, #e5e7eb); font-size: 12px;
 }
-#tacBuffModal .tac-buff-rows .tac-talent-add { align-self: flex-end; }
+.tac-buff-rows .tac-talent-add { align-self: flex-end; }
+.tac-buff-delay { display: grid; gap: 4px; font-size: 12px; color: var(--text); }
 
 .tac-detail { margin-top: 6px; }
 .tac-detail-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -3808,10 +3809,10 @@ tr.tac-base-row:hover td { background: rgba(255, 255, 255, 0.05); }
 }
 .tac-modal-head button:hover { color: var(--text); }
 .tac-modal-body { overflow-y: auto; padding: 8px 10px; }
-#tacTraitList, #tacTalentList, #tacOtherList {
+.tac-buff-list {
   display: grid; grid-template-columns: repeat(2, 1fr); column-gap: 10px;
 }
-#tacTraitList .tac-talent-row, #tacTalentList .tac-talent-row, #tacOtherList .tac-talent-row { min-width: 0; }
+.tac-buff-list .tac-talent-row { min-width: 0; }
 .tac-talent-row {
   display: flex; align-items: center; gap: 8px;
   padding: 8px 6px;
@@ -3836,7 +3837,7 @@ tr.tac-base-row:hover td { background: rgba(255, 255, 255, 0.05); }
 .tac-talent-add:hover { background: var(--hover-bg); }
 
 @media (max-width: 768px) {
-  :is(#tacTraitList, #tacTalentList, #tacOtherList):not(:where(.tac-scaled *)) { grid-template-columns: 1fr; }
+  :is(.tac-buff-list):not(:where(.tac-scaled *)) { grid-template-columns: 1fr; }
 }
 
 .tac-detail-body { overflow-x: auto; }

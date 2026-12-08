@@ -147,7 +147,8 @@ function computeField(g, startCell, profile, { onProgress, initialSeconds = 0, b
             const ni = ny * gridW + nx;
             if (!walk(ni)) continue;
             if (dx && dy && (!walk(y * gridW + nx) || !walk(ny * gridW + x))) continue; // 禁穿墙角
-            const nt = t + ((dx && dy) ? diag : orth) / speed;
+            const edgeM = (dx && dy) ? diag : orth;
+            const nt = t + (profile.secondsForDistance?.(edgeM, t) ?? edgeM / speed);
             if (nt + 1e-12 < time[ni]) {
               time[ni] = nt;
               bandOf[ni] = bandAt(bands, nt);
@@ -201,7 +202,7 @@ export function computePath(g, startCell, endCell, profile, { onProgress, initia
   // A* 启发式：到终点的欧氏距离 / 全程最大速度（速度只随加成到期降低时严格容许；
   // 偶有提速也只损失极少最优性，换大图数倍加速）
   let maxSpeed = 0;
-  for (const t of [0, 5, 30, 130, 300, 1e9]) maxSpeed = Math.max(maxSpeed, profile.speedAt(t));
+  for (const t of [0, 5, 30, 130, 300, 1e9, ...(profile.changes ?? [])]) maxSpeed = Math.max(maxSpeed, profile.speedAt(t));
   if (!(maxSpeed > 0)) maxSpeed = 1;
   const hOf = (idx) => {
     const x = idx % gridW, y = (idx / gridW) | 0;
@@ -256,7 +257,7 @@ export function computePath(g, startCell, endCell, profile, { onProgress, initia
             if (!walk(ni)) continue;
             if (dx && dy && (!walk(y * gridW + nx) || !walk(ny * gridW + x))) continue; // 禁穿墙角
             const edgeM = (dx && dy) ? diag : orth;
-            const nt = t + edgeM / speed;
+            const nt = t + (profile.secondsForDistance?.(edgeM, t) ?? edgeM / speed);
             if (nt + 1e-12 < time[ni]) {
               time[ni] = nt;
               distM[ni] = distM[idx] + edgeM;

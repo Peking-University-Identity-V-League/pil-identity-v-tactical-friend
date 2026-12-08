@@ -1578,7 +1578,7 @@ try {
       <span data-i18n="application.velocity.buff.talent.popup.title"></span>
       <button type="button" id="tacTalentClose" title="" data-i18n-attributes="{&quot;title&quot;:&quot;common.close&quot;}">×</button>
     </div>
-    <div class="tac-modal-body" id="tacTalentList"></div>
+    <div class="tac-modal-body tac-buff-list" id="tacTalentList"></div>
   </div>
 </div>
 
@@ -1623,7 +1623,7 @@ try {
       <span data-i18n="application.velocity.buff.trait.popup.title"></span>
       <button type="button" id="tacTraitClose" title="" data-i18n-attributes="{&quot;title&quot;:&quot;common.close&quot;}">×</button>
     </div>
-    <div class="tac-modal-body" id="tacTraitList"></div>
+    <div class="tac-modal-body tac-buff-list" id="tacTraitList"></div>
   </div>
 </div>
 
@@ -1634,7 +1634,7 @@ try {
       <span data-i18n="application.velocity.buff.other.popup.title"></span>
       <button type="button" id="tacOtherClose" title="" data-i18n-attributes="{&quot;title&quot;:&quot;common.close&quot;}">×</button>
     </div>
-    <div class="tac-modal-body" id="tacOtherList"></div>
+    <div class="tac-modal-body tac-buff-list" id="tacOtherList"></div>
   </div>
 </div>
 
@@ -1650,6 +1650,7 @@ try {
         <input type="text" id="tacBuffName" placeholder="" maxlength="12" data-i18n-attributes="{&quot;placeholder&quot;:&quot;application.velocity.buff.custom.name.placeholder&quot;}">
         <input type="number" id="tacBuffPct" step="1" placeholder="" data-i18n-attributes="{&quot;placeholder&quot;:&quot;application.velocity.buff.custom.value.placeholder&quot;}">
         <input type="number" id="tacBuffDur" step="0.1" min="0" placeholder="" data-i18n-attributes="{&quot;placeholder&quot;:&quot;application.velocity.buff.custom.duration.placeholder&quot;}">
+        <label class="tac-buff-delay"><span data-i18n="application.velocity.buff.custom.startTime.label"></span><input type="number" id="tacBuffDelay" step="0.1" min="0" data-i18n-attributes='{"placeholder":"application.velocity.buff.custom.startTime.placeholder"}'></label>
         <button type="button" class="tac-talent-add" id="tacBuffOk" data-i18n="common.add"></button>
       </div>
     </div>
@@ -1663,7 +1664,7 @@ try {
       <span data-i18n="application.velocity.buff.trait.popup.title"></span>
       <button type="button" id="tacTideTraitClose" title="" data-i18n-attributes="{&quot;title&quot;:&quot;common.close&quot;}">×</button>
     </div>
-    <div class="tac-modal-body" id="tacTideTraitList"></div>
+    <div class="tac-modal-body tac-buff-list" id="tacTideTraitList"></div>
   </div>
 </div>
 
@@ -1674,7 +1675,7 @@ try {
       <span data-i18n="application.velocity.buff.talent.popup.title"></span>
       <button type="button" id="tacTideTalentClose" title="" data-i18n-attributes="{&quot;title&quot;:&quot;common.close&quot;}">×</button>
     </div>
-    <div class="tac-modal-body" id="tacTideTalentList"></div>
+    <div class="tac-modal-body tac-buff-list" id="tacTideTalentList"></div>
   </div>
 </div>
 
@@ -1685,7 +1686,7 @@ try {
       <span data-i18n="application.velocity.buff.other.popup.title"></span>
       <button type="button" id="tacTideOtherClose" title="" data-i18n-attributes="{&quot;title&quot;:&quot;common.close&quot;}">×</button>
     </div>
-    <div class="tac-modal-body" id="tacTideOtherList"></div>
+    <div class="tac-modal-body tac-buff-list" id="tacTideOtherList"></div>
   </div>
 </div>
 
@@ -1701,6 +1702,7 @@ try {
         <input type="text" id="tacTideBuffName" placeholder="" maxlength="12" data-i18n-attributes="{&quot;placeholder&quot;:&quot;application.velocity.buff.custom.name.placeholder&quot;}">
         <input type="number" id="tacTideBuffPct" step="1" placeholder="" data-i18n-attributes="{&quot;placeholder&quot;:&quot;application.velocity.buff.custom.value.placeholder&quot;}">
         <input type="number" id="tacTideBuffDur" step="0.1" min="0" placeholder="" data-i18n-attributes="{&quot;placeholder&quot;:&quot;application.velocity.buff.custom.duration.placeholder&quot;}">
+        <label class="tac-buff-delay"><span data-i18n="application.velocity.buff.custom.startTime.label"></span><input type="number" id="tacTideBuffDelay" step="0.1" min="0" data-i18n-attributes='{"placeholder":"application.velocity.buff.custom.startTime.placeholder"}'></label>
         <button type="button" class="tac-talent-add" id="tacTideBuffOk" data-i18n="common.add"></button>
       </div>
     </div>
@@ -1714,7 +1716,7 @@ try {
       <span data-i18n="application.velocity.buff.trait.popup.title"></span>
       <button type="button" id="tacPathTraitClose" title="" data-i18n-attributes="{&quot;title&quot;:&quot;common.close&quot;}">×</button>
     </div>
-    <div class="tac-modal-body" id="tacPathTraitList"></div>
+    <div class="tac-modal-body tac-buff-list" id="tacPathTraitList"></div>
   </div>
 </div>
 
@@ -1725,7 +1727,7 @@ try {
       <span data-i18n="application.velocity.buff.talent.popup.title"></span>
       <button type="button" id="tacPathTalentClose" title="" data-i18n-attributes="{&quot;title&quot;:&quot;common.close&quot;}">×</button>
     </div>
-    <div class="tac-modal-body" id="tacPathTalentList"></div>
+    <div class="tac-modal-body tac-buff-list" id="tacPathTalentList"></div>
   </div>
 </div>
 
@@ -1736,7 +1738,7 @@ try {
       <span data-i18n="application.velocity.buff.other.popup.title"></span>
       <button type="button" id="tacPathOtherClose" title="" data-i18n-attributes="{&quot;title&quot;:&quot;common.close&quot;}">×</button>
     </div>
-    <div class="tac-modal-body" id="tacPathOtherList"></div>
+    <div class="tac-modal-body tac-buff-list" id="tacPathOtherList"></div>
   </div>
 </div>
 
@@ -1752,6 +1754,7 @@ try {
         <input type="text" id="tacPathBuffName" placeholder="" maxlength="12" data-i18n-attributes="{&quot;placeholder&quot;:&quot;application.velocity.buff.custom.name.placeholder&quot;}">
         <input type="number" id="tacPathBuffPct" step="1" placeholder="" data-i18n-attributes="{&quot;placeholder&quot;:&quot;application.velocity.buff.custom.value.placeholder&quot;}">
         <input type="number" id="tacPathBuffDur" step="0.1" min="0" placeholder="" data-i18n-attributes="{&quot;placeholder&quot;:&quot;application.velocity.buff.custom.duration.placeholder&quot;}">
+        <label class="tac-buff-delay"><span data-i18n="application.velocity.buff.custom.startTime.label"></span><input type="number" id="tacPathBuffDelay" step="0.1" min="0" data-i18n-attributes='{"placeholder":"application.velocity.buff.custom.startTime.placeholder"}'></label>
         <button type="button" class="tac-talent-add" id="tacPathBuffOk" data-i18n="common.add"></button>
       </div>
     </div>

@@ -28,6 +28,8 @@
   "application.velocity.buff.custom.duration.placeholder": "时间 s（选填）",
   "application.velocity.buff.custom.name.placeholder": "名称（选填）",
   "application.velocity.buff.custom.popup.title": "添加自定义加成",
+  "application.velocity.buff.custom.startTime.label": "加成起始时间（选填）",
+  "application.velocity.buff.custom.startTime.placeholder": "秒，留空立即生效",
   "application.velocity.buff.custom.value.placeholder": "速度加成 %（必填）",
   "application.velocity.buff.detail": "{value} 加成明细",
   "application.velocity.buff.detail.hint.none": "尚未添加加成",
