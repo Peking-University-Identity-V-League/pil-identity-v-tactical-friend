@@ -156,8 +156,8 @@ export function drawCanvas() {
       const icon = marked?.loaded ? marked : cipherIcon
       if (!cipher || !icon.loaded) continue
       const [x, y] = cipher.location
-      ctx.drawImage(icon.img, x / map.mapSize[0] * canvasWidth - iconSize / 2,
-        y / map.mapSize[1] * canvasHeight - iconSize / 2, iconSize, iconSize)
+      drawMapIcon(ctx, x / map.mapSize[0] * canvasWidth,
+        y / map.mapSize[1] * canvasHeight, iconSize, icon)
     }
   }
 
@@ -166,10 +166,8 @@ export function drawCanvas() {
     const doorSize = Math.max(14, Math.round(canvasWidth * selDisplay.doorSize / 100))
     map.escapeDoors.forEach(({ location, location_lock }) => {
       const [dx, dy] = selDisplay.doorLock ? location_lock ?? location : location
-      ctx.drawImage(doorIcon.img,
-        dx / map.mapSize[0] * canvasWidth - doorSize / 2,
-        dy / map.mapSize[1] * canvasHeight - doorSize / 2,
-        doorSize, doorSize)
+      drawMapIcon(ctx, dx / map.mapSize[0] * canvasWidth,
+        dy / map.mapSize[1] * canvasHeight, doorSize, doorIcon)
     })
   }
 
@@ -183,10 +181,10 @@ export function drawCanvas() {
       const cy = centers[i].y * canvasHeight
 
       if (S.survivorState[i] > 0) {
-        drawRoleMark(ctx, cx, cy, iconSize, roleIcons.survivor)
+        drawMapIcon(ctx, cx, cy, iconSize, roleIcons.survivor)
       }
       if (S.hunterState[i] < 0) {
-        drawRoleMark(ctx, cx, cy, iconSize, roleIcons.hunter)
+        drawMapIcon(ctx, cx, cy, iconSize, roleIcons.hunter)
       }
     })
   }
@@ -204,7 +202,7 @@ export function drawCanvas() {
 }
 
 
-export function drawRoleMark(ctx, cx, cy, size, icon) {
+function drawMapIcon(ctx, cx, cy, size, icon) {
   if (!icon.loaded) return
   const turn = mapTurn()
   if (turn) {

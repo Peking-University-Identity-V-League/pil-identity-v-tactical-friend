@@ -1539,6 +1539,7 @@
   "ui.map.mountImageOverlays.run": "Loading map resources...",
   "ui.map3d.error": "Unable to open the 3D map. Please pick measuring points and retry.",
   "ui.map3d.open": "Switch to 3D",
+  "ui.map3d.openShort": "3D",
   "ui.nav.cipherAnalysis.label": "Zones & Ciphers",
   "ui.nav.moreSites.label": "More Sites",
   "ui.nav.map.button.message": "Click to switch map",

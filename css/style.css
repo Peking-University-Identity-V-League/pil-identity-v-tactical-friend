@@ -1531,6 +1531,12 @@ html[lang="vi-VN"] .coord-pair .coord-value {
   align-items: center;
   gap: 8px;
 }
+.footer-contact-links {
+  display: flex;
+  align-items: center;
+  gap: inherit;
+  white-space: nowrap;
+}
 .footer-lang {
   position: absolute;
   left: var(--nav-left);
@@ -5292,6 +5298,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
 .region-reset-icon { display: none; }
 .map-view-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 .map-view-actions .reset-btn { flex: 0 0 auto; }
+.map-action-short { display: none; }
 #deduceMapToolbar .map-view-actions { flex-direction: row; flex-wrap: nowrap; }
 #cipherAnalysisView .tac-zoom-rot { flex: none; }
 @media (max-width: 480px) {
@@ -5579,6 +5586,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
     grid-template-columns: auto minmax(0, 1fr);
     justify-items: start;
     gap: 5px 6px;
+    container: tactic-map-toolbar / inline-size;
   }
   :is(.tactic-view, :where(#cipherAnalysisView)) .map-title-group { grid-column: 1 / -1; min-width: 0; }
   :is(.tactic-view, :where(#cipherAnalysisView)) .map-title { font-size: 15px; }
@@ -5586,7 +5594,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
   .tactic-view .tac-zoom { gap: 3px; justify-self: start; }
   .tactic-view .tac-zoom-btn { width: 27px; height: 30px; font-size: 13px; }
   .tactic-view .tac-zoom-val { min-width: 32px; font-size: 11px; }
-  .tactic-view .map-view-actions { flex-direction: row; flex-wrap: wrap; justify-self: stretch; gap: 4px; }
+  .tactic-view .map-view-actions { flex-direction: row; flex-wrap: nowrap; justify-self: stretch; gap: 4px; }
   .tactic-view .map-view-actions .reset-btn { padding: 4px 7px; font-size: 11px; }
   :is(.tactic-view, :where(#cipherAnalysisView)) .map-viewer { --map-card-padding: 6px; }
   .ded-card { padding: 10px; }
@@ -5602,6 +5610,17 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
     min-height: 32px;
     padding: 4px 8px;
   }
+  .tac-panel :is(.tac-mmodes .side-btn, .tac-shape) {
+    min-width: 0;
+    padding-inline: 3px;
+    font-size: 11px;
+    line-height: 1.15;
+    letter-spacing: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .tac-mmodes .side-btn { flex: 1 1 0; }
+  .tac-shapes { gap: 4px; }
   .tac-panel .switch-btn:not(:where(.tac-display-mid *)) { width: 32px; height: 32px; }
   .tac-panel :is(.tac-roles, .tac-items) { gap: 5px; }
   .tac-panel .tac-role { min-width: 0; gap: 4px; padding: 5px 3px; overflow-wrap: anywhere; }
@@ -5612,6 +5631,14 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
   #cipherAnalysisView .map-title-group { justify-self: start; gap: 6px; white-space: normal; }
   #cipherAnalysisView .map-title-en { padding-left: 6px; letter-spacing: .5px; }
   #cipherAnalysisView .top-bar .reset-btn { min-height: 30px; padding: 4px 7px; font-size: 11px; letter-spacing: 0; }
+  #selectView .selection-info { flex: 1 1 100%; min-width: 0; }
+  #selectView .info-text {
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+  }
   #regionMapToolbar { grid-template-columns: minmax(0, 1fr); }
   #cipherAnalysisView #regionMapToolbar .map-title-group { grid-column: 1; }
   #regionAnalysisCard .cipher-nav { min-height: 37px; padding: 3px 8px; }
@@ -5807,8 +5834,14 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
   .footer .footer-line { margin: 2px 0; font-size: 12px; letter-spacing: .5px; }
   .footer .footer-line.version { margin-top: 4px; font-size: 11px; }
   .footer .footer-contact { gap: 5px; margin-top: 6px; }
+  .footer-contact > :is(.footer-sponsor, .footer-contact-links) { flex: 0 0 auto; }
   .footer-contact-btn { width: 34px; height: 34px; border-radius: 9px; }
   .footer-contact-btn svg { width: 17px; height: 17px; }
+}
+
+@container tactic-map-toolbar (max-width: 350px) {
+  .map-action-full { display: none; }
+  .map-action-short { display: inline; }
 }
 
 @media (orientation: portrait) and (max-width: 360px) {

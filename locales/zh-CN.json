@@ -1539,6 +1539,7 @@
   "ui.map.mountImageOverlays.run": "加载地图资源...",
   "ui.map3d.error": "无法打开三维地图，请检查测距选点后重试。",
   "ui.map3d.open": "切换三维",
+  "ui.map3d.openShort": "三维",
   "ui.nav.cipherAnalysis.label": "区选与电机",
   "ui.nav.moreSites.label": "更多网站",
   "ui.nav.map.button.message": "点击切换地图",

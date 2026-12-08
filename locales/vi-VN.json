@@ -1540,6 +1540,7 @@
   "ui.map.mountImageOverlays.run": "Đang tải tài nguyên bản đồ...",
   "ui.map3d.error": "Không mở được bản đồ 3D, hãy chọn điểm đo rồi thử lại.",
   "ui.map3d.open": "Chuyển 3D",
+  "ui.map3d.openShort": "3D",
   "ui.nav.cipherAnalysis.label": "Chọn khu vực và máy mã hóa",
   "ui.nav.moreSites.label": "Thêm trang web",
   "ui.nav.map.button.message": "Nhấn để đổi bản đồ",
