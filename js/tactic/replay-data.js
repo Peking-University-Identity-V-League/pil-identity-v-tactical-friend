@@ -561,8 +561,12 @@ function identifyLayouts(points, map, dungeon) {
     });
   };
   const groups = map.chairGroups;
-  const chairSets = groups?.sets.length === 0 ? [groups.fixed] : groups?.sets ?? [];
-  const chairMatches = chairSets.map((set, index) => matches(set, ground) ? index : -1).filter(index => index >= 0);
+  const chairSets = groups?.sets.length === 0 ? [[]] : groups?.sets ?? [];
+  // A shorter layout can be a subset of another layout. Prefer the full match.
+  const fullMatches = chairSets.flatMap((set, index) =>
+    groups.fixed.length + set.length === ground.length && matches([...groups.fixed, ...set], ground) ? [index] : []);
+  const chairMatches = fullMatches.length ? fullMatches : chairSets.flatMap((set, index) =>
+    matches(groups.sets.length ? set : groups.fixed, ground) ? [index] : []);
   const basements = (map.basements ?? []).map((b, index) => matches(b.rocketChairs, underground) ? index : -1)
     .filter(index => index >= 0);
   const dungeons = dungeon ? map.dungeons.flatMap(([x, y], index) =>
