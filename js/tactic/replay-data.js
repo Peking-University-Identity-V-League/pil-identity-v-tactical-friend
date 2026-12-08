@@ -1056,6 +1056,7 @@ export async function parseReplay(files, maps, {
   const readRoleMovement = createRoleMovementReader(
     uid, position, who => players.get(who)?.points.at(-1)?.pos,
     component => ownerByComponent?.get(component), who => players.get(who)?.camp === 'hunter',
+    who => players.get(who)?.camp === 'hunter' && players.get(who)?.pid === 2,
   );
   function recordMovement(time, who, pos, priority, direction, options) {
     const mover = players.get(who);

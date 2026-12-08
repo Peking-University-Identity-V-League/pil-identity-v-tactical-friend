@@ -448,6 +448,7 @@ function makeRoleObjectPins(replay, svg) {
       if (width == null) return [];
     }
     const { el } = makePin('tac-replay-item tac-replay-' + object.type, item.icon, item.name);
+    if (object.smileyPart) el.classList.add('tac-replay-smiley-part');
     const styleRange = node => {
       if (item.color) node.style.setProperty('--ic', item.color);
       if (item.fill) node.style.setProperty('--ic-fill', item.fill);
@@ -820,7 +821,7 @@ function render() {
         point = [x + amount * (next[1] - x), y + amount * (next[2] - y)];
       } else point = [x, y];
     }
-    el.hidden = !present || !point || !usable(point);
+    el.hidden = !present || !point || !usable(point) || (node.smileyPart && !tacDisplay.replaySmileyParts);
     if (!el.hidden && (positions || mirror || node.catMotion || node.rider)) movePin(el, point);
     if (line) {
       const from = mirror?.xy ?? (owner && selected.has(owner.uid) ? positionAt(owner, time) : null);
@@ -853,6 +854,7 @@ function render() {
   layer.style.setProperty('--replay-role-size', tacDisplay.replayRoleSize + '%');
   layer.classList.toggle('tac-replay-item-circle', tacDisplay.replayItemCircle);
   layer.style.setProperty('--replay-item-size', tacDisplay.replayItemIconSize);
+  layer.style.setProperty('--replay-smiley-part-size', tacDisplay.replaySmileyPartSize);
   let showAllChairs = false;
   const occupiedChairs = new Set();
   for (const player of session.players) {
@@ -946,6 +948,8 @@ function tick(now) {
 
 function syncReplayCards() {
   if (!session) selectedPanel = 'import';
+  $('SmileyPartsRow').hidden = !session?.players.some(player => player.camp === 'hunter'
+    && (player.role === 'smileyFace' || player.pid === 2));
   const toolbar = $('Toolbar');
   toolbar.hidden = !active;
   for (const button of toolbar.querySelectorAll('[data-replay-panel]')) {
@@ -977,6 +981,7 @@ function bindReplaySettings() {
   const sizes = [
     ['RoleSize', TAC_DISPLAY_DEFAULT.replayIconSize],
     ['ItemSize', TAC_DISPLAY_DEFAULT.replayItemIconSize],
+    ['SmileyPartSize', TAC_DISPLAY_DEFAULT.replaySmileyPartSize],
   ].map(([id, defaultSize]) => ({ size: $(id), reset: $(id + 'Default'), defaultSize }));
   const sync = () => {
     for (const { size, reset } of sizes) reset.checked = size.value === size.defaultValue;
@@ -995,6 +1000,7 @@ function bindReplaySettings() {
     ['Circle', 'replayCircle'], ['RoleSize', 'replayRoleSize'], ['Direction', 'replayDirection'],
     ['Trail', 'replayTrail'], ['TrailSeconds', 'replayTrailSeconds'],
     ['ItemCircle', 'replayItemCircle'], ['ItemSize', 'replayItemIconSize'],
+    ['SmileyParts', 'replaySmileyParts'], ['SmileyPartSize', 'replaySmileyPartSize'],
   ]) {
     const control = $(id);
     const checkbox = control.type === 'checkbox';

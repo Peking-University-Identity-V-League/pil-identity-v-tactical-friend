@@ -1,3 +1,5 @@
+import { SMILEY_PART_ICONS } from '../data/smiley-part-samples.js';
+
 function readToyMerchantFlight(event) {
   // Flight uses dedicated packets through takeoff, glide and landing.
   switch (event.opt) {
@@ -436,7 +438,51 @@ function createMagnetMovementReader(isUid, isPosition, componentOwner, isHunter)
   };
 }
 
-export function createRoleMovementReader(isUid, isPosition, lastPosition, componentOwner, isHunter) {
+function createSmileyDashReader(isPosition, lastPosition, isSmiley) {
+  const dashes = new Map();
+  const isDash = skill => skill === 1312 || skill === 1322 || skill === 1352;
+  return (event, time, record) => {
+    const { et, opt, uid, params, skill_id: skill } = event;
+    if (et === 8900 && Array.isArray(event.lst)) {
+      // The hit-check broadcast contains the hunter's actual positions along the rush.
+      const samples = event.lst.filter(sample => sample?.opt === 'range'
+        && isDash(sample.attack_info?.skill_id) && isSmiley(sample.attack_info.attacker_uid)
+        && isPosition(sample.s_p));
+      if (!samples.length) return;
+      const last = samples.at(-1);
+      const who = last.attack_info.attacker_uid;
+      const dash = dashes.get(who);
+      if (!dash || dash.end !== undefined || time < dash.last) return;
+      const first = samples.find(sample => sample.f_id === last.f_id && sample.attack_info.attacker_uid === who);
+      const span = Math.min(0.1, time - dash.last);
+      if (first !== last && span > 0.004 && Number.isFinite(first.f_rat) && Number.isFinite(last.f_rat)) {
+        const earlier = Math.round((time - span * Math.min(1, Math.max(0, last.f_rat - first.f_rat))) * 1000) / 1000;
+        if (earlier > dash.last && earlier < time) {
+          record(earlier, who, first.s_p, 4, first.s_d, { keep: true, gap: time - dash.last <= 0.5 ? false : undefined });
+        }
+      }
+      record(time, who, last.s_p, 4, last.s_d, { keep: true, gap: time - dash.last <= 0.5 ? false : undefined });
+      dash.last = time;
+      return;
+    }
+    if (!isSmiley(uid)) return;
+    const dash = dashes.get(uid);
+    const start = et === 202 && event.op === 1 && isDash(params?.new_state_args?.skill_id);
+    if (start || (et === 54 && opt === 8 && isDash(skill) && event.args?.will_cast !== false)) {
+      if (dash?.start === time) return;
+      const pos = isPosition(params?.server_pos) ? params.server_pos : lastPosition(uid);
+      if (pos) record(time, uid, pos, 4, null, { keep: true });
+      dashes.set(uid, { start: time, last: time });
+    } else if (dash && et === 54 && (opt === 4 || opt === 5) && isDash(skill)) {
+      dash.end = time;
+    } else if (dash && et === 32 && opt === 6 && (dash.end === undefined || time - dash.end <= 0.15)) {
+      record(time, uid, event.pos, 4, worldDirection(event.dir), { keep: true, gap: time - dash.last <= 0.5 ? false : undefined });
+      dash.last = time;
+    }
+  };
+}
+
+export function createRoleMovementReader(isUid, isPosition, lastPosition, componentOwner, isHunter, isSmiley) {
   const swarmRiders = new Map();
   const cueistTrackOwners = new Map();
   const readGeishaDash = createGeishaDashReader(isPosition, lastPosition);
@@ -451,7 +497,9 @@ export function createRoleMovementReader(isUid, isPosition, lastPosition, compon
   const readMemoryFragmentMovement = createMemoryFragmentMovementReader(isUid, isPosition, lastPosition);
   const readAcrobatJump = createAcrobatJumpReader(isUid, isPosition);
   const readMagnetMovement = createMagnetMovementReader(isUid, isPosition, componentOwner, isHunter);
+  const readSmileyDash = createSmileyDashReader(isPosition, lastPosition, isSmiley);
   return (event, time, record) => {
+    if ([32, 54, 202, 8900].includes(event.et)) readSmileyDash(event, time, record);
     readMagnetMovement(event, time, record);
     readAcrobatJump(event, time, record);
     readWarpMovement(event, time, record);
@@ -575,6 +623,7 @@ function projectMirrorAxis(project, time, direction) {
 
 export function createRoleObjectRecorder(isUid, isPosition) {
   const objects = new Map();
+  let smileyFace;
   const warpsByComponent = new Map();
   const livingImages = new Map();
   const thrownPickaxes = new Set();
@@ -1150,9 +1199,13 @@ export function createRoleObjectRecorder(isUid, isPosition) {
   }
   return {
     readInitialEntities(entities, hunter) {
+      if (entities.some(entity => entity?.uid === hunter && entity.unit_type === 1 && entity.pid === 2)) smileyFace = hunter;
       for (const entity of entities) {
         if (!isUid(entity?.uid)) continue;
-        if (entity.unit_type === 236 && entity.master_uid === hunter) {
+        if (entity.unit_type === 209 && entity.owner_uid === smileyFace && isUid(smileyFace)
+            && Number.isSafeInteger(entity.creature_id) && Object.hasOwn(SMILEY_PART_ICONS, entity.creature_id)) {
+          create(SMILEY_PART_ICONS[entity.creature_id], { uid: entity.uid, pos: entity.position }, 0, { smileyPart: true });
+        } else if (entity.unit_type === 236 && entity.master_uid === hunter) {
           const state = entity.yidhra_puppet_state;
           const follower = { uid: entity.uid, key: null, pos: null, lastMove: -Infinity };
           followers.set(entity.uid, follower);
@@ -1186,6 +1239,11 @@ export function createRoleObjectRecorder(isUid, isPosition) {
     },
     read(event, time) {
       const { et, opt, op, info } = event;
+      if (et === 420 && event.key === 'pick' && event.owner_uid === smileyFace) {
+        const part = objects.get(event.uid);
+        if (part?.smileyPart) end(part.type, event.uid, time);
+        return;
+      }
       if (et === 442 && event.key === 'sync_position_and_direction' && event.sync_position && isPosition(event.position)) {
         const bomb = guardBombs.get(event.uid);
         if (bomb && !bomb.confirmed) {

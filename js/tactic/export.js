@@ -29,6 +29,7 @@ import {
   tacCipherBoardIds,
   tacCipherPctOf,
   tacDoorPoints,
+  tacFixedSpawnItems,
   tacRotK,
   tacZoomState,
 } from './board.js';
@@ -332,7 +333,7 @@ async function tacExportImage() {
     for (const [role, cfg] of Object.entries(map.fixedSpawns || {})) {
       const token = tacTokenByRole(role);
       if (!token || !token.showFixedSpawns) continue;
-      const fsItems = (Array.isArray(cfg.item) ? cfg.item : [cfg.item]).filter(Boolean);
+      const fsItems = tacFixedSpawnItems(map, role, cfg);
       for (const item of fsItems) {
         for (const pt of item.points) {
           const p = Array.isArray(pt) ? pt : pt.p;

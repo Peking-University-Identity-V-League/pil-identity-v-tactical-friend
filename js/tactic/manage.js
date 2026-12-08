@@ -8,11 +8,13 @@ import { TAC_ROLES } from '../data/roles.js';
 import { TAC_ABYSS_MAX_M, TAC_MANAGE_DEFAULT } from '../data/tactic-data.js';
 import { buildTacAnimBox, setTacAnimArmed, tacAnimArmed } from './animation.js';
 import {
+  nextTacSmileyPartSample,
   renderTacArrows,
   renderTacBoard,
   renderTacFixedSpawns,
   renderTacTreasure,
   setTacFontSize,
+  syncTacSmileyPartControls,
 } from './board.js';
 import { tacTool } from './panel.js';
 import {
@@ -992,6 +994,17 @@ const fixedSpawnCfg = (MAPS_DATA[S.currentMapId].fixedSpawns || {})[role];
         tacSave();
       });
       fsBox.appendChild(fsRow);
+      if (role === 'smileyFace') {
+        const sampleRow = document.createElement('div');
+        sampleRow.className = 'tac-box-line';
+        sampleRow.dataset.smileySampleControls = '';
+        sampleRow.innerHTML = '<span data-smiley-sample-status aria-live="polite"></span><button type="button" class="tac-add-btn"></button>';
+        const next = sampleRow.querySelector('button');
+        next.textContent = translate('ui.tac.manangeBox.smileyFace.part.next');
+        next.addEventListener('click', nextTacSmileyPartSample);
+        syncTacSmileyPartControls(sampleRow);
+        fsBox.appendChild(sampleRow);
+      }
 
 
       if (fsRangeItem && MAPS_DATA[S.currentMapId].widthM) {
