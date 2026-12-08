@@ -369,13 +369,13 @@ test('map rotation is shared by tactic, region selection and deduction', async (
 });
 
 test('both cipher analysis maps display loading and failure overlays', async ({ page }) => {
+  const url = await page.evaluate(async () => {
+    const { getImageUrl } = await import('/js/data/maps.js');
+    return getImageUrl(0);
+  });
   for (const [tabName, frame, image] of [
     ['region', '#regionMapContainer', 'mapImage'], ['deduce', '#dedMapWrap', 'dedMapImage'],
   ]) {
-    const url = await page.evaluate(async toolName => {
-      const { MAPS_DATA, getImageUrl } = await import('/js/data/maps.js');
-      return toolName === 'region' ? getImageUrl(0) : MAPS_DATA[0].deduction.mapImage;
-    }, tabName);
     let fail;
     const pending = new Promise(resolve => { fail = resolve; });
     const block = async route => {

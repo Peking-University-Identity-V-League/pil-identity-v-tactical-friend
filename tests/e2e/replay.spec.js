@@ -1195,6 +1195,15 @@ test('demo picker imports the chosen bundled reference replay', async ({ page })
   const trail = settings.getByRole('checkbox', { name: '轨迹线', exact: true });
   const size = settings.getByRole('slider', { name: '图标大小' });
   const trailLength = settings.getByRole('slider', { name: '轨迹线长度' });
+  const rows = page.locator('#tacReplayInfoCard .tac-replay-settings .tac-display-row:visible');
+  for (const row of await rows.all()) {
+    const gaps = await row.evaluate(el => {
+      const [first, ...rest] = [...el.children].map(control => control.getBoundingClientRect());
+      return [first.left - el.getBoundingClientRect().left,
+        ...rest.map((rect, i) => rect.left - (i ? rest[i - 1] : first).right)];
+    });
+    expect(Math.max(...gaps)).toBeLessThanOrEqual(12);
+  }
   await expect(circle).not.toBeChecked();
   await expect(direction).toBeChecked();
   await expect(trail).toBeChecked();
