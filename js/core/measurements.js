@@ -54,17 +54,22 @@ export function simulateMovement(distances, config, applies = () => true) {
     const segment = { dist, t: 0, t0: dist / base.speed, parts: [] };
     let rest = dist;
     while (rest > 1e-9) {
-      const active = inDomain.filter((buff) =>
-        !buff.duration || time < arrival[buff.from] + buff.duration - 1e-9);
+      const startsAt = (buff) => arrival[buff.from] + (buff.delay || 0);
+      const active = inDomain.filter((buff) => time >= startsAt(buff) - 1e-9
+        && (!buff.duration || time < startsAt(buff) + buff.duration - 1e-9));
       const addMult = Math.max(0.01, 1 + active.filter((buff) => !buff.postMult)
         .reduce((sum, buff) => sum + ((buff.mult ?? 1) - 1), 0));
       const mult = active.filter((buff) => buff.postMult)
         .reduce((product, buff) => product * (buff.mult ?? 1), addMult);
       const speed = base.speed * mult;
       let duration = rest / speed;
+      for (const buff of inDomain) {
+        const untilStart = startsAt(buff) - time;
+        if (untilStart > 1e-9) duration = Math.min(duration, untilStart);
+      }
       for (const buff of active) {
         if (!buff.duration) continue;
-        const remaining = arrival[buff.from] + buff.duration - time;
+        const remaining = startsAt(buff) + buff.duration - time;
         if (remaining < duration) duration = Math.max(0, remaining);
       }
       const distance = speed * duration;

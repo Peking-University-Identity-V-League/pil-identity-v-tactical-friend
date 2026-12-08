@@ -275,7 +275,7 @@ async function tacExportImage() {
     // 柜子：固定点位
     if (lockerIcon && tacDisplay.lockers && map.lockers) {
       const size = tacDisplay.lockerSize / 100 * W * K;
-      map.lockers.forEach(([px, pz]) => {
+      map.lockers.forEach(({ location: [px, pz] }) => {
         const [x, y] = PXY(px / W0, pz / H0);
         uctx.drawImage(lockerIcon, x - size / 2, y - size / 2, size, size);
       });

@@ -78,7 +78,7 @@ let tacTideBuffId = 0;
 function readTacTideProfile() {
   return createTideProfile({
     baseSpeed: tacCarryState.tide.base.speed,
-    buffs: tacCarryState.tide.buffs.map(({ mult, postMult, duration }) => ({ mult, postMult, duration })),
+    buffs: tacCarryState.tide.buffs.map(({ mult, postMult, duration, delay }) => ({ mult, postMult, duration, delay })),
   });
 }
 
@@ -116,7 +116,7 @@ async function tacTideRun() {
         const metersPerPx = g.metersPerCell / g.cellPx;
         const distM = Math.hypot(best.exit[0] - sel.x, best.exit[1] - sel.z) * metersPerPx
           + best.slopeExtraM;
-        initialSeconds = distM / profile.speedAt(0);
+        initialSeconds = profile.secondsForDistance(distM);
         start = exitStart;
       }
     }
@@ -238,7 +238,7 @@ function renderTacTideChairTimes(g, field, resolveBand) {
       if (Number.isFinite(tExit)) {
         const distM = Math.hypot(best.exit[0] - c.x, best.exit[1] - c.z)
           * (g.metersPerCell / g.cellPx) + best.slopeExtraM;
-        t = tExit + distM / profile.speedAt(tExit);
+        t = tExit + profile.secondsForDistance(distM, tExit);
       }
     } else {
       const i = cellIndex(c.x, c.z);
@@ -658,12 +658,15 @@ function buildTacTideSettings() {
     tacTideBuffModal.style.display = 'none';
     if (!pct) { showToast(translate("application.velocity.buff.note.false5")); return; }
     const dur = parseFloat(tacTideBuffDur.value) || 0;
+    const delayInput = document.getElementById('tacTideBuffDelay');
+    const delay = Math.max(0, Number(delayInput.value) || 0);
     const name = (tacTideBuffName.value || '').trim() || translate("common.custom");
-    const ok = tacTideAddBuff({ type: 'custom', key: '', name, mult: 1 + pct / 100, duration: dur });
+    const ok = tacTideAddBuff({ type: 'custom', key: '', name, mult: 1 + pct / 100, duration: dur, delay });
     if (ok) {
       tacTideBuffName.value = '';
       tacTideBuffPct.value = '';
       tacTideBuffDur.value = '';
+      delayInput.value = '';
       showToast(translate("application.velocity.buff.note.true", { name }));
       renderTacTideBuffs();
     }

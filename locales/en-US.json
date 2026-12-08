@@ -28,6 +28,7 @@
   "application.velocity.buff.custom.duration.placeholder": "Duration s (optional)",
   "application.velocity.buff.custom.name.placeholder": "Name (optional)",
   "application.velocity.buff.custom.popup.title": "Add Custom Bonus",
+  "application.velocity.buff.custom.startTime.placeholder": "Start time s (optional)",
   "application.velocity.buff.custom.value.placeholder": "Bonus % (required)",
   "application.velocity.buff.detail": "{value} Bonus Details",
   "application.velocity.buff.detail.hint.none": "No bonuses added yet",

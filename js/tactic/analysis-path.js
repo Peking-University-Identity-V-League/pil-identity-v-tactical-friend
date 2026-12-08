@@ -195,7 +195,7 @@ function tacPathClearResult() {
 function readTacPathProfile() {
   return createTideProfile({
     baseSpeed: tacPathState.base.speed,
-    buffs: tacPathState.buffs.map(({ mult, postMult, duration }) => ({ mult, postMult, duration })),
+    buffs: tacPathState.buffs.map(({ mult, postMult, duration, delay }) => ({ mult, postMult, duration, delay })),
   });
 }
 
@@ -217,28 +217,10 @@ function tacPathSnap(g, pt, profile, maxBasementDist = Infinity) {
       const metersPerPx = g.metersPerCell / g.cellPx;
       const extraMeters = Math.hypot(best.exit[0] - pt.x, best.exit[1] - pt.z) * metersPerPx
         + best.slopeExtraM;
-      return { cell: exitCell, extraMeters, extraSeconds: extraMeters / profile.speedAt(0) };
+      return { cell: exitCell, extraMeters, extraSeconds: profile.secondsForDistance(extraMeters) };
     }
   }
   return null;
-}
-
-// 沿路径距离对时间依赖速度积分求用时：限时加成在到期时刻变速，
-// 按到期时间点分段精确积分（速度在段内恒定）。
-function tacPathSecondsFor(profile, distM) {
-  const breaks = [...new Set(tacPathState.buffs
-    .map((b) => b.duration).filter((d) => d > 0))].sort((x, y) => x - y);
-  let t = 0, rem = distM, bi = 0;
-  while (rem > 1e-9) {
-    const v = Math.max(profile.speedAt(t), 1e-6);
-    while (bi < breaks.length && breaks[bi] <= t + 1e-9) bi++;
-    const next = bi < breaks.length ? breaks[bi] : Infinity;
-    if (!Number.isFinite(next)) return t + rem / v;
-    const cover = v * (next - t);
-    if (cover >= rem) return t + rem / v;
-    rem -= cover; t = next;
-  }
-  return t;
 }
 
 async function tacPathRun() {
@@ -356,11 +338,12 @@ async function tacPathRun() {
           d += Math.hypot(smoothed[i][0] - smoothed[i - 1][0], smoothed[i][1] - smoothed[i - 1][1]);
         }
         resultMeters = d * metersPerPx;
-        resultSeconds = tacPathSecondsFor(profile, resultMeters);
+        resultSeconds = profile.secondsForDistance(resultMeters, sA.extraSeconds);
         result = { ...result, pathPx: smoothed };
       }
     }
-    const totalSeconds = resultSeconds + sB.extraSeconds;
+    const arrivalSeconds = sA.extraSeconds + resultSeconds;
+    const totalSeconds = arrivalSeconds + profile.secondsForDistance(sB.extraMeters, arrivalSeconds);
     const totalMeters = resultMeters + sA.extraMeters + sB.extraMeters;
     showResult(result, sA, sB, totalSeconds, totalMeters, fixed);
   } finally {
@@ -874,12 +857,15 @@ function buildTacPathCard() {
     tacPathBuffModal.style.display = 'none';
     if (!pct) { showToast(translate("application.velocity.buff.note.false5")); return; }
     const dur = parseFloat(tacPathBuffDur.value) || 0;
+    const delayInput = document.getElementById('tacPathBuffDelay');
+    const delay = Math.max(0, Number(delayInput.value) || 0);
     const name = (tacPathBuffName.value || '').trim() || translate("common.custom");
-    const ok = tacPathAddBuff({ type: 'custom', key: '', name, mult: 1 + pct / 100, duration: dur });
+    const ok = tacPathAddBuff({ type: 'custom', key: '', name, mult: 1 + pct / 100, duration: dur, delay });
     if (ok) {
       tacPathBuffName.value = '';
       tacPathBuffPct.value = '';
       tacPathBuffDur.value = '';
+      delayInput.value = '';
       showToast(translate("application.velocity.buff.note.true", { name }));
       renderTacPathBuffs();
     }

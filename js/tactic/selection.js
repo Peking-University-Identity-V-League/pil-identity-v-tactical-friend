@@ -202,7 +202,7 @@ function tacSnapTarget(p, excl) {
     }
   }
   if (tacDrawSettings.snap.locker && tacDisplay.lockers && map.lockers) {
-    map.lockers.forEach(([px, pz]) => {
+    map.lockers.forEach(({ location: [px, pz] }) => {
       pts.push({ x: px / imgW, y: pz / imgH, size: tacDisplay.lockerSize, kind: 'locker' });
     });
   }

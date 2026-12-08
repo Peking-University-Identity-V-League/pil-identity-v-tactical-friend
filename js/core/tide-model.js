@@ -34,21 +34,36 @@ export function tideBandAt(bands, seconds) {
 
 // 求生者移速档案：基础移速 + 加成列表（语义与测算卡片 simulateMovement 一致——
 // 非乘算加成按 1 + Σ(mult-1) 叠加，乘算加成（postMult）再整体相乘；
-// duration 为限时秒数（0 = 时间不限），时限从起算起算）。
-// buffs: [{ mult, postMult?, duration? }]
+// delay 从起点计时，duration 从加成生效起算（0 = 时间不限）。
 export function createTideProfile({ baseSpeed, buffs = [] } = {}) {
   const base = Number.isFinite(baseSpeed) && baseSpeed > 0 ? baseSpeed : 3.8;
   const list = buffs.filter((b) => Number.isFinite(b?.mult));
+  const changes = [...new Set(list.flatMap(({ delay = 0, duration }) =>
+    duration > 0 ? [delay, delay + duration] : [delay]))].sort((a, b) => a - b);
   return {
     remainingSeconds: TIDE_MAX_SECONDS,
     baseSpeed: base,
+    changes,
     speedAt(seconds) {
-      const active = list.filter((b) => !b.duration || seconds < b.duration - 1e-9);
+      const active = list.filter(({ delay = 0, duration }) =>
+        seconds >= delay - 1e-9 && (!duration || seconds < delay + duration - 1e-9));
       const addMult = Math.max(0.01, 1 + active.filter((b) => !b.postMult)
         .reduce((sum, b) => sum + (b.mult - 1), 0));
       const mult = active.filter((b) => b.postMult)
         .reduce((product, b) => product * b.mult, addMult);
       return base * mult;
+    },
+    secondsForDistance(distance, start = 0) {
+      let seconds = start;
+      for (const next of changes) {
+        if (next <= seconds + 1e-9) continue;
+        const speed = this.speedAt(seconds);
+        const span = next - seconds;
+        if (distance <= speed * span) return seconds - start + distance / speed;
+        distance -= speed * span;
+        seconds = next;
+      }
+      return seconds - start + distance / this.speedAt(seconds);
     },
   };
 }
