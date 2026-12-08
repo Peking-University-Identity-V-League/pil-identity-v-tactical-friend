@@ -1,5 +1,5 @@
 // Initial positions from 198 unique zone-selection replays in standard_sample.
-// Each match records a hunter and four survivors as [zone ID, board X, board Y, elevation in meters].
+// Each match records a hunter and four survivors as [zone game_id, board X, board Y, elevation in meters].
 export const SPAWN_REPLAYS = {
   0: [
     {"id":"69551108992094cdca56a0f7","matchType":2,"hunter":["8",385,535,0.07],"survivors":[["2",361,101,0.07],["5",352,335,0.07],["7",181,531,0.07],["9",589,566,0.07]]},

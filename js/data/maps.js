@@ -2,6 +2,7 @@
 import { translate, translateEn } from '../core/i18n.js';
 import { dedHelpers, makeDeduction } from './deduction.js';
 
+// zones 按 game_id 排列，id 是每张地图从 1 开始的区域编号。
 export const MAPS_DATA = [
   (() => {
     const mapId = 0;
@@ -17,15 +18,15 @@ export const MAPS_DATA = [
     const widthM = 166.2;
     const zonesInfo = [27, 30, 226.1, 197, 3, 3];
     const zones = [
-      { game_id: '1', name: translate("maps.armsFactory.zoneNames.zoneNames0") },
-      { game_id: '4', name: translate("maps.armsFactory.zoneNames.zoneNames1") },
-      { game_id: '7', name: translate("maps.armsFactory.zoneNames.zoneNames2") },
-      { game_id: '2', name: translate("maps.armsFactory.zoneNames.zoneNames3") },
-      { game_id: '5', name: translate("maps.armsFactory.zoneNames.zoneNames4") },
-      { game_id: '8', name: translate("maps.armsFactory.zoneNames.zoneNames5") },
-      { game_id: '3', name: translate("maps.armsFactory.zoneNames.zoneNames6") },
-      { game_id: '6', name: translate("maps.armsFactory.zoneNames.zoneNames7") },
-      { game_id: '9', name: translate("maps.armsFactory.zoneNames.zoneNames8") },
+      { id: '1', game_id: '1', name: translate("maps.armsFactory.zoneNames.zoneNames1") },
+      { id: '2', game_id: '2', name: translate("maps.armsFactory.zoneNames.zoneNames2") },
+      { id: '3', game_id: '3', name: translate("maps.armsFactory.zoneNames.zoneNames3") },
+      { id: '4', game_id: '4', name: translate("maps.armsFactory.zoneNames.zoneNames4") },
+      { id: '5', game_id: '5', name: translate("maps.armsFactory.zoneNames.zoneNames5") },
+      { id: '6', game_id: '6', name: translate("maps.armsFactory.zoneNames.zoneNames6") },
+      { id: '7', game_id: '7', name: translate("maps.armsFactory.zoneNames.zoneNames7") },
+      { id: '8', game_id: '8', name: translate("maps.armsFactory.zoneNames.zoneNames8") },
+      { id: '9', game_id: '9', name: translate("maps.armsFactory.zoneNames.zoneNames9") },
     ];
     const law_urls = ['https://www.bilibili.com/video/BV1oauC6kEy9', 'https://v.douyin.com/b_OabxYks7k/'];
 
@@ -302,15 +303,15 @@ export const MAPS_DATA = [
     const widthM = 151.5;
     const zonesInfo = [65.5, 19.5, 188, 174.5, 3, 3];
     const zones = [
-      { game_id: '19', name: translate("maps.sacredHeartHospital.zoneNames.zoneNames0") },
-      { game_id: '22', name: translate("maps.sacredHeartHospital.zoneNames.zoneNames1") },
-      { game_id: '25', name: translate("maps.sacredHeartHospital.zoneNames.zoneNames2") },
-      { game_id: '20', name: translate("maps.sacredHeartHospital.zoneNames.zoneNames3") },
-      { game_id: '23', name: translate("maps.sacredHeartHospital.zoneNames.zoneNames4") },
-      { game_id: '26', name: translate("maps.sacredHeartHospital.zoneNames.zoneNames5") },
-      { game_id: '21', name: translate("maps.sacredHeartHospital.zoneNames.zoneNames6") },
-      { game_id: '24', name: translate("maps.sacredHeartHospital.zoneNames.zoneNames7") },
-      { game_id: '27', name: translate("maps.sacredHeartHospital.zoneNames.zoneNames8") },
+      { id: '1', game_id: '19', name: translate("maps.sacredHeartHospital.zoneNames.zoneNames19") },
+      { id: '2', game_id: '20', name: translate("maps.sacredHeartHospital.zoneNames.zoneNames20") },
+      { id: '3', game_id: '21', name: translate("maps.sacredHeartHospital.zoneNames.zoneNames21") },
+      { id: '4', game_id: '22', name: translate("maps.sacredHeartHospital.zoneNames.zoneNames22") },
+      { id: '5', game_id: '23', name: translate("maps.sacredHeartHospital.zoneNames.zoneNames23") },
+      { id: '6', game_id: '24', name: translate("maps.sacredHeartHospital.zoneNames.zoneNames24") },
+      { id: '7', game_id: '25', name: translate("maps.sacredHeartHospital.zoneNames.zoneNames25") },
+      { id: '8', game_id: '26', name: translate("maps.sacredHeartHospital.zoneNames.zoneNames26") },
+      { id: '9', game_id: '27', name: translate("maps.sacredHeartHospital.zoneNames.zoneNames27") },
     ];
     const law_urls = ['https://www.bilibili.com/video/BV117tB6pE5R', 'https://v.douyin.com/WLJ-VhInJbE'];
 
@@ -584,15 +585,15 @@ export const MAPS_DATA = [
     const widthM = 153.5;
     const zonesInfo = [72.5, 104.3, 163.7, 141.7, 3, 3];
     const zones = [
-      { game_id: '10', name: translate("maps.theRedChurch.zoneNames.zoneNames0") },
-      { game_id: '13', name: translate("maps.theRedChurch.zoneNames.zoneNames1") },
-      { game_id: '16', name: translate("maps.theRedChurch.zoneNames.zoneNames2") },
-      { game_id: '11', name: translate("maps.theRedChurch.zoneNames.zoneNames3") },
-      { game_id: '14', name: translate("maps.theRedChurch.zoneNames.zoneNames4") },
-      { game_id: '17', name: translate("maps.theRedChurch.zoneNames.zoneNames5") },
-      { game_id: '12', name: translate("maps.theRedChurch.zoneNames.zoneNames6") },
-      { game_id: '15', name: translate("maps.theRedChurch.zoneNames.zoneNames7") },
-      { game_id: '18', name: translate("maps.theRedChurch.zoneNames.zoneNames8") },
+      { id: '1', game_id: '10', name: translate("maps.theRedChurch.zoneNames.zoneNames10") },
+      { id: '2', game_id: '11', name: translate("maps.theRedChurch.zoneNames.zoneNames11") },
+      { id: '3', game_id: '12', name: translate("maps.theRedChurch.zoneNames.zoneNames12") },
+      { id: '4', game_id: '13', name: translate("maps.theRedChurch.zoneNames.zoneNames13") },
+      { id: '5', game_id: '14', name: translate("maps.theRedChurch.zoneNames.zoneNames14") },
+      { id: '6', game_id: '15', name: translate("maps.theRedChurch.zoneNames.zoneNames15") },
+      { id: '7', game_id: '16', name: translate("maps.theRedChurch.zoneNames.zoneNames16") },
+      { id: '8', game_id: '17', name: translate("maps.theRedChurch.zoneNames.zoneNames17") },
+      { id: '9', game_id: '18', name: translate("maps.theRedChurch.zoneNames.zoneNames18") },
     ];
     const law_urls = ['https://www.bilibili.com/video/BV169Y66PEiS', 'https://v.douyin.com/t7aa5IHJh9M'];
 
@@ -878,18 +879,18 @@ export const MAPS_DATA = [
     const widthM = 199.1;
     const zonesInfo = [154, 202, 244, 281, 4, 3];
     const zones = [
-      { game_id: '28', name: translate("maps.lakesideVillage.zoneNames.zoneNames0") },
-      { game_id: '32', name: translate("maps.lakesideVillage.zoneNames.zoneNames1") },
-      { game_id: '36', name: translate("maps.lakesideVillage.zoneNames.zoneNames2") },
-      { game_id: '29', name: translate("maps.lakesideVillage.zoneNames.zoneNames3") },
-      { game_id: '33', name: translate("maps.lakesideVillage.zoneNames.zoneNames4") },
-      { game_id: '37', name: translate("maps.lakesideVillage.zoneNames.zoneNames5") },
-      { game_id: '30', name: translate("maps.lakesideVillage.zoneNames.zoneNames6") },
-      { game_id: '34', name: translate("maps.lakesideVillage.zoneNames.zoneNames7") },
-      { game_id: '38', name: translate("maps.lakesideVillage.zoneNames.zoneNames8") },
-      { game_id: '31', name: translate("maps.lakesideVillage.zoneNames.zoneNames9") },
-      { game_id: '35', name: translate("maps.lakesideVillage.zoneNames.zoneNames10") },
-      { game_id: '39', name: translate("maps.lakesideVillage.zoneNames.zoneNames11") },
+      { id: '1', game_id: '28', name: translate("maps.lakesideVillage.zoneNames.zoneNames28") },
+      { id: '2', game_id: '29', name: translate("maps.lakesideVillage.zoneNames.zoneNames29") },
+      { id: '3', game_id: '30', name: translate("maps.lakesideVillage.zoneNames.zoneNames30") },
+      { id: '4', game_id: '31', name: translate("maps.lakesideVillage.zoneNames.zoneNames31") },
+      { id: '5', game_id: '32', name: translate("maps.lakesideVillage.zoneNames.zoneNames32") },
+      { id: '6', game_id: '33', name: translate("maps.lakesideVillage.zoneNames.zoneNames33") },
+      { id: '7', game_id: '34', name: translate("maps.lakesideVillage.zoneNames.zoneNames34") },
+      { id: '8', game_id: '35', name: translate("maps.lakesideVillage.zoneNames.zoneNames35") },
+      { id: '9', game_id: '36', name: translate("maps.lakesideVillage.zoneNames.zoneNames36") },
+      { id: '10', game_id: '37', name: translate("maps.lakesideVillage.zoneNames.zoneNames37") },
+      { id: '11', game_id: '38', name: translate("maps.lakesideVillage.zoneNames.zoneNames38") },
+      { id: '12', game_id: '39', name: translate("maps.lakesideVillage.zoneNames.zoneNames39") },
     ];
     const law_urls = ['https://www.bilibili.com/video/BV1HvbD6pE9k', 'https://v.douyin.com/JM1zFSML9hw'];
 
@@ -900,16 +901,16 @@ export const MAPS_DATA = [
       { id: 'M_1', pos_id: 19006, name: translate("maps.lakesideVillage.cipher.m1.name"), location: [709, 325], feature: translate("maps.lakesideVillage.cipher.m1.feature") },
       { id: 'M_2', pos_id: 19011, name: translate("maps.lakesideVillage.cipher.m2.name"), location: [651, 719], feature: translate("maps.lakesideVillage.cipher.m2.feature") },
       { id: 'M_3', pos_id: 19009, name: translate("maps.lakesideVillage.cipher.m3.name"), location: [719, 994], feature: translate("maps.lakesideVillage.cipher.m3.feature") },
-      { id: 'M_4', pos_id: null, name: translate("maps.lakesideVillage.cipher.m4.name"), location: [782, 392], feature: translate("maps.default.cipher.feature") },
-      { id: 'M_5', pos_id: null, name: translate("maps.lakesideVillage.cipher.m5.name"), location: [792, 636], feature: translate("maps.default.cipher.feature") },
-      { id: 'M_6', pos_id: null, name: translate("maps.lakesideVillage.cipher.m6.name"), location: [798, 986], feature: translate("maps.default.cipher.feature") },
+      { id: 'M_4', pos_id: null, name: translate("maps.lakesideVillage.cipher.m4.name"), location: [782, 392], feature: translate("maps.default.cipher.feature"), flag_duoHunters: true },
+      { id: 'M_5', pos_id: null, name: translate("maps.lakesideVillage.cipher.m5.name"), location: [792, 636], feature: translate("maps.default.cipher.feature"), flag_duoHunters: true },
+      { id: 'M_6', pos_id: null, name: translate("maps.lakesideVillage.cipher.m6.name"), location: [798, 986], feature: translate("maps.default.cipher.feature"), flag_duoHunters: true },
       { id: 'W_1', pos_id: 19005, name: translate("maps.lakesideVillage.cipher.w1.name"), location: [387, 245], feature: translate("maps.lakesideVillage.cipher.w1.feature") },
       { id: 'W_2', pos_id: 19004, name: translate("maps.lakesideVillage.cipher.w2.name"), location: [467, 352], feature: translate("maps.lakesideVillage.cipher.w2.feature") },
       { id: 'W_3', pos_id: 19003, name: translate("maps.lakesideVillage.cipher.w3.name"), location: [370, 656], feature: translate("maps.lakesideVillage.cipher.w3.feature") },
       { id: 'W_4', pos_id: 19002, name: translate("maps.lakesideVillage.cipher.w4.name"), location: [393, 830], feature: translate("maps.lakesideVillage.cipher.w4.feature") },
       { id: 'W_5', pos_id: 19001, name: translate("maps.lakesideVillage.cipher.w5.name"), location: [307, 963], feature: translate("maps.lakesideVillage.cipher.w5.feature") },
-      { id: 'W_6', pos_id: null, name: translate("maps.lakesideVillage.cipher.w6.name"), location: [342, 896], feature: translate("maps.default.cipher.feature") },
-      { id: 'W_7', pos_id: null, name: translate("maps.lakesideVillage.cipher.w7.name"), location: [248, 1034], feature: translate("maps.default.cipher.feature") },
+      { id: 'W_6', pos_id: null, name: translate("maps.lakesideVillage.cipher.w6.name"), location: [342, 896], feature: translate("maps.default.cipher.feature"), flag_duoHunters: true },
+      { id: 'W_7', pos_id: null, name: translate("maps.lakesideVillage.cipher.w7.name"), location: [248, 1034], feature: translate("maps.default.cipher.feature"), flag_duoHunters: true },
     ];
 
     const cipherCombinations = [
@@ -1223,18 +1224,18 @@ export const MAPS_DATA = [
     const widthM = 184.4;
     const zonesInfo = [14, 89.8, 364.6, 281.2, 4, 3];
     const zones = [
-      { game_id: '40', name: translate("maps.moonlitRiverPark.zoneNames.zoneNames0") },
-      { game_id: '44', name: translate("maps.moonlitRiverPark.zoneNames.zoneNames1") },
-      { game_id: '48', name: translate("maps.moonlitRiverPark.zoneNames.zoneNames2") },
-      { game_id: '41', name: translate("maps.moonlitRiverPark.zoneNames.zoneNames3") },
-      { game_id: '45', name: translate("maps.moonlitRiverPark.zoneNames.zoneNames4") },
-      { game_id: '49', name: translate("maps.moonlitRiverPark.zoneNames.zoneNames5") },
-      { game_id: '42', name: translate("maps.moonlitRiverPark.zoneNames.zoneNames6") },
-      { game_id: '46', name: translate("maps.moonlitRiverPark.zoneNames.zoneNames7") },
-      { game_id: '50', name: translate("maps.moonlitRiverPark.zoneNames.zoneNames8") },
-      { game_id: '43', name: translate("maps.moonlitRiverPark.zoneNames.zoneNames9") },
-      { game_id: '47', name: translate("maps.moonlitRiverPark.zoneNames.zoneNames10") },
-      { game_id: '51', name: translate("maps.moonlitRiverPark.zoneNames.zoneNames11") },
+      { id: '1', game_id: '40', name: translate("maps.moonlitRiverPark.zoneNames.zoneNames40") },
+      { id: '2', game_id: '41', name: translate("maps.moonlitRiverPark.zoneNames.zoneNames41") },
+      { id: '3', game_id: '42', name: translate("maps.moonlitRiverPark.zoneNames.zoneNames42") },
+      { id: '4', game_id: '43', name: translate("maps.moonlitRiverPark.zoneNames.zoneNames43") },
+      { id: '5', game_id: '44', name: translate("maps.moonlitRiverPark.zoneNames.zoneNames44") },
+      { id: '6', game_id: '45', name: translate("maps.moonlitRiverPark.zoneNames.zoneNames45") },
+      { id: '7', game_id: '46', name: translate("maps.moonlitRiverPark.zoneNames.zoneNames46") },
+      { id: '8', game_id: '47', name: translate("maps.moonlitRiverPark.zoneNames.zoneNames47") },
+      { id: '9', game_id: '48', name: translate("maps.moonlitRiverPark.zoneNames.zoneNames48") },
+      { id: '10', game_id: '49', name: translate("maps.moonlitRiverPark.zoneNames.zoneNames49") },
+      { id: '11', game_id: '50', name: translate("maps.moonlitRiverPark.zoneNames.zoneNames50") },
+      { id: '12', game_id: '51', name: translate("maps.moonlitRiverPark.zoneNames.zoneNames51") },
     ];
     const law_urls = ['https://www.bilibili.com/video/BV1gN8t6BEJp', 'https://v.douyin.com/W5bCLGlPRYg'];
     
@@ -1245,13 +1246,13 @@ export const MAPS_DATA = [
       { id: 'E_3', pos_id: 12001, name: translate("maps.moonlitRiverPark.cipher.e3.name"), location: [1036, 289], feature: translate("maps.moonlitRiverPark.cipher.e3.feature") },
       { id: 'E_4', pos_id: 12002, name: translate("maps.moonlitRiverPark.cipher.e4.name"), location: [1174, 517], feature: translate("maps.moonlitRiverPark.cipher.e4.feature") },
       { id: 'E_5', pos_id: 12003, name: translate("maps.moonlitRiverPark.cipher.e5.name"), location: [1323, 769], feature: translate("maps.moonlitRiverPark.cipher.e5.feature") },
-      { id: 'E_6', pos_id: 12010, name: translate("maps.moonlitRiverPark.cipher.e6.name"), location: [768, 550], feature: translate("maps.default.cipher.feature") },
+      { id: 'E_6', pos_id: 12010, name: translate("maps.moonlitRiverPark.cipher.e6.name"), location: [768, 550], feature: translate("maps.default.cipher.feature"), flag_duoHunters: true },
       { id: 'W_1', pos_id: 12008, name: translate("maps.moonlitRiverPark.cipher.w1.name"), location: [257, 301], feature: translate("maps.moonlitRiverPark.cipher.w1.feature") },
       { id: 'W_2', pos_id: 12007, name: translate("maps.moonlitRiverPark.cipher.w2.name"), location: [72, 464], feature: translate("maps.moonlitRiverPark.cipher.w2.feature") },
       { id: 'W_3', pos_id: 12006, name: translate("maps.moonlitRiverPark.cipher.w3.name"), location: [165, 753], feature: translate("maps.moonlitRiverPark.cipher.w3.feature") },
       { id: 'W_4', pos_id: 12005, name: translate("maps.moonlitRiverPark.cipher.w4.name"), location: [444, 873], feature: translate("maps.moonlitRiverPark.cipher.w4.feature") },
       { id: 'W_5', pos_id: 120120, name: translate("maps.moonlitRiverPark.cipher.w5.name"), location: [517, 607], feature: translate("maps.moonlitRiverPark.cipher.w5.feature") },
-      { id: 'W_6', pos_id: null, name: translate("maps.moonlitRiverPark.cipher.w6.name"), location: [482, 148], feature: translate("maps.default.cipher.feature") },
+      { id: 'W_6', pos_id: null, name: translate("maps.moonlitRiverPark.cipher.w6.name"), location: [482, 148], feature: translate("maps.default.cipher.feature"), flag_duoHunters: true },
       // Older replays use the same pos_id as M_1 at this different location.
       { id: 'M_2', pos_id: 12011, name: translate("maps.moonlitRiverPark.cipher.m2.name"), location: [618, 291], legacy: true },
     ];
@@ -1512,8 +1513,7 @@ export const MAPS_DATA = [
       escapeDoors, dungeons, rocketChairs, rocketChairCombinations, rocketChairAll, lockers, chests, phoneBooths, springBox,
       basements, spawnPoints, spawnPointCombinations, spawnPointsHunterDuoHunters, fixedSpawns,
       deduction: (() => {
-        const currentCiphers = ciphers.filter(c => !c.legacy);
-        const { fixed, region, exactly, either, chain } = dedHelpers(currentCiphers);
+        const { fixed, region, exactly, either, chain } = dedHelpers(ciphers);
         const CIPHERS_EAST = [translate("maps.moonlitRiverPark.cipher.e2.name"), translate("maps.moonlitRiverPark.cipher.e3.name"), translate("maps.moonlitRiverPark.cipher.e4.name"), translate("maps.moonlitRiverPark.cipher.e1.name"), translate("maps.moonlitRiverPark.cipher.e5.name")];
         const CIPHERS_WEST = [translate("maps.moonlitRiverPark.cipher.w1.name"), translate("maps.moonlitRiverPark.cipher.w2.name"), translate("maps.moonlitRiverPark.cipher.w3.name"), translate("maps.moonlitRiverPark.cipher.w4.name"), translate("maps.moonlitRiverPark.cipher.w5.name")];
         const rules = [
@@ -1531,7 +1531,7 @@ export const MAPS_DATA = [
           exactly({ n: 2, cipherNames: [translate("maps.moonlitRiverPark.cipher.w5.name"), translate("maps.moonlitRiverPark.cipher.w4.name"), translate("maps.moonlitRiverPark.cipher.e5.name")] }),
         ];
         return makeDeduction({
-          mapImage, mapSize, ciphers: currentCiphers, cipherCombinations, rules,
+          mapImage, mapSize, ciphers, cipherCombinations, rules,
         });
       })(),
     };
@@ -1550,15 +1550,15 @@ export const MAPS_DATA = [
     const widthM = 168.6;
     const zonesInfo = [38.5, 28.5, 222.3, 194.7, 3, 3];
     const zones = [
-      { game_id: '52', name: translate("maps.leosMemory.zoneNames.zoneNames0") },
-      { game_id: '55', name: translate("maps.leosMemory.zoneNames.zoneNames1") },
-      { game_id: '58', name: translate("maps.leosMemory.zoneNames.zoneNames2") },
-      { game_id: '53', name: translate("maps.leosMemory.zoneNames.zoneNames3") },
-      { game_id: '56', name: translate("maps.leosMemory.zoneNames.zoneNames4") },
-      { game_id: '59', name: translate("maps.leosMemory.zoneNames.zoneNames5") },
-      { game_id: '54', name: translate("maps.leosMemory.zoneNames.zoneNames6") },
-      { game_id: '57', name: translate("maps.leosMemory.zoneNames.zoneNames7") },
-      { game_id: '60', name: translate("maps.leosMemory.zoneNames.zoneNames8") },
+      { id: '1', game_id: '52', name: translate("maps.leosMemory.zoneNames.zoneNames52") },
+      { id: '2', game_id: '53', name: translate("maps.leosMemory.zoneNames.zoneNames53") },
+      { id: '3', game_id: '54', name: translate("maps.leosMemory.zoneNames.zoneNames54") },
+      { id: '4', game_id: '55', name: translate("maps.leosMemory.zoneNames.zoneNames55") },
+      { id: '5', game_id: '56', name: translate("maps.leosMemory.zoneNames.zoneNames56") },
+      { id: '6', game_id: '57', name: translate("maps.leosMemory.zoneNames.zoneNames57") },
+      { id: '7', game_id: '58', name: translate("maps.leosMemory.zoneNames.zoneNames58") },
+      { id: '8', game_id: '59', name: translate("maps.leosMemory.zoneNames.zoneNames59") },
+      { id: '9', game_id: '60', name: translate("maps.leosMemory.zoneNames.zoneNames60") },
     ];
     const law_urls = ['https://www.bilibili.com/video/BV1zFgW6oEfS', 'https://v.douyin.com/FxKkE1nBno4'];
 
@@ -1571,7 +1571,7 @@ export const MAPS_DATA = [
       { id: 'M_2', pos_id: 13006, name: translate("maps.leosMemory.cipher.m2.name"), location: [344, 281], feature: translate("maps.leosMemory.cipher.m2.feature") },
       { id: 'M_3', pos_id: 13005, name: translate("maps.leosMemory.cipher.m3.name"), location: [351, 526], feature: translate("maps.leosMemory.cipher.m3.feature") },
       { id: 'M_4', pos_id: 13008, name: translate("maps.leosMemory.cipher.m4.name"), location: [457, 516], feature: translate("maps.leosMemory.cipher.m4.feature") },
-      { id: 'M_5', pos_id: null, name: translate("maps.leosMemory.cipher.m5.name"), location: [446, 360], feature: translate("maps.default.cipher.feature") },
+      { id: 'M_5', pos_id: null, name: translate("maps.leosMemory.cipher.m5.name"), location: [446, 360], feature: translate("maps.default.cipher.feature"), flag_duoHunters: true },
       { id: 'W_1', pos_id: 13002, name: translate("maps.leosMemory.cipher.w1.name"), location: [135, 126], feature: translate("maps.leosMemory.cipher.w1.feature") },
       { id: 'W_2', pos_id: 13003, name: translate("maps.leosMemory.cipher.w2.name"), location: [133, 340], feature: translate("maps.leosMemory.cipher.w2.feature") },
       { id: 'W_3', pos_id: 13004, name: translate("maps.leosMemory.cipher.w3.name"), location: [206, 308], feature: translate("maps.leosMemory.cipher.w3.feature") },
@@ -1891,18 +1891,17 @@ export const MAPS_DATA = [
 
     const widthM = 137;
     const zonesInfo = [89.4, 30.2, 206.1, 196.3, 3, 3];
-    // Match geo.js: the three rows are ordered right to left, followed by the southern extension.
     const zones = [
-      { game_id: '63', name: translate("maps.eversleepingTown.zoneNames.zoneNames1") },
-      { game_id: '62', name: translate("maps.eversleepingTown.zoneNames.zoneNames2") },
-      { game_id: '61', name: translate("maps.eversleepingTown.zoneNames.zoneNames3") },
-      { game_id: '66', name: translate("maps.eversleepingTown.zoneNames.zoneNames4") },
-      { game_id: '65', name: translate("maps.eversleepingTown.zoneNames.zoneNames5") },
-      { game_id: '64', name: translate("maps.eversleepingTown.zoneNames.zoneNames6") },
-      { game_id: '69', name: translate("maps.eversleepingTown.zoneNames.zoneNames7") },
-      { game_id: '68', name: translate("maps.eversleepingTown.zoneNames.zoneNames8") },
-      { game_id: '67', name: translate("maps.eversleepingTown.zoneNames.zoneNames9") },
-      { game_id: '70', name: translate("maps.eversleepingTown.zoneNames.zoneNames0") },
+      { id: '1', game_id: '61', name: translate("maps.eversleepingTown.zoneNames.zoneNames61") },
+      { id: '2', game_id: '62', name: translate("maps.eversleepingTown.zoneNames.zoneNames62") },
+      { id: '3', game_id: '63', name: translate("maps.eversleepingTown.zoneNames.zoneNames63") },
+      { id: '4', game_id: '64', name: translate("maps.eversleepingTown.zoneNames.zoneNames64") },
+      { id: '5', game_id: '65', name: translate("maps.eversleepingTown.zoneNames.zoneNames65") },
+      { id: '6', game_id: '66', name: translate("maps.eversleepingTown.zoneNames.zoneNames66") },
+      { id: '7', game_id: '67', name: translate("maps.eversleepingTown.zoneNames.zoneNames67") },
+      { id: '8', game_id: '68', name: translate("maps.eversleepingTown.zoneNames.zoneNames68") },
+      { id: '9', game_id: '69', name: translate("maps.eversleepingTown.zoneNames.zoneNames69") },
+      { id: '10', game_id: '70', name: translate("maps.eversleepingTown.zoneNames.zoneNames70") },
     ];
     const law_urls = [];
 
@@ -1916,13 +1915,13 @@ export const MAPS_DATA = [
       { id: 'E_4', pos_id: 20004, name: translate("maps.eversleepingTown.cipher.e4.name"), location: [656, 496], feature: translate("maps.eversleepingTown.cipher.e4.feature") },
       { id: 'E_5', pos_id: 20006, name: translate("maps.eversleepingTown.cipher.e5.name"), location: [546, 711], feature: translate("maps.eversleepingTown.cipher.e5.feature") },
       { id: 'E_6', pos_id: 20011, name: translate("maps.eversleepingTown.cipher.e6.name"), location: [470, 623], feature: translate("maps.eversleepingTown.cipher.e6.feature") },
-      { id: 'E_7', pos_id: null, name: translate("maps.eversleepingTown.cipher.e7.name"), location: [496, 270], feature: translate("maps.default.cipher.feature") },
-      { id: 'E_8', pos_id: null, name: translate("maps.eversleepingTown.cipher.e8.name"), location: [722, 328], feature: translate("maps.default.cipher.feature") },
+      { id: 'E_7', pos_id: null, name: translate("maps.eversleepingTown.cipher.e7.name"), location: [496, 270], feature: translate("maps.default.cipher.feature"), flag_duoHunters: true },
+      { id: 'E_8', pos_id: null, name: translate("maps.eversleepingTown.cipher.e8.name"), location: [722, 328], feature: translate("maps.default.cipher.feature"), flag_duoHunters: true },
       { id: 'M_1', pos_id: 20002, name: translate("maps.eversleepingTown.cipher.m1.name"), location: [454, 144], feature: translate("maps.eversleepingTown.cipher.m1.feature") },
       { id: 'M_2', pos_id: 20010, name: translate("maps.eversleepingTown.cipher.m2.name"), location: [388, 359], feature: translate("maps.eversleepingTown.cipher.m2.feature") },
       { id: 'M_3', pos_id: 20007, name: translate("maps.eversleepingTown.cipher.m3.name"), location: [374, 500], feature: translate("maps.eversleepingTown.cipher.m3.feature") },
       { id: 'M_4', pos_id: 20009, name: translate("maps.eversleepingTown.cipher.m4.name"), location: [318, 559], feature: translate("maps.eversleepingTown.cipher.m4.feature") },
-      { id: 'M_5', pos_id: null, name: translate("maps.eversleepingTown.cipher.m5.name"), location: [256, 360], feature: translate("maps.default.cipher.feature") },
+      { id: 'M_5', pos_id: null, name: translate("maps.eversleepingTown.cipher.m5.name"), location: [256, 360], feature: translate("maps.default.cipher.feature"), flag_duoHunters: true },
     ];
 
     const cipherCombinations = [
@@ -2211,15 +2210,15 @@ export const MAPS_DATA = [
     const widthM = 144.1;
     const zonesInfo = [83, 39, 406.5, 355.1, 3, 3];
     const zones = [
-      { game_id: '71', name: translate("maps.chinaTown.zoneNames.zoneNames0") },
-      { game_id: '74', name: translate("maps.chinaTown.zoneNames.zoneNames1") },
-      { game_id: '77', name: translate("maps.chinaTown.zoneNames.zoneNames2") },
-      { game_id: '72', name: translate("maps.chinaTown.zoneNames.zoneNames3") },
-      { game_id: '75', name: translate("maps.chinaTown.zoneNames.zoneNames4") },
-      { game_id: '78', name: translate("maps.chinaTown.zoneNames.zoneNames5") },
-      { game_id: '73', name: translate("maps.chinaTown.zoneNames.zoneNames6") },
-      { game_id: '76', name: translate("maps.chinaTown.zoneNames.zoneNames7") },
-      { game_id: '79', name: translate("maps.chinaTown.zoneNames.zoneNames8") },
+      { id: '1', game_id: '71', name: translate("maps.chinaTown.zoneNames.zoneNames71") },
+      { id: '2', game_id: '72', name: translate("maps.chinaTown.zoneNames.zoneNames72") },
+      { id: '3', game_id: '73', name: translate("maps.chinaTown.zoneNames.zoneNames73") },
+      { id: '4', game_id: '74', name: translate("maps.chinaTown.zoneNames.zoneNames74") },
+      { id: '5', game_id: '75', name: translate("maps.chinaTown.zoneNames.zoneNames75") },
+      { id: '6', game_id: '76', name: translate("maps.chinaTown.zoneNames.zoneNames76") },
+      { id: '7', game_id: '77', name: translate("maps.chinaTown.zoneNames.zoneNames77") },
+      { id: '8', game_id: '78', name: translate("maps.chinaTown.zoneNames.zoneNames78") },
+      { id: '9', game_id: '79', name: translate("maps.chinaTown.zoneNames.zoneNames79") },
     ];
     const law_urls = ['https://www.bilibili.com/video/BV1QGpF6CEos', ''];
 
@@ -2518,15 +2517,15 @@ export const MAPS_DATA = [
     const widthM = 133.8;
     const zonesInfo = [41.5, 40.5, 393.2, 381.5, 3, 3];
     const zones = [
-      { game_id: '80', name: translate("maps.darkwoods.zoneNames.zoneNames0") },
-      { game_id: '83', name: translate("maps.darkwoods.zoneNames.zoneNames1") },
-      { game_id: '86', name: translate("maps.darkwoods.zoneNames.zoneNames2") },
-      { game_id: '81', name: translate("maps.darkwoods.zoneNames.zoneNames3") },
-      { game_id: '84', name: translate("maps.darkwoods.zoneNames.zoneNames4") },
-      { game_id: '87', name: translate("maps.darkwoods.zoneNames.zoneNames5") },
-      { game_id: '82', name: translate("maps.darkwoods.zoneNames.zoneNames6") },
-      { game_id: '85', name: translate("maps.darkwoods.zoneNames.zoneNames7") },
-      { game_id: '88', name: translate("maps.darkwoods.zoneNames.zoneNames8") },
+      { id: '1', game_id: '80', name: translate("maps.darkwoods.zoneNames.zoneNames80") },
+      { id: '2', game_id: '81', name: translate("maps.darkwoods.zoneNames.zoneNames81") },
+      { id: '3', game_id: '82', name: translate("maps.darkwoods.zoneNames.zoneNames82") },
+      { id: '4', game_id: '83', name: translate("maps.darkwoods.zoneNames.zoneNames83") },
+      { id: '5', game_id: '84', name: translate("maps.darkwoods.zoneNames.zoneNames84") },
+      { id: '6', game_id: '85', name: translate("maps.darkwoods.zoneNames.zoneNames85") },
+      { id: '7', game_id: '86', name: translate("maps.darkwoods.zoneNames.zoneNames86") },
+      { id: '8', game_id: '87', name: translate("maps.darkwoods.zoneNames.zoneNames87") },
+      { id: '9', game_id: '88', name: translate("maps.darkwoods.zoneNames.zoneNames88") },
     ];
     const law_urls = [];
 

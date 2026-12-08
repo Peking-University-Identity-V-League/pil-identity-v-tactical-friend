@@ -2,13 +2,13 @@ import { S } from '../core/state.js';
 import { showToast } from '../core/dom.js';
 import { translate } from '../core/i18n.js';
 import { loadSpawnGrid, spawnHeightsAt } from './spawn-grid.js';
-import { MAPS_DATA } from '../data/maps.js';
 import { mapsZonesRelative } from '../data/geo.js';
 import { SPAWN_DISTANCE_BY_MAP, SPAWN_REPLAYS } from '../data/spawn-samples.js';
 import { buildSpawnCandidates, estimateSpawnDistributions, matchSpawnHistory, SPAWN_MODEL_PRESETS, weightSpawnCandidates } from './spawn-model.js';
 import { renderSpawnHeatmap } from './spawn-heatmap.js';
+import { rotateMapPoint } from './map-rotation.js';
 
-const tr = (key, params) => translate('ui.cipherAnalysis.spawn.' + key, params);
+const tr = (key, params) => translate('ui.zonesAndCiphers.spawn.' + key, params);
 const byId = suffix => document.getElementById('regionSpawn' + suffix);
 const colors = ['#ff6478', '#50b8ff', '#4ee59e', '#ffd658', '#c795ff'];
 const cancel = byId('Cancel'), clear = byId('Clear'), toggleHeat = byId('ToggleHeat');
@@ -221,6 +221,7 @@ export function refreshSpawn() {
     });
   }
   const missing = zonesBySlot.slice(1).filter(zone => zone < 0).length;
+  const mapZones = mapsZonesRelative[mapId];
   const key = JSON.stringify([mapId, zonesBySlot, [...fixed], modelSettings]);
   if (!grid || zonesBySlot.includes(-1)) {
     result = null;
@@ -228,8 +229,8 @@ export function refreshSpawn() {
     lastKey = '';
   } else if (key !== lastKey) {
     const sampleInfluence = SPAWN_MODEL_PRESETS.samples[modelSettings.samples];
-    const zoneIds = zonesBySlot.map(zone => String(MAPS_DATA[mapId].zones[zone].game_id));
-    const history = matchSpawnHistory(sampleInfluence ? SPAWN_REPLAYS[mapId] ?? [] : [], zoneIds, fixed, grid.metersPerCell);
+    const zoneGameIds = zonesBySlot.map(zone => mapZones[zone].game_id);
+    const history = matchSpawnHistory(sampleInfluence ? SPAWN_REPLAYS[mapId] ?? [] : [], zoneGameIds, fixed, grid.metersPerCell);
     const pools = zonesBySlot.map((zone, slot) => {
       const point = fixed.get(slot);
       if (!point) return weightSpawnCandidates(candidatesFor(zone), history.samples[slot], grid.metersPerCell, sampleInfluence);
@@ -253,7 +254,7 @@ export function refreshSpawn() {
   rows.forEach(({ row, zone, point, pick, remove }, slot) => {
     const pinned = fixed.get(slot);
     const selected = picking === slot;
-    zone.textContent = MAPS_DATA[mapId].zones[zonesBySlot[slot]]?.name ?? tr('noZone');
+    zone.textContent = mapZones[zonesBySlot[slot]]?.name ?? tr('noZone');
     point.textContent = pinned ? `${Math.round(pinned.x)}, ${Math.round(pinned.y)}` : tr('unfixed');
     pick.disabled = !panelActive || !grid;
     pick.textContent = tr(pinned ? 'movePoint' : 'pickPoint');
@@ -283,7 +284,7 @@ export function trySpawnPick(zone, rx, ry, assign) {
   const occupant = zonesBySlot.indexOf(zone);
   if (picking !== null && occupant >= 0 && (occupant === 0) !== (picking === 0)) {
     const note = picking === 0 ? 'false1' : 'false2';
-    showToast(translate('ui.cipherAnalysis.region.nav.note.' + note));
+    showToast(translate('ui.zonesAndCiphers.region.nav.note.' + note));
     return true;
   }
   const slot = occupant >= 0 ? occupant
@@ -327,7 +328,7 @@ export function hasFixedSpawnInZone(zone) {
   return fixed.has(zonesBySlot.indexOf(zone));
 }
 
-export function drawFixedSpawnPoints(ctx, width, height, size, compact) {
+export function drawFixedSpawnPoints(ctx, width, height, size, compact, turn = 0) {
   if (!grid || !fixed.size) return;
   ctx.save();
   ctx.strokeStyle = '#fff';
@@ -351,11 +352,16 @@ export function drawFixedSpawnPoints(ctx, width, height, size, compact) {
   ctx.lineWidth = compact ? 1.5 : 2.5;
   ctx.strokeStyle = 'rgba(15, 23, 42, 0.9)';
   ctx.shadowBlur = 0;
+  const [screenWidth, screenHeight] = turn % 2 ? [height, width] : [width, height];
+  ctx.translate(width / 2, height / 2);
+  ctx.rotate(turn * Math.PI / 2);
+  ctx.translate(-screenWidth / 2, -screenHeight / 2);
   for (const [slot, point] of fixed) {
     const label = slotName(slot);
     const margin = ctx.measureText(label).width / 2 + ctx.lineWidth;
-    const x = Math.max(margin, Math.min(width - margin, point.x / grid.gridW * width));
-    const pointY = point.y / grid.gridH * height;
+    const [rx, ry] = rotateMapPoint(point.x / grid.gridW, point.y / grid.gridH, turn);
+    const x = Math.max(margin, Math.min(screenWidth - margin, rx * screenWidth));
+    const pointY = ry * screenHeight;
     const y = pointY - labelOffset < fontSize ? pointY + labelOffset : pointY - labelOffset;
     ctx.fillStyle = colors[slot];
     ctx.strokeText(label, x, y);

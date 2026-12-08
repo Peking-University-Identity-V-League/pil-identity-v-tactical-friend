@@ -15,6 +15,28 @@ try {
   if (MORE_SITE_CATEGORIES.some(({ id }) => id === savedFilter)) selectedFilter = savedFilter;
 } catch {}
 
+function sourcePlatform(link) {
+  if (getToyDestination(link)) return 'bilibili';
+  if (/(^|\.)(douyin|tiktok)\.com$/.test(link.hostname)) return 'douyin';
+  if (/(^|\.)(xhslink\.(com|cn)|xiaohongshu\.com)$/.test(link.hostname)) return 'xiaohongshu';
+  return null;
+}
+
+function sourceIcon(platform) {
+  if (platform === 'xiaohongshu') {
+    const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    icon.setAttribute('viewBox', '0 0 24 24');
+    icon.setAttribute('fill', 'none');
+    icon.setAttribute('stroke', 'currentColor');
+    icon.setAttribute('stroke-width', '1.8');
+    icon.setAttribute('stroke-linejoin', 'round');
+    icon.innerHTML = '<path d="M4 4h5a3 3 0 0 1 3 3v13a4 4 0 0 0-3-2H4zM20 4h-5a3 3 0 0 0-3 3v13a4 4 0 0 1 3-2h5z"/>';
+    return icon;
+  }
+  const tutorial = platform === 'bilibili' ? '#dedLawBtn' : '#dedLawBtnDouyin';
+  return document.querySelector(`${tutorial} svg`).cloneNode(true);
+}
+
 // 「更多网站」界面：按 js/data/sites.js 的配置渲染网站卡片。
 function buildSiteCard(site, index, categoryId, assets) {
   const stem = Number.isSafeInteger(site?.id) && site.id > 0 ? `site_${categoryId}_${site.id}` : null;
@@ -75,10 +97,18 @@ function buildSiteCard(site, index, categoryId, assets) {
   const source = document.createElement('a');
   source.className = 'site-btn site-btn-source';
   source.href = sourceUrl;
-  if (getToyDestination(source)) source.classList.add('site-btn-source-bilibili');
   source.target = '_blank';
   source.rel = 'noopener noreferrer';
-  source.textContent = translate('ui.moreSites.source');
+  const platform = sourcePlatform(source);
+  if (platform) {
+    source.classList.add(platform === 'douyin' ? 'douyin-btn' : `site-btn-source-${platform}`);
+    const icon = sourceIcon(platform);
+    icon.setAttribute('aria-hidden', 'true');
+    source.appendChild(icon);
+  }
+  const sourceLabel = document.createElement('span');
+  sourceLabel.textContent = translate('ui.moreSites.source');
+  source.appendChild(sourceLabel);
   const go = document.createElement('a');
   go.className = 'site-btn site-btn-go';
   go.href = siteUrl;

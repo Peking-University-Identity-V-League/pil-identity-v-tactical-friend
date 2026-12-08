@@ -26,7 +26,7 @@ async function startApplication() {
   bindLandscapeLayout();
   initUpdatesUI();
   await import('./main.js');
-  for (const toolbar of document.querySelectorAll('#tacTopTools, #cipherAnalysisTools, #moreSitesTools')) {
+  for (const toolbar of document.querySelectorAll('#tabBar, #tacTopTools, #zonesAndCiphersTools, #moreSitesTools')) {
     bindPortraitScrollbar(toolbar, translate('ui.toolbar.horizontalScroll'));
   }
 
@@ -47,11 +47,11 @@ async function startApplication() {
     if (resume && Number.isInteger(resume.map) && resume.map >= 0 && resume.map <= 8) {
       const { enterMap, switchTab } = await import('./shell.js');
       if (resume.analysisTool === 'region' || resume.analysisTool === 'deduce') {
-        S.cipherAnalysisTool = resume.analysisTool;
+        S.zonesAndCiphersTool = resume.analysisTool;
       }
       enterMap(resume.map, resume.tacticTool);
-      if (resume.tab === 'cipherAnalysis') switchTab(resume.tab);
-      else if (resume.tab === 'deduce' || resume.tab === 'region') switchTab('cipherAnalysis', resume.tab);
+      if (resume.tab === 'zonesAndCiphers' || resume.tab === 'cipherAnalysis') switchTab('zonesAndCiphers');
+      else if (resume.tab === 'deduce' || resume.tab === 'region') switchTab('zonesAndCiphers', resume.tab);
       else if (resume.tab === 'moreSites') switchTab('moreSites');
     }
   }
@@ -81,7 +81,7 @@ async function startApplication() {
               sessionStorage.setItem(RESUME_VIEW_KEY, JSON.stringify({
                 map: S.currentMapId,
                 tab: S.currentTab,
-                analysisTool: S.cipherAnalysisTool,
+                analysisTool: S.zonesAndCiphersTool,
                 tacticTool,
               }));
             } catch { /* sessionStorage 不可用时放弃恢复 */ }

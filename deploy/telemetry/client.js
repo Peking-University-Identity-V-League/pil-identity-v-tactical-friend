@@ -40,7 +40,7 @@ async function start(attempt = 0) {
 
     const context = () => ({
       map_id: S.currentMapId,
-      mode: S.currentTab === 'cipherAnalysis' ? S.cipherAnalysisTool : S.currentTab,
+      mode: S.currentTab === 'zonesAndCiphers' ? S.zonesAndCiphersTool : S.currentTab,
     });
     const board = () => tacBoards[S.currentMapId] || {};
     const isEditingView = () => document.querySelector('#tacticView')?.classList.contains('active');

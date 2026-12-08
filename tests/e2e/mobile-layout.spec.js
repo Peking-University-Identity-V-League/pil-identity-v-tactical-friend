@@ -38,7 +38,7 @@ test.describe('portrait phone', () => {
       '持续收录网上第五人格相关工具，史上最全工具集！',
     ]);
     const tactic = shortcuts.getByRole('button', { name: '战术面板' });
-    const cipherAnalysis = shortcuts.getByRole('button', { name: '区选与电机' });
+    const zonesAndCiphers = shortcuts.getByRole('button', { name: '区选与电机' });
     await expectOneLine(shortcuts, 'button');
     const title = await page.locator('#pageTitle').boundingBox();
     const row = await shortcuts.boundingBox();
@@ -50,7 +50,7 @@ test.describe('portrait phone', () => {
     await expect(page.locator('#moreSitesView')).toBeVisible();
     await expect(page.locator('#moreSitesTools')).toBeVisible();
     await expect(page.locator('#tacMapImage')).not.toHaveAttribute('src');
-    await page.locator('#tabBar [data-tab="cipherAnalysis"]').tap();
+    await page.locator('#tabBar [data-tab="zonesAndCiphers"]').tap();
     await expect(page.locator('#currentMapTitle')).toHaveText('军工厂');
 
     const back = page.locator('#backHomeBtn');
@@ -61,12 +61,12 @@ test.describe('portrait phone', () => {
     await page.locator('.home-card').filter({ hasText: '红教堂' }).tap();
     await expect(page.locator('#tacMapTitle')).toHaveText('红教堂');
     await back.tap();
-    await cipherAnalysis.tap();
+    await zonesAndCiphers.tap();
     await expect(page.locator('#currentMapTitle')).toHaveText('红教堂');
     await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('idv5_tactic_v1'))?.map)).toBe(2);
 
     await page.reload();
-    await cipherAnalysis.tap();
+    await zonesAndCiphers.tap();
     await expect(page.locator('#currentMapTitle')).toHaveText('红教堂');
     await back.tap();
     await tactic.tap();
@@ -362,11 +362,11 @@ test.describe('portrait phone', () => {
     await tools.locator('[data-tool="display"]').tap();
     await page.locator('#tacShowZones').check();
     await expect(map.locator('.tac-zone').first()).toHaveCSS('box-shadow', /0\.5px/);
-    await page.locator('[data-tab="cipherAnalysis"]').tap();
+    await page.locator('[data-tab="zonesAndCiphers"]').tap();
     await page.locator('[data-analysis-tool="region"]').tap();
     await expect(page.locator('#mapCanvas')).toBeVisible();
     const gridWidths = await page.evaluate(async () => {
-      const { canvasCtx, drawCanvas } = await import('/js/cipher-analysis/region.js');
+      const { canvasCtx, drawCanvas } = await import('/js/zones-and-ciphers/region.js');
       const widths = [];
       const strokeRect = canvasCtx.strokeRect;
       canvasCtx.strokeRect = function (...rect) {
@@ -385,15 +385,28 @@ test.describe('portrait phone', () => {
       await page.addInitScript(locale => localStorage.setItem('identityV.locale', locale), language);
       await page.goto('/');
       await page.locator('.home-card').first().tap();
+      const expectTitleReset = async (toolbar, resetId) => {
+        const reset = toolbar.locator(resetId);
+        const titleBox = await toolbar.locator('.map-title-group').boundingBox();
+        const resetBox = await reset.boundingBox();
+        const toolbarBox = await toolbar.boundingBox();
+        expect(resetBox.y).toBeCloseTo(titleBox.y, 0);
+        expect(resetBox.x + resetBox.width).toBeCloseTo(toolbarBox.x + toolbarBox.width, 0);
+        await expect(reset.locator('.map-action-full')).toBeVisible();
+        await expect(reset).toHaveCSS('font-size', '10px');
+      };
+      await expectTitleReset(page.locator('#tacticMapToolbar'), '#tacClearBtn');
       await page.locator('#tacTopTools [data-tool="replay"]').tap();
+      await expect(page.locator('#tacReplayToolbar')).toBeVisible();
       const replaySwitcher = await page.locator('#tacReplayToolbar').boundingBox();
-      await page.locator('[data-tab="cipherAnalysis"]').tap();
+      await page.locator('[data-tab="zonesAndCiphers"]').tap();
       const deduction = page.locator('[data-analysis-tool="deduce"]');
       const target = await deduction.boundingBox();
       expect(target.x + target.width).toBeLessThanOrEqual(width);
       await page.touchscreen.tap(target.x + target.width / 2, target.y + target.height / 2);
       await expect(deduction).toHaveAttribute('aria-pressed', 'true');
       const deduceMap = page.locator('#deduceMapToolbar');
+      await expectTitleReset(deduceMap, '#dedResetBtn');
       await expectOneLine(deduceMap, '.ded-progress, .map-view-actions, .ded-conclusion');
       expect((await deduceMap.boundingBox()).height).toBeLessThan(72);
       const switcher = page.locator('#dedToolbar');
@@ -413,11 +426,10 @@ test.describe('portrait phone', () => {
       const regionMap = page.locator('#regionMapToolbar');
       await expect(regionMap.locator('#cipherText')).toHaveCount(0);
       expect((await regionMap.boundingBox()).height).toBeLessThan(97);
-      await expectOneLine(regionMap, '.side-actions > :visible');
+      await expectOneLine(regionMap, '.side-actions > :visible:not(#resetBtn)');
       const actionRow = await regionMap.locator('.side-actions').boundingBox();
-      expect((await regionMap.locator('#sideToggle').boundingBox()).x).toBeCloseTo(actionRow.x, 0);
-      const reset = await regionMap.locator('#resetBtn').boundingBox();
-      expect(reset.x + reset.width).toBeCloseTo(actionRow.x + actionRow.width, 0);
+      expect((await regionMap.locator('#regionRotateBtn').boundingBox()).x).toBeCloseTo(actionRow.x, 0);
+      await expectTitleReset(regionMap, '#resetBtn');
       const regionToolbar = page.locator('#regionToolbar');
       await expectOneLine(regionToolbar, 'button');
       const spawnTable = page.locator('#regionSpawnCard table');
@@ -508,9 +520,9 @@ test.describe('portrait phone', () => {
     await page.locator('[data-tab="moreSites"]').click();
     await expect(page.locator('#moreSitesTools')).toBeVisible();
     expect(await firstToolX('#moreSitesTools')).toBeCloseTo(left, 1);
-    await page.locator('[data-tab="cipherAnalysis"]').click();
-    const toolbar = page.locator('#appHeader #cipherAnalysisTools');
-    expect(await firstToolX('#cipherAnalysisTools')).toBeCloseTo(left, 1);
+    await page.locator('[data-tab="zonesAndCiphers"]').click();
+    const toolbar = page.locator('#appHeader #zonesAndCiphersTools');
+    expect(await firstToolX('#zonesAndCiphersTools')).toBeCloseTo(left, 1);
     await toolbar.locator('[data-analysis-tool="region"]').click();
     await expect(page.locator('#selectView')).toBeVisible();
     await toolbar.locator('[data-analysis-tool="deduce"]').click();
@@ -536,12 +548,30 @@ test.describe('portrait phone', () => {
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   });
 
+  test('portrait: shortened Vietnamese navigation fits and very narrow map headers use the reset icon', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.addInitScript(() => localStorage.setItem('identityV.locale', 'vi-VN'));
+    await page.goto('/');
+    await page.locator('.home-card').first().tap();
+    const tabs = page.locator('#tabBar');
+    const scrollbar = page.locator('#tabBar + .horizontal-scrollbar');
+    await expect(tabs.locator('[data-tab="zonesAndCiphers"] .main-tab-short')).toHaveText('Khu vực & máy');
+    await expect(tabs.locator('[data-tab="zonesAndCiphers"] .main-tab-short')).toBeVisible();
+    await expect(scrollbar).toBeHidden();
+    await tabs.locator('[data-tab="moreSites"]').tap();
+    await expect(page.locator('#moreSitesView')).toBeVisible();
+    await tabs.locator('[data-tab="tactic"]').tap();
+    await page.setViewportSize({ width: 250, height: 700 });
+    await expect(page.locator('#tacClearBtn .map-action-short')).toBeVisible();
+    await expect(page.locator('#tacClearBtn .map-action-full')).toBeHidden();
+  });
+
   test('portrait: tactical and more sites toolbars expose a scrollbar while overflowing', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto('/');
     await page.locator('.home-card').first().click();
     const header = page.locator('#appHeader');
-    const visibleBar = header.locator('.horizontal-scrollbar:visible');
+    const visibleBar = header.locator('.header-right .horizontal-scrollbar:visible');
     for (const [tab, id] of [['tactic', 'tacTopTools'], ['moreSites', 'moreSitesTools']]) {
       await header.locator(`[data-tab="${tab}"]`).tap();
       const tools = header.locator(`#${id}`);
@@ -555,7 +585,7 @@ test.describe('portrait phone', () => {
       await tools.evaluate(el => { el.scrollLeft = 0; });
       await expect(scrollbar).toHaveValue('0');
     }
-    await header.locator('[data-tab="cipherAnalysis"]').tap();
+    await header.locator('[data-tab="zonesAndCiphers"]').tap();
     await expect(visibleBar).toHaveCount(0);
     await header.locator('[data-tab="tactic"]').tap();
     await expect(visibleBar).toHaveCount(1);
@@ -581,7 +611,7 @@ test.describe('landscape layout', () => {
   test('landscape: cipher analysis keeps two columns and maps taps to the selected region', async ({ page }) => {
     await page.goto('/');
     await page.locator('.home-card').first().tap();
-    await page.locator('[data-tab="cipherAnalysis"]').tap();
+    await page.locator('[data-tab="zonesAndCiphers"]').tap();
     await page.locator('[data-analysis-tool="deduce"]').tap();
     const columns = panel => panel.locator('.content-grid').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length);
     const deduction = page.locator('#deduceView');
@@ -655,7 +685,7 @@ test.describe('landscape layout', () => {
       await expect.poll(() => maps.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(3);
       await expect(shortcut).toHaveCSS('font-size', '25px');
       const icon = await shortcut.locator('.home-shortcut-icon').boundingBox();
-      const title = await shortcut.locator('#homeCipherLabel').boundingBox();
+      const title = await shortcut.locator('#homeZonesAndCiphersLabel').boundingBox();
       const description = await shortcut.locator('.home-shortcut-description').boundingBox();
       expect(icon.x + icon.width).toBeLessThan(title.x);
       expect(icon.y + icon.height / 2).toBeCloseTo(title.y + title.height / 2, 0);

@@ -8,6 +8,7 @@ import { calculateLockCipher, calculateZoneCenters, cipherOf, ciphersCoordsRelat
 import { MAPS_DATA, getImageUrl } from '../data/maps.js';
 import { blockedCipherIcon, chosenCipherIcon, roleIcons, cipherIcon, doorIcon } from '../map-icons.js';
 import { fixedSpawnDiameter, regionRoleSize, selDisplay, spawnPortraitLayout } from './region-settings.js';
+import { applyMapRotation, bindMapRotation, mapTurn, rotateMapPoint } from './map-rotation.js';
 import { bindSpawnControls, drawFixedSpawnPoints, drawSpawnHeat, hasFixedSpawnInZone, refreshSpawn, resetSpawnSelection, setSpawnPanelActive, trySpawnPick } from './spawn.js';
 
 
@@ -15,6 +16,7 @@ import { translate } from '../core/i18n.js';
 
 export const { loading: loadingOverlay, error: imageError } =
   mountImageOverlays($('regionMapContainer'))
+const regionRotateButton = $('regionRotateBtn')
 
 export let canvasCtx = null
 
@@ -25,16 +27,7 @@ export let canvasHeight = 0
 const portraitLayout = window.matchMedia?.('(orientation: portrait) and (max-width: 768px)')
 
 export function setMapContainerHeight() {
-  
-  const container = document.getElementById('regionMapContainer')
-  const mapWrapper = document.getElementById('mapWrapper')
-  const mapSize = MAPS_DATA[S.currentMapId].mapSize
-  const imgW = mapSize[0], imgH = mapSize[1]
-  const containerWidth = container.clientWidth
-  const displayHeight = containerWidth * (imgH / imgW)
-  container.style.height = displayHeight + 'px'
-  mapWrapper.style.height = displayHeight + 'px'
-  mapWrapper.style.overflow = 'hidden'
+  applyMapRotation($('regionMapContainer'), $('mapWrapper'), regionRotateButton, MAPS_DATA[S.currentMapId].mapSize)
 }
 
 export function getImageDrawRect(canvasW, canvasH, mapId) {
@@ -83,6 +76,7 @@ export let regionImgUrl = null
  
 export function loadMapImage() {
   const url = getImageUrl(S.currentMapId, S.currentCipherIndex)
+  setMapContainerHeight()
   
   if (url === regionImgUrl && mapImage.style.visibility === 'visible') {
     resizeRegionCanvas();
@@ -97,7 +91,6 @@ export function loadMapImage() {
     state: regionImageState,
     crossOrigin: true, 
     onReady: resizeRegionCanvas,
-    onFail: () => { if (selectView.getClientRects().length) setMapContainerHeight(); },
   })
 }
 
@@ -119,7 +112,8 @@ export function initCanvas() {
 }
 
 export function drawCanvas() {
-  if (!canvasCtx || canvasWidth <= 0 || canvasHeight <= 0) return
+  if (!canvasCtx || canvasWidth <= 0 || canvasHeight <= 0 || mapImage.style.visibility !== 'visible'
+      || !mapImage.complete || !mapImage.naturalWidth) return
 
   const ctx = canvasCtx
   const zones = mapsZonesRelative[S.currentMapId]
@@ -162,8 +156,8 @@ export function drawCanvas() {
       const icon = marked?.loaded ? marked : cipherIcon
       if (!cipher || !icon.loaded) continue
       const [x, y] = cipher.location
-      ctx.drawImage(icon.img, x / map.mapSize[0] * canvasWidth - iconSize / 2,
-        y / map.mapSize[1] * canvasHeight - iconSize / 2, iconSize, iconSize)
+      drawMapIcon(ctx, x / map.mapSize[0] * canvasWidth,
+        y / map.mapSize[1] * canvasHeight, iconSize, icon)
     }
   }
 
@@ -172,10 +166,8 @@ export function drawCanvas() {
     const doorSize = Math.max(14, Math.round(canvasWidth * selDisplay.doorSize / 100))
     map.escapeDoors.forEach(({ location, location_lock }) => {
       const [dx, dy] = selDisplay.doorLock ? location_lock ?? location : location
-      ctx.drawImage(doorIcon.img,
-        dx / map.mapSize[0] * canvasWidth - doorSize / 2,
-        dy / map.mapSize[1] * canvasHeight - doorSize / 2,
-        doorSize, doorSize)
+      drawMapIcon(ctx, dx / map.mapSize[0] * canvasWidth,
+        dy / map.mapSize[1] * canvasHeight, doorSize, doorIcon)
     })
   }
 
@@ -189,14 +181,14 @@ export function drawCanvas() {
       const cy = centers[i].y * canvasHeight
 
       if (S.survivorState[i] > 0) {
-        drawRoleMark(ctx, cx, cy, iconSize, roleIcons.survivor)
+        drawMapIcon(ctx, cx, cy, iconSize, roleIcons.survivor)
       }
       if (S.hunterState[i] < 0) {
-        drawRoleMark(ctx, cx, cy, iconSize, roleIcons.hunter)
+        drawMapIcon(ctx, cx, cy, iconSize, roleIcons.hunter)
       }
     })
   }
-  if (selDisplay.fixedSpawns) drawFixedSpawnPoints(ctx, canvasWidth, canvasHeight, fixedSpawnDiameter(), spawnPortraitLayout?.matches)
+  if (selDisplay.fixedSpawns) drawFixedSpawnPoints(ctx, canvasWidth, canvasHeight, fixedSpawnDiameter(), spawnPortraitLayout?.matches, mapTurn())
 
   if (selDisplay.lockStyle === 'ring' && selDisplay.lockCipher && S.flagLock && S.lockCipherIndex >= 0) {
     const [rx, ry] = ciphers[S.lockCipherIndex]
@@ -210,8 +202,17 @@ export function drawCanvas() {
 }
 
 
-export function drawRoleMark(ctx, cx, cy, size, icon) {
+function drawMapIcon(ctx, cx, cy, size, icon) {
   if (!icon.loaded) return
+  const turn = mapTurn()
+  if (turn) {
+    ctx.save()
+    ctx.translate(cx, cy)
+    ctx.rotate(turn * Math.PI / 2)
+    ctx.drawImage(icon.img, -size / 2, -size / 2, size, size)
+    ctx.restore()
+    return
+  }
   ctx.drawImage(icon.img, cx - size / 2, cy - size / 2, size, size)
 }
 
@@ -281,7 +282,7 @@ export function switchCipher(step) {
 
 export function updateCipherText() {
   const count = MAPS_DATA[S.currentMapId].cipherCombinations.length
-  const label = translate("ui.cipherAnalysis.region.nav.cipherGroup", { index: S.currentCipherIndex + 1, count })
+  const label = translate("ui.zonesAndCiphers.region.nav.cipherGroup", { index: S.currentCipherIndex + 1, count })
   cipherText.textContent = label
   $('selCipherText').textContent = label
 }
@@ -325,8 +326,7 @@ export function handleMapClick(e) {
     return
   }
 
-  const x_rel = x / rect.width
-  const y_rel = y / rect.height
+  const [x_rel, y_rel] = rotateMapPoint(x / rect.width, y / rect.height, -mapTurn())
 
   const zones = mapsZonesRelative[S.currentMapId]
   const i = zones.findIndex(zone => x_rel >= zone.x && x_rel <= zone.x + zone.width &&
@@ -364,7 +364,7 @@ export function handleMapClick(e) {
 export function changeStates(index) {
   if (S.currentSide > 0) {
     if (S.hunterState[index] < 0) {
-      showToast(translate("ui.cipherAnalysis.region.nav.note.false2"))
+      showToast(translate("ui.zonesAndCiphers.region.nav.note.false2"))
       return
     }
     if (S.survivorState[index] > 0) {
@@ -379,7 +379,7 @@ export function changeStates(index) {
     }
   } else {
     if (S.survivorState[index] > 0) {
-      showToast(translate("ui.cipherAnalysis.region.nav.note.false1"))
+      showToast(translate("ui.zonesAndCiphers.region.nav.note.false1"))
       return
     }
     if (S.hunterState[index] === 0) {
@@ -406,8 +406,8 @@ export function changeStates(index) {
 export function updateSelectionInfo() {
   const sCount = S.survivorState.filter(s => s > 0).length
   const hCount = S.hunterState.filter(s => s < 0).length
-  survivorInfo.textContent = translate("ui.cipherAnalysis.region.nav.status.survivor", { count: sCount })
-  hunterInfo.textContent = translate("ui.cipherAnalysis.region.nav.status.hunter", { count: hCount })
+  survivorInfo.textContent = translate("ui.zonesAndCiphers.region.nav.status.survivor", { count: sCount })
+  hunterInfo.textContent = translate("ui.zonesAndCiphers.region.nav.status.hunter", { count: hCount })
   updateDistancePanel()
   refreshSpawn()
 }
@@ -458,7 +458,7 @@ export function updateDistancePanel() {
   if (hasHunter) {
     const hunterPixelX = Math.round(hunterPos.x * mapSize[0])
     const hunterPixelY = Math.round(hunterPos.y * mapSize[1])
-    hunterZoneName.textContent = MAPS_DATA[S.currentMapId].zones[hunterZoneIdx]?.name || translate("maps.default.zoneNames")
+    hunterZoneName.textContent = zones[hunterZoneIdx]?.name || translate("maps.default.zoneNames")
     hunterPixelCoord.textContent = hunterPixelX + ', ' + hunterPixelY
     lockCipherName.textContent = lockName
     
@@ -547,6 +547,7 @@ resetBtn.addEventListener('click', resetSelection)
 mapCanvas.addEventListener('click', handleMapClick)
 document.addEventListener('map-icon-cipher-mark-loaded', drawCanvas)
 document.addEventListener('map-icon-role-loaded', drawCanvas)
+bindMapRotation(regionRotateButton, resizeRegionCanvas)
 bindSpawnControls(drawCanvas)
 bindCardSwitcher($('regionToolbar'), button => {
   setSpawnPanelActive(button.getAttribute('aria-controls') === 'regionSpawnCard')
@@ -558,6 +559,5 @@ function resizeRegionCanvas() {
   initCanvas();
 }
 
-new ResizeObserver(() => {
-  if (mapImage.complete && mapImage.naturalWidth > 0) resizeRegionCanvas();
-}).observe(document.getElementById('regionMapContainer'));
+new ResizeObserver(resizeRegionCanvas).observe($('regionMapContainer'));
+mapImage.addEventListener('load', drawCanvas)

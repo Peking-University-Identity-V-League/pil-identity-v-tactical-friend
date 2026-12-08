@@ -4,13 +4,23 @@ import { saveRegionSel } from '../core/persist.js';
 import { S } from '../core/state.js';
 import { promptExternalNavigation, tryToyNavigation } from '../core/toy-navigation.js';
 import { bindCardSwitcher } from '../core/card-switcher.js';
-import { cnNum, loadImageWithStatus, mountImageOverlays } from '../core/utils.js';
+import { $, cnNum, loadImageWithStatus, mountImageOverlays } from '../core/utils.js';
 import { MAPS_DATA } from '../data/maps.js';
+import { applyMapRotation, bindMapRotation } from './map-rotation.js';
 
 import { translate } from '../core/i18n.js';
 
 export const { loading: dedLoading, error: dedImageError } =
   mountImageOverlays(dedMapWrap)
+const dedRot = $('dedRot');
+const dedRotateButton = $('dedRotateBtn');
+let dedImageSize;
+
+function rotateDedMap() {
+  applyMapRotation(dedMapWrap, dedRot, dedRotateButton, dedImageSize ?? S.dedMap.mapSize);
+}
+
+bindMapRotation(dedRotateButton, rotateDedMap);
 
 
 
@@ -110,11 +120,11 @@ export function deduce(map, marks) {
       const [a, b] = [chain[k], chain[(k + 1) % chain.length]];
       if (!contraFrozen && rule.mode === 'yes'
         && state[a] === 'yes' && state[b] === 'yes') {
-        contradiction = translate("ui.cipherAnalysis.deduce.contradict.runChain.yes", { name: rule.name, nameSecondary: posName(map, a), nameTertiary: posName(map, b) });
+        contradiction = translate("ui.zonesAndCiphers.deduce.contradict.runChain.yes", { name: rule.name, nameSecondary: posName(map, a), nameTertiary: posName(map, b) });
       }
       if (!contraFrozen && rule.mode === 'no'
         && state[a] === 'no' && state[b] === 'no') {
-        contradiction = translate("ui.cipherAnalysis.deduce.contradict.runChain.no", { name: rule.name, nameSecondary: posName(map, a), nameTertiary: posName(map, b) });
+        contradiction = translate("ui.zonesAndCiphers.deduce.contradict.runChain.no", { name: rule.name, nameSecondary: posName(map, a), nameTertiary: posName(map, b) });
       }
     }
     
@@ -173,15 +183,15 @@ export function deduce(map, marks) {
         
         changed = propagateCount(
           rule, rule.min, rule.max,
-          (c) => translate("ui.cipherAnalysis.deduce.contradict.region.atLeast", { list: rule.list, value: cnNum(rule.min), count: c }),
-          (c) => translate("ui.cipherAnalysis.deduce.contradict.region.atMost", { list: rule.list, value: cnNum(rule.max), count: c }),
+          (c) => translate("ui.zonesAndCiphers.deduce.contradict.region.atLeast", { list: rule.list, value: cnNum(rule.min), count: c }),
+          (c) => translate("ui.zonesAndCiphers.deduce.contradict.region.atMost", { list: rule.list, value: cnNum(rule.max), count: c }),
         );
       } else if (rule.kind === 'exactly') {
         
         changed = propagateCount(
           rule, rule.n, rule.n,
-          (c) => translate("ui.cipherAnalysis.deduce.contradict.exactly.no", { list: rule.list, n: rule.n, count: c }),
-          (c) => translate("ui.cipherAnalysis.deduce.contradict.exactly.yes", { list: rule.list, n: rule.n, count: c }),
+          (c) => translate("ui.zonesAndCiphers.deduce.contradict.exactly.no", { list: rule.list, n: rule.n, count: c }),
+          (c) => translate("ui.zonesAndCiphers.deduce.contradict.exactly.yes", { list: rule.list, n: rule.n, count: c }),
           true,
         );
       } else if (rule.kind === 'atLeast1') {
@@ -189,7 +199,7 @@ export function deduce(map, marks) {
         const [a, b] = rule.positions;
         if (state[a] === 'no' && state[b] === 'no') {
           if (!contraFrozen) {
-            contradiction = translate("ui.cipherAnalysis.deduce.contradict.atLeast.no", { list: rule.list, value: cnNum(rule.n) });
+            contradiction = translate("ui.zonesAndCiphers.deduce.contradict.atLeast.no", { list: rule.list, value: cnNum(rule.n) });
           }
         } else {
           const other = state[a] === 'no' ? b : state[b] === 'no' ? a : null;
@@ -200,7 +210,7 @@ export function deduce(map, marks) {
         const [a, b] = rule.positions;
         if (state[a] !== null && state[b] !== null && state[a] !== state[b]) {
           if (!contraFrozen) {
-            contradiction = translate("ui.cipherAnalysis.deduce.contradict.same", { list: rule.list });
+            contradiction = translate("ui.zonesAndCiphers.deduce.contradict.same", { list: rule.list });
           }
         } else if (state[a] !== null && state[b] === null) {
           changed = flush(rule, [b], state[a]);
@@ -212,7 +222,7 @@ export function deduce(map, marks) {
         const yesIdx = pick(rule.positions, 'yes');
         if (yesIdx.length > rule.n) {
           if (!contraFrozen) {
-            contradiction = translate("ui.cipherAnalysis.deduce.contradict.atMost.yes", { list: rule.list, value: cnNum(rule.n), count: yesIdx.length });
+            contradiction = translate("ui.zonesAndCiphers.deduce.contradict.atMost.yes", { list: rule.list, value: cnNum(rule.n), count: yesIdx.length });
           }
         } else if (yesIdx.length === rule.n) {
           changed = flush(rule, pick(rule.positions, null), 'no');
@@ -228,7 +238,7 @@ export function deduce(map, marks) {
         const c = rule.cons[0];
         if (state[c] === 'no' && rule.pres.some((p) => state[p] === 'yes')) {
           if (!contraFrozen) {
-            contradiction = translate("ui.cipherAnalysis.deduce.contradict.link", { name: rule.name, list: rule.list });
+            contradiction = translate("ui.zonesAndCiphers.deduce.contradict.link", { name: rule.name, list: rule.list });
           }
         }
         if (rule.pres.some((p) => state[p] === 'yes') && state[c] === null) {
@@ -246,7 +256,7 @@ export function deduce(map, marks) {
           if (state[ps[k]] === 'yes' && state[ps[k + 1]] === 'yes'
             && state[ps[k + 2]] === 'yes') {
             if (!contraFrozen) {
-              contradiction = translate("ui.cipherAnalysis.deduce.contradict.chainThree", { name: rule.name, nameSecondary: posName(map, ps[k]), nameTertiary: posName(map, ps[k + 1]), nameQuaternary: posName(map, ps[k + 2]) });
+              contradiction = translate("ui.zonesAndCiphers.deduce.contradict.chainThree", { name: rule.name, nameSecondary: posName(map, ps[k]), nameTertiary: posName(map, ps[k + 1]), nameQuaternary: posName(map, ps[k + 2]) });
             }
           }
         }
@@ -273,7 +283,7 @@ export function deduce(map, marks) {
           const target = match ? 3 : 2;
           const need = target - cnt - (mIn && state[m] === 'yes' ? 1 : 0);
           if (unknown.length === 0 && need !== 0 && !contraFrozen) {
-            contradiction = translate("ui.cipherAnalysis.deduce.contradict.link", { name: rule.name, list: rule.list });
+            contradiction = translate("ui.zonesAndCiphers.deduce.contradict.link", { name: rule.name, list: rule.list });
           }
           if (need === 0 && unknown.length > 0) {
             changed = flush(rule, unknown, 'no') || changed;
@@ -310,7 +320,7 @@ export function deduce(map, marks) {
     if (candidates.length === 0) return false;
     const groups = { yes: [], no: [] };
     for (let p = 0; p < N; p++) {
-      if (state[p] !== null) continue;
+      if (map.ciphers[p].dedHidden || state[p] !== null) continue;
       const inAll = candidates.every((ci) => map.configs[ci].includes(p));
       const inNone = candidates.every((ci) => !map.configs[ci].includes(p));
       if (inAll) groups.yes.push(p);
@@ -343,7 +353,7 @@ export function deduce(map, marks) {
     .map((_, i) => i)
     .filter((i) => consistent(map.configs[i]));
   if (!contradiction && candidates.length === 0) {
-    contradiction = translate("ui.cipherAnalysis.deduce.contradict.noLayout", { count: cnNum(map.configs.length) });
+    contradiction = translate("ui.zonesAndCiphers.deduce.contradict.noLayout", { count: cnNum(map.configs.length) });
   }
 
   return { state, marks, steps, contradiction, candidates, sources };
@@ -359,10 +369,10 @@ export const stepNum = (n) => (n >= 1 && n <= STEP_NUMS.length ? STEP_NUMS[n - 1
 
 
 export const DED_LEGEND = [
-  { label: translate("ui.cipherAnalysis.deduce.nav.legend.mark.yes"), dot: 'lg-yes' },
-  { label: translate("ui.cipherAnalysis.deduce.nav.legend.mark.no"), dot: 'lg-no' },
-  { label: translate("ui.cipherAnalysis.deduce.nav.legend.mark.infer.yes"), dot: 'lg-inf-yes' },
-  { label: translate("ui.cipherAnalysis.deduce.nav.legend.mark.infer.no"), dot: 'lg-inf-no' },
+  { label: translate("ui.zonesAndCiphers.deduce.nav.legend.mark.yes"), dot: 'lg-yes' },
+  { label: translate("ui.zonesAndCiphers.deduce.nav.legend.mark.no"), dot: 'lg-no' },
+  { label: translate("ui.zonesAndCiphers.deduce.nav.legend.mark.infer.yes"), dot: 'lg-inf-yes' },
+  { label: translate("ui.zonesAndCiphers.deduce.nav.legend.mark.infer.no"), dot: 'lg-inf-no' },
 ];
 
 
@@ -384,23 +394,23 @@ export function markKind(pos, value, userMark) {
   const inferred = value !== null && userMark === undefined;
   if (value === 'yes') {
     return inferred
-      ? ['inf-yes', ICON_BOLT, translate("ui.cipherAnalysis.deduce.cipher.status.infer.yes")]
-      : ['user-yes', ICON_BOLT, translate("ui.cipherAnalysis.deduce.cipher.status.mark.yes")];
+      ? ['inf-yes', ICON_BOLT, translate("ui.zonesAndCiphers.deduce.cipher.status.infer.yes")]
+      : ['user-yes', ICON_BOLT, translate("ui.zonesAndCiphers.deduce.cipher.status.mark.yes")];
   }
   if (value === 'no') {
     return inferred
-      ? ['inf-no', ICON_CROSS, translate("ui.cipherAnalysis.deduce.cipher.status.infer.no")]
-      : ['user-no', ICON_CROSS, translate("ui.cipherAnalysis.deduce.cipher.status.mark.no")];
+      ? ['inf-no', ICON_CROSS, translate("ui.zonesAndCiphers.deduce.cipher.status.infer.no")]
+      : ['user-no', ICON_CROSS, translate("ui.zonesAndCiphers.deduce.cipher.status.mark.no")];
   }
-  return ['unknown', '', translate("ui.cipherAnalysis.deduce.cipher.status.unknown")];
+  return ['unknown', '', translate("ui.zonesAndCiphers.deduce.cipher.status.unknown")];
 }
 
 
 export const dedImageState = { url: null, timer: null };
 
 export function loadDedMapImage() {
-  const [mw, mh] = S.dedMap.mapSize;
-  dedMapWrap.style.aspectRatio = `${mw} / ${mh}`; 
+  dedImageSize = null;
+  rotateDedMap();
   loadImageWithStatus({
     url: S.dedMap.mapImage,
     img: dedMapImage,
@@ -408,7 +418,8 @@ export function loadDedMapImage() {
     error: dedImageError,
     state: dedImageState,
     onReady: (w, h) => {
-      dedMapWrap.style.aspectRatio = `${w} / ${h}`;
+      dedImageSize = [w, h];
+      rotateDedMap();
     },
   });
 }
@@ -435,6 +446,7 @@ export function enterDeduce() {
       + `<span class="rule-text"> — ${r.text}</span></li>`).join('');
   }
   
+  rotateDedMap();
   renderDeduction();
 }
 
@@ -476,15 +488,15 @@ export function renderDedTopBar(d) {
   dedConclusion.className = 'ded-conclusion'
     + (d.contradiction ? ' bad' : locked ? ' gold' : '');
   if (d.contradiction) {
-    dedConclusion.textContent = translate("ui.cipherAnalysis.deduce.nav.result.false");
+    dedConclusion.textContent = translate("ui.zonesAndCiphers.deduce.nav.result.false");
   } else if (S.dedLayoutView !== null) {
     dedConclusion.className = 'ded-conclusion gold';
-    dedConclusion.textContent = translate("ui.cipherAnalysis.deduce.nav.result.true", { value: S.dedLayoutView + 1 });
+    dedConclusion.textContent = translate("ui.zonesAndCiphers.deduce.nav.result.true", { value: S.dedLayoutView + 1 });
   } else if (locked) {
-    dedConclusion.textContent = translate("ui.cipherAnalysis.deduce.nav.result.true", { value: d.candidates[0] + 1 });
+    dedConclusion.textContent = translate("ui.zonesAndCiphers.deduce.nav.result.true", { value: d.candidates[0] + 1 });
   } else {
-    dedConclusion.innerHTML = translate("ui.cipherAnalysis.deduce.nav.result.pend1")
-      + `<small>${translate("ui.cipherAnalysis.deduce.nav.result.pend2", { count: d.candidates.length, countSecondary: S.dedMap.configs.length })}</small>`;
+    dedConclusion.innerHTML = translate("ui.zonesAndCiphers.deduce.nav.result.pend1")
+      + `<small>${translate("ui.zonesAndCiphers.deduce.nav.result.pend2", { count: d.candidates.length, countSecondary: S.dedMap.configs.length })}</small>`;
   }
 }
 
@@ -523,12 +535,12 @@ export function renderDedMap(d) {
     ring.setAttribute('aria-hidden', 'true');
     ring.style.left = `${(x / mw) * 100}%`;
     ring.style.top = `${(y / mh) * 100}%`;
-    dedMapWrap.appendChild(ring);
+    dedRot.appendChild(ring);
   }
 
   
   S.dedMap.ciphers.forEach((pos, id) => {
-    if (pos.dedHidden) return; // 联合狩猎专属机不参与推演
+    if (pos.dedHidden) return;
     const eff = S.dedLayoutView !== null
       ? (S.dedMap.configs[S.dedLayoutView].includes(id) ? 'yes' : 'no')
       : d.state[id];
@@ -541,12 +553,12 @@ export function renderDedMap(d) {
     btn.style.left = `${(x / mw) * 100}%`;
     btn.style.top = `${(y / mh) * 100}%`;
     btn.title = `${pos.name}·${stateText}`;
-    btn.setAttribute('aria-label', translate("ui.cipherAnalysis.deduce.map.cipher.ariaLabel", { name: pos.name, stateText: stateText }));
+    btn.setAttribute('aria-label', translate("ui.zonesAndCiphers.deduce.map.cipher.ariaLabel", { name: pos.name, stateText: stateText }));
     btn.innerHTML =
       `<span class="ded-marker-circle">${icon}</span>`
       + `<span class="ded-marker-label">${pos.name}</span>`;
     btn.addEventListener('click', () => toggleDedMark(id));
-    dedMapWrap.appendChild(btn);
+    dedRot.appendChild(btn);
   });
 }
 
@@ -570,7 +582,7 @@ export function renderDedSteps(d) {
     const li = document.createElement('li');
     li.className = 'ded-step' + (S.dedSelectedStep === i ? ' active' : '');
     const conclusions = step.conclusions.map((c, j) =>
-      `${j > 0 ? `<span class="sep">${translate("ui.cipherAnalysis.deduce.basis.separator.deduce")}</span>` : ''}`
+      `${j > 0 ? `<span class="sep">${translate("ui.zonesAndCiphers.deduce.basis.separator.deduce")}</span>` : ''}`
       + `<span class="${c.value === 'yes' ? 'c-yes' : 'c-no'}">`
       + `${posName(S.dedMap, c.id)} ${c.value === 'yes' ? translate("deduction.status.present") : translate("deduction.status.absent")}</span>`
     ).join('');
@@ -580,7 +592,7 @@ export function renderDedSteps(d) {
         + `<span style="min-width:0;flex:1">`
         + `<span class="ded-step-rule"><span class="ded-step-kind">${kind}</span>`
         + `${rest ? `<span class="ded-step-rest">${rest}</span>` : ''}</span>`
-        + `<p class="ded-step-result">${translate("ui.cipherAnalysis.deduce.basis.result", { conclusions: conclusions })}</p>`
+        + `<p class="ded-step-result">${translate("ui.zonesAndCiphers.deduce.basis.result", { conclusions: conclusions })}</p>`
         + `</span></button>`;
     li.querySelector('button').addEventListener('click', () => {
       S.dedSelectedStep = S.dedSelectedStep === i ? null : i;
@@ -596,7 +608,7 @@ export function renderDedLayouts(d) {
   const resetLi = document.createElement('li');
   resetLi.className = 'ded-layout ded-layout-btn ded-layout-all'
     + (S.dedLayoutView === null ? ' active' : '');
-  resetLi.textContent = translate("ui.cipherAnalysis.deduce.layout.title");
+  resetLi.textContent = translate("ui.zonesAndCiphers.deduce.layout.title");
   resetLi.addEventListener('click', () => {
     S.dedLayoutView = null;
     S.dedSelectedStep = null;
@@ -623,7 +635,7 @@ export function renderDedLayouts(d) {
         + `${posName(S.dedMap, p)}</span>`;
     }).join('');
     li.innerHTML =
-      `<span class="ded-layout-badge${unique ? ' unique' : ''}">${translate("ui.cipherAnalysis.deduce.layout.name", { valueSecondary: ci + 1 })}</span>`
+      `<span class="ded-layout-badge${unique ? ' unique' : ''}">${translate("ui.zonesAndCiphers.deduce.layout.name", { valueSecondary: ci + 1 })}</span>`
       + `<span class="ded-layout-names"
           style="grid-template-columns:repeat(${cfg.length}, minmax(0, 1fr))">
           ${names}</span>`;

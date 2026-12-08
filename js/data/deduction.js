@@ -4,7 +4,7 @@ import { cnNum } from '../core/utils.js';
 
 import { translate } from '../core/i18n.js';
 
-export const DED_EMPTY_HINT = translate("ui.cipherAnalysis.deduce.basis.note");
+export const DED_EMPTY_HINT = translate("ui.zonesAndCiphers.deduce.basis.note");
 
 
 
@@ -14,7 +14,7 @@ export function dedHelpers(positions) {
   const ids = (...cipherNames) => cipherNames.map((n) =>
     positions.findIndex((p) => p.name === n));
 
-  const sep = translate("ui.cipherAnalysis.deduce.basis.separator.list");
+  const sep = translate("ui.zonesAndCiphers.deduce.basis.separator.list");
   const join = (cipherNames) => cipherNames.join(sep);
 
   // 统一规则构造：所有规则都收同一个选项对象，用不到的字段传 null 或省略；
@@ -127,7 +127,7 @@ export function dedHelpers(positions) {
 
 
 export function dedRuleBook(rules) {
-  const slash = (r) => r.list.split(translate("ui.cipherAnalysis.deduce.basis.separator.list")).join(' / ');
+  const slash = (r) => r.list.split(translate("ui.zonesAndCiphers.deduce.basis.separator.list")).join(' / ');
   return rules.map((r) => {
     switch (r.kind) {
       case 'fixed':
@@ -166,17 +166,18 @@ export function dedRuleBook(rules) {
 export function makeDeduction(opts) {
   const { mapImage, mapSize, ciphers, cipherCombinations,
     rules, hints } = opts;
-  // 推演只使用 cipherCombinations 涉及的密码机；联合狩猎专属机保留在原位
-  // （索引不变，规则/布局的 positions 不受影响），但打 dedHidden 标记不参与推演
-  const usedIds = new Set(cipherCombinations.flat());
-  const dedCiphers = ciphers.map((c) => (usedIds.has(c.id) ? c : { ...c, dedHidden: true }));
+  // 保留原索引，供规则、布局和已保存的标记使用。
+  const dedCiphers = ciphers.map((c) =>
+    c.flag_duoHunters === true || c.legacy === true ? { ...c, dedHidden: true } : c);
+  const isHidden = (index) => dedCiphers[index]?.dedHidden;
+  const activeRules = rules.filter((rule) => !rule.positions.some(isHidden));
   return {
     mapImage, mapSize, ciphers: dedCiphers,
     configs: cipherCombinations.map((g) =>
-      g.map((cid) => ciphers.findIndex((p) => p.id === cid))),
-    rules,
+      g.map((cid) => ciphers.findIndex((p) => p.id === cid)).filter((index) => !isHidden(index))),
+    rules: activeRules,
     hints,
-    ruleBook: dedRuleBook(rules),
+    ruleBook: dedRuleBook(activeRules),
     emptyHint: DED_EMPTY_HINT,
   };
 }

@@ -6,20 +6,20 @@ import { enterDeduce } from './deduce.js';
 import { enterRegion, prepareRegionMap } from './region.js';
 import { bindSelDisplay } from './region-settings.js';
 
-export { prepareRegionMap as prepareCipherAnalysisMap };
+export { prepareRegionMap as prepareZonesAndCiphersMap };
 
 const buttons = document.querySelectorAll('[data-analysis-tool]');
 const panels = { deduce: deduceView, region: selectView };
 
-export function enterCipherAnalysis(requestedTool = S.cipherAnalysisTool) {
+export function enterZonesAndCiphers(requestedTool = S.zonesAndCiphersTool) {
   const hasDeduction = !!MAPS_DATA[S.currentMapId]?.deduction;
   const tool = requestedTool === 'region' || !hasDeduction ? 'region' : 'deduce';
-  S.cipherAnalysisTool = tool;
+  S.zonesAndCiphersTool = tool;
   for (const button of buttons) {
     const isDeduce = button.dataset.analysisTool === 'deduce';
     const active = button.dataset.analysisTool === tool;
     button.disabled = isDeduce && !hasDeduction;
-    if (button.disabled) button.title = translate('ui.cipherAnalysis.deduce.unavailable');
+    if (button.disabled) button.title = translate('ui.zonesAndCiphers.deduce.unavailable');
     else button.removeAttribute('title');
     button.classList.toggle('active', active);
     button.setAttribute('aria-pressed', String(active));
@@ -31,9 +31,9 @@ export function enterCipherAnalysis(requestedTool = S.cipherAnalysisTool) {
   else enterRegion();
 }
 
-export function initCipherAnalysis() {
+export function initZonesAndCiphers() {
   bindSelDisplay();
   for (const button of buttons) {
-    button.addEventListener('click', () => enterCipherAnalysis(button.dataset.analysisTool));
+    button.addEventListener('click', () => enterZonesAndCiphers(button.dataset.analysisTool));
   }
 }

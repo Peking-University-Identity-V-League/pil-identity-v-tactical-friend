@@ -1,5 +1,5 @@
 import { test, expect, tab, switchMap, read } from './helpers.js';
-import { estimateSpawnDistributions, matchSpawnHistory, SPAWN_MODEL_PRESETS, weightSpawnCandidates } from '../../js/cipher-analysis/spawn-model.js';
+import { estimateSpawnDistributions, matchSpawnHistory, SPAWN_MODEL_PRESETS, weightSpawnCandidates } from '../../js/zones-and-ciphers/spawn-model.js';
 import { SPAWN_DISTANCE_BY_MAP } from '../../js/data/spawn-samples.js';
 
 test('spawn estimates use height as part of the nearest-player distance', () => {
@@ -78,7 +78,7 @@ test('spawn history prefers matching lineups and conditions on fixed points by z
 
 test('spawn grid excludes the exit corridor beyond the hospital gate', async ({ page }) => {
   const cells = await page.evaluate(async () => {
-    const { loadSpawnGrid, spawnHeightsAt } = await import('/js/cipher-analysis/spawn-grid.js');
+    const { loadSpawnGrid, spawnHeightsAt } = await import('/js/zones-and-ciphers/spawn-grid.js');
     const grid = await loadSpawnGrid(1);
     return [515, 545].map(y => ({
       inNavigation: grid.floors[(y * grid.gridW + 326) * 4] > 0,
@@ -110,8 +110,10 @@ test('zone selection estimates unpinned players and keeps fixed points editable'
   await expect(pick(4)).toBeEnabled();
   await expect(pick(4)).toHaveText('选择固定点');
   for (const [x, y] of [[361, 100], [588, 565], [352, 334]]) await point(x, y);
+  await expect(players.getByRole('row').filter({ hasText: '求生者1' }).getByRole('cell').nth(1)).toHaveText('中上 伐木林');
   await page.locator('#sideToggle [data-side="-1"]').click();
   await point(385, 534);
+  await expect(players.getByRole('row').filter({ hasText: '监管者' }).getByRole('cell').nth(1)).toHaveText('中下 装卸区');
   await pick(4).click();
   await expect(cancel).toHaveText('取消选择求生4');
   const toast = page.locator('#toastMessage');
@@ -129,7 +131,7 @@ test('zone selection estimates unpinned players and keeps fixed points editable'
   await point(181, 530);
   await expect(fixed).toHaveCount(1);
   const readMarkers = () => page.evaluate(async () => {
-    const { canvasCtx, canvasWidth, canvasHeight, drawCanvas } = await import('/js/cipher-analysis/region.js');
+    const { canvasCtx, canvasWidth, canvasHeight, drawCanvas } = await import('/js/zones-and-ciphers/region.js');
     const { roleIcons } = await import('/js/map-icons.js');
     const draw = canvasCtx.drawImage;
     const arc = canvasCtx.arc;
@@ -340,9 +342,68 @@ test('region panel toolbar groups blocking analysis and tips and ends point sele
   await expect(settings).toBeHidden();
 });
 
+test('map rotation is shared by tactic, region selection and deduction', async ({ page }) => {
+  await page.locator('#tacRotateBtn').click();
+  await tab(page, 'region');
+  await expect(page.locator('#mapWrapper')).toHaveCSS('transform', /^matrix\(0, -1, 1, 0,/);
+  const map = page.locator('#mapCanvas');
+  const hit = async (x, y) => {
+    const box = await map.boundingBox();
+    await map.click({ position: { x: box.width * y / 644, y: box.height * (1 - x / 750) } });
+  };
+  await hit(361, 100);
+  expect((await read(page)).survivors).toEqual([0, 0, 0, 1, 0, 0, 0, 0, 0]);
+  const pick = page.locator('[data-spawn-pick="1"]');
+  await pick.click();
+  await hit(361, 100);
+  await expect(page.locator('#regionSpawnPlayers .region-spawn-point').nth(1)).toHaveText(/^36\d, (99|10[01])$/);
+  await tab(page, 'deduce');
+  await expect(page.locator('#dedRot')).toHaveCSS('transform', /^matrix\(0, -1, 1, 0,/);
+  const cipher = page.locator('#dedRot button.ded-marker:enabled').first();
+  await expect(cipher).toHaveCSS('transform', /^matrix\(0, 1, -1, 0,/);
+  await cipher.click();
+  await expect(cipher).toHaveClass(/user-yes/);
+  await page.locator('#dedRotateBtn').click();
+  await tab(page, 'tactic');
+  await expect(page.locator('#tacRot')).toHaveCSS('transform', /^matrix\(-1, 0, 0, -1,/);
+});
+
+test('both cipher analysis maps display loading and failure overlays', async ({ page }) => {
+  for (const [tabName, frame, image] of [
+    ['region', '#regionMapContainer', 'mapImage'], ['deduce', '#dedMapWrap', 'dedMapImage'],
+  ]) {
+    const url = await page.evaluate(async toolName => {
+      const { MAPS_DATA, getImageUrl } = await import('/js/data/maps.js');
+      return toolName === 'region' ? getImageUrl(0) : MAPS_DATA[0].deduction.mapImage;
+    }, tabName);
+    let fail;
+    const pending = new Promise(resolve => { fail = resolve; });
+    const block = async route => {
+      await pending;
+      await route.abort();
+    };
+    await page.route(url, block);
+    try {
+      await tab(page, tabName);
+      const loading = page.locator(`${frame} .loading-overlay`);
+      await expect(loading).toBeVisible();
+      await expect(loading).toContainText('加载地图资源...');
+      fail();
+      const error = page.locator(`${frame} .image-error`);
+      await expect(error).toBeVisible();
+      await expect(error).toContainText('地图资源加载失败');
+      await expect(loading).toBeHidden();
+      await expect(page.locator('#' + image)).toHaveCSS('visibility', 'hidden');
+    } finally {
+      fail();
+      await page.unroute(url, block);
+    }
+  }
+});
+
 test('spawn heatmap clips walls and distinguishes high and low probability', async ({ page }) => {
   const alpha = await page.evaluate(async () => {
-    const { renderSpawnHeatmap } = await import('/js/cipher-analysis/spawn-heatmap.js');
+    const { renderSpawnHeatmap } = await import('/js/zones-and-ciphers/spawn-heatmap.js');
     const gridW = 30, gridH = 12;
     const walkable = new Uint8Array(gridW * gridH).fill(1);
     walkable[6 * gridW + 6] = 0;
@@ -361,7 +422,7 @@ test('spawn heatmap clips walls and distinguishes high and low probability', asy
 
 test('hotspot mode compares density against walkable area and leaves uniform zones clear', async ({ page }) => {
   const modes = await page.evaluate(async () => {
-    const { renderSpawnHeatmap } = await import('/js/cipher-analysis/spawn-heatmap.js');
+    const { renderSpawnHeatmap } = await import('/js/zones-and-ciphers/spawn-heatmap.js');
     const grid = { grid: new Uint8Array(27).fill(1), gridW: 9, gridH: 3, metersPerCell: 1 };
     grid.grid[9] = 0;
     const render = (probabilities, mode) => {
@@ -389,7 +450,7 @@ test('hotspot mode compares density against walkable area and leaves uniform zon
 
 test('pinned hunter hotspot view suppresses a uniform ring and retains a local peak', async ({ page }) => {
   const results = await page.evaluate(async () => {
-    const { renderSpawnHeatmap } = await import('/js/cipher-analysis/spawn-heatmap.js');
+    const { renderSpawnHeatmap } = await import('/js/zones-and-ciphers/spawn-heatmap.js');
     const size = 25, center = { x: 12.5, y: 12.5 };
     const grid = { grid: new Uint8Array(size ** 2).fill(1), gridW: size, gridH: size, metersPerCell: 3 };
     const ring = [];
@@ -416,9 +477,9 @@ test('pinned hunter hotspot view suppresses a uniform ring and retains a local p
 
 test('cipher analysis keeps its selected tool, shares the cipher group and handles maps without deduction', async ({ page }) => {
   await expect(page.locator('#tabBar .tab-btn')).toHaveCount(3);
-  const toolbar = page.locator('#appHeader .header-right > #cipherAnalysisTools:has(~ #themeToggle)');
+  const toolbar = page.locator('#appHeader .header-right > #zonesAndCiphersTools:has(~ #themeToggle)');
   await expect(toolbar).toBeHidden();
-  await tab(page, 'cipherAnalysis');
+  await tab(page, 'zonesAndCiphers');
   await expect(toolbar).toBeVisible();
   await expect(toolbar.locator('[data-analysis-tool]')).toHaveText(['区域选择', '密码机推演']);
   await expect(page.locator('#tacTopTools')).toBeHidden();
@@ -434,7 +495,7 @@ test('cipher analysis keeps its selected tool, shares the cipher group and handl
   await expect(toolbar).toBeHidden();
   await expect(page.locator('#tacTopTools')).toBeVisible();
   expect((await read(page)).cipher).toBe(cipher);
-  await tab(page, 'cipherAnalysis');
+  await tab(page, 'zonesAndCiphers');
   await expect(page.locator('#selectView')).toBeVisible();
 
   await tab(page, 'deduce');
@@ -443,7 +504,7 @@ test('cipher analysis keeps its selected tool, shares the cipher group and handl
     MAPS_DATA[1].deduction = null;
   });
   await switchMap(page, 1);
-  await expect(page.locator('#cipherAnalysisView')).toBeVisible();
+  await expect(page.locator('#zonesAndCiphersView')).toBeVisible();
   await expect(page.locator('#selectView')).toBeVisible();
   await expect(page.locator('#deduceView')).toBeHidden();
   await expect(page.locator('[data-analysis-tool="deduce"]')).toBeDisabled();
@@ -471,7 +532,7 @@ test('region settings share the cipher group and control the map overlays indepe
   await expect(page.locator('#selCipherText')).toHaveText(initial);
 
   const countDraws = () => page.evaluate(async () => {
-    const { canvasCtx, drawCanvas, RING_STYLE } = await import('/js/cipher-analysis/region.js');
+    const { canvasCtx, drawCanvas, RING_STYLE } = await import('/js/zones-and-ciphers/region.js');
     const { blockedCipherIcon, chosenCipherIcon, cipherIcon, doorIcon } = await import('/js/map-icons.js');
     const draw = canvasCtx.drawImage, arc = canvasCtx.arc;
     let ciphers = 0, lock = 0, selected = 0, chosen = 0, blocked = 0, circles = 0;
@@ -521,15 +582,28 @@ test('region settings share the cipher group and control the map overlays indepe
   await expect(page.locator('#regionPixelCoordRow')).toBeVisible();
 });
 
-test('language changes restore the current map and cipher analysis tool', async ({ page }) => {
+test('language changes restore the current map and zones and ciphers tool', async ({ page }) => {
   await tab(page, 'region');
   await switchMap(page, 1);
   await page.locator('#footerLangBtn').click();
   await page.getByRole('menuitem', { name: 'Tiếng Việt' }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'vi-VN');
-  await expect(page.locator('.tab-btn[data-tab="cipherAnalysis"]')).toHaveText('Chọn khu vực và máy mã hóa');
+  await expect(page.locator('.tab-btn[data-tab="zonesAndCiphers"]')).toHaveAccessibleName('Chọn khu vực và máy mã hóa');
   await expect(page.locator('[data-analysis-tool="region"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#selectView')).toBeVisible();
+  expect((await read(page)).map).toBe(1);
+});
+
+test('a saved session with the old tab name restores its map and deduction tool', async ({ page }) => {
+  await page.evaluate(() => sessionStorage.setItem('identityV.resumeView', JSON.stringify({
+    map: 1,
+    tab: 'cipherAnalysis',
+    analysisTool: 'deduce',
+  })));
+  await page.reload();
+  await expect(page.locator('#zonesAndCiphersView')).toBeVisible();
+  await expect(page.locator('[data-analysis-tool="deduce"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#deduceView')).toBeVisible();
   expect((await read(page)).map).toBe(1);
 });
 

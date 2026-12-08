@@ -4,7 +4,7 @@ import { DEFAULT_SITE, MORE_SITE_CATEGORIES } from '../../js/data/sites.js';
 
 const labels = JSON.parse(readFileSync(new URL('../../locales/zh-CN.json', import.meta.url), 'utf8'));
 
-test('more sites uses the tutorial pink for SDK-supported sources only', async ({ page }) => {
+test('more sites styles source buttons by platform', async ({ page }) => {
   await page.evaluate(async () => {
     const { MORE_SITE_CATEGORIES } = await import('/js/data/sites.js');
     const { renderMoreSites } = await import('/js/more-sites.js');
@@ -15,6 +15,12 @@ test('more sites uses the tutorial pink for SDK-supported sources only', async (
       'https://www.bilibili.com/toy/dwrgdraw',
       'https://www.bilibili.com.example.org/opus/1133885745739595785',
       'https://www.bilibili.com/',
+      'https://v.douyin.com/video',
+      'https://www.tiktok.com/@creator/video/123',
+      'https://xhslink.cn/o/post',
+      'https://xhslink.com/post',
+      'https://www.xiaohongshu.com/explore/post',
+      'https://www.douyin.com.example.org/video',
     ].map((source, index) => ({ id: index + 1, source, url: 'https://www.bilibili.com/toy/dwrgdraw' }));
     renderMoreSites();
   });
@@ -25,6 +31,11 @@ test('more sites uses the tutorial pink for SDK-supported sources only', async (
     return { color, borderColor, backgroundColor };
   });
   const sources = panel.locator('.site-btn-source');
+  for (const index of [0, 1, 2, 3, 6, 7, 8, 9, 10]) {
+    const source = sources.nth(index);
+    await expect(source.locator('svg:first-child')).toHaveAttribute('aria-hidden', 'true');
+    await expect(source).toHaveAccessibleName('来源');
+  }
   for (const index of [0, 1, 2, 3]) {
     await expect(sources.nth(index)).toHaveCSS('color', colors.color);
     await expect(sources.nth(index)).toHaveCSS('border-color', colors.borderColor);
@@ -32,7 +43,24 @@ test('more sites uses the tutorial pink for SDK-supported sources only', async (
   }
   await expect(sources.nth(4)).not.toHaveCSS('color', colors.color);
   await expect(sources.nth(5)).not.toHaveCSS('color', colors.color);
+  const douyinColors = await page.locator('#dedLawBtnDouyin').evaluate(button => {
+    const { color, borderColor, backgroundImage } = getComputedStyle(button);
+    return { color, borderColor, backgroundImage };
+  });
+  for (const index of [6, 7]) {
+    await expect(sources.nth(index)).toHaveCSS('color', douyinColors.color);
+    await expect(sources.nth(index)).toHaveCSS('border-color', douyinColors.borderColor);
+    await expect(sources.nth(index)).toHaveCSS('background-image', douyinColors.backgroundImage);
+  }
+  for (const index of [8, 9, 10]) {
+    await expect(sources.nth(index)).toHaveCSS('color', 'rgb(255, 97, 119)');
+    await expect(sources.nth(index)).toHaveCSS('border-color', 'rgba(255, 36, 66, 0.5)');
+  }
+  await expect(sources.nth(11).locator('svg')).toHaveCount(0);
   await expect(panel.locator('.site-btn-go').first()).not.toHaveCSS('color', colors.color);
+  await page.locator('#themeToggle').click();
+  await expect(sources.nth(6)).toHaveCSS('background-image', douyinColors.backgroundImage);
+  await expect(sources.nth(8)).toHaveCSS('color', 'rgb(208, 22, 60)');
 });
 
 test('more sites highlights its tab and groups sites into four columns per desktop card', async ({ page }) => {
@@ -43,7 +71,7 @@ test('more sites highlights its tab and groups sites into four columns per deskt
   await expect(page.locator('.tab-btn[data-tab="moreSites"]')).toHaveCSS('background-image', activeBackground);
   await expect(page.locator('#moreSitesView')).toBeVisible();
   await expect(page.locator('#tacticView')).toBeHidden();
-  await expect(page.locator('#cipherAnalysisView')).toBeHidden();
+  await expect(page.locator('#zonesAndCiphersView')).toBeHidden();
 
   const categories = page.locator('#moreSitesCategories .more-sites-panel');
   const titles = MORE_SITE_CATEGORIES.map(({ titleKey }) => labels[titleKey]);
