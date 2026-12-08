@@ -31,18 +31,18 @@ export const MAPS_DATA = [
     const law_urls = ['https://www.bilibili.com/video/BV1oauC6kEy9', 'https://v.douyin.com/b_OabxYks7k/'];
 
     const ciphers = [
-      { id: 'M_4', pos_id: 61408, name: translate("maps.armsFactory.cipher.m4.name"), location: [284, 529], feature: translate("maps.armsFactory.cipher.m4.feature"), locked: true },
-      { id: 'M_1', pos_id: 61413, name: translate("maps.armsFactory.cipher.m1.name"), location: [444, 103], feature: translate("maps.armsFactory.cipher.m1.feature") },
-      { id: 'M_2', pos_id: 61407, name: translate("maps.armsFactory.cipher.m2.name"), location: [459, 296], feature: translate("maps.armsFactory.cipher.m2.feature") },
-      { id: 'M_3', pos_id: 61404, name: translate("maps.armsFactory.cipher.m3.name"), location: [399, 378], feature: translate("maps.armsFactory.cipher.m3.feature") },
-      { id: 'E_1', pos_id: 61402, name: translate("maps.armsFactory.cipher.e1.name"), location: [576, 174], feature: translate("maps.armsFactory.cipher.e1.feature") },
-      { id: 'E_2', pos_id: 61411, name: translate("maps.armsFactory.cipher.e2.name"), location: [606, 260], feature: translate("maps.armsFactory.cipher.e2.feature") },
-      { id: 'E_3', pos_id: 61405, name: translate("maps.armsFactory.cipher.e3.name"), location: [543, 523], feature: translate("maps.armsFactory.cipher.e3.feature") },
-      { id: 'E_4', pos_id: 61412, name: translate("maps.armsFactory.cipher.e4.name"), location: [503, 569], feature: translate("maps.armsFactory.cipher.e4.feature") },
-      { id: 'W_1', pos_id: 61409, name: translate("maps.armsFactory.cipher.w1.name"), location: [241, 85], feature: translate("maps.armsFactory.cipher.w1.feature") },
-      { id: 'W_2', pos_id: 61406, name: translate("maps.armsFactory.cipher.w2.name"), location: [251, 193], feature: translate("maps.armsFactory.cipher.w2.feature") },
-      { id: 'W_3', pos_id: 61401, name: translate("maps.armsFactory.cipher.w3.name"), location: [182, 249], feature: translate("maps.armsFactory.cipher.w3.feature") },
-      { id: 'W_4', pos_id: 61410, name: translate("maps.armsFactory.cipher.w4.name"), location: [107, 486], feature: translate("maps.armsFactory.cipher.w4.feature") },
+      { id: 'M_4', pos_id: 61408, name: translate("maps.armsFactory.cipher.m4.name"), location: [283.5, 529.1], feature: translate("maps.armsFactory.cipher.m4.feature"), locked: true },
+      { id: 'M_1', pos_id: 61413, name: translate("maps.armsFactory.cipher.m1.name"), location: [444.0, 102.7], feature: translate("maps.armsFactory.cipher.m1.feature") },
+      { id: 'M_2', pos_id: 61407, name: translate("maps.armsFactory.cipher.m2.name"), location: [459.4, 296.6], feature: translate("maps.armsFactory.cipher.m2.feature") },
+      { id: 'M_3', pos_id: 61404, name: translate("maps.armsFactory.cipher.m3.name"), location: [398.5, 377.5], feature: translate("maps.armsFactory.cipher.m3.feature") },
+      { id: 'E_1', pos_id: 61402, name: translate("maps.armsFactory.cipher.e1.name"), location: [576.1, 174.5], feature: translate("maps.armsFactory.cipher.e1.feature") },
+      { id: 'E_2', pos_id: 61411, name: translate("maps.armsFactory.cipher.e2.name"), location: [606.2, 259.8], feature: translate("maps.armsFactory.cipher.e2.feature") },
+      { id: 'E_3', pos_id: 61405, name: translate("maps.armsFactory.cipher.e3.name"), location: [544.5, 522.9], feature: translate("maps.armsFactory.cipher.e3.feature") },
+      { id: 'E_4', pos_id: 61412, name: translate("maps.armsFactory.cipher.e4.name"), location: [502.9, 568.8], feature: translate("maps.armsFactory.cipher.e4.feature") },
+      { id: 'W_1', pos_id: 61409, name: translate("maps.armsFactory.cipher.w1.name"), location: [240.8, 85.0], feature: translate("maps.armsFactory.cipher.w1.feature") },
+      { id: 'W_2', pos_id: 61406, name: translate("maps.armsFactory.cipher.w2.name"), location: [250.7, 192.7], feature: translate("maps.armsFactory.cipher.w2.feature") },
+      { id: 'W_3', pos_id: 61401, name: translate("maps.armsFactory.cipher.w3.name"), location: [182.0, 248.8], feature: translate("maps.armsFactory.cipher.w3.feature") },
+      { id: 'W_4', pos_id: 61410, name: translate("maps.armsFactory.cipher.w4.name"), location: [107.7, 486.3], feature: translate("maps.armsFactory.cipher.w4.feature") },
     ];
 
     const cipherCombinations = [
@@ -65,30 +65,30 @@ export const MAPS_DATA = [
     ];
 
     const escapeDoors = [
-      { game_id: '1', name: translate("maps.default.escapeDoor.mainEntrance"), location: [682, 240], location_lock: [682, 260] },
-      { game_id: '2', name: translate("maps.default.escapeDoor.sideEntrance"), location: [45, 320], location_lock: [45, 300] },
+      { game_id: '1', name: translate("maps.default.escapeDoor.mainEntrance"), location: [684.6, 249.2], location_lock: [682, 260] },
+      { game_id: '2', name: translate("maps.default.escapeDoor.sideEntrance"), location: [51.4, 321.5], location_lock: [45, 300] },
     ];
 
-    const dungeons = [[385, 554], [175, 133], [428, 284]];
+    const dungeons = [[388.5, 556.5], [176.0, 138.1], [432.9, 287.0]];
 
     const rocketChairs = [
-      { id: '1', location: [603, 113] },
-      { id: '2', location: [532, 282] },
-      { id: '3', location: [191, 326] },
-      { id: '4', location: [671, 363] },
-      { id: '5', location: [379, 368] },
-      { id: '6', location: [407, 549] },
-      { id: '7', location: [233, 560] },
-      { id: '8', location: [123, 562] },
-      { id: '9', location: [619, 567] },
-      { id: '10', location: [216, 137] },
-      { id: '11', location: [476, 160] },
-      { id: '12', location: [128, 220] },
-      { id: '13', location: [330, 119] },
-      { id: '14', location: [117, 138] },
-      { id: '15', location: [416, 222] },
-      { id: '16', location: [128, 220] },
-      { id: '17', location: [291, 318] },
+      { id: '1', location: [602.5, 113.0] },
+      { id: '2', location: [532.2, 282.2] },
+      { id: '3', location: [190.9, 325.5] },
+      { id: '4', location: [670.9, 362.7] },
+      { id: '5', location: [379.2, 367.5] },
+      { id: '6', location: [407.3, 549.1] },
+      { id: '7', location: [232.8, 560.1] },
+      { id: '8', location: [122.8, 561.9] },
+      { id: '9', location: [618.9, 567.0] },
+      { id: '10', location: [215.5, 136.5] },
+      { id: '11', location: [475.9, 159.6] },
+      { id: '12', location: [128.0, 220.1] },
+      { id: '13', location: [329.7, 118.9] },
+      { id: '14', location: [117.1, 138.3] },
+      { id: '15', location: [415.8, 221.6] },
+      { id: '16', location: [128.0, 220.1] },
+      { id: '17', location: [290.7, 317.9] },
     ];
 
     const rocketChairCombinations = {
@@ -106,28 +106,28 @@ export const MAPS_DATA = [
 
 
     const lockers = [
-      { location: [195, 583], model_name: 'dm65_scene_cabinet_01_3460' },
-      { location: [412, 368], model_name: 'dm65_scene_cabinet_01_34631' },
-      { location: [386, 560], model_name: 'dm65_scene_cabinet_01_34652' },
-      { location: [268, 594], model_name: 'dm65_scene_cabinet_01_3466' },
-      { location: [632, 182], model_name: 'dm65_scene_cabinet_01_3468' },
-      { location: [686, 161], model_name: 'dm65_scene_cabinet_01_3473' },
-      { location: [557, 112], model_name: 'dm65_scene_cabinet_01_3477' },
-      { location: [584, 189], model_name: 'dm65_scene_cabinet_01_3480' },
-      { location: [323, 184], model_name: 'dm65_scene_cabinet_01_3481' },
-      { location: [128, 166], model_name: 'dm65_scene_cabinet_01_3482' },
+      { location: [201.8, 596.6], model_name: 'dm65_scene_cabinet_01_3460' },
+      { location: [404.5, 370.1], model_name: 'dm65_scene_cabinet_01_34631' },
+      { location: [380.1, 571.1], model_name: 'dm65_scene_cabinet_01_34652' },
+      { location: [264.8, 600.8], model_name: 'dm65_scene_cabinet_01_3466' },
+      { location: [620.9, 195.4], model_name: 'dm65_scene_cabinet_01_3468' },
+      { location: [676.3, 178.3], model_name: 'dm65_scene_cabinet_01_3473' },
+      { location: [553.6, 117.1], model_name: 'dm65_scene_cabinet_01_3477' },
+      { location: [597.8, 204.6], model_name: 'dm65_scene_cabinet_01_3480' },
+      { location: [313.4, 183.1], model_name: 'dm65_scene_cabinet_01_3481' },
+      { location: [136.3, 179.2], model_name: 'dm65_scene_cabinet_01_3482' },
     ];
 
-    const chests = [[129, 140], [570, 186], [202, 303], [382, 357]];
+    const chests = [[129.3, 139.5], [570.4, 186.2], [201.8, 302.7], [381.9, 357.0]];
 
     const basements = {
       basement_1: {
-        rocketChairs: [[517, -33, 468], [565, -33, 487], [548, -33, 492], [526, -33, 499]],
-        chest: [[547, -33, 458]],
+        rocketChairs: [[516.7, -33, 467.5], [564.9, -33, 487.4], [548.3, -33, 491.5], [526.5, -33, 499.0]],
+        chest: [[546.9, -33, 457.4]],
       },
       basement_2: {
-        rocketChairs: [[277, -33, 217], [315, -33, 221], [322, -33, 249], [286, -33, 253]],
-        chest: [[343, -33, 229]],
+        rocketChairs: [[277.1, -33, 217.2], [314.5, -33, 220.6], [321.9, -33, 249.2], [286.1, -33, 253.2]],
+        chest: [[343.1, -33, 229.3]],
       },
     };
 
@@ -327,17 +327,17 @@ export const MAPS_DATA = [
     const law_urls = ['https://www.bilibili.com/video/BV117tB6pE5R', 'https://v.douyin.com/WLJ-VhInJbE'];
 
     const ciphers = [
-      { id: 'A_1', pos_id: 82010, name: translate("maps.sacredHeartHospital.cipher.a1.name"), location: [356, 297], feature: translate("maps.sacredHeartHospital.cipher.a1.feature") },
-      { id: 'A_2', pos_id: 82004, name: translate("maps.sacredHeartHospital.cipher.a2.name"), location: [324, 396], feature: translate("maps.sacredHeartHospital.cipher.a2.feature") },
-      { id: 'B_1', pos_id: 82006, name: translate("maps.sacredHeartHospital.cipher.b1.name"), location: [510, 147], feature: translate("maps.sacredHeartHospital.cipher.b1.feature") },
-      { id: 'B_2', pos_id: 82005, name: translate("maps.sacredHeartHospital.cipher.b2.name"), location: [377, 77], feature: translate("maps.sacredHeartHospital.cipher.b2.feature") },
-      { id: 'B_3', pos_id: 82008, name: translate("maps.sacredHeartHospital.cipher.b3.name"), location: [248, 96], feature: translate("maps.sacredHeartHospital.cipher.b3.feature") },
-      { id: 'C_1', pos_id: 82011, name: translate("maps.sacredHeartHospital.cipher.c1.name"), location: [149, 202], feature: translate("maps.sacredHeartHospital.cipher.c1.feature") },
-      { id: 'C_2', pos_id: 82003, name: translate("maps.sacredHeartHospital.cipher.c2.name"), location: [129, 415], feature: translate("maps.sacredHeartHospital.cipher.c2.feature") },
-      { id: 'C_3', pos_id: 82002, name: translate("maps.sacredHeartHospital.cipher.c3.name"), location: [226, 480], feature: translate("maps.sacredHeartHospital.cipher.c3.feature") },
-      { id: 'D_1', pos_id: 82007, name: translate("maps.sacredHeartHospital.cipher.d1.name"), location: [422, 470], feature: translate("maps.sacredHeartHospital.cipher.d1.feature") },
-      { id: 'D_2', pos_id: 82009, name: translate("maps.sacredHeartHospital.cipher.d2.name"), location: [520, 506], feature: translate("maps.sacredHeartHospital.cipher.d2.feature") },
-      { id: 'D_3', pos_id: 82001, name: translate("maps.sacredHeartHospital.cipher.d3.name"), location: [527, 346], feature: translate("maps.sacredHeartHospital.cipher.d3.feature") },
+      { id: 'A_1', pos_id: 82010, name: translate("maps.sacredHeartHospital.cipher.a1.name"), location: [355.8, 296.8], feature: translate("maps.sacredHeartHospital.cipher.a1.feature") },
+      { id: 'A_2', pos_id: 82004, name: translate("maps.sacredHeartHospital.cipher.a2.name"), location: [324.2, 396.3], feature: translate("maps.sacredHeartHospital.cipher.a2.feature") },
+      { id: 'B_1', pos_id: 82006, name: translate("maps.sacredHeartHospital.cipher.b1.name"), location: [510.4, 145.9], feature: translate("maps.sacredHeartHospital.cipher.b1.feature") },
+      { id: 'B_2', pos_id: 82005, name: translate("maps.sacredHeartHospital.cipher.b2.name"), location: [377.6, 75.8], feature: translate("maps.sacredHeartHospital.cipher.b2.feature") },
+      { id: 'B_3', pos_id: 82008, name: translate("maps.sacredHeartHospital.cipher.b3.name"), location: [247.8, 94.9], feature: translate("maps.sacredHeartHospital.cipher.b3.feature") },
+      { id: 'C_1', pos_id: 82011, name: translate("maps.sacredHeartHospital.cipher.c1.name"), location: [149.1, 202.1], feature: translate("maps.sacredHeartHospital.cipher.c1.feature") },
+      { id: 'C_2', pos_id: 82003, name: translate("maps.sacredHeartHospital.cipher.c2.name"), location: [128.9, 414.9], feature: translate("maps.sacredHeartHospital.cipher.c2.feature") },
+      { id: 'C_3', pos_id: 82002, name: translate("maps.sacredHeartHospital.cipher.c3.name"), location: [226.0, 480.0], feature: translate("maps.sacredHeartHospital.cipher.c3.feature") },
+      { id: 'D_1', pos_id: 82007, name: translate("maps.sacredHeartHospital.cipher.d1.name"), location: [421.7, 469.8], feature: translate("maps.sacredHeartHospital.cipher.d1.feature") },
+      { id: 'D_2', pos_id: 82009, name: translate("maps.sacredHeartHospital.cipher.d2.name"), location: [518.8, 506.3], feature: translate("maps.sacredHeartHospital.cipher.d2.feature") },
+      { id: 'D_3', pos_id: 82001, name: translate("maps.sacredHeartHospital.cipher.d3.name"), location: [527.0, 345.9], feature: translate("maps.sacredHeartHospital.cipher.d3.feature") },
     ];
 
     const cipherCombinations = [
@@ -360,27 +360,27 @@ export const MAPS_DATA = [
     ];
 
     const escapeDoors = [
-      { game_id: '1', name: translate("maps.default.escapeDoor.mainEntrance"), location: [326, 530], location_lock: [311, 530] },
-      { game_id: '2', name: translate("maps.default.escapeDoor.sideEntrance"), location: [615, 88], location_lock: [615, 104] },
+      { game_id: '1', name: translate("maps.default.escapeDoor.mainEntrance"), location: [321.8, 533.0], location_lock: [311, 530] },
+      { game_id: '2', name: translate("maps.default.escapeDoor.sideEntrance"), location: [610.5, 88.9], location_lock: [615, 104] },
     ];
 
-    const dungeons = [[146, 321], [512, 480], [581, 297]];
+    const dungeons = [[144.9, 325.0], [510.5, 483.9], [579.1, 300.3]];
 
     const rocketChairs = [
-      { id: '1', location: [361, 62] },
-      { id: '2', location: [538, 116] },
-      { id: '3', location: [244, 141] },
-      { id: '4', location: [343, 172] },
-      { id: '5', location: [149, 223] },
-      { id: '6', location: [588, 308] },
-      { id: '7', location: [242, 322] },
-      { id: '8', location: [241, 412] },
-      { id: '9', location: [137, 471] },
-      { id: '10', location: [552, 503] },
-      { id: '11', location: [279, 505] },
-      { id: '12', location: [545, 396] },
-      { id: '13', location: [425, 503] },
-      { id: '14', location: [487, 398] },
+      { id: '1', location: [361.1, 60.9] },
+      { id: '2', location: [538.5, 114.5] },
+      { id: '3', location: [243.7, 140.6] },
+      { id: '4', location: [343.4, 171.6] },
+      { id: '5', location: [149.4, 222.1] },
+      { id: '6', location: [588.2, 307.3] },
+      { id: '7', location: [242.2, 322.0] },
+      { id: '8', location: [241.2, 412.1] },
+      { id: '9', location: [137.0, 471.3] },
+      { id: '10', location: [552.0, 503.3] },
+      { id: '11', location: [278.7, 505.1] },
+      { id: '12', location: [545.0, 396.2] },
+      { id: '13', location: [424.4, 503.1] },
+      { id: '14', location: [486.6, 397.5] },
     ];
 
     const rocketChairCombinations = {
@@ -395,22 +395,22 @@ export const MAPS_DATA = [
     const rocketChairAll = rocketChairs.map((c) => c.id);
 
     const lockers = [
-      { location: [156, 306], model_name: 'dm65_scene_cabinet_01_3893' },
-      { location: [270, 41], model_name: 'dm65_scene_cabinet_01_3894' },
-      { location: [581, 277], model_name: 'dm65_scene_cabinet_01_3895' },
-      { location: [106, 291], model_name: 'dm65_scene_cabinet_01_3897' },
+      { location: [154.3, 304.4], model_name: 'dm65_scene_cabinet_01_3893' },
+      { location: [266.9, 46.5], model_name: 'dm65_scene_cabinet_01_3894' },
+      { location: [574.5, 277.4], model_name: 'dm65_scene_cabinet_01_3895' },
+      { location: [101.6, 295.1], model_name: 'dm65_scene_cabinet_01_3897' },
     ];
 
-    const chests = [[239, 58], [292, 108], [373, 1, 195], [150, 345], [391, 348], [366, 476], [564, 495]];
+    const chests = [[239.6, 57.4], [292.3, 107.6], [373.1, 1, 194.8], [149.9, 344.8], [390.9, 348.2], [365.2, 475.8], [563.1, 495.3]];
 
     const basements = {
       basement_1: {
-        rocketChairs: [[296, -28, 282], [303, -28, 291], [312, -28, 298], [280, -28, 323]],
-        chest: [[267, -28, 279]],
+        rocketChairs: [[295.6, -28, 281.5], [302.7, -28, 290.7], [312.1, -28, 297.6], [279.6, -28, 322.6]],
+        chest: [[267.0, -28, 278.5]],
       },
       basement_2: {
-        rocketChairs: [[505, -31, 142], [475, -31, 157], [475, -31, 170], [476, -31, 184]],
-        chest: [[514, -31, 179]],
+        rocketChairs: [[505.3, -31, 141.4], [474.9, -31, 156.1], [475.2, -31, 169.2], [476.1, -31, 183.5]],
+        chest: [[514.4, -31, 178.4]],
       },
     };
 
@@ -614,17 +614,17 @@ export const MAPS_DATA = [
     const law_urls = ['https://www.bilibili.com/video/BV169Y66PEiS', 'https://v.douyin.com/t7aa5IHJh9M'];
 
     const ciphers = [
-      { id: 'E_4', pos_id: 11011, name: translate("maps.theRedChurch.cipher.e4.name"), location: [527, 435], feature: translate("maps.theRedChurch.cipher.e4.feature"), locked: true },
-      { id: 'E_1', pos_id: 11008, name: translate("maps.theRedChurch.cipher.e1.name"), location: [444, 160], feature: translate("maps.theRedChurch.cipher.e1.feature") },
-      { id: 'E_2', pos_id: 11010, name: translate("maps.theRedChurch.cipher.e2.name"), location: [511, 242], feature: translate("maps.theRedChurch.cipher.e2.feature") },
-      { id: 'E_3', pos_id: 11002, name: translate("maps.theRedChurch.cipher.e3.name"), location: [401, 272], feature: translate("maps.theRedChurch.cipher.e3.feature") },
-      { id: 'M_1', pos_id: 11007, name: translate("maps.theRedChurch.cipher.m1.name"), location: [287, 143], feature: translate("maps.theRedChurch.cipher.m1.feature") },
-      { id: 'M_2', pos_id: 11009, name: translate("maps.theRedChurch.cipher.m2.name"), location: [296, 313], feature: translate("maps.theRedChurch.cipher.m2.feature") },
-      { id: 'M_3', pos_id: 11004, name: translate("maps.theRedChurch.cipher.m3.name"), location: [342, 499], feature: translate("maps.theRedChurch.cipher.m3.feature") },
-      { id: 'W_1', pos_id: 11006, name: translate("maps.theRedChurch.cipher.w1.name"), location: [121, 177], feature: translate("maps.theRedChurch.cipher.w1.feature") },
-      { id: 'W_2', pos_id: 11005, name: translate("maps.theRedChurch.cipher.w2.name"), location: [168, 240], feature: translate("maps.theRedChurch.cipher.w2.feature") },
-      { id: 'W_3', pos_id: 11001, name: translate("maps.theRedChurch.cipher.w3.name"), location: [131, 356], feature: translate("maps.theRedChurch.cipher.w3.feature") },
-      { id: 'W_4', pos_id: 11003, name: translate("maps.theRedChurch.cipher.w4.name"), location: [128, 475], feature: translate("maps.theRedChurch.cipher.w4.feature") },
+      { id: 'E_4', pos_id: 11011, name: translate("maps.theRedChurch.cipher.e4.name"), location: [527.2, 435.0], feature: translate("maps.theRedChurch.cipher.e4.feature"), locked: true },
+      { id: 'E_1', pos_id: 11008, name: translate("maps.theRedChurch.cipher.e1.name"), location: [443.7, 160.2], feature: translate("maps.theRedChurch.cipher.e1.feature") },
+      { id: 'E_2', pos_id: 11010, name: translate("maps.theRedChurch.cipher.e2.name"), location: [511.0, 242.2], feature: translate("maps.theRedChurch.cipher.e2.feature") },
+      { id: 'E_3', pos_id: 11002, name: translate("maps.theRedChurch.cipher.e3.name"), location: [401.3, 271.7], feature: translate("maps.theRedChurch.cipher.e3.feature") },
+      { id: 'M_1', pos_id: 11007, name: translate("maps.theRedChurch.cipher.m1.name"), location: [287.0, 142.7], feature: translate("maps.theRedChurch.cipher.m1.feature") },
+      { id: 'M_2', pos_id: 11009, name: translate("maps.theRedChurch.cipher.m2.name"), location: [296.2, 313.1], feature: translate("maps.theRedChurch.cipher.m2.feature") },
+      { id: 'M_3', pos_id: 11004, name: translate("maps.theRedChurch.cipher.m3.name"), location: [341.8, 498.9], feature: translate("maps.theRedChurch.cipher.m3.feature") },
+      { id: 'W_1', pos_id: 11006, name: translate("maps.theRedChurch.cipher.w1.name"), location: [121.3, 177.2], feature: translate("maps.theRedChurch.cipher.w1.feature") },
+      { id: 'W_2', pos_id: 11005, name: translate("maps.theRedChurch.cipher.w2.name"), location: [167.9, 239.9], feature: translate("maps.theRedChurch.cipher.w2.feature") },
+      { id: 'W_3', pos_id: 11001, name: translate("maps.theRedChurch.cipher.w3.name"), location: [130.5, 355.8], feature: translate("maps.theRedChurch.cipher.w3.feature") },
+      { id: 'W_4', pos_id: 11003, name: translate("maps.theRedChurch.cipher.w4.name"), location: [128.2, 475.2], feature: translate("maps.theRedChurch.cipher.w4.feature") },
     ];
 
     const cipherCombinations = [
@@ -647,66 +647,67 @@ export const MAPS_DATA = [
     ];
 
     const escapeDoors = [
-      { game_id: '1', name: translate("maps.default.escapeDoor.mainEntrance"), location: [297, 543], location_lock: [283, 543] },
-      { game_id: '2', name: translate("maps.default.escapeDoor.sideEntrance"), location: [474, 90], location_lock: [488, 90] },
+      { game_id: '1', name: translate("maps.default.escapeDoor.mainEntrance"), location: [296.3, 546.4], location_lock: [283, 543] },
+      { game_id: '2', name: translate("maps.default.escapeDoor.sideEntrance"), location: [473.7, 95.7], location_lock: [488, 90] },
     ];
 
-    const dungeons = [[121, 474], [418, 417], [539, 225]];
+    const dungeons = [[119.6, 476.6], [415.9, 419.2], [536.7, 228.2]];
 
     // 狂欢之椅（回放数据提取）：fixed 固定椅，sets 随机椅刷点组，basements 两处地下室各4把
     const rocketChairs = [
-      { id: '1', location: [167, 144] },
-      { id: '2', location: [213, 346] },
-      { id: '3', location: [511, 441] },
-      { id: '4', location: [267, 449] },
-      { id: '5', location: [348, 75] },
-      { id: '6', location: [431, 174] },
-      { id: '7', location: [451, 226] },
-      { id: '8', location: [445, 306] },
-      { id: '9', location: [135, 411] },
-      { id: '10', location: [356, 440] },
-      { id: '11', location: [210, 500] },
-      { id: '12', location: [253, 171] },
-      { id: '13', location: [354, 181] },
-      { id: '14', location: [155, 276] },
-      { id: '15', location: [382, 375] },
-      { id: '16', location: [507, 184] },
+      { id: '1', location: [166.7, 143.9] },
+      { id: '2', location: [212.9, 346.0] },
+      { id: '3', location: [510.9, 440.6] },
+      { id: '4', location: [266.6, 449.3] },
+      { id: '5', location: [348.4, 75.5] },
+      { id: '6', location: [431.4, 174.4] },
+      { id: '7', location: [451.2, 226.0] },
+      { id: '8', location: [444.7, 306.4] },
+      { id: '9', location: [134.8, 411.3] },
+      { id: '10', location: [355.8, 439.9] },
+      { id: '11', location: [210.4, 500.1] },
+      { id: '12', location: [253.3, 170.7] },
+      { id: '13', location: [354.0, 181.4] },
+      { id: '14', location: [155.2, 275.8] },
+      { id: '15', location: [381.9, 375.0] },
+      { id: '16', location: [506.8, 184.6] },
     ];
 
     const rocketChairCombinations = {
-      fixed: ['1', '2', '3', '4'],
+      fixed: ['2', '3', '4'],
       sets: [
-        ['5', '6', '7', '8', '9', '10', '11'],
-        ['12', '6', '13', '14', '8', '15', '11'],
-        ['5', '12', '16', '7', '14', '15', '9', '10'],
+        ['5', '6', '7', '8', '9', '10', '11', '1'],
+        ['12', '6', '13', '14', '8', '15', '11', '1'],
+        ['5', '12', '16', '7', '14', '15', '9', '10', '1'],
+        ['5', '6', '7', '8', '9', '10', '13', '14'],
       ],
     };
 
     const rocketChairAll = rocketChairs.map((c) => c.id);
 
     const lockers = [
-      { location: [549, 130], model_name: 'dm65_scene_cabinet_01_2221' },
-      { location: [123, 301], model_name: 'dm65_scene_cabinet_01_2222' },
-      { location: [431, 144], model_name: 'dm65_scene_cabinet_01_2224' },
-      { location: [523, 244], model_name: 'dm65_scene_cabinet_01_2225' },
-      { location: [362, 518], model_name: 'dm65_scene_cabinet_01_2226' },
-      { location: [204, 506], model_name: 'dm65_scene_cabinet_01_2227' },
-      { location: [449, 298], model_name: 'dm65_scene_cabinet_01_2228' },
-      { location: [239, 263], model_name: 'dm65_scene_cabinet_01_2229' },
-      { location: [328, 149], model_name: 'dm65_scene_cabinet_01_2230' },
-      { location: [487, 225], model_name: 'dm65_scene_cabinet_01_2234' },
+      { location: [546.6, 139.2], model_name: 'dm65_scene_cabinet_01_2221' },
+      { location: [126.6, 297.9], model_name: 'dm65_scene_cabinet_01_2222' },
+      { location: [419.5, 148.1], model_name: 'dm65_scene_cabinet_01_2224' },
+      { location: [515.5, 255.3], model_name: 'dm65_scene_cabinet_01_2225' },
+      { location: [358.2, 518.4], model_name: 'dm65_scene_cabinet_01_2226' },
+      { location: [201.3, 499.2], model_name: 'dm65_scene_cabinet_01_2227' },
+      { location: [432.3, 286.3], model_name: 'dm65_scene_cabinet_01_2228' },
+      { location: [245.3, 259.6], model_name: 'dm65_scene_cabinet_01_2229' },
+      { location: [327.0, 154.3], model_name: 'dm65_scene_cabinet_01_2230' },
+      { location: [479.2, 223.2], model_name: 'dm65_scene_cabinet_01_2234' },
     ];
 
-    const chests = [[153, 142], [145, 261], [442, 370], [132, 381], [138, 470], [525, 477], [330, 497]];
+    const chests = [[152.8, 142.5], [144.7, 260.7], [441.5, 369.6], [132.4, 380.6], [138.0, 470.2], [524.6, 476.7], [330.0, 497.3]];
 
     const basements = {
       basement_1: {
-        rocketChairs: [[310, -25, 306], [310, -25, 315], [310, -25, 323], [310, -25, 331]],
-        chest: [[294, -25, 289]],
+        rocketChairs: [[310.4, -25, 306.5], [310.3, -25, 314.9], [310.3, -25, 323.5], [310.3, -25, 331.5]],
+        chest: [[294.4, -25, 289.2]],
       },
       basement_2: {
-        rocketChairs: [[288, -28, 175], [296, -28, 175], [304, -28, 175], [312, -28, 175]],
-        chest: [[331, -28, 161]],
+        rocketChairs: [[287.9, -28, 175.2], [295.9, -28, 175.2], [303.8, -28, 175.2], [312.5, -28, 175.1]],
+        chest: [[331.3, -28, 160.7]],
       },
     };
 
@@ -922,20 +923,20 @@ export const MAPS_DATA = [
     const law_urls = ['https://www.bilibili.com/video/BV1HvbD6pE9k', 'https://v.douyin.com/JM1zFSML9hw'];
 
     const ciphers = [
-      { id: 'E_1', pos_id: 19010, name: translate("maps.lakesideVillage.cipher.e1.name"), location: [1132, 680], feature: translate("maps.lakesideVillage.cipher.e1.feature"), locked: true },
-      { id: 'E_2', pos_id: 19007, name: translate("maps.lakesideVillage.cipher.e2.name"), location: [993, 364], feature: translate("maps.lakesideVillage.cipher.e2.feature") },
-      { id: 'E_3', pos_id: 19008, name: translate("maps.lakesideVillage.cipher.e3.name"), location: [976, 857], feature: translate("maps.lakesideVillage.cipher.e3.feature") },
-      { id: 'M_1', pos_id: 19006, name: translate("maps.lakesideVillage.cipher.m1.name"), location: [709, 325], feature: translate("maps.lakesideVillage.cipher.m1.feature") },
-      { id: 'M_2', pos_id: 19011, name: translate("maps.lakesideVillage.cipher.m2.name"), location: [651, 719], feature: translate("maps.lakesideVillage.cipher.m2.feature") },
-      { id: 'M_3', pos_id: 19009, name: translate("maps.lakesideVillage.cipher.m3.name"), location: [719, 994], feature: translate("maps.lakesideVillage.cipher.m3.feature") },
+      { id: 'E_1', pos_id: 19010, name: translate("maps.lakesideVillage.cipher.e1.name"), location: [1134.3, 682.6], feature: translate("maps.lakesideVillage.cipher.e1.feature"), locked: true },
+      { id: 'E_2', pos_id: 19007, name: translate("maps.lakesideVillage.cipher.e2.name"), location: [998.4, 362.9], feature: translate("maps.lakesideVillage.cipher.e2.feature") },
+      { id: 'E_3', pos_id: 19008, name: translate("maps.lakesideVillage.cipher.e3.name"), location: [975.6, 854.3], feature: translate("maps.lakesideVillage.cipher.e3.feature") },
+      { id: 'M_1', pos_id: 19006, name: translate("maps.lakesideVillage.cipher.m1.name"), location: [706.6, 326.9], feature: translate("maps.lakesideVillage.cipher.m1.feature") },
+      { id: 'M_2', pos_id: 19011, name: translate("maps.lakesideVillage.cipher.m2.name"), location: [648.4, 717.7], feature: translate("maps.lakesideVillage.cipher.m2.feature") },
+      { id: 'M_3', pos_id: 19009, name: translate("maps.lakesideVillage.cipher.m3.name"), location: [719.2, 993.4], feature: translate("maps.lakesideVillage.cipher.m3.feature") },
       { id: 'M_4', pos_id: null, name: translate("maps.lakesideVillage.cipher.m4.name"), location: [782, 392], feature: translate("maps.default.cipher.feature"), flag_duoHunters: true },
       { id: 'M_5', pos_id: null, name: translate("maps.lakesideVillage.cipher.m5.name"), location: [792, 636], feature: translate("maps.default.cipher.feature"), flag_duoHunters: true },
       { id: 'M_6', pos_id: null, name: translate("maps.lakesideVillage.cipher.m6.name"), location: [798, 986], feature: translate("maps.default.cipher.feature"), flag_duoHunters: true },
-      { id: 'W_1', pos_id: 19005, name: translate("maps.lakesideVillage.cipher.w1.name"), location: [387, 245], feature: translate("maps.lakesideVillage.cipher.w1.feature") },
-      { id: 'W_2', pos_id: 19004, name: translate("maps.lakesideVillage.cipher.w2.name"), location: [467, 352], feature: translate("maps.lakesideVillage.cipher.w2.feature") },
-      { id: 'W_3', pos_id: 19003, name: translate("maps.lakesideVillage.cipher.w3.name"), location: [370, 656], feature: translate("maps.lakesideVillage.cipher.w3.feature") },
-      { id: 'W_4', pos_id: 19002, name: translate("maps.lakesideVillage.cipher.w4.name"), location: [393, 830], feature: translate("maps.lakesideVillage.cipher.w4.feature") },
-      { id: 'W_5', pos_id: 19001, name: translate("maps.lakesideVillage.cipher.w5.name"), location: [307, 963], feature: translate("maps.lakesideVillage.cipher.w5.feature") },
+      { id: 'W_1', pos_id: 19005, name: translate("maps.lakesideVillage.cipher.w1.name"), location: [388.9, 247.4], feature: translate("maps.lakesideVillage.cipher.w1.feature") },
+      { id: 'W_2', pos_id: 19004, name: translate("maps.lakesideVillage.cipher.w2.name"), location: [466.9, 346.4], feature: translate("maps.lakesideVillage.cipher.w2.feature") },
+      { id: 'W_3', pos_id: 19003, name: translate("maps.lakesideVillage.cipher.w3.name"), location: [370.7, 658.1], feature: translate("maps.lakesideVillage.cipher.w3.feature") },
+      { id: 'W_4', pos_id: 19002, name: translate("maps.lakesideVillage.cipher.w4.name"), location: [393.8, 828.4], feature: translate("maps.lakesideVillage.cipher.w4.feature") },
+      { id: 'W_5', pos_id: 19001, name: translate("maps.lakesideVillage.cipher.w5.name"), location: [306.9, 965.2], feature: translate("maps.lakesideVillage.cipher.w5.feature") },
       { id: 'W_6', pos_id: null, name: translate("maps.lakesideVillage.cipher.w6.name"), location: [342, 896], feature: translate("maps.default.cipher.feature"), flag_duoHunters: true },
       { id: 'W_7', pos_id: null, name: translate("maps.lakesideVillage.cipher.w7.name"), location: [248, 1034], feature: translate("maps.default.cipher.feature"), flag_duoHunters: true },
     ];
@@ -971,67 +972,66 @@ export const MAPS_DATA = [
     ];
 
     const escapeDoors = [
-      { game_id: '1', name: translate("maps.default.escapeDoor.mainEntrance"), location: [878, 1066], location_lock: [834, 1066] },
-      { game_id: '2', name: translate("maps.default.escapeDoor.sideEntrance"), location: [200, 134], location_lock: [238, 134] },
+      { game_id: '1', name: translate("maps.default.escapeDoor.mainEntrance"), location: [881.2, 1065.7], location_lock: [834, 1066] },
+      { game_id: '2', name: translate("maps.default.escapeDoor.sideEntrance"), location: [199.3, 141.2], location_lock: [238, 134] },
     ];
 
-    const dungeons = [[254, 638], [386, 858], [770, 860], [940, 530], [922, 308]];
+    const dungeons = [[259.3, 648.4], [393.8, 855.4], [774.2, 863.1], [945.4, 528.2], [928.4, 304.1]];
 
     const rocketChairs = [
-      { id: '1', location: [759, 265] },
-      { id: '2', location: [947, 369] },
-      { id: '3', location: [461, 621] },
-      { id: '4', location: [195, 697] },
-      { id: '5', location: [775, 733] },
-      { id: '6', location: [292, 878] },
-      { id: '7', location: [973, 896] },
-      { id: '8', location: [406, 1000] },
-      { id: '9', location: [171, 276] },
-      { id: '10', location: [770, 1023] },
-      { id: '11', location: [315, 203] },
-      { id: '12', location: [564, 874] },
-      { id: '13', location: [465, 379] },
-      { id: '14', location: [998, 745] },
-      { id: '15', location: [237, 497] },
-      { id: '16', location: [859, 626] },
-      { id: '17', location: [728, 585] },
-      { id: '18', location: [664, 449] },
-      { id: '19', location: [170, 284] },
-      { id: '20', location: [314, 211] },
+      { id: '1', location: [759.8, 265.7] },
+      { id: '2', location: [948.8, 370.3] },
+      { id: '3', location: [460.9, 621.0] },
+      { id: '4', location: [194.1, 696.6] },
+      { id: '5', location: [775.1, 733.3] },
+      { id: '6', location: [291.3, 877.5] },
+      { id: '7', location: [973.5, 895.9] },
+      { id: '8', location: [405.1, 999.2] },
+      { id: '9', location: [170.3, 277.4] },
+      { id: '10', location: [770.0, 1022.5] },
+      { id: '11', location: [314.9, 204.9] },
+      { id: '12', location: [564.0, 873.5] },
+      { id: '13', location: [465.0, 380.8] },
+      { id: '14', location: [999.9, 745.8] },
+      { id: '15', location: [236.4, 498.1] },
+      { id: '16', location: [859.8, 626.0] },
+      { id: '17', location: [728.1, 585.3] },
+      { id: '18', location: [664.6, 449.5] },
+      { id: '21', location: [1081.5, 574.6] },
+      { id: '22', location: [695.6, 987.7] },
     ];
 
     const rocketChairCombinations = {
-      fixed: ['1', '2', '3', '4', '5', '6', '7', '8'],
+      fixed: ['1', '2', '3', '4', '5', '6', '7', '8', '21'],
       sets: [
         ['9', '10', '11', '12', '13', '14', '15'],
         ['9', '16', '10', '11', '17', '18', '12'],
-        ['16', '10', '17', '18', '12', '19', '20'],
         ['9', '16', '10', '17', '12', '13', '15'],
-        ['9', '16', '11', '18', '13'],
+        ['9', '16', '11', '18', '13', '22'],
       ],
     };
 
     const rocketChairAll = rocketChairs.map((c) => c.id);
 
     const lockers = [
-      { location: [399, 995], model_name: 'dm65_scene_cabinet_01_2528' },
-      { location: [276, 579], model_name: 'dm65_scene_cabinet_01_2531' },
-      { location: [273, 402], model_name: 'dm65_scene_cabinet_01_2532' },
-      { location: [496, 296], model_name: 'dm65_scene_cabinet_01_2542' },
+      { location: [394.0, 1013.6], model_name: 'dm65_scene_cabinet_01_2528' },
+      { location: [267.0, 587.0], model_name: 'dm65_scene_cabinet_01_2531' },
+      { location: [268.1, 412.8], model_name: 'dm65_scene_cabinet_01_2532' },
+      { location: [480.6, 290.0], model_name: 'dm65_scene_cabinet_01_2542' },
     ];
 
-    const chests = [[157, 516], [346, 555], [230, 668], [854, 703], [195, 839], [818, 996], [324, 1065]];
+    const chests = [[156.4, 516.2], [345.7, 555.3], [228.9, 667.7], [854.6, 702.7], [194.2, 838.5], [818.0, 995.6], [323.3, 1064.4]];
 
     const phoneBooths = [[292, 572], [432, 870], [608, 320], [750, 686], [1026, 742]];
 
     const basements = {
       basement_1: {
-        rocketChairs: [[622, -47, 283], [579, -47, 308], [621, -47, 316], [579, -47, 324]],
-        chest: [[601, -47, 250]],
+        rocketChairs: [[622.5, -47, 283.6], [579.6, -47, 307.9], [621.5, -47, 316.8], [579.6, -47, 324.0]],
+        chest: [[602.1, -47, 250.9]],
       },
       basement_2: {
-        rocketChairs: [[1080, -41, 683], [1038, -41, 691], [1079, -41, 701], [1041, -41, 724]],
-        chest: [[1056, -40, 760]],
+        rocketChairs: [[1081.6, -41, 683.2], [1039.6, -41, 691.4], [1081.0, -41, 701.1], [1042.6, -41, 724.1]],
+        chest: [[1057.8, -40, 760.5]],
       },
     };
 
@@ -1272,21 +1272,21 @@ export const MAPS_DATA = [
     const law_urls = ['https://www.bilibili.com/video/BV1gN8t6BEJp', 'https://v.douyin.com/W5bCLGlPRYg'];
     
     const ciphers = [
-      { id: 'M_1', pos_id: 12011, name: translate("maps.moonlitRiverPark.cipher.m1.name"), location: [711, 261], feature: translate("maps.moonlitRiverPark.cipher.m1.feature"), locked: true },
-      { id: 'E_1', pos_id: 12004, name: translate("maps.moonlitRiverPark.cipher.e1.name"), location: [967, 757], feature: translate("maps.moonlitRiverPark.cipher.e1.feature"), locked: true },
-      { id: 'E_2', pos_id: 12009, name: translate("maps.moonlitRiverPark.cipher.e2.name"), location: [1371, 311], feature: translate("maps.moonlitRiverPark.cipher.e2.feature") },
-      { id: 'E_3', pos_id: 12001, name: translate("maps.moonlitRiverPark.cipher.e3.name"), location: [1036, 289], feature: translate("maps.moonlitRiverPark.cipher.e3.feature") },
-      { id: 'E_4', pos_id: 12002, name: translate("maps.moonlitRiverPark.cipher.e4.name"), location: [1174, 517], feature: translate("maps.moonlitRiverPark.cipher.e4.feature") },
-      { id: 'E_5', pos_id: 12003, name: translate("maps.moonlitRiverPark.cipher.e5.name"), location: [1323, 769], feature: translate("maps.moonlitRiverPark.cipher.e5.feature") },
-      { id: 'E_6', pos_id: 12010, name: translate("maps.moonlitRiverPark.cipher.e6.name"), location: [768, 550], feature: translate("maps.default.cipher.feature"), flag_duoHunters: true },
-      { id: 'W_1', pos_id: 12008, name: translate("maps.moonlitRiverPark.cipher.w1.name"), location: [257, 301], feature: translate("maps.moonlitRiverPark.cipher.w1.feature") },
-      { id: 'W_2', pos_id: 12007, name: translate("maps.moonlitRiverPark.cipher.w2.name"), location: [72, 464], feature: translate("maps.moonlitRiverPark.cipher.w2.feature") },
-      { id: 'W_3', pos_id: 12006, name: translate("maps.moonlitRiverPark.cipher.w3.name"), location: [165, 753], feature: translate("maps.moonlitRiverPark.cipher.w3.feature") },
-      { id: 'W_4', pos_id: 12005, name: translate("maps.moonlitRiverPark.cipher.w4.name"), location: [444, 873], feature: translate("maps.moonlitRiverPark.cipher.w4.feature") },
-      { id: 'W_5', pos_id: 120120, name: translate("maps.moonlitRiverPark.cipher.w5.name"), location: [517, 607], feature: translate("maps.moonlitRiverPark.cipher.w5.feature") },
+      { id: 'M_1', pos_id: 12011, name: translate("maps.moonlitRiverPark.cipher.m1.name"), location: [711.2, 261.6], feature: translate("maps.moonlitRiverPark.cipher.m1.feature"), locked: true },
+      { id: 'E_1', pos_id: 12004, name: translate("maps.moonlitRiverPark.cipher.e1.name"), location: [966.0, 757.0], feature: translate("maps.moonlitRiverPark.cipher.e1.feature"), locked: true },
+      { id: 'E_2', pos_id: 12009, name: translate("maps.moonlitRiverPark.cipher.e2.name"), location: [1371.0, 308.8], feature: translate("maps.moonlitRiverPark.cipher.e2.feature") },
+      { id: 'E_3', pos_id: 12001, name: translate("maps.moonlitRiverPark.cipher.e3.name"), location: [1036.5, 289.3], feature: translate("maps.moonlitRiverPark.cipher.e3.feature") },
+      { id: 'E_4', pos_id: 12002, name: translate("maps.moonlitRiverPark.cipher.e4.name"), location: [1173.9, 520.9], feature: translate("maps.moonlitRiverPark.cipher.e4.feature") },
+      { id: 'E_5', pos_id: 12003, name: translate("maps.moonlitRiverPark.cipher.e5.name"), location: [1322.6, 768.1], feature: translate("maps.moonlitRiverPark.cipher.e5.feature") },
+      { id: 'E_6', pos_id: 12010, name: translate("maps.moonlitRiverPark.cipher.e6.name"), location: [768.5, 549.9], feature: translate("maps.default.cipher.feature"), flag_duoHunters: true },
+      { id: 'W_1', pos_id: 12008, name: translate("maps.moonlitRiverPark.cipher.w1.name"), location: [258.1, 300.9], feature: translate("maps.moonlitRiverPark.cipher.w1.feature") },
+      { id: 'W_2', pos_id: 12007, name: translate("maps.moonlitRiverPark.cipher.w2.name"), location: [70.2, 464.0], feature: translate("maps.moonlitRiverPark.cipher.w2.feature") },
+      { id: 'W_3', pos_id: 12006, name: translate("maps.moonlitRiverPark.cipher.w3.name"), location: [165.9, 753.3], feature: translate("maps.moonlitRiverPark.cipher.w3.feature") },
+      { id: 'W_4', pos_id: 12005, name: translate("maps.moonlitRiverPark.cipher.w4.name"), location: [444.6, 872.5], feature: translate("maps.moonlitRiverPark.cipher.w4.feature") },
+      { id: 'W_5', pos_id: 120120, name: translate("maps.moonlitRiverPark.cipher.w5.name"), location: [516.3, 606.2], feature: translate("maps.moonlitRiverPark.cipher.w5.feature") },
       { id: 'W_6', pos_id: null, name: translate("maps.moonlitRiverPark.cipher.w6.name"), location: [482, 148], feature: translate("maps.default.cipher.feature"), flag_duoHunters: true },
       // Older replays use the same pos_id as M_1 at this different location.
-      { id: 'M_2', pos_id: 12011, name: translate("maps.moonlitRiverPark.cipher.m2.name"), location: [618, 291], legacy: true },
+      { id: 'M_2', pos_id: 12011, name: translate("maps.moonlitRiverPark.cipher.m2.name"), location: [617.8, 291.1], legacy: true },
     ];
 
     const cipherCombinations = [
@@ -1319,35 +1319,37 @@ export const MAPS_DATA = [
     ];
 
     const escapeDoors = [
-      { game_id: '1', name: translate("maps.default.escapeDoor.mainEntrance"), location: [1312, 88], location_lock: [1340, 88] },
-      { game_id: '2', name: translate("maps.default.escapeDoor.sideEntrance"), location: [130, 946], location_lock: [101, 946] },
+      { game_id: '1', name: translate("maps.default.escapeDoor.mainEntrance"), location: [1306.1, 97.2], location_lock: [1340, 88] },
+      { game_id: '2', name: translate("maps.default.escapeDoor.sideEntrance"), location: [131.8, 945.2], location_lock: [101, 946] },
     ];
 
-    const dungeons = [[1288, 709], [746, 469], [417, 911], [68, 425], [532, 138]];
+    const dungeons = [[1291.5, 712.3], [747.2, 471.8], [416.0, 916.4], [65.9, 427.2], [533.0, 139.2]];
     const rocketChairs = [
-      { id: '1', location: [1164, 192] },
-      { id: '2', location: [463, 276] },
-      { id: '3', location: [925, 374] },
-      { id: '4', location: [120, 382] },
-      { id: '5', location: [1333, 409] },
-      { id: '6', location: [158, 603] },
-      { id: '7', location: [1351, 679] },
-      { id: '8', location: [238, 815] },
-      { id: '9', location: [347, 437] },
-      { id: '10', location: [993, 517] },
-      { id: '11', location: [531, 516] },
-      { id: '12', location: [1177, 583] },
-      { id: '13', location: [430, 851] },
+      { id: '1', location: [1164.4, 192.4] },
+      { id: '2', location: [463.3, 275.9] },
+      { id: '3', location: [924.4, 374.5] },
+      { id: '4', location: [119.5, 382.4] },
+      { id: '5', location: [1332.4, 409.2] },
+      { id: '6', location: [157.6, 603.2] },
+      { id: '7', location: [1350.5, 679.2] },
+      { id: '8', location: [238.1, 815.3] },
+      { id: '9', location: [346.5, 437.4] },
+      { id: '10', location: [993.3, 517.1] },
+      { id: '11', location: [530.4, 516.3] },
+      { id: '12', location: [1176.9, 582.7] },
+      { id: '13', location: [429.4, 850.4] },
+      { id: '14', location: [1044.0, 721.6] },
+      { id: '15', location: [667.2, 770.6] },
     ];
 
     const rocketChairCombinations = {
-      fixed: ['1', '2', '3', '4', '5', '6', '7', '8'],
+      fixed: ['1', '2', '3', '4', '5', '6', '7', '8', '14'],
       sets: [
-        ['9', '10'],
+        ['9', '10', '15'],
         ['11', '12', '13'],
-        ['9', '12'],
-        ['11', '10'],
-        ['11', '12'],
+        ['9', '12', '15'],
+        ['11', '10', '15'],
+        ['11', '12', '15'],
         ['11', '10', '13'],
       ],
     };
@@ -1355,13 +1357,13 @@ export const MAPS_DATA = [
     const rocketChairAll = rocketChairs.map((c) => c.id);
 
     const lockers = [
-      { location: [144, 509], model_name: 'dm65_scene_cabinet_01_2948' },
-      { location: [1094, 520], model_name: 'dm65_scene_cabinet_01_2950' },
-      { location: [454, 146], model_name: 'dm65_scene_cabinet_01_2952' },
-      { location: [1005, 762], model_name: 'h55_playground_hauntedhouse06b_2652' },
+      { location: [139.1, 497.8], model_name: 'dm65_scene_cabinet_01_2948' },
+      { location: [1082.7, 512.2], model_name: 'dm65_scene_cabinet_01_2950' },
+      { location: [448.7, 157.2], model_name: 'dm65_scene_cabinet_01_2952' },
+      { location: [991.4, 755.5], model_name: 'h55_playground_hauntedhouse06b_2652' },
     ];
 
-    const chests = [[834, 184], [63, 223], [1280, 319], [855, 458], [1402, 781], [734, 789], [249, 802]];
+    const chests = [[834.2, 184.7], [63.1, 223.2], [1280.0, 319.4], [854.5, 458.4], [1401.6, 780.8], [734.0, 788.7], [248.4, 801.9]];
 
     const phoneBooths = [[203, 420], [478, 644], [720, 280], [1013, 781], [1234, 304]];
 
@@ -1369,12 +1371,12 @@ export const MAPS_DATA = [
 
     const basements = {
       basement_1: {
-        rocketChairs: [[473, -60, 210], [437, -60, 223], [473, -60, 257], [433, -60, 280]],
-        chest: [[475, -59, 236]],
+        rocketChairs: [[473.1, -60, 210.2], [436.8, -60, 223.2], [472.9, -60, 256.9], [432.7, -60, 280.5]],
+        chest: [[474.6, -59, 235.7]],
       },
       basement_2: {
-        rocketChairs: [[961, -53, 775], [917, -53, 790], [997, -53, 809], [940, -53, 823]],
-        chest: [[941, -53, 784]],
+        rocketChairs: [[961.2, -53, 774.9], [916.9, -53, 789.8], [997.1, -53, 808.5], [940.1, -53, 822.5]],
+        chest: [[940.5, -53, 784.4]],
       },
     };
 
@@ -1600,19 +1602,19 @@ export const MAPS_DATA = [
     const law_urls = ['https://www.bilibili.com/video/BV1zFgW6oEfS', 'https://v.douyin.com/FxKkE1nBno4'];
 
     const ciphers = [
-      { id: 'E_1', pos_id: 13009, name: translate("maps.leosMemory.cipher.e1.name"), location: [508, 113], feature: translate("maps.leosMemory.cipher.e1.feature") },
-      { id: 'E_2', pos_id: 13012, name: translate("maps.leosMemory.cipher.e2.name"), location: [647, 198], feature: translate("maps.leosMemory.cipher.e2.feature") },
-      { id: 'E_3', pos_id: 13010, name: translate("maps.leosMemory.cipher.e3.name"), location: [550, 318], feature: translate("maps.leosMemory.cipher.e3.feature") },
-      { id: 'E_4', pos_id: 13011, name: translate("maps.leosMemory.cipher.e4.name"), location: [643, 462], feature: translate("maps.leosMemory.cipher.e4.feature") },
-      { id: 'M_1', pos_id: 13007, name: translate("maps.leosMemory.cipher.m1.name"), location: [346, 177], feature: translate("maps.leosMemory.cipher.m1.feature") },
-      { id: 'M_2', pos_id: 13006, name: translate("maps.leosMemory.cipher.m2.name"), location: [344, 281], feature: translate("maps.leosMemory.cipher.m2.feature") },
-      { id: 'M_3', pos_id: 13005, name: translate("maps.leosMemory.cipher.m3.name"), location: [351, 526], feature: translate("maps.leosMemory.cipher.m3.feature") },
-      { id: 'M_4', pos_id: 13008, name: translate("maps.leosMemory.cipher.m4.name"), location: [457, 516], feature: translate("maps.leosMemory.cipher.m4.feature") },
+      { id: 'E_1', pos_id: 13009, name: translate("maps.leosMemory.cipher.e1.name"), location: [507.3, 112.6], feature: translate("maps.leosMemory.cipher.e1.feature") },
+      { id: 'E_2', pos_id: 13012, name: translate("maps.leosMemory.cipher.e2.name"), location: [646.9, 198.0], feature: translate("maps.leosMemory.cipher.e2.feature") },
+      { id: 'E_3', pos_id: 13010, name: translate("maps.leosMemory.cipher.e3.name"), location: [550.1, 317.6], feature: translate("maps.leosMemory.cipher.e3.feature") },
+      { id: 'E_4', pos_id: 13011, name: translate("maps.leosMemory.cipher.e4.name"), location: [643.2, 462.0], feature: translate("maps.leosMemory.cipher.e4.feature") },
+      { id: 'M_1', pos_id: 13007, name: translate("maps.leosMemory.cipher.m1.name"), location: [347.2, 177.2], feature: translate("maps.leosMemory.cipher.m1.feature") },
+      { id: 'M_2', pos_id: 13006, name: translate("maps.leosMemory.cipher.m2.name"), location: [343.6, 281.5], feature: translate("maps.leosMemory.cipher.m2.feature") },
+      { id: 'M_3', pos_id: 13005, name: translate("maps.leosMemory.cipher.m3.name"), location: [351.1, 526.1], feature: translate("maps.leosMemory.cipher.m3.feature") },
+      { id: 'M_4', pos_id: 13008, name: translate("maps.leosMemory.cipher.m4.name"), location: [456.0, 516.3], feature: translate("maps.leosMemory.cipher.m4.feature") },
       { id: 'M_5', pos_id: null, name: translate("maps.leosMemory.cipher.m5.name"), location: [446, 360], feature: translate("maps.default.cipher.feature"), flag_duoHunters: true },
-      { id: 'W_1', pos_id: 13002, name: translate("maps.leosMemory.cipher.w1.name"), location: [135, 126], feature: translate("maps.leosMemory.cipher.w1.feature") },
-      { id: 'W_2', pos_id: 13003, name: translate("maps.leosMemory.cipher.w2.name"), location: [133, 340], feature: translate("maps.leosMemory.cipher.w2.feature") },
-      { id: 'W_3', pos_id: 13004, name: translate("maps.leosMemory.cipher.w3.name"), location: [206, 308], feature: translate("maps.leosMemory.cipher.w3.feature") },
-      { id: 'W_4', pos_id: 13001, name: translate("maps.leosMemory.cipher.w4.name"), location: [88, 533], feature: translate("maps.leosMemory.cipher.w4.feature") },
+      { id: 'W_1', pos_id: 13002, name: translate("maps.leosMemory.cipher.w1.name"), location: [134.9, 126.0], feature: translate("maps.leosMemory.cipher.w1.feature") },
+      { id: 'W_2', pos_id: 13003, name: translate("maps.leosMemory.cipher.w2.name"), location: [133.0, 340.6], feature: translate("maps.leosMemory.cipher.w2.feature") },
+      { id: 'W_3', pos_id: 13004, name: translate("maps.leosMemory.cipher.w3.name"), location: [206.1, 308.5], feature: translate("maps.leosMemory.cipher.w3.feature") },
+      { id: 'W_4', pos_id: 13001, name: translate("maps.leosMemory.cipher.w4.name"), location: [87.7, 532.7], feature: translate("maps.leosMemory.cipher.w4.feature") },
     ];
 
     const cipherCombinations = [
@@ -1646,31 +1648,31 @@ export const MAPS_DATA = [
     ];
 
     const escapeDoors = [
-      { game_id: '1', name: translate("maps.default.escapeDoor.mainEntrance"), location: [64, 230], location_lock: [64, 211] },
-      { game_id: '2', name: translate("maps.default.escapeDoor.sideEntrance"), location: [612, 58], location_lock: [630, 58] },
+      { game_id: '1', name: translate("maps.default.escapeDoor.mainEntrance"), location: [63.9, 235.0], location_lock: [64, 211] },
+      { game_id: '2', name: translate("maps.default.escapeDoor.sideEntrance"), location: [607.6, 64.2], location_lock: [630, 58] },
     ];
 
-    const dungeons = [[533, 208], [645, 505], [346, 93], [103, 90], [188, 535]];
+    const dungeons = [[534.2, 210.9], [646.2, 506.9], [347.6, 96.5], [104.4, 93.5], [190.4, 538.5]];
 
     const rocketChairs = [
-      { id: '1', location: [507, 271] },
-      { id: '2', location: [239, 301] },
-      { id: '3', location: [344, 365] },
-      { id: '4', location: [498, 386] },
-      { id: '5', location: [191, 477] },
-      { id: '6', location: [96, 505] },
-      { id: '7', location: [368, 516] },
-      { id: '8', location: [519, 562] },
-      { id: '9', location: [204, 84] },
-      { id: '10', location: [555, 127] },
-      { id: '11', location: [108, 284] },
-      { id: '12', location: [643, 322] },
-      { id: '13', location: [589, 492] },
-      { id: '14', location: [91, 102] },
-      { id: '15', location: [382, 115] },
-      { id: '16', location: [612, 197] },
-      { id: '17', location: [145, 201] },
-      { id: '18', location: [657, 488] },
+      { id: '1', location: [506.8, 270.8] },
+      { id: '2', location: [239.3, 301.2] },
+      { id: '3', location: [343.6, 364.8] },
+      { id: '4', location: [497.5, 385.6] },
+      { id: '5', location: [191.0, 477.7] },
+      { id: '6', location: [96.3, 504.9] },
+      { id: '7', location: [367.6, 516.0] },
+      { id: '8', location: [518.7, 562.1] },
+      { id: '9', location: [204.0, 83.8] },
+      { id: '10', location: [555.6, 127.2] },
+      { id: '11', location: [107.9, 284.7] },
+      { id: '12', location: [643.4, 322.3] },
+      { id: '13', location: [588.9, 491.7] },
+      { id: '14', location: [91.4, 102.3] },
+      { id: '15', location: [382.6, 114.8] },
+      { id: '16', location: [611.8, 197.1] },
+      { id: '17', location: [145.4, 201.7] },
+      { id: '18', location: [656.4, 488.2] },
     ];
 
     const rocketChairCombinations = {
@@ -1687,28 +1689,28 @@ export const MAPS_DATA = [
     const rocketChairAll = rocketChairs.map((c) => c.id);
 
     const lockers = [
-      { location: [635, 166], model_name: 'dm65_scene_cabinet_01_4678' },
-      { location: [112, 325], model_name: 'dm65_scene_cabinet_01_4679' },
-      { location: [248, 59], model_name: 'dm65_scene_cabinet_01_4680' },
-      { location: [652, 475], model_name: 'dm65_scene_cabinet_01_4682' },
-      { location: [126, 576], model_name: 'dm65_scene_cabinet_01_4683' },
-      { location: [89, 114], model_name: 'dm65_scene_cabinet_01_4684' },
-      { location: [388, 127], model_name: 'dm65_scene_cabinet_01_4685' },
-      { location: [75, 577], model_name: 'dm65_scene_cabinet_01_4686' },
+      { location: [626.9, 169.7], model_name: 'dm65_scene_cabinet_01_4678' },
+      { location: [107.8, 327.8], model_name: 'dm65_scene_cabinet_01_4679' },
+      { location: [248.7, 68.2], model_name: 'dm65_scene_cabinet_01_4680' },
+      { location: [645.8, 480.6], model_name: 'dm65_scene_cabinet_01_4682' },
+      { location: [122.6, 576.2], model_name: 'dm65_scene_cabinet_01_4683' },
+      { location: [83.5, 117.7], model_name: 'dm65_scene_cabinet_01_4684' },
+      { location: [379.3, 123.9], model_name: 'dm65_scene_cabinet_01_4685' },
+      { location: [71.1, 578.8], model_name: 'dm65_scene_cabinet_01_4686' },
     ];
 
-    const chests = [[274, 115], [538, 166], [622, 234], [175, 337], [381, 402], [592, 423], [183, 556]];
+    const chests = [[274.0, 115.1], [538.0, 166.2], [622.3, 233.8], [174.9, 336.9], [381.2, 402.3], [591.5, 423.0], [182.4, 555.8]];
 
     const phoneBooths = [[178, 163], [146, 602], [356, 329], [528, 164], [606, 443]];
 
     const basements = {
       basement_1: {
-        rocketChairs: [[343, -32, 158], [386, -32, 159], [359, -32, 193], [386, -32, 193]],
-        chest: [[407, -32, 173]],
+        rocketChairs: [[343.3, -32, 158.1], [385.8, -32, 159.5], [359.6, -32, 193.3], [386.6, -32, 192.6]],
+        chest: [[407.4, -32, 173.4]],
       },
       basement_2: {
-        rocketChairs: [[351, -32, 470], [309, -32, 472], [357, -32, 494], [346, -32, 496]],
-        chest: [[373, -32, 482]],
+        rocketChairs: [[351.4, -32, 469.8], [308.6, -32, 471.7], [357.3, -32, 494.0], [346.0, -32, 495.7]],
+        chest: [[372.9, -32, 482.6]],
       },
     };
 
@@ -1952,21 +1954,21 @@ export const MAPS_DATA = [
     const law_urls = [];
 
     const ciphers = [
-      { id: 'W_1', pos_id: 20008, name: translate("maps.eversleepingTown.cipher.w1.name"), location: [101, 462], feature: translate("maps.eversleepingTown.cipher.w1.feature"), locked: true },
-      { id: 'W_2', pos_id: 20012, name: translate("maps.eversleepingTown.cipher.w2.name"), location: [161, 234], feature: translate("maps.eversleepingTown.cipher.w2.feature") },
-      { id: 'W_3', pos_id: 20001, name: translate("maps.eversleepingTown.cipher.w3.name"), location: [258, 206], feature: translate("maps.eversleepingTown.cipher.w3.feature") },
-      { id: 'E_1', pos_id: 20013, name: translate("maps.eversleepingTown.cipher.e1.name"), location: [520, 174], feature: translate("maps.eversleepingTown.cipher.e1.feature") },
-      { id: 'E_2', pos_id: 20003, name: translate("maps.eversleepingTown.cipher.e2.name"), location: [662, 196], feature: translate("maps.eversleepingTown.cipher.e2.feature") },
-      { id: 'E_3', pos_id: 20005, name: translate("maps.eversleepingTown.cipher.e3.name"), location: [552, 412], feature: translate("maps.eversleepingTown.cipher.e3.feature") },
-      { id: 'E_4', pos_id: 20004, name: translate("maps.eversleepingTown.cipher.e4.name"), location: [656, 496], feature: translate("maps.eversleepingTown.cipher.e4.feature") },
-      { id: 'E_5', pos_id: 20006, name: translate("maps.eversleepingTown.cipher.e5.name"), location: [546, 711], feature: translate("maps.eversleepingTown.cipher.e5.feature") },
-      { id: 'E_6', pos_id: 20011, name: translate("maps.eversleepingTown.cipher.e6.name"), location: [470, 623], feature: translate("maps.eversleepingTown.cipher.e6.feature") },
+      { id: 'W_1', pos_id: 20008, name: translate("maps.eversleepingTown.cipher.w1.name"), location: [100.0, 462.4], feature: translate("maps.eversleepingTown.cipher.w1.feature"), locked: true },
+      { id: 'W_2', pos_id: 20012, name: translate("maps.eversleepingTown.cipher.w2.name"), location: [162.5, 233.4], feature: translate("maps.eversleepingTown.cipher.w2.feature") },
+      { id: 'W_3', pos_id: 20001, name: translate("maps.eversleepingTown.cipher.w3.name"), location: [256.9, 205.4], feature: translate("maps.eversleepingTown.cipher.w3.feature") },
+      { id: 'E_1', pos_id: 20013, name: translate("maps.eversleepingTown.cipher.e1.name"), location: [519.0, 175.0], feature: translate("maps.eversleepingTown.cipher.e1.feature") },
+      { id: 'E_2', pos_id: 20003, name: translate("maps.eversleepingTown.cipher.e2.name"), location: [661.2, 195.2], feature: translate("maps.eversleepingTown.cipher.e2.feature") },
+      { id: 'E_3', pos_id: 20005, name: translate("maps.eversleepingTown.cipher.e3.name"), location: [553.3, 413.3], feature: translate("maps.eversleepingTown.cipher.e3.feature") },
+      { id: 'E_4', pos_id: 20004, name: translate("maps.eversleepingTown.cipher.e4.name"), location: [655.3, 495.2], feature: translate("maps.eversleepingTown.cipher.e4.feature") },
+      { id: 'E_5', pos_id: 20006, name: translate("maps.eversleepingTown.cipher.e5.name"), location: [546.9, 709.6], feature: translate("maps.eversleepingTown.cipher.e5.feature") },
+      { id: 'E_6', pos_id: 20011, name: translate("maps.eversleepingTown.cipher.e6.name"), location: [469.8, 624.6], feature: translate("maps.eversleepingTown.cipher.e6.feature") },
       { id: 'E_7', pos_id: null, name: translate("maps.eversleepingTown.cipher.e7.name"), location: [496, 270], feature: translate("maps.default.cipher.feature"), flag_duoHunters: true },
       { id: 'E_8', pos_id: null, name: translate("maps.eversleepingTown.cipher.e8.name"), location: [722, 328], feature: translate("maps.default.cipher.feature"), flag_duoHunters: true },
-      { id: 'M_1', pos_id: 20002, name: translate("maps.eversleepingTown.cipher.m1.name"), location: [454, 144], feature: translate("maps.eversleepingTown.cipher.m1.feature") },
-      { id: 'M_2', pos_id: 20010, name: translate("maps.eversleepingTown.cipher.m2.name"), location: [388, 359], feature: translate("maps.eversleepingTown.cipher.m2.feature") },
-      { id: 'M_3', pos_id: 20007, name: translate("maps.eversleepingTown.cipher.m3.name"), location: [374, 500], feature: translate("maps.eversleepingTown.cipher.m3.feature") },
-      { id: 'M_4', pos_id: 20009, name: translate("maps.eversleepingTown.cipher.m4.name"), location: [318, 559], feature: translate("maps.eversleepingTown.cipher.m4.feature") },
+      { id: 'M_1', pos_id: 20002, name: translate("maps.eversleepingTown.cipher.m1.name"), location: [455.6, 143.5], feature: translate("maps.eversleepingTown.cipher.m1.feature") },
+      { id: 'M_2', pos_id: 20010, name: translate("maps.eversleepingTown.cipher.m2.name"), location: [388.2, 359.9], feature: translate("maps.eversleepingTown.cipher.m2.feature") },
+      { id: 'M_3', pos_id: 20007, name: translate("maps.eversleepingTown.cipher.m3.name"), location: [373.5, 501.1], feature: translate("maps.eversleepingTown.cipher.m3.feature") },
+      { id: 'M_4', pos_id: 20009, name: translate("maps.eversleepingTown.cipher.m4.name"), location: [317.9, 557.4], feature: translate("maps.eversleepingTown.cipher.m4.feature") },
       { id: 'M_5', pos_id: null, name: translate("maps.eversleepingTown.cipher.m5.name"), location: [256, 360], feature: translate("maps.default.cipher.feature"), flag_duoHunters: true },
     ];
 
@@ -2001,28 +2003,28 @@ export const MAPS_DATA = [
     ];
 
     const escapeDoors = [
-      { game_id: '1', name: translate("maps.default.escapeDoor.mainEntrance"), location: [357, 20], location_lock: [374, 20] },
-      { game_id: '2', name: translate("maps.default.escapeDoor.sideEntrance"), location: [225, 616], location_lock: [209, 616] },
+      { game_id: '1', name: translate("maps.default.escapeDoor.mainEntrance"), location: [363.5, 34.4], location_lock: [374, 20] },
+      { game_id: '2', name: translate("maps.default.escapeDoor.sideEntrance"), location: [234.2, 622.3], location_lock: [209, 616] },
     ];
 
-    const dungeons = [[173, 304], [627, 526], [410, 340]];
+    const dungeons = [[159.5, 308.5], [621.1, 533.4], [400.5, 345.5]];
 
     const rocketChairs = [
-      { id: '1', location: [515, 101] },
-      { id: '2', location: [186, 136] },
-      { id: '3', location: [375, 226] },
-      { id: '4', location: [222, 250] },
-      { id: '5', location: [645, 385] },
-      { id: '6', location: [309, 421] },
-      { id: '7', location: [178, 431] },
-      { id: '8', location: [517, 440] },
-      { id: '9', location: [276, 540] },
-      { id: '10', location: [585, 622] },
-      { id: '11', location: [379, 637] },
-      { id: '12', location: [540, 739] },
-      { id: '13', location: [279, 118] },
-      { id: '14', location: [613, 219] },
-      { id: '15', location: [549, 313] },
+      { id: '1', location: [515.3, 100.5] },
+      { id: '2', location: [186.7, 135.4] },
+      { id: '3', location: [375.8, 226.1] },
+      { id: '4', location: [222.1, 250.1] },
+      { id: '5', location: [645.4, 385.2] },
+      { id: '6', location: [309.2, 421.3] },
+      { id: '7', location: [178.3, 431.8] },
+      { id: '8', location: [516.8, 440.6] },
+      { id: '9', location: [275.4, 540.9] },
+      { id: '10', location: [585.2, 623.7] },
+      { id: '11', location: [379.0, 637.9] },
+      { id: '12', location: [539.6, 741.3] },
+      { id: '13', location: [279.6, 117.3] },
+      { id: '14', location: [613.7, 219.1] },
+      { id: '15', location: [549.3, 313.3] },
     ];
 
     const rocketChairCombinations = {
@@ -2036,27 +2038,27 @@ export const MAPS_DATA = [
     const rocketChairAll = rocketChairs.map((c) => c.id);
 
     const lockers = [
-      { location: [412, 358], model_name: 'dm65_scene_cabinet_03_2584_12' },
-      { location: [564, 210], model_name: 'dm65_scene_cabinet_03_2585_14' },
-      { location: [105, 597], model_name: 'dm65_scene_cabinet_03_2586_16' },
-      { location: [348, 850], model_name: 'dm65_scene_cabinet_03_6871_2' },
-      { location: [674, 743], model_name: 'dm65_scene_cabinet_03_6881_22' },
-      { location: [458, 548], model_name: 'dm65_scene_cabinet_03_6882_24' },
-      { location: [229, 328], model_name: 'dm65_scene_cabinet_03_6885_30' },
+      { location: [419.7, 344.1], model_name: 'dm65_scene_cabinet_03_2584_12' },
+      { location: [563.9, 214.4], model_name: 'dm65_scene_cabinet_03_2585_14' },
+      { location: [104.6, 589.3], model_name: 'dm65_scene_cabinet_03_2586_16' },
+      { location: [348.1, 848.1], model_name: 'dm65_scene_cabinet_03_6871_2' },
+      { location: [666.8, 736.7], model_name: 'dm65_scene_cabinet_03_6881_22' },
+      { location: [459.5, 535.2], model_name: 'dm65_scene_cabinet_03_6882_24' },
+      { location: [231.7, 330.1], model_name: 'dm65_scene_cabinet_03_6885_30' },
     ];
 
-    const chests = [[231, 139], [576, 217], [302, 358], [180, 371], [428, 704]];
+    const chests = [[231.3, 138.6], [576.5, 217.0], [302.2, 358.6], [180.6, 371.6], [427.7, 705.4]];
 
     const phoneBooths = [[250, 397], [264, 196], [378, 553], [563, 216], [602, 416]];
 
     const basements = {
       basement_1: {
-        rocketChairs: [[538, -39, 74], [571, -39, 74], [568, -39, 115], [587, -39, 116]],
-        chest: [[512, -39, 95]],
+        rocketChairs: [[538.1, -39, 73.4], [571.6, -39, 73.5], [568.8, -39, 115.0], [587.3, -39, 115.3]],
+        chest: [[513.4, -39, 93.8]],
       },
       basement_2: {
-        rocketChairs: [[707, -40, 614], [686, -40, 639], [724, -40, 645], [686, -40, 659]],
-        chest: [[704, -39, 587]],
+        rocketChairs: [[706.4, -40, 615.3], [685.4, -40, 641.0], [724.1, -40, 647.0], [685.3, -40, 661.0]],
+        chest: [[703.8, -39, 587.9]],
       },
     };
 
@@ -2277,18 +2279,18 @@ export const MAPS_DATA = [
     const law_urls = ['https://www.bilibili.com/video/BV1QGpF6CEos', ''];
 
     const ciphers = [
-      { id: 'E_2', pos_id: 22104, name: translate("maps.chinaTown.cipher.e2.name"), location: [1094, 563], feature: translate("maps.chinaTown.cipher.e2.feature"), locked: true },
-      { id: 'E_1', pos_id: 22105, name: translate("maps.chinaTown.cipher.e1.name"), location: [1042, 249], feature: translate("maps.chinaTown.cipher.e1.feature") },
-      { id: 'E_3', pos_id: 22106, name: translate("maps.chinaTown.cipher.e3.name"), location: [1103, 841], feature: translate("maps.chinaTown.cipher.e3.feature") },
-      { id: 'M_1', pos_id: 22109, name: translate("maps.chinaTown.cipher.m1.name"), location: [760, 332], feature: translate("maps.chinaTown.cipher.m1.feature") },
-      { id: 'M_2', pos_id: 22114, name: translate("maps.chinaTown.cipher.m2.name"), location: [705, 630], feature: translate("maps.chinaTown.cipher.m2.feature") },
-      { id: 'M_3', pos_id: 22108, name: translate("maps.chinaTown.cipher.m3.name"), location: [500, 694], feature: translate("maps.chinaTown.cipher.m3.feature") },
-      { id: 'M_4', pos_id: 22102, name: translate("maps.chinaTown.cipher.m4.name"), location: [454, 818], feature: translate("maps.chinaTown.cipher.m4.feature") },
-      { id: 'M_5', pos_id: 22103, name: translate("maps.chinaTown.cipher.m5.name"), location: [881, 976], feature: translate("maps.chinaTown.cipher.m5.feature") },
-      { id: 'W_1', pos_id: 22110, name: translate("maps.chinaTown.cipher.w1.name"), location: [344, 220], feature: translate("maps.chinaTown.cipher.w1.feature") },
-      { id: 'W_2', pos_id: 22101, name: translate("maps.chinaTown.cipher.w2.name"), location: [407, 341], feature: translate("maps.chinaTown.cipher.w2.feature") },
-      { id: 'W_3', pos_id: 22112, name: translate("maps.chinaTown.cipher.w3.name"), location: [118, 534], feature: translate("maps.chinaTown.cipher.w3.feature") },
-      { id: 'W_4', pos_id: 22107, name: translate("maps.chinaTown.cipher.w4.name"), location: [176, 792], feature: translate("maps.chinaTown.cipher.w4.feature") },
+      { id: 'E_2', pos_id: 22104, name: translate("maps.chinaTown.cipher.e2.name"), location: [1093.8, 563.4], feature: translate("maps.chinaTown.cipher.e2.feature"), locked: true },
+      { id: 'E_1', pos_id: 22105, name: translate("maps.chinaTown.cipher.e1.name"), location: [1042.3, 249.9], feature: translate("maps.chinaTown.cipher.e1.feature") },
+      { id: 'E_3', pos_id: 22106, name: translate("maps.chinaTown.cipher.e3.name"), location: [1101.8, 841.7], feature: translate("maps.chinaTown.cipher.e3.feature") },
+      { id: 'M_1', pos_id: 22109, name: translate("maps.chinaTown.cipher.m1.name"), location: [759.1, 330.2], feature: translate("maps.chinaTown.cipher.m1.feature") },
+      { id: 'M_2', pos_id: 22114, name: translate("maps.chinaTown.cipher.m2.name"), location: [703.8, 631.3], feature: translate("maps.chinaTown.cipher.m2.feature") },
+      { id: 'M_3', pos_id: 22108, name: translate("maps.chinaTown.cipher.m3.name"), location: [500.4, 693.4], feature: translate("maps.chinaTown.cipher.m3.feature") },
+      { id: 'M_4', pos_id: 22102, name: translate("maps.chinaTown.cipher.m4.name"), location: [453.4, 818.3], feature: translate("maps.chinaTown.cipher.m4.feature") },
+      { id: 'M_5', pos_id: 22103, name: translate("maps.chinaTown.cipher.m5.name"), location: [883.2, 975.2], feature: translate("maps.chinaTown.cipher.m5.feature") },
+      { id: 'W_1', pos_id: 22110, name: translate("maps.chinaTown.cipher.w1.name"), location: [344.9, 219.0], feature: translate("maps.chinaTown.cipher.w1.feature") },
+      { id: 'W_2', pos_id: 22101, name: translate("maps.chinaTown.cipher.w2.name"), location: [406.3, 342.2], feature: translate("maps.chinaTown.cipher.w2.feature") },
+      { id: 'W_3', pos_id: 22112, name: translate("maps.chinaTown.cipher.w3.name"), location: [119.5, 535.1], feature: translate("maps.chinaTown.cipher.w3.feature") },
+      { id: 'W_4', pos_id: 22107, name: translate("maps.chinaTown.cipher.w4.name"), location: [173.7, 792.0], feature: translate("maps.chinaTown.cipher.w4.feature") },
     ];
 
     const cipherCombinations = [
@@ -2314,32 +2316,33 @@ export const MAPS_DATA = [
 
     const escapeDoors = [
       { game_id: '1', name: translate("maps.default.escapeDoor.mainEntrance"), location: [705, 1134], location_lock: [667, 1134] },
-      { game_id: '2', name: translate("maps.default.escapeDoor.sideEntrance"), location: [780, 18], location_lock: [818, 18] },
+      { game_id: '2', name: translate("maps.default.escapeDoor.sideEntrance"), location: [776.5, 15.1], location_lock: [818, 18] },
     ];
 
-    const dungeons = [[157, 994], [351, 456], [1209, 404]];
+    const dungeons = [[152.6, 999.8], [346.5, 462.7], [1204.3, 411.3]];
 
     const rocketChairs = [
-      { id: '1', location: [1009, 164] },
-      { id: '2', location: [789, 215] },
-      { id: '3', location: [1081, 487] },
-      { id: '4', location: [783, 516] },
-      { id: '5', location: [105, 622] },
-      { id: '6', location: [270, 749] },
-      { id: '7', location: [728, 770] },
-      { id: '8', location: [936, 988] },
-      { id: '9', location: [435, 1030] },
-      { id: '10', location: [1072, 1057] },
-      { id: '11', location: [230, 178] },
-      { id: '12', location: [489, 341] },
-      { id: '13', location: [1295, 909] },
-      { id: '14', location: [468, 197] },
-      { id: '15', location: [449, 511] },
-      { id: '16', location: [1185, 797] },
+      { id: '1', location: [1009.5, 163.8] },
+      { id: '2', location: [789.5, 215.5] },
+      { id: '3', location: [1081.4, 486.8] },
+      { id: '4', location: [783.3, 515.8] },
+      { id: '5', location: [104.7, 622.0] },
+      { id: '6', location: [269.6, 749.2] },
+      { id: '7', location: [727.6, 770.1] },
+      { id: '8', location: [935.4, 988.0] },
+      { id: '9', location: [434.8, 1029.7] },
+      { id: '10', location: [1071.5, 1056.8] },
+      { id: '11', location: [229.3, 177.7] },
+      { id: '12', location: [489.1, 341.2] },
+      { id: '13', location: [1294.7, 909.5] },
+      { id: '14', location: [467.8, 196.6] },
+      { id: '15', location: [448.3, 511.3] },
+      { id: '16', location: [1185.5, 797.3] },
+      { id: '17', location: [1298.4, 280.3] },
     ];
 
     const rocketChairCombinations = {
-      fixed: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'],
+      fixed: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '17'],
       sets: [
         ['11', '12', '13'],
         ['14', '15', '16'],
@@ -2350,24 +2353,24 @@ export const MAPS_DATA = [
     const rocketChairAll = rocketChairs.map((c) => c.id);
 
     const lockers = [
-      { location: [942, 382], model_name: 'dm65_scene_cabinet_01_4079_1' },
-      { location: [229, 904], model_name: 'dm65_scene_cabinet_01_4081_3' },
-      { location: [259, 148], model_name: 'dm65_scene_cabinet_01_4082_5' },
-      { location: [1259, 539], model_name: 'dm65_scene_cabinet_01_4083_8' },
-      { location: [824, 184], model_name: 'dm65_scene_cabinet_01_4084_10' },
-      { location: [936, 1114], model_name: 'dm65_scene_cabinet_01_4085_12' },
+      { location: [935.1, 380.1], model_name: 'dm65_scene_cabinet_01_4079_1' },
+      { location: [249.2, 920.7], model_name: 'dm65_scene_cabinet_01_4081_3' },
+      { location: [254.1, 150.2], model_name: 'dm65_scene_cabinet_01_4082_5' },
+      { location: [1240.8, 534.4], model_name: 'dm65_scene_cabinet_01_4083_8' },
+      { location: [816.5, 193.1], model_name: 'dm65_scene_cabinet_01_4084_10' },
+      { location: [916.4, 1120.2], model_name: 'dm65_scene_cabinet_01_4085_12' },
     ];
 
-    const chests = [[959, 1, 324], [225, 1, 527], [505, 1, 918], [950, 1, 1038]];
+    const chests = [[959.0, 1, 324.4], [224.8, 1, 526.9], [504.2, 1, 918.5], [949.2, 1, 1037.8]];
 
     const basements = {
       basement_1: {
-        rocketChairs: [[878, -67, 868], [911, -67, 874], [961, -67, 945], [886, -67, 957]],
-        chest: [[969, -67, 892]],
+        rocketChairs: [[877.5, -67, 868.1], [910.5, -67, 874.3], [961.0, -67, 944.9], [885.5, -67, 956.9]],
+        chest: [[968.3, -67, 892.0]],
       },
       basement_2: {
-        rocketChairs: [[217, -67, 663], [138, -67, 667], [217, -67, 691], [142, -67, 742]],
-        chest: [[173, -67, 776]],
+        rocketChairs: [[216.7, -67, 663.4], [137.5, -67, 666.8], [216.7, -67, 690.5], [141.4, -67, 741.5]],
+        chest: [[172.0, -67, 776.0]],
       },
     };
 
@@ -2592,20 +2595,20 @@ export const MAPS_DATA = [
 
     const ciphers = [
       { id: 'W_1', pos_id: null, name: translate("maps.darkwoods.cipher.w1.name"), location: [379, 265], feature: translate("maps.darkwoods.cipher.w1.feature") },
-      { id: 'W_2', pos_id: 93024, name: translate("maps.darkwoods.cipher.w2.name"), location: [261, 442], feature: translate("maps.darkwoods.cipher.w2.feature") },
+      { id: 'W_2', pos_id: 93024, name: translate("maps.darkwoods.cipher.w2.name"), location: [261.1, 442.5], feature: translate("maps.darkwoods.cipher.w2.feature") },
       { id: 'W_3', pos_id: null, name: translate("maps.darkwoods.cipher.w3.name"), location: [412, 728], feature: translate("maps.darkwoods.cipher.w3.feature") },
-      { id: 'W_4', pos_id: 93023, name: translate("maps.darkwoods.cipher.w4.name"), location: [412, 952], feature: translate("maps.darkwoods.cipher.w4.feature") },
-      { id: 'M_1', pos_id: 93036, name: translate("maps.darkwoods.cipher.m1.name"), location: [534, 278], feature: translate("maps.darkwoods.cipher.m1.feature") },
-      { id: 'M_2', pos_id: 93025, name: translate("maps.darkwoods.cipher.m2.name"), location: [648, 406], feature: translate("maps.darkwoods.cipher.m2.feature") },
-      { id: 'E_3', pos_id: 93021, name: translate("maps.darkwoods.cipher.e3.name"), location: [1059, 548], feature: translate("maps.darkwoods.cipher.e3.feature") },
-      { id: 'M_3', pos_id: 93026, name: translate("maps.darkwoods.cipher.m3.name"), location: [788, 651], feature: translate("maps.darkwoods.cipher.m3.feature") },
-      { id: 'E_1', pos_id: 93027, name: translate("maps.darkwoods.cipher.e1.name"), location: [1097, 213], feature: translate("maps.darkwoods.cipher.e1.feature") },
-      { id: 'E_2', pos_id: 93029, name: translate("maps.darkwoods.cipher.e2.name"), location: [896, 399], feature: translate("maps.darkwoods.cipher.e2.feature") },
+      { id: 'W_4', pos_id: 93023, name: translate("maps.darkwoods.cipher.w4.name"), location: [410.4, 951.9], feature: translate("maps.darkwoods.cipher.w4.feature") },
+      { id: 'M_1', pos_id: 93036, name: translate("maps.darkwoods.cipher.m1.name"), location: [534.4, 278.7], feature: translate("maps.darkwoods.cipher.m1.feature") },
+      { id: 'M_2', pos_id: 93025, name: translate("maps.darkwoods.cipher.m2.name"), location: [649.0, 406.0], feature: translate("maps.darkwoods.cipher.m2.feature") },
+      { id: 'E_3', pos_id: 93021, name: translate("maps.darkwoods.cipher.e3.name"), location: [1059.6, 549.4], feature: translate("maps.darkwoods.cipher.e3.feature") },
+      { id: 'M_3', pos_id: 93026, name: translate("maps.darkwoods.cipher.m3.name"), location: [786.1, 651.9], feature: translate("maps.darkwoods.cipher.m3.feature") },
+      { id: 'E_1', pos_id: 93027, name: translate("maps.darkwoods.cipher.e1.name"), location: [1096.9, 212.4], feature: translate("maps.darkwoods.cipher.e1.feature") },
+      { id: 'E_2', pos_id: 93029, name: translate("maps.darkwoods.cipher.e2.name"), location: [895.4, 398.3], feature: translate("maps.darkwoods.cipher.e2.feature") },
       { id: 'E_4', pos_id: null, name: translate("maps.darkwoods.cipher.e4.name"), location: [881, 915], feature: translate("maps.darkwoods.cipher.e4.feature") },
-      { id: 'E_5', pos_id: 93031, name: translate("maps.darkwoods.cipher.e5.name"), location: [1074, 880], feature: translate("maps.darkwoods.cipher.e5.feature") },
+      { id: 'E_5', pos_id: 93031, name: translate("maps.darkwoods.cipher.e5.name"), location: [1073.0, 880.6], feature: translate("maps.darkwoods.cipher.e5.feature") },
       { id: 'M_4', pos_id: 93034, name: translate("maps.darkwoods.cipher.m4.name"), location: [673, 733], feature: translate("maps.darkwoods.cipher.m4.feature") },
-      { id: 'M_5', pos_id: 93030, name: translate("maps.darkwoods.cipher.m5.name"), location: [778, 988], feature: translate("maps.darkwoods.cipher.m5.feature") },
-      { id: 'M_6', pos_id: 93035, name: translate("maps.darkwoods.cipher.m6.name"), location: [633, 1098], feature: translate("maps.darkwoods.cipher.m6.feature") },
+      { id: 'M_5', pos_id: 93030, name: translate("maps.darkwoods.cipher.m5.name"), location: [776.8, 990.1], feature: translate("maps.darkwoods.cipher.m5.feature") },
+      { id: 'M_6', pos_id: 93035, name: translate("maps.darkwoods.cipher.m6.name"), location: [632.5, 1100.5], feature: translate("maps.darkwoods.cipher.m6.feature") },
     ];
 
     const cipherCombinations = [
@@ -2628,31 +2631,32 @@ export const MAPS_DATA = [
     ];
 
     const escapeDoors = [
-      { game_id: '1', name: translate("maps.default.escapeDoor.mainEntrance"), location: [1214, 772], location_lock: [1214, 816] },
-      { game_id: '2', name: translate("maps.default.escapeDoor.sideEntrance"), location: [50, 224], location_lock: [50, 180] },
+      { game_id: '1', name: translate("maps.default.escapeDoor.mainEntrance"), location: [1223.7, 782.0], location_lock: [1214, 816] },
+      { game_id: '2', name: translate("maps.default.escapeDoor.sideEntrance"), location: [42.7, 232.0], location_lock: [50, 180] },
     ];
 
-    const dungeons = [[661, 134], [164, 943], [737, 957], [978, 351]];
+    const dungeons = [[661, 134], [159.7, 952.1], [734.0, 966.8], [977.1, 355.9]];
 
     const rocketChairs = [
-      { id: '1', location: [1078, 140] },
-      { id: '2', location: [505, 235] },
-      { id: '3', location: [857, 254] },
-      { id: '4', location: [232, 310] },
-      { id: '5', location: [1059, 449] },
-      { id: '6', location: [582, 452] },
-      { id: '7', location: [885, 569] },
-      { id: '8', location: [140, 681] },
-      { id: '9', location: [1062, 715] },
-      { id: '10', location: [629, 735] },
-      { id: '11', location: [385, 825] },
-      { id: '12', location: [695, 1002] },
-      { id: '13', location: [1050, 1062] },
-      { id: '14', location: [484, 1132] },
+      { id: '1', location: [1079.1, 140.3] },
+      { id: '2', location: [505.5, 235.2] },
+      { id: '3', location: [857.5, 253.6] },
+      { id: '4', location: [232.0, 310.2] },
+      { id: '5', location: [1058.9, 449.1] },
+      { id: '6', location: [582.2, 451.8] },
+      { id: '7', location: [885.1, 569.6] },
+      { id: '8', location: [139.4, 681.1] },
+      { id: '9', location: [1061.4, 715.9] },
+      { id: '10', location: [628.7, 735.7] },
+      { id: '11', location: [384.3, 825.1] },
+      { id: '12', location: [694.2, 1002.4] },
+      { id: '13', location: [1048.5, 1063.2] },
+      { id: '14', location: [482.9, 1132.9] },
+      { id: '15', location: [215.8, 1023.0] },
     ];
 
     const rocketChairCombinations = {
-      fixed: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14'],
+      fixed: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15'],
       sets: [
       ],
     };
@@ -2660,27 +2664,27 @@ export const MAPS_DATA = [
     const rocketChairAll = rocketChairs.map((c) => c.id);
 
     const lockers = [
-      { location: [1013, 206], model_name: 'dm65_scene_cabinet_01_5353_14' },
-      { location: [512, 436], model_name: 'dm65_scene_cabinet_01_5354_16' },
-      { location: [128, 656], model_name: 'dm65_scene_cabinet_01_5355_18' },
-      { location: [128, 982], model_name: 'dm65_scene_cabinet_01_5356_20' },
-      { location: [686, 1043], model_name: 'dm65_scene_cabinet_01_5357_22' },
-      { location: [959, 549], model_name: 'dm65_scene_cabinet_01_5358_24' },
-      { location: [307, 71], model_name: 'dm65_scene_cabinet_01_5359_26' },
-      { location: [1029, 893], model_name: 'dm65_scene_cabinet_01_5360_28' },
-      { location: [672, 261], model_name: 'dm65_scene_cabinet_01_5361_30' },
+      { location: [1001.5, 199.5], model_name: 'dm65_scene_cabinet_01_5353_14' },
+      { location: [502.0, 444.2], model_name: 'dm65_scene_cabinet_01_5354_16' },
+      { location: [121.6, 663.7], model_name: 'dm65_scene_cabinet_01_5355_18' },
+      { location: [130.5, 988.3], model_name: 'dm65_scene_cabinet_01_5356_20' },
+      { location: [680.7, 1049.5], model_name: 'dm65_scene_cabinet_01_5357_22' },
+      { location: [948.5, 551.8], model_name: 'dm65_scene_cabinet_01_5358_24' },
+      { location: [303.0, 76.4], model_name: 'dm65_scene_cabinet_01_5359_26' },
+      { location: [1015.2, 894.7], model_name: 'dm65_scene_cabinet_01_5360_28' },
+      { location: [660.7, 256.6], model_name: 'dm65_scene_cabinet_01_5361_30' },
     ];
 
-    const chests = [[305, 125], [1023, 223], [503, 574], [966, 882], [418, 57, 983]];
+    const chests = [[305.5, 124.9], [1024.0, 223.1], [502.9, 574.0], [965.3, 882.6], [416.8, 57, 984.0]];
 
     const basements = {
       basement_1: {
-        rocketChairs: [[887, -68, 453], [945, -68, 467], [907, -68, 526], [952, -68, 526]],
-        chest: [[1007, -68, 490]],
+        rocketChairs: [[886.7, -68, 453.4], [945.4, -68, 467.6], [907.0, -68, 526.7], [952.2, -68, 526.7]],
+        chest: [[1007.2, -68, 490.8]],
       },
       basement_2: {
-        rocketChairs: [[428, -66, 930], [357, -66, 943], [428, -66, 964], [359, -66, 988]],
-        chest: [[393, -66, 1042]],
+        rocketChairs: [[427.4, -66, 931.2], [356.4, -66, 944.2], [427.3, -66, 964.7], [357.8, -66, 989.2]],
+        chest: [[391.6, -66, 1042.8]],
       },
     };
 

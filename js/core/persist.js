@@ -82,6 +82,11 @@ const savedRegions = structuredClone(tacPersisted?.regions || {});
 const savedDedMarks = structuredClone(tacPersisted?.dedMarks || {});
 const savedDungeons = structuredClone(tacPersisted?.dungeon || {});
 const savedChairs = structuredClone(tacPersisted?.chairs || {});
+// 湖景村移除了旧第 3 组。旧第 3 组最接近第 2 组，其后的分组各前移一位。
+const lakesideChairs = savedChairs[3];
+if (lakesideChairs && tacPersisted.chairLayoutVersion !== 2 && lakesideChairs.set >= 2) {
+  lakesideChairs.set -= 1;
+}
 const savedBoxes = structuredClone(tacPersisted?.boxes || {});
 const savedSpawns = structuredClone(tacPersisted?.spawns || {});
 
@@ -107,6 +112,7 @@ export function flushSave() {
       dedMarks: savedDedMarks,
       dungeon: savedDungeons,
       chairs: savedChairs,
+      chairLayoutVersion: 2,
       boxes: savedBoxes,
       spawns: savedSpawns,
       rot: savedRot,

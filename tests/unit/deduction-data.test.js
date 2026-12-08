@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
+import { REPLAY_WORLD_TO_PIXEL } from '../../js/data/replay-calibration.js';
+import { matchCipherGroup } from '../../js/tactic/replay-data.js';
 
 // DOM/BOM 桩：让模块图在 node 下按浏览器入口（main.js）的求值顺序完成初始化
 const elStub = new Proxy(function () {}, {
@@ -38,6 +41,29 @@ const { deduce } = await import('../../js/zones-and-ciphers/deduce.js');
 const { translate } = await import('../../js/core/i18n.js');
 const { tacRangeMetersOf } = await import('../../js/tactic.js');
 const { TAC_ROLES } = await import('../../js/data/roles.js');
+
+test('replay transforms stay in sync with the 3D board calibration', () => {
+  const { maps } = JSON.parse(readFileSync(new URL('../../maps-3d/board-calibration.json', import.meta.url), 'utf8'));
+  for (const { mapId, worldToPixel: [a, b, c, d, e, f] } of maps) {
+    assert.deepEqual(REPLAY_WORLD_TO_PIXEL[mapId], [-a, -b, c, d, e, f]);
+  }
+});
+
+test('verified replay projection stays fixed and falls back for different world origins', () => {
+  const points = [[-100, -50], [50, 80], [0, -90], [300, 30], [-50, 280], [390, -220], [-180, -370]];
+  const ciphers = points.map(([x, z], index) => ({ pos: [x, 0, z], pos_id: index }));
+  const targets = points.map(([x, z], index) => ({ id: String(index), pos_id: index, location: [300 + x * 0.4, 300 - z * 0.4] }));
+  targets[0].location[0] += 2;
+  const map = { ciphers: targets, combinations: [targets.map(({ id }) => id)],
+    size: [600, 600], worldToPixel: [0.4, 0, 0, -0.4, 300, 300], scaleRange: [0.3, 0.5] };
+  const current = matchCipherGroup(ciphers, map);
+  assert.equal(current.group, 0);
+  assert.deepEqual(current.toMap([-100, 0, -50]), [260 / 600, 320 / 600]);
+  const shifted = ciphers.map(cipher => ({ ...cipher, pos: [cipher.pos[0] + 100, 0, cipher.pos[2]] }));
+  const historical = matchCipherGroup(shifted, map);
+  assert.equal(historical.group, 0);
+  assert.ok(Math.abs(historical.toMap([0, 0, -50])[0] * 600 - 260) < 2);
+});
 
 test('single-card range shape (coordinator) resolves meters', () => {
   const cfg = TAC_ROLES.coordinator.ranges;
