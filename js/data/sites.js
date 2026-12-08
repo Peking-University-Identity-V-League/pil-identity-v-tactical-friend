@@ -153,7 +153,7 @@ export const MORE_SITE_CATEGORIES = [
         id: 8,
         recommend: true,
         url: 'https://niuge-jicd.netlify.app',
-        source: 'https://v.douyin.com/kk929eZGyb0',
+        source: 'https://www.douyin.com/video/7706659778361047706',
         time: '2026-11-11',
       },
       {
@@ -234,8 +234,8 @@ export const MORE_SITE_CATEGORIES = [
       },
       {
         id: 35,
-        url: 'https://v.douyin.com/pELLMj1M_hQ',
-        source: 'https://v.douyin.com/pELLMj1M_hQ',
+        url: 'https://www.douyin.com/note/7714252764659133803',
+        source: 'https://www.douyin.com/note/7714252764659133803',
         time: '2026-12-02',
       },
       {
@@ -258,7 +258,7 @@ export const MORE_SITE_CATEGORIES = [
       }, 
       {
         id: 53,
-        url: 'https://v.douyin.com/Ke7mDPmwXms',
+        url: 'https://www.douyin.com/video/7697594753751473595',
         source: 'https://www.bilibili.com/video/BV1weJi6sEk8',
         time: '2026-10-17',
       }, 
@@ -291,8 +291,8 @@ export const MORE_SITE_CATEGORIES = [
       },
       {
         id: 7,
-        url: 'https://v.douyin.com/0ZDexamgRcQ',
-        source: 'https://v.douyin.com/0ZDexamgRcQ',
+        url: 'https://www.douyin.com/video/7708050115366227313',
+        source: 'https://www.douyin.com/video/7708050115366227313',
         time: '2026-11-14',
       },
       {
@@ -398,8 +398,8 @@ export const MORE_SITE_CATEGORIES = [
       // },
       {
         id: 7,
-        url: 'https://v.douyin.com/F2EzV05nelA',
-        source: 'https://v.douyin.com/F2EzV05nelA',
+        url: 'https://www.douyin.com/video/7711747752192087990',
+        source: 'https://www.douyin.com/video/7711747752192087990',
         time: '2026-11-24',
       },
       {
@@ -410,8 +410,8 @@ export const MORE_SITE_CATEGORIES = [
       },
       {
         id: 9,
-        url: 'https://v.douyin.com/SEL6Q0HKn3Y',
-        source: 'https://v.douyin.com/SEL6Q0HKn3Y',
+        url: 'https://www.douyin.com/video/7714172644505083121',
+        source: 'https://www.douyin.com/video/7714172644505083121',
         time: '2026-12-01',
       },
     ],
@@ -446,7 +446,7 @@ export const MORE_SITE_CATEGORIES = [
         id: 4,
         recommend: true,
         url: 'https://id5.ttutils.com',
-        source: 'https://v.douyin.com/gAH1DyY4Waw',
+        source: 'https://www.douyin.com/video/7712136568840053604',
         time: '2026-10-14',
       },
       {
@@ -458,7 +458,7 @@ export const MORE_SITE_CATEGORIES = [
       {
         id: 8,
         url: 'https://4mjn51dag8kt5.doubao.link/app/app_17jj7f6ejem',
-        source: 'https://v.douyin.com/BY6SadnAAsM',
+        source: 'https://www.douyin.com/video/7713195556541172992',
         time: '2026-11-28',
       },
       {
@@ -551,7 +551,7 @@ export const MORE_SITE_CATEGORIES = [
       {
         id: 2,
         url: 'https://niuge-idv-draw.netlify.app',
-        source: 'https://v.douyin.com/6U6R-bGW1Iw',
+        source: 'https://www.douyin.com/video/7705936426253688137',
         time: '2026-11-09',
       },
       {
