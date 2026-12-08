@@ -320,7 +320,7 @@ export function deduce(map, marks) {
     if (candidates.length === 0) return false;
     const groups = { yes: [], no: [] };
     for (let p = 0; p < N; p++) {
-      if (state[p] !== null) continue;
+      if (map.ciphers[p].dedHidden || state[p] !== null) continue;
       const inAll = candidates.every((ci) => map.configs[ci].includes(p));
       const inNone = candidates.every((ci) => !map.configs[ci].includes(p));
       if (inAll) groups.yes.push(p);
@@ -540,7 +540,7 @@ export function renderDedMap(d) {
 
   
   S.dedMap.ciphers.forEach((pos, id) => {
-    if (pos.dedHidden) return; // 联合狩猎专属机不参与推演
+    if (pos.dedHidden) return;
     const eff = S.dedLayoutView !== null
       ? (S.dedMap.configs[S.dedLayoutView].includes(id) ? 'yes' : 'no')
       : d.state[id];

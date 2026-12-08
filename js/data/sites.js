@@ -204,8 +204,8 @@ export const MORE_SITE_CATEGORIES = [
       },
       {
         id: 5,
-        url: 'https://xhslink.cn/o/2smVvYJ8vun',
-        source: 'https://xhslink.cn/o/2smVvYJ8vun',
+        url: 'https://www.xiaohongshu.com/explore/6b0a2ba9000000002a00e984',
+        source: 'https://www.xiaohongshu.com/explore/6b0a2ba9000000002a00e984',
         time: '2026-11-30',
       },
       {
@@ -217,7 +217,7 @@ export const MORE_SITE_CATEGORIES = [
       {
         id: 32,
         url: 'https://erinlyv.github.io/IVL_Game',
-        source: 'https://xhslink.cn/o/2ZAcCAgVn5I',
+        source: 'https://www.xiaohongshu.com/explore/6a3d326800000000060202ee',
         time: '2026-06-26',
       },
       {
@@ -228,8 +228,8 @@ export const MORE_SITE_CATEGORIES = [
       },
       {
         id: 34,
-        url: 'https://xhslink.cn/o/7w8EuDLaYzv',
-        source: 'https://xhslink.cn/o/7w8EuDLaYzv',
+        url: 'https://www.xiaohongshu.com/explore/6a7b8f7b00000000350148a4',
+        source: 'https://www.xiaohongshu.com/explore/6a7b8f7b00000000350148a4',
         time: '2026-08-12',
       },
       {
@@ -246,8 +246,8 @@ export const MORE_SITE_CATEGORIES = [
       },
       {
         id: 41,
-        url: 'https://xhslink.cn/o/1rsOiAiyjwW',
-        source: 'https://xhslink.cn/o/1rsOiAiyjwW',
+        url: 'https://www.xiaohongshu.com/explore/69e5e4e9000000001b002d7f',
+        source: 'https://www.xiaohongshu.com/explore/69e5e4e9000000001b002d7f',
         time: '2026-04-20',
       }, 
       {
@@ -327,8 +327,8 @@ export const MORE_SITE_CATEGORIES = [
       },
       {
         id: 21,
-        url: 'https://xhslink.cn/o/7SHPHz4nS0U',
-        source: 'https://xhslink.cn/o/7SHPHz4nS0U',
+        url: 'https://www.xiaohongshu.com/explore/6b0d76e8000000002903d6d1',
+        source: 'https://www.xiaohongshu.com/explore/6b0d76e8000000002903d6d1',
         time: '2026-12-01',
       },
       {

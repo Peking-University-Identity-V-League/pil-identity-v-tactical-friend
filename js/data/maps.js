@@ -1512,8 +1512,7 @@ export const MAPS_DATA = [
       escapeDoors, dungeons, rocketChairs, rocketChairCombinations, rocketChairAll, lockers, chests, phoneBooths, springBox,
       basements, spawnPoints, spawnPointCombinations, spawnPointsHunterDuoHunters, fixedSpawns,
       deduction: (() => {
-        const currentCiphers = ciphers.filter(c => !c.legacy);
-        const { fixed, region, exactly, either, chain } = dedHelpers(currentCiphers);
+        const { fixed, region, exactly, either, chain } = dedHelpers(ciphers);
         const CIPHERS_EAST = [translate("maps.moonlitRiverPark.cipher.e2.name"), translate("maps.moonlitRiverPark.cipher.e3.name"), translate("maps.moonlitRiverPark.cipher.e4.name"), translate("maps.moonlitRiverPark.cipher.e1.name"), translate("maps.moonlitRiverPark.cipher.e5.name")];
         const CIPHERS_WEST = [translate("maps.moonlitRiverPark.cipher.w1.name"), translate("maps.moonlitRiverPark.cipher.w2.name"), translate("maps.moonlitRiverPark.cipher.w3.name"), translate("maps.moonlitRiverPark.cipher.w4.name"), translate("maps.moonlitRiverPark.cipher.w5.name")];
         const rules = [
@@ -1531,7 +1530,7 @@ export const MAPS_DATA = [
           exactly({ n: 2, cipherNames: [translate("maps.moonlitRiverPark.cipher.w5.name"), translate("maps.moonlitRiverPark.cipher.w4.name"), translate("maps.moonlitRiverPark.cipher.e5.name")] }),
         ];
         return makeDeduction({
-          mapImage, mapSize, ciphers: currentCiphers, cipherCombinations, rules,
+          mapImage, mapSize, ciphers, cipherCombinations, rules,
         });
       })(),
     };

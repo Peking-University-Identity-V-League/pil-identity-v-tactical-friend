@@ -31,6 +31,7 @@ globalThis.Image = class { set src(v) {} };
 
 await import('../../js/main.js');
 const { MAPS_DATA } = await import('../../js/data/maps.js');
+const { dedHelpers, makeDeduction } = await import('../../js/data/deduction.js');
 const { deduce } = await import('../../js/cipher-analysis/deduce.js');
 const { translate } = await import('../../js/core/i18n.js');
 const { tacRangeMetersOf } = await import('../../js/tactic.js');
@@ -114,6 +115,35 @@ test('every map deduction has well-formed rules and ruleBook', () => {
       assert.ok(ci >= 0 && ci < n, `map ${map.mapId} config#${gi}: cipher index ${ci} out of range`);
     }));
   }
+});
+
+test('deduction visibility and conclusions follow cipher flags on every map', () => {
+  for (const map of MAPS_DATA) {
+    const d = map.deduction;
+    const visibleIds = d.ciphers.filter((cipher) => !cipher.dedHidden).map((cipher) => cipher.id);
+    assert.deepEqual(visibleIds, map.ciphers.filter((cipher) =>
+      !cipher.flag_duoHunters && !cipher.legacy).map((cipher) => cipher.id));
+    assert.deepEqual(d.configs.map((layout) => layout.map((index) => d.ciphers[index].id)), map.cipherCombinations);
+
+    const { steps } = deduce(d, {});
+    for (const { conclusions, scope } of steps) {
+      assert.ok(conclusions.every(({ id }) => !d.ciphers[id].dedHidden));
+      assert.ok((scope.positions ?? []).every((id) => !d.ciphers[id].dedHidden));
+    }
+  }
+});
+
+test('a standard cipher stays visible even when no known layout contains it', () => {
+  const ciphers = [
+    { id: 'A', name: 'A' }, { id: 'B', name: 'B' },
+    { id: 'C', name: 'C', flag_duoHunters: true }, { id: 'D', name: 'D', legacy: true },
+  ];
+  const { fixed } = dedHelpers(ciphers);
+  const d = makeDeduction({ ciphers, cipherCombinations: [['A', 'C']], rules: [fixed({ cipherNames: ['D'] })] });
+  assert.deepEqual(d.ciphers.map((cipher) => Boolean(cipher.dedHidden)), [false, false, true, true]);
+  assert.deepEqual(d.configs, [[0]]);
+  assert.deepEqual(d.ruleBook, []);
+  assert.deepEqual(deduce(d, { 2: 'yes', 3: 'yes' }).state, ['yes', 'no', null, null]);
 });
 
 test('chinaTown chainRun loop closure: lion house + grocery => arcade and theater no', () => {
