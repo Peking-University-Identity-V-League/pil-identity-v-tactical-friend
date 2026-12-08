@@ -11,7 +11,7 @@ import { TAC_ROLES } from '../data/roles.js';
 import { TAC_DISPLAY_DEFAULT, TAC_MANAGE_DEFAULT, TAC_SVG_NS } from '../data/tactic-data.js';
 import { switchMap } from '../shell.js';
 import { renderTacCiphers, syncTacCipherCard, tacCipherIconFor, tacCipherPctOf, tacCipherSetProgress, tacLayer } from './board.js';
-import { replayMapProfiles, replayRoleIds as roleIds } from './replay-profiles.js';
+import { replayItemProfiles as itemProfiles, replayMapProfiles, replayRoleIds as roleIds } from './replay-profiles.js';
 import { bindReplayTalentTree, closeReplayTalentTree, openReplayTalentTree } from './replay-talents.js';
 import { tacCrossSvg, tacItemMetersToPercent } from './roles-items.js';
 import { tacUndoStack } from './selection.js';
@@ -52,6 +52,7 @@ async function parseLocally(files, map, task) {
   const { parseReplay } = await import('./replay-data.js');
   return parseReplay(files, map, {
     roleIds,
+    itemProfiles,
     roleModuleUrl: replayAssetUrl(roleModulePath),
     cancelled: () => task.cancelled,
     progress: (done, total) => progress(task, done, total),
@@ -80,7 +81,7 @@ function parseWithWorker(files, map, task) {
       };
       startupTimeout = setTimeout(() => finish(reject, { fallback: true }), 15000);
       // Workers do not inherit the page import map for fingerprinted assets.
-      worker.postMessage({ files, map, roleIds, roleModuleUrl: replayAssetUrl(roleModulePath) });
+      worker.postMessage({ files, map, roleIds, itemProfiles, roleModuleUrl: replayAssetUrl(roleModulePath) });
     } catch {
       finish(reject, { fallback: true });
     }

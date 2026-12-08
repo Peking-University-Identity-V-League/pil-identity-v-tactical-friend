@@ -1,5 +1,3 @@
-import { SMILEY_PART_ICONS } from '../data/smiley-part-samples.js';
-
 function readToyMerchantFlight(event) {
   // Flight uses dedicated packets through takeoff, glide and landing.
   switch (event.opt) {
@@ -444,6 +442,7 @@ function createSmileyDashReader(isPosition, lastPosition, isSmiley) {
   return (event, time, record) => {
     const { et, opt, uid, params, skill_id: skill } = event;
     if (et === 8900 && Array.isArray(event.lst)) {
+      if (!dashes.size) return;
       // The hit-check broadcast contains the hunter's actual positions along the rush.
       const samples = event.lst.filter(sample => sample?.opt === 'range'
         && isDash(sample.attack_info?.skill_id) && isSmiley(sample.attack_info.attacker_uid)
@@ -455,7 +454,7 @@ function createSmileyDashReader(isPosition, lastPosition, isSmiley) {
       if (!dash || dash.end !== undefined || time < dash.last) return;
       const first = samples.find(sample => sample.f_id === last.f_id && sample.attack_info.attacker_uid === who);
       const span = Math.min(0.1, time - dash.last);
-      if (first !== last && span > 0.004 && Number.isFinite(first.f_rat) && Number.isFinite(last.f_rat)) {
+      if (first && first !== last && span > 0.004 && Number.isFinite(first.f_rat) && Number.isFinite(last.f_rat)) {
         const earlier = Math.round((time - span * Math.min(1, Math.max(0, last.f_rat - first.f_rat))) * 1000) / 1000;
         if (earlier > dash.last && earlier < time) {
           record(earlier, who, first.s_p, 4, first.s_d, { keep: true, gap: time - dash.last <= 0.5 ? false : undefined });
@@ -621,8 +620,16 @@ function projectMirrorAxis(project, time, direction) {
   return [time, nx - ox, ny - oy, tx - ox, ty - oy];
 }
 
-export function createRoleObjectRecorder(isUid, isPosition) {
+export function createRoleObjectRecorder(isUid, isPosition, itemProfiles = {}) {
   const objects = new Map();
+  const matchesUnit = (kind, unitType) => Number.isSafeInteger(unitType) && itemProfiles[kind]?.unit_type === unitType;
+  const creatureTypes = new Map(Object.entries(itemProfiles).flatMap(([kind, { unit_type, creature_id }]) =>
+    Number.isSafeInteger(unit_type) && Number.isSafeInteger(creature_id) ? [[`${unit_type}:${creature_id}`, kind]] : []));
+  const musicboxTypes = new Map(['fastMusicbox', 'slowMusicbox'].flatMap(kind => {
+    const fieldType = itemProfiles[kind]?.field_type;
+    return Number.isSafeInteger(fieldType) ? [[fieldType, kind]] : [];
+  }));
+  const magnetTypes = ['meteoriteMagnetN', 'meteoriteMagnetS'];
   let smileyFace;
   const warpsByComponent = new Map();
   const livingImages = new Map();
@@ -723,12 +730,13 @@ export function createRoleObjectRecorder(isUid, isPosition) {
   function readMagnet(component, packet, time) {
     if (!isUid(component)) return;
     const { opt, info, state, state_args: args } = packet ?? {};
-    if (opt === 1 && info?.unit_type === 237 && isUid(info.uid) && typeof info.pos_flag === 'boolean') {
+    if (opt === 1 && isUid(info?.uid) && typeof info.pos_flag === 'boolean') {
+      const type = magnetTypes.find(kind => matchesUnit(kind, info.unit_type) && info.pos_flag === itemProfiles[kind].pos_flag);
+      if (!type) return;
       const components = info.combat?.components;
       const legacy = components && Object.keys(components).find(key => key.endsWith('.MagnetComponent'));
       const rpc = (components?.[216] ?? components?.[legacy])?.shadow_instance_id;
       if (!isUid(rpc)) return;
-      const type = info.pos_flag ? 'meteoriteMagnetN' : 'meteoriteMagnetS';
       const magnet = { uid: info.uid, type, grounded: false };
       magnetsByComponent.set(rpc, magnet);
       latestMagnetByController.set(component, magnet);
@@ -752,7 +760,7 @@ export function createRoleObjectRecorder(isUid, isPosition) {
     } else if (opt === 5 || opt === 8) {
       const magnet = latestMagnetByController.get(component);
       if (!magnet || magnet.grounded) return;
-      if (opt === 5 && isUid(packet.target_uid) && packet.pos_flag === (magnet.type === 'meteoriteMagnetN')) {
+      if (opt === 5 && isUid(packet.target_uid) && packet.pos_flag === itemProfiles[magnet.type].pos_flag) {
         magnet.hit = time;
       } else if (opt === 8 && time - magnet.hit <= 0.05 && time - magnet.removed <= 0.05) {
         // A direct hit reports a contact point but leaves no magnet on the ground.
@@ -1202,9 +1210,11 @@ export function createRoleObjectRecorder(isUid, isPosition) {
       if (entities.some(entity => entity?.uid === hunter && entity.unit_type === 1 && entity.pid === 2)) smileyFace = hunter;
       for (const entity of entities) {
         if (!isUid(entity?.uid)) continue;
-        if (entity.unit_type === 209 && entity.owner_uid === smileyFace && isUid(smileyFace)
-            && Number.isSafeInteger(entity.creature_id) && Object.hasOwn(SMILEY_PART_ICONS, entity.creature_id)) {
-          create(SMILEY_PART_ICONS[entity.creature_id], { uid: entity.uid, pos: entity.position }, 0, { smileyPart: true });
+        const partType = entity.owner_uid === smileyFace && isUid(smileyFace)
+          && Number.isSafeInteger(entity.unit_type) && Number.isSafeInteger(entity.creature_id)
+          ? creatureTypes.get(`${entity.unit_type}:${entity.creature_id}`) : undefined;
+        if (partType) {
+          create(partType, { uid: entity.uid, pos: entity.position }, 0, { smileyPart: true });
         } else if (entity.unit_type === 236 && entity.master_uid === hunter) {
           const state = entity.yidhra_puppet_state;
           const follower = { uid: entity.uid, key: null, pos: null, lastMove: -Infinity };
@@ -1239,7 +1249,7 @@ export function createRoleObjectRecorder(isUid, isPosition) {
     },
     read(event, time) {
       const { et, opt, op, info } = event;
-      if (et === 420 && event.key === 'pick' && event.owner_uid === smileyFace) {
+      if (et === 420 && event.key === 'pick' && isUid(smileyFace) && event.owner_uid === smileyFace) {
         const part = objects.get(event.uid);
         if (part?.smileyPart) end(part.type, event.uid, time);
         return;
@@ -1376,7 +1386,7 @@ export function createRoleObjectRecorder(isUid, isPosition) {
         }
         return;
       }
-      if (et === 104 && op === 0 && info?.unit_type === 450) {
+      if (et === 104 && op === 0 && matchesUnit('catapult', info?.unit_type)) {
         create('catapult', info, time);
         return;
       }
@@ -1398,7 +1408,7 @@ export function createRoleObjectRecorder(isUid, isPosition) {
         return;
       }
       if (et === 11000) {
-        if (opt === 1 && info?.unit_type === 1060) {
+        if (opt === 1 && matchesUnit('airbag', info?.unit_type)) {
           const waitingForLanding = info.state !== 5 && info.state !== 6;
           create('airbag', info, time, waitingForLanding ? { waitingForLanding } : undefined);
         }
@@ -1429,6 +1439,7 @@ export function createRoleObjectRecorder(isUid, isPosition) {
       }
       if (et === 422) {
         const bomb = acrobatBombByField.get(info?.type);
+        const musicbox = musicboxTypes.get(info?.type);
         if (event.key === 'add' && bomb && isUid(event.uid)) {
           create(bomb, { uid: info.mfid, pos: info.position }, time, {}, `field:${event.uid}:${info.mfid}`);
         } else if (event.key === 'add' && info?.type === 75) {
@@ -1437,10 +1448,9 @@ export function createRoleObjectRecorder(isUid, isPosition) {
             thurible.rangeStart ??= time;
             move(thurible, info.position, time);
           }
-        } else if (event.key === 'add' && (info?.type === 3 || info?.type === 4) && isUid(event.uid)) {
-          const type = info.type === 3 ? 'fastMusicbox' : 'slowMusicbox';
+        } else if (event.key === 'add' && musicbox && isUid(event.uid)) {
           const rangeScale = Number.isFinite(info.size_rate) && info.size_rate > 0 ? info.size_rate : null;
-          create(type, { uid: info.mfid, pos: info.position }, time, { rangeScale }, `field:${event.uid}:${info.mfid}`);
+          create(musicbox, { uid: info.mfid, pos: info.position }, time, { rangeScale }, `field:${event.uid}:${info.mfid}`);
         } else if (event.key === 'add' && info?.type === 10 && info.outline_unit_type === 30 && isUid(event.uid)) {
           create('witchMark', { uid: info.mfid, pos: info.position }, time, {}, `field:${event.uid}:${info.mfid}`);
         } else if (event.key === 'del') {
@@ -1457,7 +1467,7 @@ export function createRoleObjectRecorder(isUid, isPosition) {
       }
       if (et !== 54 || event.skill_id !== 14014 || (opt !== 5 && opt !== 8)) return;
       const args = event.args;
-      if (args?.unit_type !== 1100 || args.will_cast === false || !Number.isFinite(args.radius) || args.radius <= 0) return;
+      if (!matchesUnit('cage', args?.unit_type) || args.will_cast === false || !Number.isFinite(args.radius) || args.radius <= 0) return;
       create('cage', args, time, { radiusM: args.radius / worldUnitsPerMeter });
     },
     appearanceFor(uid) {

@@ -20,7 +20,9 @@ const names = (await readdir(source)).filter(name => /^(game_info|total_info|bat
 const files = await Promise.all(names.map(async name => new File(
   [await readFile(new URL(name, source))], name.replace(/\.json$/, '.txt')
 )));
-const replay = await parseReplay(files, profiles.replayMapProfiles(), { roleIds: profiles.replayRoleIds });
+const replay = await parseReplay(files, profiles.replayMapProfiles(), {
+  roleIds: profiles.replayRoleIds, itemProfiles: profiles.replayItemProfiles,
+});
 replay.ciphers.forEach(cipher => { delete cipher.name; });
 replay.doors.forEach(door => { delete door.name; });
 await writeFile(output, JSON.stringify(replay));

@@ -99,6 +99,8 @@ export const TAC_ITEM_TYPES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/0/08/bt5rd2ca6v9a9v44f4f1rfxtc4yn4zk.png',
   },
   fastMusicbox: {
+    // Field events report this subtype in info.type.
+    replay: { field_type: 3 },
     name: translate("items.femaleDancer.fastMusicbox.name"),
     ranges: {
       key: 'showItem',
@@ -113,6 +115,7 @@ export const TAC_ITEM_TYPES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/2/25/qbcdefnhokf8gdup9tbcansc2n5co9d.png/60px-%E5%BF%AB%E8%8A%82%E5%A5%8F%E5%85%AB%E9%9F%B3%E7%9B%92.png',
   },
   slowMusicbox: {
+    replay: { field_type: 4 },
     name: translate("items.femaleDancer.slowMusicbox.name"),
     ranges: {
       key: 'showItem',
@@ -143,6 +146,7 @@ export const TAC_ITEM_TYPES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/8/88/sbbkt166a4ntucdr78whfpvhv1socye.png/60px-%E5%85%A5%E6%AE%93%E5%B8%88%E9%81%93%E5%85%B7.png',
   },
   meteoriteMagnetN: {
+    replay: { unit_type: 237, pos_flag: true },
     name: translate("items.prospector.meteoriteMagnetN.name"),
     ranges: {
       key: 'showItem',
@@ -157,6 +161,7 @@ export const TAC_ITEM_TYPES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/c/c6/myjspwy5088svioy3ws8iw0dm05ofia.png/90px-%E5%8B%98%E6%8E%A2%E5%91%98%E9%81%93%E5%85%B7.png',
   },
   meteoriteMagnetS: {
+    replay: { unit_type: 237, pos_flag: false },
     name: translate("items.prospector.meteoriteMagnetS.name"),
     ranges: {
       key: 'showItem',
@@ -376,6 +381,7 @@ export const TAC_ITEM_TYPES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/5/5c/nf6cjszfcqrgt30w9d1r94ffwfqxako.png',
   },
   catapult: {
+    replay: { unit_type: 450 },
     name: translate("items.toyMerchant.catapult.name"),
     ranges: {
       key: 'showItem',
@@ -519,6 +525,7 @@ export const TAC_ITEM_TYPES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/5/50/eaxbgojlp5fz2y6nxrowk0dwi44ikmf.png/120px-%E2%80%9C%E8%B7%AF%E6%98%93%E2%80%9D.png',
   },
   airbag: {
+    replay: { unit_type: 1060 },
     name: translate("items.fireInvestigator.airbag.name"),
     ranges: {
       key: 'showItem',
@@ -754,16 +761,19 @@ export const TAC_ITEM_TYPES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/a/a6/cdnjdljtwds6ly62lzyytmb6v84omae.png/90px-%E5%8E%82%E9%95%BF1%E9%98%B6%E6%8A%80%E8%83%BD.png',
   },
   windWings: {
+    replay: { unit_type: 209, creature_id: 17 },
     name: translate("items.smileyFace.windWings.name"),
     icon: 'https://i0.hdslb.com/bfs/new_dyn/71c214c8da2a75025e1d9626643b25c696830223.png@1192w.avif',
     iconSize: 1.7,
   },
   drill: {
+    replay: { unit_type: 209, creature_id: 18 },
     name: translate("items.smileyFace.drill.name"),
     icon: 'https://i0.hdslb.com/bfs/new_dyn/6f2652a4c70808eb0a437d56cdfb684f96830223.png@1192w.avif',
     iconSize: 1.7,
   },
   propeller: {
+    replay: { unit_type: 209, creature_id: 19 },
     name: translate("items.smileyFace.propeller.name"),
     icon: 'https://i0.hdslb.com/bfs/new_dyn/dcdc3fe7c8923f49eb1ea04fcaa8ec6696830223.png@1192w.avif',
     iconSize: 1.7,
@@ -1345,6 +1355,7 @@ export const TAC_ITEM_TYPES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/3/35/6tyw4qniiw51aohhjwxjv4wq8yj28ud.png/90px-%E6%97%B6%E7%A9%BA%E4%B9%8B%E5%BD%B10%E9%98%B6%E6%8A%80%E8%83%BD4.png',
   },
   cage: {
+    replay: { unit_type: 1100 },
     name: translate("items.goatman.cage.name"),
     ranges: {
       key: 'showItem',

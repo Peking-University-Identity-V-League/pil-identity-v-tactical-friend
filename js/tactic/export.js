@@ -330,10 +330,10 @@ async function tacExportImage() {
     }
 
     // 固定点位图标（教授鳞片 / 摄影师照相机 / 疯眼控制台 / 小丑零件 / 冒险家书页）
-    for (const [role, cfg] of Object.entries(map.fixedSpawns || {})) {
+    for (const role of [...Object.keys(map.fixedSpawns ?? {}), 'smileyFace']) {
       const token = tacTokenByRole(role);
       if (!token || !token.showFixedSpawns) continue;
-      const fsItems = tacFixedSpawnItems(map, role, cfg);
+      const fsItems = tacFixedSpawnItems(map, role);
       for (const item of fsItems) {
         for (const pt of item.points) {
           const p = Array.isArray(pt) ? pt : pt.p;

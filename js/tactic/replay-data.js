@@ -1015,7 +1015,7 @@ function createReplayStats(gameInfo, players, ownerByComponent, sceneEntities) {
 }
 
 export async function parseReplay(files, maps, {
-  roleIds = {}, roleModuleUrl = './replay-roles.js', progress = () => {}, cancelled = () => false,
+  roleIds = {}, itemProfiles = {}, roleModuleUrl = './replay-roles.js', progress = () => {}, cancelled = () => false,
 } = {}) {
   const { game, total, frames } = collectReplayFiles(files);
   const { createRoleMovementReader, createRoleObjectRecorder, readRoleChairTransfer } = await import(roleModuleUrl);
@@ -1052,7 +1052,7 @@ export async function parseReplay(files, maps, {
   const realChairByUid = new Map();
   const carriedBy = new Map();
   const cipherRecorder = createCipherRecorder();
-  const roleObjects = createRoleObjectRecorder(uid, position);
+  const roleObjects = createRoleObjectRecorder(uid, position, itemProfiles);
   const readRoleMovement = createRoleMovementReader(
     uid, position, who => players.get(who)?.points.at(-1)?.pos,
     component => ownerByComponent?.get(component), who => players.get(who)?.camp === 'hunter',
@@ -1271,10 +1271,10 @@ export async function parseReplay(files, maps, {
 }
 
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) {
-  self.onmessage = async ({ data: { files, map, roleIds, roleModuleUrl } }) => {
+  self.onmessage = async ({ data: { files, map, roleIds, itemProfiles, roleModuleUrl } }) => {
     try {
       const replay = await parseReplay(files, map, {
-        roleIds, roleModuleUrl, progress: (done, total) => self.postMessage({ done, total }),
+        roleIds, itemProfiles, roleModuleUrl, progress: (done, total) => self.postMessage({ done, total }),
       });
       self.postMessage({ replay });
     } catch (error) {

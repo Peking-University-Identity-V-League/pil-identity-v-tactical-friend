@@ -4735,6 +4735,9 @@ div.tac-fixed-spawn .cam-dir.up {
   flex-wrap: wrap;
   gap: 10px;
 }
+.tac-smiley-sample-row { gap: 4px; }
+.tac-smiley-sample-row [data-smiley-sample] { margin-inline: 3px; }
+.tac-smiley-sample-row [data-smiley-sample][hidden] { display: none; }
 
 .tac-manage-toggle {
   padding: 2px 12px;

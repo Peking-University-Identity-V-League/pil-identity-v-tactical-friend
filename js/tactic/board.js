@@ -59,7 +59,7 @@ import {
   spawnPointGroups,
 } from '../data/maps.js';
 import { TAC_ROLES } from '../data/roles.js';
-import { SMILEY_PART_SAMPLES } from '../data/smiley-part-samples.js';
+import { SMILEY_PART_SAMPLES } from '../data/smileyFace-part-samples.js';
 import {
   TAC_DISPLAY_DEFAULT,
   TAC_SVG_NS,
@@ -565,28 +565,40 @@ function renderTacLandmarks() {
 
 function tacSmileyPartSample(map) {
   const board = tacBoard();
-  const ids = board.cipherSnapshotIds ?? tacCipherCombos(map)[S.currentCipherIndex] ?? [];
+  const combos = tacCipherCombos(map);
+  const group = board.cipherSnapshotIds ? cipherSnapshotIndex(board.cipherSnapshotIds, combos) : S.currentCipherIndex;
+  const ids = board.cipherSnapshotIds ?? combos[group] ?? [];
   const positions = ids.map(id => map.ciphers.find(cipher => cipher.id === id)?.pos_id);
   const key = positions.every(Number.isSafeInteger) ? positions.sort((a, b) => a - b).join(',') : '';
   const samples = SMILEY_PART_SAMPLES[map.mapId]?.[key] ?? [];
-  const index = (board.smileyPartSamples?.[key] ?? 0) % (samples.length || 1);
-  return { key, samples, index };
+  const saved = board.smileyPartSamples?.[key];
+  const index = Number.isInteger(saved) && saved >= 0 ? saved % (samples.length || 1) : 0;
+  return { group, key, samples, index };
 }
 
-function tacFixedSpawnItems(map, role, config) {
+function tacFixedSpawnItems(map, role) {
   if (role === 'smileyFace') {
     const { samples, index } = tacSmileyPartSample(map);
-    if (samples.length) return Object.entries(samples[index]).map(([icon, points]) => ({ icon, points }));
+    return Object.entries(samples[index] ?? {}).map(([icon, points]) => ({ icon, points }));
   }
-  return (Array.isArray(config.item) ? config.item : [config.item]).filter(Boolean);
+  const items = map.fixedSpawns?.[role]?.item;
+  return (Array.isArray(items) ? items : [items]).filter(Boolean);
 }
 
 function syncTacSmileyPartControls(row, sample = tacSmileyPartSample(MAPS_DATA[S.currentMapId])) {
-  const { samples, index } = sample;
-  row.querySelector('[data-smiley-sample-status]').textContent = samples.length
-    ? translate('ui.tac.manangeBox.smileyFace.part.sample', { index: index + 1, count: samples.length })
+  const { group, samples, index } = sample;
+  const groupButton = row.querySelector('[data-smiley-group]');
+  groupButton.textContent = group >= 0 ? translate('ui.tac.manangeBox.smileyFace.part.group', { index: group + 1 })
+    : translate('ui.tac.display.cipher.unknownLayout');
+  const sampleButton = row.querySelector('[data-smiley-sample]');
+  sampleButton.hidden = !samples.length;
+  sampleButton.disabled = samples.length < 2;
+  sampleButton.textContent = translate('ui.tac.manangeBox.smileyFace.part.next', { index: index + 1 });
+  const message = samples.length ? translate('ui.tac.manangeBox.smileyFace.part.sample')
     : translate('ui.tac.manangeBox.smileyFace.part.reference');
-  row.querySelector('button').disabled = samples.length < 2;
+  const [before, after = ''] = message.split('{case}');
+  row.querySelector('[data-smiley-case-before]').textContent = before;
+  row.querySelector('[data-smiley-case-after]').textContent = after;
 }
 
 function nextTacSmileyPartSample() {
@@ -611,11 +623,12 @@ function renderTacFixedSpawns(onlyRole) {
     '.tac-fixed-spawn, .tac-fixed-spawn-range:not(.tac-spring-box-range)').forEach((el) => el.remove());
   const map = MAPS_DATA[S.currentMapId];
   const [imgW, imgH] = map.mapSize;
-  for (const [role, cfg] of Object.entries(map.fixedSpawns || {})) {
-    if (onlyRole && onlyRole !== role) continue;
+  const roles = onlyRole ? [onlyRole] : [...Object.keys(map.fixedSpawns ?? {}), 'smileyFace'];
+  for (const role of roles) {
     const token = tacTokenByRole(role);
     if (!token) continue;
-    const items = tacFixedSpawnItems(map, role, cfg);
+    const label = map.fixedSpawns?.[role]?.label ?? translate('maps.fixedSpawns.smileyFace');
+    const items = tacFixedSpawnItems(map, role);
 
     if (token.showFixedSpawnRange) {
       items.forEach((item) => {
@@ -659,7 +672,7 @@ function renderTacFixedSpawns(onlyRole) {
             : '';
           el.innerHTML = dirSvg
             + (iconUrl
-              ? `<img class="cam-icon" src="${iconUrl}" alt="${cfg.label}" draggable="false">`
+              ? `<img class="cam-icon" src="${iconUrl}" alt="${label}" draggable="false">`
               : '<div class="cam-dot"></div>');
         } else {
           const spawnDef = TAC_ITEM_TYPES[item.icon] || {};
@@ -667,7 +680,7 @@ function renderTacFixedSpawns(onlyRole) {
           if (iconUrl) {
             el = document.createElement('img');
             el.src = iconUrl;
-            el.alt = cfg.label;
+            el.alt = label;
             el.draggable = false;
             if (spawnDef.iconSize) el.style.width = `${spawnDef.iconSize}%`;
           } else {
