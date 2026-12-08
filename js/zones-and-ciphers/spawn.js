@@ -2,7 +2,6 @@ import { S } from '../core/state.js';
 import { showToast } from '../core/dom.js';
 import { translate } from '../core/i18n.js';
 import { loadSpawnGrid, spawnHeightsAt } from './spawn-grid.js';
-import { MAPS_DATA } from '../data/maps.js';
 import { mapsZonesRelative } from '../data/geo.js';
 import { SPAWN_DISTANCE_BY_MAP, SPAWN_REPLAYS } from '../data/spawn-samples.js';
 import { buildSpawnCandidates, estimateSpawnDistributions, matchSpawnHistory, SPAWN_MODEL_PRESETS, weightSpawnCandidates } from './spawn-model.js';
@@ -222,6 +221,7 @@ export function refreshSpawn() {
     });
   }
   const missing = zonesBySlot.slice(1).filter(zone => zone < 0).length;
+  const mapZones = mapsZonesRelative[mapId];
   const key = JSON.stringify([mapId, zonesBySlot, [...fixed], modelSettings]);
   if (!grid || zonesBySlot.includes(-1)) {
     result = null;
@@ -229,7 +229,7 @@ export function refreshSpawn() {
     lastKey = '';
   } else if (key !== lastKey) {
     const sampleInfluence = SPAWN_MODEL_PRESETS.samples[modelSettings.samples];
-    const zoneIds = zonesBySlot.map(zone => String(MAPS_DATA[mapId].zones[zone].game_id));
+    const zoneIds = zonesBySlot.map(zone => String(mapZones[zone].game_id));
     const history = matchSpawnHistory(sampleInfluence ? SPAWN_REPLAYS[mapId] ?? [] : [], zoneIds, fixed, grid.metersPerCell);
     const pools = zonesBySlot.map((zone, slot) => {
       const point = fixed.get(slot);
@@ -254,7 +254,7 @@ export function refreshSpawn() {
   rows.forEach(({ row, zone, point, pick, remove }, slot) => {
     const pinned = fixed.get(slot);
     const selected = picking === slot;
-    zone.textContent = MAPS_DATA[mapId].zones[zonesBySlot[slot]]?.name ?? tr('noZone');
+    zone.textContent = mapZones[zonesBySlot[slot]]?.name ?? tr('noZone');
     point.textContent = pinned ? `${Math.round(pinned.x)}, ${Math.round(pinned.y)}` : tr('unfixed');
     pick.disabled = !panelActive || !grid;
     pick.textContent = tr(pinned ? 'movePoint' : 'pickPoint');

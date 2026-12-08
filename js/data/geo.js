@@ -9,10 +9,12 @@ export function cipherOf(mapId, cipherId) {
 
 
 export function calculateMapsZonesRelative() {
-  return MAPS_DATA.map(({ zonesInfo, mapSize }, mapId) => {
+  return MAPS_DATA.map(({ zonesInfo, zones: zoneData, mapSize }, mapId) => {
     const [xInit, yInit, w, h, cols, rows] = zonesInfo
     const [imgW, imgH] = mapSize
     const rel = { x: xInit / imgW, y: yInit / imgH, w: w / imgW, h: h / imgH }
+    const zonesByGridIndex = []
+    for (const zone of zoneData) zonesByGridIndex[zone.gridIndex] = zone
     const zones = []
     if (mapId === 6) {
       
@@ -20,6 +22,7 @@ export function calculateMapsZonesRelative() {
       for (let i = 0; i < cols; i++) {
         for (let j = 0; j < rows; j++) {
           zones.push({
+            ...zonesByGridIndex[zones.length],
             x: rel.x + (cols - 1 - j) * rel.w,
             y: rel.y + i * rel.h,
             width: rel.w,
@@ -29,6 +32,7 @@ export function calculateMapsZonesRelative() {
       }
       
       zones.push({
+        ...zonesByGridIndex[zones.length],
         x: rel.x + 1.35 * rel.w, y: rel.y + 3 * rel.h,
         width: 1.65 * rel.w, height: 1.16 * rel.h,
       })
@@ -37,6 +41,7 @@ export function calculateMapsZonesRelative() {
     for (let i = 0; i < cols; i++) {
       for (let j = 0; j < rows; j++) {
         zones.push({
+          ...zonesByGridIndex[zones.length],
           x: rel.x + i * rel.w,
           y: rel.y + (j - (mapId === 2 ? i * 0.125 : 0)) * rel.h,
           width: rel.w,

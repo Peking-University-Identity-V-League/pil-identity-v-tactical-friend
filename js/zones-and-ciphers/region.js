@@ -458,7 +458,7 @@ export function updateDistancePanel() {
   if (hasHunter) {
     const hunterPixelX = Math.round(hunterPos.x * mapSize[0])
     const hunterPixelY = Math.round(hunterPos.y * mapSize[1])
-    hunterZoneName.textContent = MAPS_DATA[S.currentMapId].zones[hunterZoneIdx]?.name || translate("maps.default.zoneNames")
+    hunterZoneName.textContent = zones[hunterZoneIdx]?.name || translate("maps.default.zoneNames")
     hunterPixelCoord.textContent = hunterPixelX + ', ' + hunterPixelY
     lockCipherName.textContent = lockName
     

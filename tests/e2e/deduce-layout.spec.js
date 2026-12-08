@@ -110,8 +110,10 @@ test('zone selection estimates unpinned players and keeps fixed points editable'
   await expect(pick(4)).toBeEnabled();
   await expect(pick(4)).toHaveText('选择固定点');
   for (const [x, y] of [[361, 100], [588, 565], [352, 334]]) await point(x, y);
+  await expect(players.getByRole('row').filter({ hasText: '求生者1' }).getByRole('cell').nth(1)).toHaveText('中上 伐木林');
   await page.locator('#sideToggle [data-side="-1"]').click();
   await point(385, 534);
+  await expect(players.getByRole('row').filter({ hasText: '监管者' }).getByRole('cell').nth(1)).toHaveText('中下 装卸区');
   await pick(4).click();
   await expect(cancel).toHaveText('取消选择求生4');
   const toast = page.locator('#toastMessage');
