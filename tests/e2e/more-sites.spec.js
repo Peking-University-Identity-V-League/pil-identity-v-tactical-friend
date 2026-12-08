@@ -31,6 +31,11 @@ for (const mobile of [false, true]) {
       const cards = page.locator('.more-sites-panel').first().locator('.site-card');
       const normalSource = cards.nth(0).locator('.site-btn-source');
       await expect(normalSource).toHaveAttribute('href', 'https://example.com/');
+      for (const index of [1, 2]) {
+        const wechatSource = cards.nth(index).locator('.site-btn-source');
+        await expect(wechatSource).toHaveClass(/site-btn-source-wechat/);
+        await expect(wechatSource.locator('svg')).toBeVisible();
+      }
       await expect(cards.nth(2).locator('.site-btn-go')).toHaveAttribute('href', 'https://example.com/');
       const originalPage = page.url();
       for (const [index, selector, value] of [

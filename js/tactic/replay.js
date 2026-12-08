@@ -10,7 +10,7 @@ import { MAPS_DATA } from '../data/maps.js';
 import { TAC_ROLES } from '../data/roles.js';
 import { TAC_DISPLAY_DEFAULT, TAC_MANAGE_DEFAULT, TAC_SVG_NS } from '../data/tactic-data.js';
 import { switchMap } from '../shell.js';
-import { renderTacCiphers, syncTacCipherCard, tacCipherIconFor, tacCipherPctOf, tacCipherSetProgress, tacLayer } from './board.js';
+import { hideTacFixedSpawns, renderTacCiphers, syncTacCipherCard, tacCipherIconFor, tacCipherPctOf, tacCipherSetProgress, tacLayer } from './board.js';
 import { replayItemProfiles as itemProfiles, replayMapProfiles, replayRoleIds as roleIds } from './replay-profiles.js';
 import { bindReplayTalentTree, closeReplayTalentTree, openReplayTalentTree } from './replay-talents.js';
 import { tacCrossSvg, tacItemMetersToPercent } from './roles-items.js';
@@ -118,6 +118,7 @@ async function runImport(readReplay, demo = null) {
     const result = await readReplay(task);
     if (job !== task) return;
     installSession(result);
+    hideTacFixedSpawns(result.mapId);
     if (demo) {
       pending = { demo: demo.number, folder: demo.fileName };
       $('Path').value = demo.path;

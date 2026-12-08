@@ -40,6 +40,7 @@ import {
   savedRot,
   saveRegionSel,
   tacBoard,
+  tacBoards,
   tacDisplay,
   tacDrawSettings,
   tacMeasureStyle,
@@ -607,6 +608,24 @@ function nextTacSmileyPartSample() {
   (tacBoard().smileyPartSamples ??= {})[key] = (index + 1) % samples.length;
   renderTacFixedSpawns('smileyFace');
   tacSave();
+}
+
+export function hideTacFixedSpawns(mapId) {
+  const { fixedSpawns } = MAPS_DATA[mapId];
+  let changed = false;
+  for (const token of tacBoards[mapId]?.tokens ?? []) {
+    if (token.role !== 'smileyFace' && !Object.hasOwn(fixedSpawns ?? {}, token.role)) continue;
+    if (!token.showFixedSpawns && !token.showFixedSpawnRange) continue;
+    token.showFixedSpawns = false;
+    token.showFixedSpawnRange = false;
+    changed = true;
+  }
+  if (!changed) return;
+  tacSave();
+  if (mapId === S.currentMapId) {
+    renderTacFixedSpawns();
+    updateTacPanel();
+  }
 }
 
 function renderTacFixedSpawns(onlyRole) {

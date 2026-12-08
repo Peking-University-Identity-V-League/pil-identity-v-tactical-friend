@@ -6435,7 +6435,7 @@ text.tac-map-label {
 .tac-show-replay :is(.tac-token, .tac-item-pin, .tac-item-circle, .tac-role-circle,
     .tac-text, .tac-arrow-svg, .tac-measure-dot, .tac-anim-dot,
     .tac-cipher, .tac-cipher-pct:not(.tac-replay-cipher-pct), .tac-door, .tac-chair, .tac-box,
-    .tac-fixed-spawn-smiley) { visibility: hidden; }
+    .tac-fixed-spawn, .tac-fixed-spawn-range:not(.tac-spring-box-range)) { visibility: hidden; }
 .tac-replay-layer { position: absolute; inset: 0; z-index: 300; pointer-events: none; }
 .tac-replay-layer svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .tac-replay-layer path {

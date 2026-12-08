@@ -120,7 +120,7 @@ function buildSiteCard(site, index, categoryId, assets) {
   const actions = document.createElement('div');
   actions.className = 'site-card-actions';
   const source = makeSiteAction('site-btn site-btn-source', sourceUrl, wechatSource);
-  const platform = wechatSource ? null : sourcePlatform(source);
+  const platform = wechatSource ? 'wechat' : sourcePlatform(source);
   if (platform) {
     const blackSource = platform === 'douyin' || platform === 'x';
     source.classList.add(blackSource ? 'douyin-btn' : `site-btn-source-${platform}`);

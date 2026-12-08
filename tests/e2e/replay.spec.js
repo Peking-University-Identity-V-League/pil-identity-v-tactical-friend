@@ -1,5 +1,45 @@
-import { expect, read, tab, test, tool } from './helpers.js';
+import { clickPoint, expect, pickRole, read, switchMap, tab, test, tool } from './helpers.js';
 import { files, writeReplayFolder } from '../fixtures/replay.js';
+
+test('replay import clears tactical fixed spawns and shows only recorded Smiley Face parts', async ({ page }, testInfo) => {
+  await switchMap(page, 8);
+  const roles = [
+    ['photographer', '显示照相机点位'],
+    ['madEyes', '显示控制台点位'],
+    ['professor', '显示开局鳞片点位'],
+    ['smileyFace', '显示开局零件点位'],
+  ];
+  const settings = page.locator('#tacManageList');
+  for (const [index, [role, label]] of roles.entries()) {
+    await tool(page, 'roles');
+    await pickRole(page, role);
+    await clickPoint(page, 0.14 + index * 0.2, 0.35);
+    await tool(page, 'select');
+    await clickPoint(page, 0.14 + index * 0.2, 0.35);
+    await settings.getByRole('checkbox', { name: label }).check();
+    if (role === 'madEyes') await settings.getByRole('checkbox', { name: /显示可控制范围/ }).check();
+  }
+  await expect(page.locator('.tac-fixed-spawn')).not.toHaveCount(0);
+  await expect(page.locator('.tac-fixed-spawn-range')).not.toHaveCount(0);
+
+  await switchMap(page, 0);
+  await tool(page, 'replay');
+  const folder = await writeReplayFolder(testInfo, 'smiley-parts', files({ smileyParts: true }));
+  await page.locator('#tacReplayFolder').setInputFiles(folder);
+  await page.locator('#tacReplayStart').click();
+  const recordedParts = page.locator('.tac-replay-smiley-part');
+  await expect(recordedParts).toHaveCount(1);
+  await expect(recordedParts.first()).toBeVisible();
+  await expect(page.locator('.tac-fixed-spawn, .tac-fixed-spawn-range')).toHaveCount(0);
+  expect((await read(page)).board.tokens.map(({ role, showFixedSpawns, showFixedSpawnRange }) =>
+    [role, showFixedSpawns, showFixedSpawnRange])).toEqual(roles.map(([role]) => [role, false, false]));
+
+  await tool(page, 'select');
+  for (const [index, [, label]] of roles.entries()) {
+    await clickPoint(page, 0.14 + index * 0.2, 0.35);
+    await expect(settings.getByRole('checkbox', { name: label })).not.toBeChecked();
+  }
+});
 
 test('replay folder import checks files, jumps to a cipher event and transfers selected roles with undo', async ({ page }, testInfo) => {
   await expect(page.locator('#tacCipherCard')).toBeVisible();
