@@ -229,8 +229,8 @@ export function refreshSpawn() {
     lastKey = '';
   } else if (key !== lastKey) {
     const sampleInfluence = SPAWN_MODEL_PRESETS.samples[modelSettings.samples];
-    const zoneIds = zonesBySlot.map(zone => String(mapZones[zone].game_id));
-    const history = matchSpawnHistory(sampleInfluence ? SPAWN_REPLAYS[mapId] ?? [] : [], zoneIds, fixed, grid.metersPerCell);
+    const zoneGameIds = zonesBySlot.map(zone => mapZones[zone].game_id);
+    const history = matchSpawnHistory(sampleInfluence ? SPAWN_REPLAYS[mapId] ?? [] : [], zoneGameIds, fixed, grid.metersPerCell);
     const pools = zonesBySlot.map((zone, slot) => {
       const point = fixed.get(slot);
       if (!point) return weightSpawnCandidates(candidatesFor(zone), history.samples[slot], grid.metersPerCell, sampleInfluence);

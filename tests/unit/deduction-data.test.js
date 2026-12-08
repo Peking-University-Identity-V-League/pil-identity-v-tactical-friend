@@ -31,6 +31,8 @@ globalThis.Image = class { set src(v) {} };
 
 await import('../../js/main.js');
 const { MAPS_DATA } = await import('../../js/data/maps.js');
+const { mapsZonesRelative } = await import('../../js/data/geo.js');
+const { SPAWN_REPLAYS } = await import('../../js/data/spawn-samples.js');
 const { dedHelpers, makeDeduction } = await import('../../js/data/deduction.js');
 const { deduce } = await import('../../js/zones-and-ciphers/deduce.js');
 const { translate } = await import('../../js/core/i18n.js');
@@ -86,6 +88,21 @@ test('buildTacRangeRows renders range manage box (dreamWitch)', async () => {
   }
 });
 
+
+test('zone game IDs match map grid positions and replay samples', () => {
+  assert.deepEqual(mapsZonesRelative[0].map(({ game_id }) => game_id), ['1', '4', '7', '2', '5', '8', '3', '6', '9']);
+  assert.deepEqual(mapsZonesRelative[3].map(({ game_id }) => game_id), ['28', '32', '36', '29', '33', '37', '30', '34', '38', '31', '35', '39']);
+  assert.deepEqual(mapsZonesRelative[6].map(({ game_id }) => game_id), ['63', '62', '61', '66', '65', '64', '69', '68', '67', '70']);
+
+  for (const { mapId, zones } of MAPS_DATA) {
+    const gameIds = zones.map(({ game_id }) => game_id);
+    assert.deepEqual(gameIds.map(Number), gameIds.map(Number).sort((a, b) => a - b));
+    assert.deepEqual(new Set(mapsZonesRelative[mapId].map(({ game_id }) => game_id)), new Set(gameIds));
+    for (const { hunter, survivors } of SPAWN_REPLAYS[mapId] ?? []) {
+      for (const [gameId] of [hunter, ...survivors]) assert.ok(gameIds.includes(gameId), `map ${mapId}: unknown sample zone ${gameId}`);
+    }
+  }
+});
 
 test('every map deduction has well-formed rules and ruleBook', () => {
   for (const map of MAPS_DATA) {

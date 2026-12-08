@@ -13,8 +13,7 @@ export function calculateMapsZonesRelative() {
     const [xInit, yInit, w, h, cols, rows] = zonesInfo
     const [imgW, imgH] = mapSize
     const rel = { x: xInit / imgW, y: yInit / imgH, w: w / imgW, h: h / imgH }
-    const zonesByGridIndex = []
-    for (const zone of zoneData) zonesByGridIndex[zone.gridIndex] = zone
+    // 区域数据按 game_id 排成行优先顺序，地图点击使用几何生成的格子顺序。
     const zones = []
     if (mapId === 6) {
       
@@ -22,7 +21,7 @@ export function calculateMapsZonesRelative() {
       for (let i = 0; i < cols; i++) {
         for (let j = 0; j < rows; j++) {
           zones.push({
-            ...zonesByGridIndex[zones.length],
+            ...zoneData[i * cols + cols - 1 - j],
             x: rel.x + (cols - 1 - j) * rel.w,
             y: rel.y + i * rel.h,
             width: rel.w,
@@ -32,7 +31,7 @@ export function calculateMapsZonesRelative() {
       }
       
       zones.push({
-        ...zonesByGridIndex[zones.length],
+        ...zoneData[cols * rows],
         x: rel.x + 1.35 * rel.w, y: rel.y + 3 * rel.h,
         width: 1.65 * rel.w, height: 1.16 * rel.h,
       })
@@ -41,7 +40,7 @@ export function calculateMapsZonesRelative() {
     for (let i = 0; i < cols; i++) {
       for (let j = 0; j < rows; j++) {
         zones.push({
-          ...zonesByGridIndex[zones.length],
+          ...zoneData[j * cols + i],
           x: rel.x + i * rel.w,
           y: rel.y + (j - (mapId === 2 ? i * 0.125 : 0)) * rel.h,
           width: rel.w,
