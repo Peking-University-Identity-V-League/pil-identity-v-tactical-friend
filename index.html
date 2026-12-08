@@ -1126,6 +1126,8 @@ try {
           </div>
 
           <div class="side-actions">
+            <button class="tac-zoom-btn tac-zoom-rot" id="regionRotateBtn" type="button"
+              data-i18n-attributes='{"title":"ui.tac.map.rotate.message","aria-label":"ui.tac.map.rotate.message"}'><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button>
             <div class="side-toggle" id="sideToggle">
               <div class="side-btn active" data-side="1" data-i18n="common.survivor"></div>
               <div class="side-btn" data-side="-1" data-i18n="common.hunter"></div>
@@ -1141,7 +1143,7 @@ try {
           </div>
         </div>
         <div class="map-container" id="regionMapContainer">
-          <div class="map-wrapper" id="mapWrapper">
+          <div class="map-wrapper tac-rot" id="mapWrapper">
             <img id="mapImage" class="map-image" alt=""  data-i18n-attributes="{&quot;alt&quot;:&quot;common.map&quot;}"/>
             <canvas id="mapCanvas" class="map-canvas"></canvas>
           </div>
@@ -1393,15 +1395,18 @@ try {
           </div>
           <div class="ded-progress" id="dedProgress" title="" data-i18n-attributes="{&quot;title&quot;:&quot;ui.cipherAnalysis.deduce.nav.progress.message&quot;}"></div>
           <div class="map-view-actions">
+            <button class="tac-zoom-btn tac-zoom-rot" id="dedRotateBtn" type="button"
+              data-i18n-attributes='{"title":"ui.tac.map.rotate.message","aria-label":"ui.tac.map.rotate.message"}'><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button>
             <button class="reset-btn" id="dedResetBtn" data-i18n="ui.cipherAnalysis.deduce.nav.reset.button"></button>
           </div>
           <div class="ded-conclusion" id="dedConclusion" data-i18n="ui.cipherAnalysis.deduce.nav.result.pend1"></div>
         </div>
         <div class="map-container">
           <div class="ded-map-wrap" id="dedMapWrap">
-            <img id="dedMapImage" class="map-image" alt="" draggable="false"  data-i18n-attributes="{&quot;alt&quot;:&quot;common.map&quot;}"/>
-            <svg class="ded-chain-svg" id="dedChainSvg" aria-hidden="true"></svg>
-            
+            <div class="tac-rot" id="dedRot">
+              <img id="dedMapImage" class="map-image" alt="" draggable="false"  data-i18n-attributes="{&quot;alt&quot;:&quot;common.map&quot;}"/>
+              <svg class="ded-chain-svg" id="dedChainSvg" aria-hidden="true"></svg>
+            </div>
           </div>
         </div>
         <div class="action-bar">

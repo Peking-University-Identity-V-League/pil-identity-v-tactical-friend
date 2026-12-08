@@ -2398,6 +2398,8 @@ html[lang="vi-VN"] .coord-pair .coord-value {
   transition: transform 0.1s, opacity 0.3s, filter 0.3s;
 }
 .ded-marker:active { transform: translate(-50%, -50%) scale(0.9); }
+#dedRot .ded-marker { transform: translate(-50%, -50%) rotate(var(--map-upright, 0deg)); }
+#dedRot .ded-marker:active { transform: translate(-50%, -50%) rotate(var(--map-upright, 0deg)) scale(0.9); }
 .ded-marker.locked { cursor: default; }
 .deduce-view.dimmed .ded-marker { opacity: 0.5; filter: saturate(0.5); }
 .ded-marker-circle {
@@ -5290,6 +5292,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
 .region-reset-icon { display: none; }
 .map-view-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 .map-view-actions .reset-btn { flex: 0 0 auto; }
+#deduceMapToolbar .map-view-actions { flex-direction: row; flex-wrap: nowrap; }
+#cipherAnalysisView .tac-zoom-rot { flex: none; }
 @media (max-width: 480px) {
   .map-3d-button:not(:where(.mobile-landscape-scaled .landscape-scalable *)) { padding: 8px 10px; font-size: 11px; }
   .map-view-actions:not(:where(.mobile-landscape-scaled .landscape-scalable *)) { flex-direction: column; align-items: stretch; }
@@ -5622,6 +5626,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
     justify-self: stretch;
     gap: 4px;
   }
+  #cipherAnalysisView .tac-zoom-rot { width: 24px; height: 24px; padding: 0; }
   #cipherAnalysisView #regionMapToolbar .side-actions .reset-btn {
     min-width: 0;
     white-space: normal;
@@ -5808,6 +5813,15 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
 
 @media (orientation: portrait) and (max-width: 360px) {
   #cipherAnalysisView #regionMapToolbar .side-actions { gap: 3px; }
+  #regionMapToolbar #sideToggle { flex: 0 1 auto; min-width: 0; }
+  #regionMapToolbar #sideToggle .side-btn {
+    min-width: 0;
+    line-height: 1.15;
+    white-space: normal;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  #cipherAnalysisView #regionMapToolbar .side-btn { font-size: 9px; padding-inline: 3px; }
   #regionMapToolbar :is(#sideToggle, #regionSpawnMapMode) .side-btn {
     padding-inline: 4px;
     font-size: 10px;

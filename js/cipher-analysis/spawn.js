@@ -7,6 +7,7 @@ import { mapsZonesRelative } from '../data/geo.js';
 import { SPAWN_DISTANCE_BY_MAP, SPAWN_REPLAYS } from '../data/spawn-samples.js';
 import { buildSpawnCandidates, estimateSpawnDistributions, matchSpawnHistory, SPAWN_MODEL_PRESETS, weightSpawnCandidates } from './spawn-model.js';
 import { renderSpawnHeatmap } from './spawn-heatmap.js';
+import { rotateMapPoint } from './map-rotation.js';
 
 const tr = (key, params) => translate('ui.cipherAnalysis.spawn.' + key, params);
 const byId = suffix => document.getElementById('regionSpawn' + suffix);
@@ -327,7 +328,7 @@ export function hasFixedSpawnInZone(zone) {
   return fixed.has(zonesBySlot.indexOf(zone));
 }
 
-export function drawFixedSpawnPoints(ctx, width, height, size, compact) {
+export function drawFixedSpawnPoints(ctx, width, height, size, compact, turn = 0) {
   if (!grid || !fixed.size) return;
   ctx.save();
   ctx.strokeStyle = '#fff';
@@ -351,11 +352,16 @@ export function drawFixedSpawnPoints(ctx, width, height, size, compact) {
   ctx.lineWidth = compact ? 1.5 : 2.5;
   ctx.strokeStyle = 'rgba(15, 23, 42, 0.9)';
   ctx.shadowBlur = 0;
+  const [screenWidth, screenHeight] = turn % 2 ? [height, width] : [width, height];
+  ctx.translate(width / 2, height / 2);
+  ctx.rotate(turn * Math.PI / 2);
+  ctx.translate(-screenWidth / 2, -screenHeight / 2);
   for (const [slot, point] of fixed) {
     const label = slotName(slot);
     const margin = ctx.measureText(label).width / 2 + ctx.lineWidth;
-    const x = Math.max(margin, Math.min(width - margin, point.x / grid.gridW * width));
-    const pointY = point.y / grid.gridH * height;
+    const [rx, ry] = rotateMapPoint(point.x / grid.gridW, point.y / grid.gridH, turn);
+    const x = Math.max(margin, Math.min(screenWidth - margin, rx * screenWidth));
+    const pointY = ry * screenHeight;
     const y = pointY - labelOffset < fontSize ? pointY + labelOffset : pointY - labelOffset;
     ctx.fillStyle = colors[slot];
     ctx.strokeText(label, x, y);

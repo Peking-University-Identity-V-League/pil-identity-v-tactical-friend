@@ -415,7 +415,7 @@ test.describe('portrait phone', () => {
       expect((await regionMap.boundingBox()).height).toBeLessThan(97);
       await expectOneLine(regionMap, '.side-actions > :visible');
       const actionRow = await regionMap.locator('.side-actions').boundingBox();
-      expect((await regionMap.locator('#sideToggle').boundingBox()).x).toBeCloseTo(actionRow.x, 0);
+      expect((await regionMap.locator('#regionRotateBtn').boundingBox()).x).toBeCloseTo(actionRow.x, 0);
       const reset = await regionMap.locator('#resetBtn').boundingBox();
       expect(reset.x + reset.width).toBeCloseTo(actionRow.x + actionRow.width, 0);
       const regionToolbar = page.locator('#regionToolbar');

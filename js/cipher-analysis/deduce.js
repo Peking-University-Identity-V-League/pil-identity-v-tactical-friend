@@ -4,13 +4,23 @@ import { saveRegionSel } from '../core/persist.js';
 import { S } from '../core/state.js';
 import { promptExternalNavigation, tryToyNavigation } from '../core/toy-navigation.js';
 import { bindCardSwitcher } from '../core/card-switcher.js';
-import { cnNum, loadImageWithStatus, mountImageOverlays } from '../core/utils.js';
+import { $, cnNum, loadImageWithStatus, mountImageOverlays } from '../core/utils.js';
 import { MAPS_DATA } from '../data/maps.js';
+import { applyMapRotation, bindMapRotation } from './map-rotation.js';
 
 import { translate } from '../core/i18n.js';
 
 export const { loading: dedLoading, error: dedImageError } =
   mountImageOverlays(dedMapWrap)
+const dedRot = $('dedRot');
+const dedRotateButton = $('dedRotateBtn');
+let dedImageSize;
+
+function rotateDedMap() {
+  applyMapRotation(dedMapWrap, dedRot, dedRotateButton, dedImageSize ?? S.dedMap.mapSize);
+}
+
+bindMapRotation(dedRotateButton, rotateDedMap);
 
 
 
@@ -399,8 +409,8 @@ export function markKind(pos, value, userMark) {
 export const dedImageState = { url: null, timer: null };
 
 export function loadDedMapImage() {
-  const [mw, mh] = S.dedMap.mapSize;
-  dedMapWrap.style.aspectRatio = `${mw} / ${mh}`; 
+  dedImageSize = null;
+  rotateDedMap();
   loadImageWithStatus({
     url: S.dedMap.mapImage,
     img: dedMapImage,
@@ -408,7 +418,8 @@ export function loadDedMapImage() {
     error: dedImageError,
     state: dedImageState,
     onReady: (w, h) => {
-      dedMapWrap.style.aspectRatio = `${w} / ${h}`;
+      dedImageSize = [w, h];
+      rotateDedMap();
     },
   });
 }
@@ -435,6 +446,7 @@ export function enterDeduce() {
       + `<span class="rule-text"> — ${r.text}</span></li>`).join('');
   }
   
+  rotateDedMap();
   renderDeduction();
 }
 
@@ -523,7 +535,7 @@ export function renderDedMap(d) {
     ring.setAttribute('aria-hidden', 'true');
     ring.style.left = `${(x / mw) * 100}%`;
     ring.style.top = `${(y / mh) * 100}%`;
-    dedMapWrap.appendChild(ring);
+    dedRot.appendChild(ring);
   }
 
   
@@ -546,7 +558,7 @@ export function renderDedMap(d) {
       `<span class="ded-marker-circle">${icon}</span>`
       + `<span class="ded-marker-label">${pos.name}</span>`;
     btn.addEventListener('click', () => toggleDedMark(id));
-    dedMapWrap.appendChild(btn);
+    dedRot.appendChild(btn);
   });
 }
 

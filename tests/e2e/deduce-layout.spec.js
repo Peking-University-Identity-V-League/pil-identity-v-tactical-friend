@@ -340,6 +340,65 @@ test('region panel toolbar groups blocking analysis and tips and ends point sele
   await expect(settings).toBeHidden();
 });
 
+test('map rotation is shared by tactic, region selection and deduction', async ({ page }) => {
+  await page.locator('#tacRotateBtn').click();
+  await tab(page, 'region');
+  await expect(page.locator('#mapWrapper')).toHaveCSS('transform', /^matrix\(0, -1, 1, 0,/);
+  const map = page.locator('#mapCanvas');
+  const hit = async (x, y) => {
+    const box = await map.boundingBox();
+    await map.click({ position: { x: box.width * y / 644, y: box.height * (1 - x / 750) } });
+  };
+  await hit(361, 100);
+  expect((await read(page)).survivors).toEqual([0, 0, 0, 1, 0, 0, 0, 0, 0]);
+  const pick = page.locator('[data-spawn-pick="1"]');
+  await pick.click();
+  await hit(361, 100);
+  await expect(page.locator('#regionSpawnPlayers .region-spawn-point').nth(1)).toHaveText(/^36\d, (99|10[01])$/);
+  await tab(page, 'deduce');
+  await expect(page.locator('#dedRot')).toHaveCSS('transform', /^matrix\(0, -1, 1, 0,/);
+  const cipher = page.locator('#dedRot button.ded-marker:enabled').first();
+  await expect(cipher).toHaveCSS('transform', /^matrix\(0, 1, -1, 0,/);
+  await cipher.click();
+  await expect(cipher).toHaveClass(/user-yes/);
+  await page.locator('#dedRotateBtn').click();
+  await tab(page, 'tactic');
+  await expect(page.locator('#tacRot')).toHaveCSS('transform', /^matrix\(-1, 0, 0, -1,/);
+});
+
+test('both cipher analysis maps display loading and failure overlays', async ({ page }) => {
+  for (const [tabName, frame, image] of [
+    ['region', '#regionMapContainer', 'mapImage'], ['deduce', '#dedMapWrap', 'dedMapImage'],
+  ]) {
+    const url = await page.evaluate(async toolName => {
+      const { MAPS_DATA, getImageUrl } = await import('/js/data/maps.js');
+      return toolName === 'region' ? getImageUrl(0) : MAPS_DATA[0].deduction.mapImage;
+    }, tabName);
+    let fail;
+    const pending = new Promise(resolve => { fail = resolve; });
+    const block = async route => {
+      await pending;
+      await route.abort();
+    };
+    await page.route(url, block);
+    try {
+      await tab(page, tabName);
+      const loading = page.locator(`${frame} .loading-overlay`);
+      await expect(loading).toBeVisible();
+      await expect(loading).toContainText('加载地图资源...');
+      fail();
+      const error = page.locator(`${frame} .image-error`);
+      await expect(error).toBeVisible();
+      await expect(error).toContainText('地图资源加载失败');
+      await expect(loading).toBeHidden();
+      await expect(page.locator('#' + image)).toHaveCSS('visibility', 'hidden');
+    } finally {
+      fail();
+      await page.unroute(url, block);
+    }
+  }
+});
+
 test('spawn heatmap clips walls and distinguishes high and low probability', async ({ page }) => {
   const alpha = await page.evaluate(async () => {
     const { renderSpawnHeatmap } = await import('/js/cipher-analysis/spawn-heatmap.js');
