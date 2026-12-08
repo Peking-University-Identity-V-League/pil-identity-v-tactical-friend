@@ -5318,7 +5318,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
   color: #2d2007;
   box-shadow: 0 2px 7px var(--gold-border);
 }
-.region-reset-icon { display: none; }
+.tab-scroll { display: contents; }
+.main-tab-short { display: none; }
 .map-view-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 .map-view-actions .reset-btn { flex: 0 0 auto; }
 .map-action-short { display: none; }
@@ -5565,8 +5566,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
   .home-shortcut-description { font-size: 11px; line-height: 1.35; }
   .home-shortcut-icon { width: 32px; height: 32px; border-radius: 9px; }
   .home-shortcut-icon::before, .home-shortcut-icon::after { scale: .8; }
-  .header-nav { width: 100%; gap: 5px; flex-wrap: nowrap; }
+  .header-nav { width: 100%; gap: 5px; }
+  .header-nav, html[lang="vi-VN"] .header-nav { flex-wrap: nowrap; }
   .header-nav .back-btn { flex: none; width: 32px; height: 32px; }
+  .header-nav .tab-scroll { display: block; min-width: 0; }
   .header-nav .tab-bar {
     min-width: 0;
     padding: 1px 2px;
@@ -5579,6 +5582,17 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
     padding: 4px 10px;
     font-size: 12px;
     letter-spacing: 0;
+  }
+  html[lang="vi-VN"] .header-nav .main-tab-full { display: none; }
+  html[lang="vi-VN"] .header-nav .main-tab-short { display: inline; }
+  html[lang="vi-VN"] .header-nav .tab-btn {
+    flex: 0 1 auto;
+    min-width: 0;
+    padding-inline: 6px;
+    font-size: 11px;
+    line-height: 1.15;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
   body.has-tabs .header-right {
     width: 100%;
@@ -5609,7 +5623,6 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
     grid-template-columns: auto minmax(0, 1fr);
     justify-items: start;
     gap: 5px 6px;
-    container: tactic-map-toolbar / inline-size;
   }
   :is(.tactic-view, :where(#zonesAndCiphersView)) .map-title-group { grid-column: 1 / -1; min-width: 0; }
   :is(.tactic-view, :where(#zonesAndCiphersView)) .map-title { font-size: 15px; }
@@ -5677,12 +5690,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
     gap: 4px;
   }
   #zonesAndCiphersView .tac-zoom-rot { width: 24px; height: 24px; padding: 0; }
-  #zonesAndCiphersView #regionMapToolbar .side-actions .reset-btn {
-    min-width: 0;
-    white-space: normal;
-    line-height: 1.15;
-  }
-  #regionMapToolbar .side-toggle { margin-inline-end: auto; padding: 2px; }
+  #regionMapToolbar .side-toggle { padding: 2px; }
   #regionMapToolbar .side-btn { min-height: 24px; padding: 3px 6px; font-size: 11px; letter-spacing: 0; }
   #regionMapToolbar #regionSpawnMapMode { margin-inline-end: 0; }
   #regionSpawnMapMode .side-btn { padding-inline: 5px; line-height: 1.15; }
@@ -5712,6 +5720,26 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
     overflow-wrap: anywhere;
   }
   #deduceMapToolbar .ded-conclusion small { margin: 0; }
+  :is(#tacticMapToolbar, #regionMapToolbar, #deduceMapToolbar) {
+    position: relative;
+    container: map-toolbar / inline-size;
+  }
+  :is(#tacticMapToolbar, #regionMapToolbar, #deduceMapToolbar) .map-title-group {
+    width: 100%;
+    min-height: 32px;
+    padding-inline-end: 118px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .top-bar .reset-btn:is(#tacClearBtn, #resetBtn, #dedResetBtn) {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    min-height: 30px;
+    padding: 4px 6px;
+    font-size: 10px;
+    letter-spacing: 0;
+  }
   .card-switcher-panel .side-btn { min-height: 32px; padding: 4px 8px; font-size: 11px; letter-spacing: 0; }
 
   .sel-analysis-card .distance-grid { gap: 8px; margin-top: 8px; }
@@ -5862,9 +5890,16 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
   .footer-contact-btn svg { width: 17px; height: 17px; }
 }
 
-@container tactic-map-toolbar (max-width: 350px) {
-  .map-action-full { display: none; }
-  .map-action-short { display: inline; }
+@container map-toolbar (max-width: 350px) {
+  .map-3d-button .map-action-full { display: none; }
+  .map-3d-button .map-action-short { display: inline; }
+}
+
+@container map-toolbar (max-width: 255px) {
+  :is(#tacticMapToolbar, #regionMapToolbar, #deduceMapToolbar) .map-title-group { padding-inline-end: 38px; }
+  :is(#tacClearBtn, #resetBtn, #dedResetBtn) .map-action-full { display: none; }
+  :is(#tacClearBtn, #resetBtn, #dedResetBtn) .map-action-short { display: inline; }
+  :is(#tacClearBtn, #resetBtn, #dedResetBtn) .map-action-short { font-size: 14px; }
 }
 
 @media (orientation: portrait) and (max-width: 360px) {
@@ -5882,12 +5917,6 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
     padding-inline: 4px;
     font-size: 10px;
   }
-  #zonesAndCiphersView #regionMapToolbar #resetBtn {
-    flex: 0 0 28px;
-    padding-inline: 0;
-  }
-  #regionMapToolbar .region-reset-label { display: none; }
-  #regionMapToolbar .region-reset-icon { display: inline; font-size: 14px; }
   :is(.tac-settings-scroller, .tac-display-checkbox-row, .tac-manage-entry:has(> .tac-display-row)) { zoom: .68; gap: 4px; }
   .ded-card .tac-manage-row { gap: 4px; padding-inline: 4px; }
   .tac-display-mid { gap: 3px; }

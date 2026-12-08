@@ -1422,6 +1422,7 @@
   "ui.nav.moreSites.label": "更多网站",
   "ui.nav.tac.label": "战术面板",
   "ui.nav.zonesAndCiphers.label": "区选与电机",
+  "ui.nav.zonesAndCiphers.shortLabel": "区选与电机",
   "ui.replay.card.import": "导入回放",
   "ui.replay.card.info": "基础信息",
   "ui.replay.card.match": "对局管理",

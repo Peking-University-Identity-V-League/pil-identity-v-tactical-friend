@@ -588,7 +588,7 @@ test('language changes restore the current map and zones and ciphers tool', asyn
   await page.locator('#footerLangBtn').click();
   await page.getByRole('menuitem', { name: 'Tiếng Việt' }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'vi-VN');
-  await expect(page.locator('.tab-btn[data-tab="zonesAndCiphers"]')).toHaveText('Chọn khu vực và máy mã hóa');
+  await expect(page.locator('.tab-btn[data-tab="zonesAndCiphers"]')).toHaveAccessibleName('Chọn khu vực và máy mã hóa');
   await expect(page.locator('[data-analysis-tool="region"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#selectView')).toBeVisible();
   expect((await read(page)).map).toBe(1);

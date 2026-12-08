@@ -1422,6 +1422,7 @@
   "ui.nav.moreSites.label": "More Sites",
   "ui.nav.tac.label": "Tactic",
   "ui.nav.zonesAndCiphers.label": "Zones & Ciphers",
+  "ui.nav.zonesAndCiphers.shortLabel": "Zones & Ciphers",
   "ui.replay.card.import": "Import replay",
   "ui.replay.card.info": "Match information",
   "ui.replay.card.match": "Match controls",

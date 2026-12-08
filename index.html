@@ -39,10 +39,15 @@ try {
         <path d="M15 18l-6-6 6-6"/>
       </svg>
     </div>
-    <div class="tab-bar" id="tabBar" style="display:none;">
-      <button class="tab-btn" data-tab="tactic" data-i18n="ui.nav.tac.label"></button>
-      <button class="tab-btn" data-tab="zonesAndCiphers" data-i18n="ui.nav.zonesAndCiphers.label"></button>
-      <button class="tab-btn" data-tab="moreSites" data-i18n="ui.nav.moreSites.label"></button>
+    <div class="tab-scroll">
+      <div class="tab-bar" id="tabBar" style="display:none;">
+        <button class="tab-btn" data-tab="tactic" data-i18n="ui.nav.tac.label"></button>
+        <button class="tab-btn" data-tab="zonesAndCiphers" data-i18n-attributes='{"aria-label":"ui.nav.zonesAndCiphers.label"}'>
+          <span class="main-tab-full" data-i18n="ui.nav.zonesAndCiphers.label"></span>
+          <span class="main-tab-short" data-i18n="ui.nav.zonesAndCiphers.shortLabel"></span>
+        </button>
+        <button class="tab-btn" data-tab="moreSites" data-i18n="ui.nav.moreSites.label"></button>
+      </div>
     </div>
   </div>
   <div class="header-right">
@@ -1142,9 +1147,9 @@ try {
               <button type="button" class="side-btn" value="fixed" aria-controls="mapCanvas" aria-pressed="false" data-i18n="ui.zonesAndCiphers.spawn.mapFixMode"></button>
               <button type="button" class="side-btn active" value="zone" aria-controls="mapCanvas" aria-pressed="true" data-i18n="ui.zonesAndCiphers.spawn.mapZoneMode"></button>
             </div>
-            <button class="reset-btn" id="resetBtn" data-i18n-attributes='{"aria-label":"ui.zonesAndCiphers.region.nav.reset.button"}'>
-              <span class="region-reset-label" aria-hidden="true" data-i18n="ui.zonesAndCiphers.region.nav.reset.button"></span>
-              <span class="region-reset-icon" aria-hidden="true">⟲</span>
+            <button type="button" class="reset-btn" id="resetBtn" data-i18n-attributes='{"aria-label":"ui.zonesAndCiphers.region.nav.reset.button","title":"ui.zonesAndCiphers.region.nav.reset.button"}'>
+              <span class="map-action-full" data-i18n="ui.zonesAndCiphers.region.nav.reset.button"></span>
+              <span class="map-action-short" aria-hidden="true">⟲</span>
             </button>
           </div>
         </div>
@@ -1403,7 +1408,10 @@ try {
           <div class="map-view-actions">
             <button class="tac-zoom-btn tac-zoom-rot" id="dedRotateBtn" type="button"
               data-i18n-attributes='{"title":"ui.tac.map.rotate.message","aria-label":"ui.tac.map.rotate.message"}'><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button>
-            <button class="reset-btn" id="dedResetBtn" data-i18n="ui.zonesAndCiphers.deduce.nav.reset.button"></button>
+            <button type="button" class="reset-btn" id="dedResetBtn" data-i18n-attributes='{"aria-label":"ui.zonesAndCiphers.deduce.nav.reset.button","title":"ui.zonesAndCiphers.deduce.nav.reset.button"}'>
+              <span class="map-action-full" data-i18n="ui.zonesAndCiphers.deduce.nav.reset.button"></span>
+              <span class="map-action-short" aria-hidden="true">⟲</span>
+            </button>
           </div>
           <div class="ded-conclusion" id="dedConclusion" data-i18n="ui.zonesAndCiphers.deduce.nav.result.pend1"></div>
         </div>

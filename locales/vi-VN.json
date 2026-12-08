@@ -1423,6 +1423,7 @@
   "ui.nav.moreSites.label": "Thêm trang web",
   "ui.nav.tac.label": "Chiến thuật",
   "ui.nav.zonesAndCiphers.label": "Chọn khu vực và máy mã hóa",
+  "ui.nav.zonesAndCiphers.shortLabel": "Khu vực & máy",
   "ui.replay.card.import": "Nhập bản phát lại",
   "ui.replay.card.info": "Thông tin trận đấu",
   "ui.replay.card.match": "Điều khiển trận đấu",

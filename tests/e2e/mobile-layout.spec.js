@@ -385,7 +385,19 @@ test.describe('portrait phone', () => {
       await page.addInitScript(locale => localStorage.setItem('identityV.locale', locale), language);
       await page.goto('/');
       await page.locator('.home-card').first().tap();
+      const expectTitleReset = async (toolbar, resetId) => {
+        const reset = toolbar.locator(resetId);
+        const titleBox = await toolbar.locator('.map-title-group').boundingBox();
+        const resetBox = await reset.boundingBox();
+        const toolbarBox = await toolbar.boundingBox();
+        expect(resetBox.y).toBeCloseTo(titleBox.y, 0);
+        expect(resetBox.x + resetBox.width).toBeCloseTo(toolbarBox.x + toolbarBox.width, 0);
+        await expect(reset.locator('.map-action-full')).toBeVisible();
+        await expect(reset).toHaveCSS('font-size', '10px');
+      };
+      await expectTitleReset(page.locator('#tacticMapToolbar'), '#tacClearBtn');
       await page.locator('#tacTopTools [data-tool="replay"]').tap();
+      await expect(page.locator('#tacReplayToolbar')).toBeVisible();
       const replaySwitcher = await page.locator('#tacReplayToolbar').boundingBox();
       await page.locator('[data-tab="zonesAndCiphers"]').tap();
       const deduction = page.locator('[data-analysis-tool="deduce"]');
@@ -394,6 +406,7 @@ test.describe('portrait phone', () => {
       await page.touchscreen.tap(target.x + target.width / 2, target.y + target.height / 2);
       await expect(deduction).toHaveAttribute('aria-pressed', 'true');
       const deduceMap = page.locator('#deduceMapToolbar');
+      await expectTitleReset(deduceMap, '#dedResetBtn');
       await expectOneLine(deduceMap, '.ded-progress, .map-view-actions, .ded-conclusion');
       expect((await deduceMap.boundingBox()).height).toBeLessThan(72);
       const switcher = page.locator('#dedToolbar');
@@ -413,11 +426,10 @@ test.describe('portrait phone', () => {
       const regionMap = page.locator('#regionMapToolbar');
       await expect(regionMap.locator('#cipherText')).toHaveCount(0);
       expect((await regionMap.boundingBox()).height).toBeLessThan(97);
-      await expectOneLine(regionMap, '.side-actions > :visible');
+      await expectOneLine(regionMap, '.side-actions > :visible:not(#resetBtn)');
       const actionRow = await regionMap.locator('.side-actions').boundingBox();
       expect((await regionMap.locator('#regionRotateBtn').boundingBox()).x).toBeCloseTo(actionRow.x, 0);
-      const reset = await regionMap.locator('#resetBtn').boundingBox();
-      expect(reset.x + reset.width).toBeCloseTo(actionRow.x + actionRow.width, 0);
+      await expectTitleReset(regionMap, '#resetBtn');
       const regionToolbar = page.locator('#regionToolbar');
       await expectOneLine(regionToolbar, 'button');
       const spawnTable = page.locator('#regionSpawnCard table');
@@ -536,12 +548,30 @@ test.describe('portrait phone', () => {
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   });
 
+  test('portrait: shortened Vietnamese navigation fits and very narrow map headers use the reset icon', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.addInitScript(() => localStorage.setItem('identityV.locale', 'vi-VN'));
+    await page.goto('/');
+    await page.locator('.home-card').first().tap();
+    const tabs = page.locator('#tabBar');
+    const scrollbar = page.locator('#tabBar + .horizontal-scrollbar');
+    await expect(tabs.locator('[data-tab="zonesAndCiphers"] .main-tab-short')).toHaveText('Khu vực & máy');
+    await expect(tabs.locator('[data-tab="zonesAndCiphers"] .main-tab-short')).toBeVisible();
+    await expect(scrollbar).toBeHidden();
+    await tabs.locator('[data-tab="moreSites"]').tap();
+    await expect(page.locator('#moreSitesView')).toBeVisible();
+    await tabs.locator('[data-tab="tactic"]').tap();
+    await page.setViewportSize({ width: 250, height: 700 });
+    await expect(page.locator('#tacClearBtn .map-action-short')).toBeVisible();
+    await expect(page.locator('#tacClearBtn .map-action-full')).toBeHidden();
+  });
+
   test('portrait: tactical and more sites toolbars expose a scrollbar while overflowing', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto('/');
     await page.locator('.home-card').first().click();
     const header = page.locator('#appHeader');
-    const visibleBar = header.locator('.horizontal-scrollbar:visible');
+    const visibleBar = header.locator('.header-right .horizontal-scrollbar:visible');
     for (const [tab, id] of [['tactic', 'tacTopTools'], ['moreSites', 'moreSitesTools']]) {
       await header.locator(`[data-tab="${tab}"]`).tap();
       const tools = header.locator(`#${id}`);
