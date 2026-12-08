@@ -424,7 +424,8 @@ export const MORE_SITE_CATEGORIES = [
       {
         id: 1,
         recommend: true,
-        url: 'https://www.bilibili.com/video/BV1sDGEz5E9g',
+        flag_wechat: { url : true, source : false },
+        url: '冈易这次我能攒到吗',
         source: 'https://www.bilibili.com/video/BV1sDGEz5E9g',
         time: '2025-07-08',
       },
@@ -499,7 +500,8 @@ export const MORE_SITE_CATEGORIES = [
       },
       {
         id: 26,
-        url: 'https://www.xiaohongshu.com/explore/6ae1aa4f000000002000b7d5',
+        flag_wechat: { url : true, source : false },
+        url: '回声小账本',
         source: 'https://www.xiaohongshu.com/explore/6ae1aa4f000000002000b7d5',
         time: '2026-10-28',
       }, 
@@ -628,7 +630,8 @@ export const MORE_SITE_CATEGORIES = [
       }, 
       {
         id: 18,
-        url: 'https://mp.weixin.qq.com/s/UaLw1iU-rTNs3q8lcMs4EA',
+        flag_wechat: { url : true, source : false },
+        url: '趣味生成器+',
         source: 'https://mp.weixin.qq.com/s/UaLw1iU-rTNs3q8lcMs4EA',
         time: '2026-02-17',
       },
@@ -707,7 +710,8 @@ export const MORE_SITE_CATEGORIES = [
       },
       {
         id: 56,
-        url: 'https://mp.weixin.qq.com/s/ok7v6rgyXpjwikfxwZXcYg',
+        flag_wechat: { url : true, source : false },
+        url: '转盘神器',
         source: 'https://mp.weixin.qq.com/s/ok7v6rgyXpjwikfxwZXcYg',
         time: '2025-01-21',
       },

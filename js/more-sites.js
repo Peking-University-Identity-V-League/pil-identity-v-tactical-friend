@@ -1,4 +1,5 @@
 import { translate, translateEn } from './core/i18n.js';
+import { showWechatSearchPrompt } from './core/toy-link-prompt.js';
 import { getToyDestination } from './core/toy-navigation.js';
 import { DEFAULT_SITE, MORE_SITE_CATEGORIES } from './data/sites.js';
 
@@ -37,13 +38,31 @@ function sourceIcon(platform) {
   return document.querySelector(`${tutorial} svg`).cloneNode(true);
 }
 
+function makeSiteAction(className, value, wechat) {
+  const action = document.createElement(wechat ? 'button' : 'a');
+  action.className = className;
+  if (wechat) {
+    action.type = 'button';
+    action.disabled = !value;
+    action.setAttribute('aria-haspopup', 'dialog');
+    action.addEventListener('click', () => showWechatSearchPrompt(value));
+  } else {
+    action.href = value;
+    action.target = '_blank';
+    action.rel = 'noopener noreferrer';
+  }
+  return action;
+}
+
 // 「更多网站」界面：按 js/data/sites.js 的配置渲染网站卡片。
 function buildSiteCard(site, index, categoryId, assets) {
   const stem = Number.isSafeInteger(site?.id) && site.id > 0 ? `site_${categoryId}_${site.id}` : null;
   const nameKey = stem ? `ui.moreSites.${stem}.name` : DEFAULT_SITE.nameKey;
   const siteName = translate(nameKey, {}, DEFAULT_SITE.nameKey);
-  const siteUrl = site?.url?.trim() || DEFAULT_SITE.url;
-  const sourceUrl = site?.source?.trim() || DEFAULT_SITE.source;
+  const wechatUrl = site?.flag_wechat?.url === true;
+  const wechatSource = site?.flag_wechat?.source === true;
+  const siteUrl = site?.url?.trim() || (wechatUrl ? '' : DEFAULT_SITE.url);
+  const sourceUrl = site?.source?.trim() || (wechatSource ? '' : DEFAULT_SITE.source);
   const card = document.createElement('div');
   card.className = 'site-card';
 
@@ -81,12 +100,8 @@ function buildSiteCard(site, index, categoryId, assets) {
   name.className = 'site-card-name';
   name.textContent = siteName;
 
-  const url = document.createElement('a');
-  url.className = 'site-card-url';
-  url.href = siteUrl;
-  url.target = '_blank';
-  url.rel = 'noopener noreferrer';
-  url.textContent = siteUrl.replace(/^https?:\/\//, '');
+  const url = makeSiteAction('site-card-url', siteUrl, wechatUrl);
+  url.textContent = wechatUrl ? siteUrl : siteUrl.replace(/^https?:\/\//, '');
 
   const date = document.createElement('div');
   date.className = 'site-card-date';
@@ -94,12 +109,8 @@ function buildSiteCard(site, index, categoryId, assets) {
 
   const actions = document.createElement('div');
   actions.className = 'site-card-actions';
-  const source = document.createElement('a');
-  source.className = 'site-btn site-btn-source';
-  source.href = sourceUrl;
-  source.target = '_blank';
-  source.rel = 'noopener noreferrer';
-  const platform = sourcePlatform(source);
+  const source = makeSiteAction('site-btn site-btn-source', sourceUrl, wechatSource);
+  const platform = wechatSource ? null : sourcePlatform(source);
   if (platform) {
     source.classList.add(platform === 'douyin' ? 'douyin-btn' : `site-btn-source-${platform}`);
     const icon = sourceIcon(platform);
@@ -109,11 +120,7 @@ function buildSiteCard(site, index, categoryId, assets) {
   const sourceLabel = document.createElement('span');
   sourceLabel.textContent = translate('ui.moreSites.source');
   source.appendChild(sourceLabel);
-  const go = document.createElement('a');
-  go.className = 'site-btn site-btn-go';
-  go.href = siteUrl;
-  go.target = '_blank';
-  go.rel = 'noopener noreferrer';
+  const go = makeSiteAction('site-btn site-btn-go', siteUrl, wechatUrl);
   go.textContent = translate('ui.moreSites.go');
   go.title = `${go.textContent} ${siteUrl}`;
   actions.append(source, go);

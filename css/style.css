@@ -2990,6 +2990,8 @@ details.ded-card[open] > summary .arrow { transform: rotate(90deg); }
   transition: color 0.2s;
 }
 .site-card-url:hover { color: var(--hover-text); text-decoration: underline; }
+button.site-card-url { background: none; border: 0; padding: 0; }
+.site-card button[aria-haspopup="dialog"]:enabled { cursor: pointer; }
 .site-card-date { font-size: 11px; color: var(--text-muted); text-align: center; }
 .site-card-actions {
   display: grid;

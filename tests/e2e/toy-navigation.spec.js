@@ -249,6 +249,7 @@ test('standalone deployment keeps ordinary links and does not load the Toy SDK',
   await context.route('https://www.bilibili.com/opus/**', route => route.fulfill({ body: 'Bilibili post' }));
   await page.goto('/');
   await page.locator('.home-card').first().click();
+  await expect(page.locator('#tacMapImage')).toHaveAttribute('src', /assets\/maps\//);
   await page.locator('#tacTopTools [data-tool="replay"]').click();
   const tutorial = page.locator('.tac-replay-tutorials a').first();
   const href = await tutorial.getAttribute('href');
