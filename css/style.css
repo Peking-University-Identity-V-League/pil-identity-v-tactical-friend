@@ -3712,7 +3712,6 @@ body.tac-timeline-visible .footer { display: none; }
   color: var(--text-primary, #e5e7eb); font-size: 12px;
 }
 .tac-buff-rows .tac-talent-add { align-self: flex-end; }
-.tac-buff-delay { display: grid; gap: 4px; font-size: 12px; color: var(--text); }
 
 .tac-detail { margin-top: 6px; }
 .tac-detail-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
