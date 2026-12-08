@@ -43,9 +43,14 @@ test('more sites styles source buttons by platform', async ({ page }) => {
   }
   await expect(sources.nth(4)).not.toHaveCSS('color', colors.color);
   await expect(sources.nth(5)).not.toHaveCSS('color', colors.color);
+  const douyinColors = await page.locator('#dedLawBtnDouyin').evaluate(button => {
+    const { color, borderColor, backgroundImage } = getComputedStyle(button);
+    return { color, borderColor, backgroundImage };
+  });
   for (const index of [6, 7]) {
-    await expect(sources.nth(index)).toHaveCSS('color', 'rgb(0, 0, 0)');
-    await expect(sources.nth(index)).toHaveCSS('border-color', 'rgba(0, 0, 0, 0.55)');
+    await expect(sources.nth(index)).toHaveCSS('color', douyinColors.color);
+    await expect(sources.nth(index)).toHaveCSS('border-color', douyinColors.borderColor);
+    await expect(sources.nth(index)).toHaveCSS('background-image', douyinColors.backgroundImage);
   }
   for (const index of [8, 9, 10]) {
     await expect(sources.nth(index)).toHaveCSS('color', 'rgb(255, 97, 119)');
@@ -54,7 +59,7 @@ test('more sites styles source buttons by platform', async ({ page }) => {
   await expect(sources.nth(11).locator('svg')).toHaveCount(0);
   await expect(panel.locator('.site-btn-go').first()).not.toHaveCSS('color', colors.color);
   await page.locator('#themeToggle').click();
-  await expect(sources.nth(6)).toHaveCSS('background-color', 'rgba(0, 0, 0, 0.06)');
+  await expect(sources.nth(6)).toHaveCSS('background-image', douyinColors.backgroundImage);
   await expect(sources.nth(8)).toHaveCSS('color', 'rgb(208, 22, 60)');
 });
 

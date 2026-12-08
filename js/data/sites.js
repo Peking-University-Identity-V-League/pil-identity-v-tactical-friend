@@ -637,7 +637,7 @@ export const MORE_SITE_CATEGORIES = [
       {
         id: 32,
         url: 'https://id5.ttutils.com',
-        source: 'https://xhslink.cn/o/Dv0jLrx1SS',
+        source: 'https://www.xiaohongshu.com/explore/6ad3ccf4000000000a01ceaf',
         time: '2026-10-18',
       }, 
       {
@@ -654,14 +654,14 @@ export const MORE_SITE_CATEGORIES = [
       },
       {
         id: 42,
-        url: 'https://xhslink.cn/o/10kIL0MdZhR',
-        source: 'https://xhslink.cn/o/10kIL0MdZhR',
+        url: 'https://www.xiaohongshu.com/user/profile/6a443cbc000000000e03d401',
+        source: 'https://www.xiaohongshu.com/user/profile/6a443cbc000000000e03d401',
         time: '2026-07-29',
       },
       {
         id: 51,
-        url: 'https://xhslink.cn/o/5syrmsgIvbb',
-        source: 'https://xhslink.cn/o/5syrmsgIvbb',
+        url: 'https://www.xiaohongshu.com/explore/6afe6d400000000026024b59',
+        source: 'https://www.xiaohongshu.com/explore/6afe6d400000000026024b59',
         time: '2026-11-19',
       },
     ],

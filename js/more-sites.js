@@ -101,7 +101,7 @@ function buildSiteCard(site, index, categoryId, assets) {
   source.rel = 'noopener noreferrer';
   const platform = sourcePlatform(source);
   if (platform) {
-    source.classList.add(`site-btn-source-${platform}`);
+    source.classList.add(platform === 'douyin' ? 'douyin-btn' : `site-btn-source-${platform}`);
     const icon = sourceIcon(platform);
     icon.setAttribute('aria-hidden', 'true');
     source.appendChild(icon);
