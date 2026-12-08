@@ -70,6 +70,10 @@ test('more sites styles source buttons by platform', async ({ page }) => {
       'https://xhslink.com/post',
       'https://www.xiaohongshu.com/explore/post',
       'https://www.douyin.com.example.org/video',
+      'https://mp.weixin.qq.com/s/example',
+      'https://x.com/example',
+      'https://mp.weixin.qq.com.example.org/s/example',
+      'https://x.com.example.org/example',
     ].map((source, index) => ({ id: index + 1, source, url: 'https://www.bilibili.com/toy/dwrgdraw' }));
     renderMoreSites();
   });
@@ -80,7 +84,7 @@ test('more sites styles source buttons by platform', async ({ page }) => {
     return { color, borderColor, backgroundColor };
   });
   const sources = panel.locator('.site-btn-source');
-  for (const index of [0, 1, 2, 3, 6, 7, 8, 9, 10]) {
+  for (const index of [0, 1, 2, 3, 6, 7, 8, 9, 10, 12, 13]) {
     const source = sources.nth(index);
     await expect(source.locator('svg:first-child')).toHaveAttribute('aria-hidden', 'true');
     await expect(source).toHaveAccessibleName('来源');
@@ -96,7 +100,7 @@ test('more sites styles source buttons by platform', async ({ page }) => {
     const { color, borderColor, backgroundImage } = getComputedStyle(button);
     return { color, borderColor, backgroundImage };
   });
-  for (const index of [6, 7]) {
+  for (const index of [6, 7, 13]) {
     await expect(sources.nth(index)).toHaveCSS('color', douyinColors.color);
     await expect(sources.nth(index)).toHaveCSS('border-color', douyinColors.borderColor);
     await expect(sources.nth(index)).toHaveCSS('background-image', douyinColors.backgroundImage);
@@ -105,11 +109,18 @@ test('more sites styles source buttons by platform', async ({ page }) => {
     await expect(sources.nth(index)).toHaveCSS('color', 'rgb(255, 97, 119)');
     await expect(sources.nth(index)).toHaveCSS('border-color', 'rgba(255, 36, 66, 0.5)');
   }
-  await expect(sources.nth(11).locator('svg')).toHaveCount(0);
+  const wechat = sources.nth(12);
+  await expect(wechat).toHaveCSS('color', 'rgb(71, 220, 138)');
+  await expect(wechat).toHaveCSS('border-color', 'rgba(7, 193, 96, 0.5)');
+  await expect(wechat).toHaveAttribute('href', 'https://mp.weixin.qq.com/s/example');
+  for (const index of [11, 14, 15]) {
+    await expect(sources.nth(index).locator('svg')).toHaveCount(0);
+  }
   await expect(panel.locator('.site-btn-go').first()).not.toHaveCSS('color', colors.color);
   await page.locator('#themeToggle').click();
   await expect(sources.nth(6)).toHaveCSS('background-image', douyinColors.backgroundImage);
   await expect(sources.nth(8)).toHaveCSS('color', 'rgb(208, 22, 60)');
+  await expect(wechat).toHaveCSS('color', 'rgb(8, 122, 66)');
 });
 
 test('more sites highlights its tab and groups sites into four columns per desktop card', async ({ page }) => {

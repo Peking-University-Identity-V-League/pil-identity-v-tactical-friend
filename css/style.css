@@ -3035,12 +3035,23 @@ button.site-card-url { background: none; border: 0; padding: 0; }
   background: #d0163c;
   box-shadow: 0 0 13px rgba(255, 36, 66, 0.35);
 }
-.site-btn-source:not(:where(.site-btn-source-bilibili, .douyin-btn, .site-btn-source-xiaohongshu)) {
+.site-btn-source-wechat {
+  color: #087a42;
+  border: 1px solid rgba(7, 193, 96, 0.5);
+  background: rgba(7, 193, 96, 0.08);
+}
+:where(:root[data-theme="dark"]) .site-btn-source-wechat { color: #47dc8a; }
+.site-btn-source-wechat:hover {
+  color: #fff;
+  background: #087a42;
+  box-shadow: 0 0 13px rgba(7, 193, 96, 0.35);
+}
+.site-btn-source:not(:where(.site-btn-source-bilibili, .douyin-btn, .site-btn-source-xiaohongshu, .site-btn-source-wechat)) {
   color: var(--more-name-text);
   border: 1px solid var(--more-name-border);
   background: var(--more-name-bg);
 }
-.site-btn-source:hover:not(:where(.site-btn-source-bilibili, .douyin-btn, .site-btn-source-xiaohongshu)) {
+.site-btn-source:hover:not(:where(.site-btn-source-bilibili, .douyin-btn, .site-btn-source-xiaohongshu, .site-btn-source-wechat)) {
   color: var(--more-name-hover-text);
   background: var(--more-name-hover-bg);
   border-color: transparent;
@@ -4282,9 +4293,7 @@ tr.tac-base-row:hover td { background: rgba(255, 255, 255, 0.05); }
 }
 @media (orientation: portrait) and (max-width: 768px) {
   .tac-map-settings-row { gap: 6px; }
-  .tac-map-settings-row .tac-head-toggle,
-  .tac-map-settings-row .side-btn { font-size: 11px; }
-  .tac-map-settings-row .side-btn { padding: 4px 7px; }
+  .tac-map-settings-row .tac-head-toggle { font-size: 11px; }
 }
 
 
@@ -4985,6 +4994,10 @@ div.tac-fixed-spawn .cam-dir.up {
 .region-lock-style { display: flex; align-items: center; gap: 6px; }
 .region-lock-style .side-toggle { padding: 2px; }
 #selLockStyle .side-btn { min-width: 52px; min-height: 26px; padding: 3px 12px; font-size: 11px; letter-spacing: 0; }
+@media (orientation: portrait) and (max-width: 768px) {
+  #tacMapPalette { padding: 2px; }
+  #tacMapPalette .side-btn { min-width: 52px; min-height: 26px; padding: 3px 12px; font-size: 11px; }
+}
 /* 浅色主题下勾选框统一北大红 */
 input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
 .tac-panel input[type="range"]:disabled { opacity: 0.3; cursor: default; }
