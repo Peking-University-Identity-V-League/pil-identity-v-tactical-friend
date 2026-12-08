@@ -3010,25 +3010,41 @@ details.ded-card[open] > summary .arrow { transform: rotate(90deg); }
   overflow-wrap: anywhere;
   transition: all 0.25s ease;
 }
-.site-btn-source.douyin-btn {
-  border-width: 1px;
-  border-style: solid;
+.site-btn-source:has(> svg) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
 }
+.site-btn-source > svg { width: 12px; height: 12px; flex: none; }
+.site-btn-source > span { min-width: 0; }
+.site-btn-source-douyin {
+  color: #000;
+  border: 1px solid rgba(0, 0, 0, 0.55);
+  background: rgba(0, 0, 0, 0.06);
+}
+:where(:root[data-theme="dark"]) .site-btn-source-douyin { background: #aeb4c0; }
 .site-btn-source-xiaohongshu {
+  color: #d0163c;
+  border: 1px solid rgba(255, 36, 66, 0.5);
+  background: rgba(255, 36, 66, 0.08);
+}
+:where(:root[data-theme="dark"]) .site-btn-source-xiaohongshu { color: #ff6177; }
+.site-btn-source-douyin:hover {
   color: #fff;
-  border: 1px solid #ff2442;
-  background: #e6003e;
+  background: #161823;
 }
 .site-btn-source-xiaohongshu:hover {
-  background: #c90036;
+  color: #fff;
+  background: #d0163c;
   box-shadow: 0 0 13px rgba(255, 36, 66, 0.35);
 }
-.site-btn-source:not(:where(.site-btn-source-bilibili, .douyin-btn, .site-btn-source-xiaohongshu)) {
+.site-btn-source:not(:where(.site-btn-source-bilibili, .site-btn-source-douyin, .site-btn-source-xiaohongshu)) {
   color: var(--more-name-text);
   border: 1px solid var(--more-name-border);
   background: var(--more-name-bg);
 }
-.site-btn-source:hover:not(:where(.site-btn-source-bilibili, .douyin-btn, .site-btn-source-xiaohongshu)) {
+.site-btn-source:hover:not(:where(.site-btn-source-bilibili, .site-btn-source-douyin, .site-btn-source-xiaohongshu)) {
   color: var(--more-name-hover-text);
   background: var(--more-name-hover-bg);
   border-color: transparent;
