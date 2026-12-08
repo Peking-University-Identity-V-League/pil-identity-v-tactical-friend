@@ -1,8 +1,10 @@
 import { readFile, readdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { parseReplay } from '../js/tactic/replay-data.js';
 
-const source = new URL('../replay_reference/01/', import.meta.url);
-const output = new URL('../replay_reference/replay_01.json', import.meta.url);
+const [source = new URL('../replay_reference/01/', import.meta.url), demo = '01'] = process.argv.slice(2);
+if (!/^0[1-9]$/.test(demo)) throw new Error('The demo number must be between 01 and 09.');
+const output = new URL(`../replay_reference/replay_${demo}.json`, import.meta.url);
 
 // The generated replay uses stable IDs. Display names are resolved in the browser.
 const warn = console.warn;
@@ -16,9 +18,9 @@ try {
   console.warn = warn;
 }
 
-const names = (await readdir(source)).filter(name => /^(game_info|total_info|battle_frames_snapshot_\d+)\.json$/.test(name));
+const names = (await readdir(source)).filter(name => /^(game_info|total_info|battle_frames_snapshot_\d+)\.(json|txt)$/.test(name));
 const files = await Promise.all(names.map(async name => new File(
-  [await readFile(new URL(name, source))], name.replace(/\.json$/, '.txt')
+  [await readFile(source instanceof URL ? new URL(name, source) : join(source, name))], name.replace(/\.json$/, '.txt')
 )));
 const replay = await parseReplay(files, profiles.replayMapProfiles(), {
   roleIds: profiles.replayRoleIds, itemProfiles: profiles.replayItemProfiles,

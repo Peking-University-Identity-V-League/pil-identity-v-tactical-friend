@@ -1035,6 +1035,94 @@ test('Guard 26 demo shows bomb cross ranges and continuous magnet pulls', async 
   expect(await remoteCross.evaluate(range => parseFloat(range.style.width))).toBeCloseTo(basicWidth * 13 / 10.5);
 });
 
+test('Game Keeper demo animates Chain Hook misses, obstacles and survivor hits', async ({ page }) => {
+  await tool(page, 'replay');
+  await page.locator('#tacReplayTryDemo').click();
+  await page.getByRole('button', { name: '示例04' }).click();
+  await expect(page.locator('#tacReplayTimeline')).toBeVisible();
+  const tip = page.locator('.tac-replay-chainHook:visible');
+  const link = page.locator('.tac-replay-chainHook-link[d]');
+  const hunter = page.locator('.tac-replay-player[title^="鹿头"]');
+  const archer = page.locator('.tac-replay-player[title^="弓箭手"]');
+  const acrobat = page.locator('.tac-replay-player[title^="杂技演员"]');
+  const teleport = page.locator('.tac-replay-teleport');
+  const seek = value => page.locator('#tacReplayScrub').evaluate((input, time) => {
+    input.value = time;
+    input.dispatchEvent(new Event('input'));
+  }, value);
+  const point = pin => pin.evaluate(el => [parseFloat(el.style.left), parseFloat(el.style.top)]);
+  const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
+  await seek('42.04');
+  await expect(tip).toBeVisible();
+  await expect(link).toHaveCSS('stroke', 'rgb(248, 250, 252)');
+  await expect(link).toHaveCSS('stroke-width', '2px');
+  const launch = await point(tip);
+  await seek('42.26');
+  const flight = await point(tip);
+  await seek('42.5');
+  const obstacle = await point(tip);
+  expect(distance(launch, flight)).toBeGreaterThan(0.5);
+  expect(distance(flight, obstacle)).toBeGreaterThan(0.5);
+  const pullStart = await point(hunter);
+  const initialLink = await link.getAttribute('d');
+  await seek('42.72');
+  expect(distance(await point(hunter), pullStart)).toBeGreaterThan(0.5);
+  expect(distance(await point(tip), obstacle)).toBeLessThan(0.01);
+  await expect(link).not.toHaveAttribute('d', initialLink);
+  await seek('43.08');
+  await expect(tip).toHaveCount(0);
+  await expect(link).toHaveCount(0);
+
+  await seek('157.84');
+  const hooked = await point(tip);
+  await seek('158.61');
+  const archerStart = await point(archer);
+  await seek('158.85');
+  const archerMid = await point(archer);
+  expect(distance(await point(tip), hooked)).toBeGreaterThan(2);
+  await seek('159.12');
+  expect(distance(archerMid, archerStart)).toBeGreaterThan(2);
+  expect(distance(await point(archer), archerMid)).toBeGreaterThan(2);
+  await expect(tip).toHaveCount(0);
+
+  await seek('363.995');
+  const missOrigin = await point(tip);
+  await seek('364.466');
+  const missed = await point(tip);
+  const meters = await page.evaluate(async ([from, to]) => {
+    const { MAPS_DATA } = await import('/js/data/maps.js');
+    const { mapSize: [w, h], widthM } = MAPS_DATA[0];
+    return Math.hypot(to[0] - from[0], (to[1] - from[1]) * h / w) * widthM / 100;
+  }, [missOrigin, missed]);
+  expect(meters).toBeCloseTo(16.9, 2);
+  await seek('364.75');
+  expect(distance(await point(tip), missed)).toBeGreaterThan(2);
+  await seek('365.03');
+  await expect(link).toHaveCount(0);
+
+  await seek('122.55');
+  const jumpStart = await point(acrobat);
+  await seek('122.90');
+  const jumpMid = await point(acrobat);
+  await seek('123.26');
+  const jumpEnd = await point(acrobat);
+  expect(distance(jumpStart, jumpMid)).toBeGreaterThan(1);
+  expect(distance(jumpMid, jumpEnd)).toBeGreaterThan(1);
+  expect(distance(jumpStart, jumpMid) + distance(jumpMid, jumpEnd)).toBeCloseTo(distance(jumpStart, jumpEnd), 1);
+
+  await seek('300.19');
+  await expect(teleport).toBeHidden();
+  await seek('300.22');
+  await expect(teleport).toBeVisible();
+  const destination = await point(teleport);
+  await seek('301.9');
+  await expect(teleport).toBeVisible();
+  expect(await point(teleport)).toEqual(destination);
+  await seek('302.22');
+  await expect(teleport).toBeHidden();
+});
+
 test('demo picker imports the chosen bundled reference replay', async ({ page }) => {
   const requests = [];
   page.on('request', request => {
