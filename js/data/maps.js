@@ -2901,6 +2901,7 @@ export function spawnPointGroups(map) {
   }));
 }
 
-export function getImageUrl(mapId) {
-  return MAPS_DATA[mapId].mapImage
+export function getImageUrl(mapId, palette) {
+  // Calibrated display image. mapImage remains the source ID for the 3D handoff.
+  return `assets/${palette === 'bright' ? 'maps_bright' : 'maps'}/${mapId}.webp`;
 }

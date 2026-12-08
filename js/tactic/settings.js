@@ -66,6 +66,7 @@ import { $ } from '../core/utils.js';
 import { MAPS_DATA } from '../data/maps.js';
 import { TAC_DISPLAY_DEFAULT } from '../data/tactic-data.js';
 import {
+  loadTacMapImage,
   renderTacBoard,
   renderTacBoxes,
   renderTacChairs,
@@ -90,8 +91,19 @@ import { tacUpdateCoordsTip } from './selection.js';
 
 const tacMapToolbar = $('tacticMapToolbar');
 const tacShowMapToolbar = $('tacShowMapToolbar');
+const tacMapPaletteButtons = $('tacMapPalette').querySelectorAll('button');
+
+function syncTacMapPalette() {
+  const palette = tacDisplay.mapPalette === 'bright' ? 'bright' : 'original';
+  for (const button of tacMapPaletteButtons) {
+    const selected = button.value === palette;
+    button.classList.toggle('active', selected);
+    button.setAttribute('aria-pressed', String(selected));
+  }
+}
 
 function syncTacDisplayUI() {
+  syncTacMapPalette();
   tacShowMapToolbar.checked = tacDisplay.mapToolbar;
   tacMapToolbar.hidden = !tacShowMapToolbar.checked;
   tacShowZonesEl.checked = tacDisplay.zones;
@@ -239,6 +251,15 @@ export function bindDisplaySettings() {
     tacMapToolbar.hidden = !tacDisplay.mapToolbar;
     tacSave();
   });
+  for (const button of tacMapPaletteButtons) {
+    button.addEventListener('click', () => {
+      if (tacDisplay.mapPalette === button.value) return;
+      tacDisplay.mapPalette = button.value;
+      syncTacMapPalette();
+      loadTacMapImage();
+      tacSave();
+    });
+  }
 
   tacCipherSizeDefEl._default = TAC_DISPLAY_DEFAULT.cipherSize;
 

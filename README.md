@@ -158,6 +158,7 @@ app/
 ├── README.md                  ← 项目说明文档
 │
 ├── .github/workflows/test.yml ← 推送与 PR 的自动化测试
+├── assets/maps/               ← 九张校准后的二维 WebP 底图
 ├── grid-data/               ← 导航栅格源数据（各图栅格 PNG）
 ├── tests/
 │   ├── unit/                  ← 测算与存档恢复的单元测试
@@ -175,6 +176,8 @@ app/
 ├── scripts/
 │   ├── dev-server.js          ← 零依赖本地静态服务器
 │   ├── build_nav_grid_exact.mjs ← 生成导航栅格源数据（写入 grid-data/）
+│   ├── build_board_images.py   ← 根据 BWiki 原图重建二维底图
+│   ├── board-image-calibration.json ← 底图来源、校验值和校准参数
 │   └── rename-locale-keys.cjs ← 批量重命名语言包键名的工具脚本
 │
 └── js/
@@ -366,6 +369,21 @@ node scripts/dev-server.js
 就是当前说明文档，用于帮助开发者理解结构和修改位置，不参与网页运行。
 
 ---
+
+### 5.4 恢复校准后的二维底图
+
+在项目根目录运行以下命令，从 BWiki 下载原图并重建 `assets/maps/0.webp` 到 `8.webp`。下面是已验证的依赖版本。
+
+```shell
+python -m pip install Pillow==12.0.0 numpy==2.3.5 scipy==1.16.3
+python scripts/build_board_images.py
+```
+
+有原图备份时，把完整的 BWiki PNG 按地图 `mapId` 命名为 `0.png` 到 `8.png`，然后运行 `python scripts/build_board_images.py --source-dir 备份目录`。可以用 `--output-dir 检查目录` 先生成一份用于核对。平时启动、部署和使用项目都直接读取预生成底图，无需运行 Python。
+
+[`board-image-calibration.json`](scripts/board-image-calibration.json) 固定了每张原图的 URL、SHA-256、尺寸和校准参数。最初用 `grid-data` 中的阻挡边缘与原图墙脚对照，在分块中拟合、复核平移和必要的缩放或斜切。重建时复用这些参数。参数的六个数依次是中心横纵偏移、横向偏移随横纵位置的两个变化量、纵向偏移随横纵位置的两个变化量，方向为从输出像素反查原图像素。外围 30 像素逐渐贴回原图边界，画布保持原尺寸，输出为质量 95 的 WebP。复现原有文件字节时使用 libwebp 1.6.0。
+
+脚本会先核对所有原图，再替换项目底图。如果 BWiki 的同一链接换了图片，脚本会报告校验值不符。先找旧版原图备份，或者重新核对新版墙脚与导航栅格的对齐程度，再更新清单。`grid-data`、回放投影和各点位的坐标在重建过程中沿用现有数据。
 
 ## 6. 页面与样式
 
