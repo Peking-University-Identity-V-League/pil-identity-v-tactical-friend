@@ -49,7 +49,7 @@ test('Toy routes replay tutorials, deduction tutorials and site cards through th
   await page.locator('#tacTopTools [data-tool="replay"]').click();
   const tutorial = page.locator('.tac-replay-tutorials a').first();
   await tutorial.click();
-  await page.locator('[data-tab="cipherAnalysis"]').click();
+  await page.locator('[data-tab="zonesAndCiphers"]').click();
   await page.locator('[data-analysis-tool="deduce"]').click();
   await page.locator('[data-analysis-tool="deduce"]').click();
   await page.locator('#dedToolbar').getByRole('button', { name: '规律速查' }).click();

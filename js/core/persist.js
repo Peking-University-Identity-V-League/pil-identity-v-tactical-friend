@@ -2,7 +2,7 @@
 import { mapsZonesRelative } from '../data/geo.js';
 import { MAPS_DATA, rocketChairGroups } from '../data/maps.js';
 import { TAC_DISPLAY_DEFAULT, TAC_MEASURE_DEFAULT } from '../data/tactic-data.js';
-import { selDisplay } from '../cipher-analysis/region-settings.js';
+import { selDisplay } from '../zones-and-ciphers/region-settings.js';
 import { S } from './state.js';
 import { measureIdCounters, restoreMeasureReferences } from './measurements.js';
 

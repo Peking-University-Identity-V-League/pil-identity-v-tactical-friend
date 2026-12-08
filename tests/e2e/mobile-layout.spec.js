@@ -38,7 +38,7 @@ test.describe('portrait phone', () => {
       '持续收录网上第五人格相关工具，史上最全工具集！',
     ]);
     const tactic = shortcuts.getByRole('button', { name: '战术面板' });
-    const cipherAnalysis = shortcuts.getByRole('button', { name: '区选与电机' });
+    const zonesAndCiphers = shortcuts.getByRole('button', { name: '区选与电机' });
     await expectOneLine(shortcuts, 'button');
     const title = await page.locator('#pageTitle').boundingBox();
     const row = await shortcuts.boundingBox();
@@ -50,7 +50,7 @@ test.describe('portrait phone', () => {
     await expect(page.locator('#moreSitesView')).toBeVisible();
     await expect(page.locator('#moreSitesTools')).toBeVisible();
     await expect(page.locator('#tacMapImage')).not.toHaveAttribute('src');
-    await page.locator('#tabBar [data-tab="cipherAnalysis"]').tap();
+    await page.locator('#tabBar [data-tab="zonesAndCiphers"]').tap();
     await expect(page.locator('#currentMapTitle')).toHaveText('军工厂');
 
     const back = page.locator('#backHomeBtn');
@@ -61,12 +61,12 @@ test.describe('portrait phone', () => {
     await page.locator('.home-card').filter({ hasText: '红教堂' }).tap();
     await expect(page.locator('#tacMapTitle')).toHaveText('红教堂');
     await back.tap();
-    await cipherAnalysis.tap();
+    await zonesAndCiphers.tap();
     await expect(page.locator('#currentMapTitle')).toHaveText('红教堂');
     await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('idv5_tactic_v1'))?.map)).toBe(2);
 
     await page.reload();
-    await cipherAnalysis.tap();
+    await zonesAndCiphers.tap();
     await expect(page.locator('#currentMapTitle')).toHaveText('红教堂');
     await back.tap();
     await tactic.tap();
@@ -362,11 +362,11 @@ test.describe('portrait phone', () => {
     await tools.locator('[data-tool="display"]').tap();
     await page.locator('#tacShowZones').check();
     await expect(map.locator('.tac-zone').first()).toHaveCSS('box-shadow', /0\.5px/);
-    await page.locator('[data-tab="cipherAnalysis"]').tap();
+    await page.locator('[data-tab="zonesAndCiphers"]').tap();
     await page.locator('[data-analysis-tool="region"]').tap();
     await expect(page.locator('#mapCanvas')).toBeVisible();
     const gridWidths = await page.evaluate(async () => {
-      const { canvasCtx, drawCanvas } = await import('/js/cipher-analysis/region.js');
+      const { canvasCtx, drawCanvas } = await import('/js/zones-and-ciphers/region.js');
       const widths = [];
       const strokeRect = canvasCtx.strokeRect;
       canvasCtx.strokeRect = function (...rect) {
@@ -387,7 +387,7 @@ test.describe('portrait phone', () => {
       await page.locator('.home-card').first().tap();
       await page.locator('#tacTopTools [data-tool="replay"]').tap();
       const replaySwitcher = await page.locator('#tacReplayToolbar').boundingBox();
-      await page.locator('[data-tab="cipherAnalysis"]').tap();
+      await page.locator('[data-tab="zonesAndCiphers"]').tap();
       const deduction = page.locator('[data-analysis-tool="deduce"]');
       const target = await deduction.boundingBox();
       expect(target.x + target.width).toBeLessThanOrEqual(width);
@@ -508,9 +508,9 @@ test.describe('portrait phone', () => {
     await page.locator('[data-tab="moreSites"]').click();
     await expect(page.locator('#moreSitesTools')).toBeVisible();
     expect(await firstToolX('#moreSitesTools')).toBeCloseTo(left, 1);
-    await page.locator('[data-tab="cipherAnalysis"]').click();
-    const toolbar = page.locator('#appHeader #cipherAnalysisTools');
-    expect(await firstToolX('#cipherAnalysisTools')).toBeCloseTo(left, 1);
+    await page.locator('[data-tab="zonesAndCiphers"]').click();
+    const toolbar = page.locator('#appHeader #zonesAndCiphersTools');
+    expect(await firstToolX('#zonesAndCiphersTools')).toBeCloseTo(left, 1);
     await toolbar.locator('[data-analysis-tool="region"]').click();
     await expect(page.locator('#selectView')).toBeVisible();
     await toolbar.locator('[data-analysis-tool="deduce"]').click();
@@ -555,7 +555,7 @@ test.describe('portrait phone', () => {
       await tools.evaluate(el => { el.scrollLeft = 0; });
       await expect(scrollbar).toHaveValue('0');
     }
-    await header.locator('[data-tab="cipherAnalysis"]').tap();
+    await header.locator('[data-tab="zonesAndCiphers"]').tap();
     await expect(visibleBar).toHaveCount(0);
     await header.locator('[data-tab="tactic"]').tap();
     await expect(visibleBar).toHaveCount(1);
@@ -581,7 +581,7 @@ test.describe('landscape layout', () => {
   test('landscape: cipher analysis keeps two columns and maps taps to the selected region', async ({ page }) => {
     await page.goto('/');
     await page.locator('.home-card').first().tap();
-    await page.locator('[data-tab="cipherAnalysis"]').tap();
+    await page.locator('[data-tab="zonesAndCiphers"]').tap();
     await page.locator('[data-analysis-tool="deduce"]').tap();
     const columns = panel => panel.locator('.content-grid').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length);
     const deduction = page.locator('#deduceView');
@@ -655,7 +655,7 @@ test.describe('landscape layout', () => {
       await expect.poll(() => maps.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(3);
       await expect(shortcut).toHaveCSS('font-size', '25px');
       const icon = await shortcut.locator('.home-shortcut-icon').boundingBox();
-      const title = await shortcut.locator('#homeCipherLabel').boundingBox();
+      const title = await shortcut.locator('#homeZonesAndCiphersLabel').boundingBox();
       const description = await shortcut.locator('.home-shortcut-description').boundingBox();
       expect(icon.x + icon.width).toBeLessThan(title.x);
       expect(icon.y + icon.height / 2).toBeCloseTo(title.y + title.height / 2, 0);

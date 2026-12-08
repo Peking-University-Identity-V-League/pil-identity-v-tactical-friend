@@ -1,9 +1,9 @@
 
-import { backHomeBtn, cipherAnalysisView, homeView, moreSitesView, pageSubtitle, pageTitle, showToast, tabBar, tacticView } from './core/dom.js';
+import { backHomeBtn, zonesAndCiphersView, homeView, moreSitesView, pageSubtitle, pageTitle, showToast, tabBar, tacticView } from './core/dom.js';
 import { restoreRegionSel, saveRegionSel, tacPersisted } from './core/persist.js';
 import { S } from './core/state.js';
 import { MAPS_DATA } from './data/maps.js';
-import { enterCipherAnalysis, prepareCipherAnalysisMap } from './cipher-analysis/index.js';
+import { enterZonesAndCiphers, prepareZonesAndCiphersMap } from './zones-and-ciphers/index.js';
 import { enterTactic, tacResetTransient } from './core/tactic-loader.js';
 import { rememberMoreSitesPosition, restoreMoreSitesPosition } from './more-sites.js';
 
@@ -12,7 +12,7 @@ import { translate, translateEn } from './core/i18n.js';
 
 export const TAB_TITLES = {
   tactic: [translate("ui.tac.title"), translateEn("ui.tac.title")],
-  cipherAnalysis: [translate('ui.cipherAnalysis.title'), translateEn('ui.cipherAnalysis.title')],
+  zonesAndCiphers: [translate('ui.zonesAndCiphers.title'), translateEn('ui.zonesAndCiphers.title')],
   moreSites: [translate('ui.moreSites.title'), translateEn('ui.moreSites.title')],
 };
 
@@ -22,14 +22,14 @@ let mapPrepared = false;
 
 export function showView(view) {
   rememberMoreSitesPosition();
-  [homeView, tacticView, cipherAnalysisView, moreSitesView]
+  [homeView, tacticView, zonesAndCiphersView, moreSitesView]
     .forEach((v) => v.classList.toggle('active', v === view))
   window.scrollTo({ top: 0, behavior: 'instant' })
 }
 
 
 export function switchTab(tab, tool) {
-  if (tab !== 'tactic' && tab !== 'cipherAnalysis' && tab !== 'moreSites') return;
+  if (tab !== 'tactic' && tab !== 'zonesAndCiphers' && tab !== 'moreSites') return;
   const needsMap = !mapPrepared;
   if (needsMap) {
     const cachedMap = tacPersisted?.map;
@@ -38,9 +38,9 @@ export function switchTab(tab, tool) {
   backHomeBtn.style.display = 'flex';
   tabBar.style.display = 'flex';
   S.currentTab = tab;
-  showView(tab === 'cipherAnalysis' ? cipherAnalysisView
+  showView(tab === 'zonesAndCiphers' ? zonesAndCiphersView
     : tab === 'moreSites' ? moreSitesView : tacticView);
-  if (tab === 'cipherAnalysis') enterCipherAnalysis(tool);
+  if (tab === 'zonesAndCiphers') enterZonesAndCiphers(tool);
   else if (tab === 'tactic') enterTactic(tool);
   updateTabUi();
   if (tab === 'moreSites') restoreMoreSitesPosition();
@@ -50,7 +50,7 @@ export function switchTab(tab, tool) {
 function selectMap(mapId) {
   S.currentMapId = mapId;
   S.currentCipherIndex = 0;
-  prepareCipherAnalysisMap(mapId);
+  prepareZonesAndCiphersMap(mapId);
   restoreRegionSel(mapId);
   mapPrepared = true;
 }
@@ -80,7 +80,7 @@ export function updateTabUi() {
   const tabsVisible = tabBar.style.display !== 'none';
   document.body.classList.toggle('has-tabs', tabsVisible);
   document.body.classList.toggle('tab-tactic', tabsVisible && S.currentTab === 'tactic');
-  document.body.classList.toggle('tab-cipher-analysis', tabsVisible && S.currentTab === 'cipherAnalysis');
+  document.body.classList.toggle('tab-zones-and-ciphers', tabsVisible && S.currentTab === 'zonesAndCiphers');
   document.body.classList.toggle('tab-more-sites', tabsVisible && S.currentTab === 'moreSites');
   const [zh, en] = tabsVisible ? TAB_TITLES[S.currentTab] : HOME_TITLE;
   pageTitle.textContent = zh;
@@ -93,7 +93,7 @@ tabBar.querySelectorAll('.tab-btn').forEach((btn) => {
 homeView.querySelectorAll('[data-home-tab]').forEach((button) => {
   button.addEventListener('click', () => {
     const tab = button.dataset.homeTab;
-    switchTab(tab, tab === 'cipherAnalysis' ? 'region' : undefined);
+    switchTab(tab, tab === 'zonesAndCiphers' ? 'region' : undefined);
   });
 });
 
@@ -155,7 +155,7 @@ export function switchMap(mapId) {
   
   tacResetTransient(); 
   
-  if (S.currentTab === 'cipherAnalysis') enterCipherAnalysis()
+  if (S.currentTab === 'zonesAndCiphers') enterZonesAndCiphers()
   else if (S.currentTab === 'tactic') enterTactic()
   updateTabUi()
   saveRegionSel() 

@@ -32,7 +32,7 @@ globalThis.Image = class { set src(v) {} };
 await import('../../js/main.js');
 const { MAPS_DATA } = await import('../../js/data/maps.js');
 const { dedHelpers, makeDeduction } = await import('../../js/data/deduction.js');
-const { deduce } = await import('../../js/cipher-analysis/deduce.js');
+const { deduce } = await import('../../js/zones-and-ciphers/deduce.js');
 const { translate } = await import('../../js/core/i18n.js');
 const { tacRangeMetersOf } = await import('../../js/tactic.js');
 const { TAC_ROLES } = await import('../../js/data/roles.js');

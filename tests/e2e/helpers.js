@@ -50,7 +50,7 @@ export async function waitForSave(page) {
 export const tool = (page, name) => page.locator(`.tac-tool[data-tool="${name}"]`).click();
 export async function tab(page, name) {
   const analysis = name === 'region' || name === 'deduce';
-  await page.locator(`.tab-btn[data-tab="${analysis ? 'cipherAnalysis' : name}"]`).click();
+  await page.locator(`.tab-btn[data-tab="${analysis ? 'zonesAndCiphers' : name}"]`).click();
   if (analysis) {
     const button = page.locator(`[data-analysis-tool="${name}"]`);
     if (await button.getAttribute('aria-pressed') !== 'true') await button.click();

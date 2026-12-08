@@ -282,7 +282,7 @@ export function switchCipher(step) {
 
 export function updateCipherText() {
   const count = MAPS_DATA[S.currentMapId].cipherCombinations.length
-  const label = translate("ui.cipherAnalysis.region.nav.cipherGroup", { index: S.currentCipherIndex + 1, count })
+  const label = translate("ui.zonesAndCiphers.region.nav.cipherGroup", { index: S.currentCipherIndex + 1, count })
   cipherText.textContent = label
   $('selCipherText').textContent = label
 }
@@ -364,7 +364,7 @@ export function handleMapClick(e) {
 export function changeStates(index) {
   if (S.currentSide > 0) {
     if (S.hunterState[index] < 0) {
-      showToast(translate("ui.cipherAnalysis.region.nav.note.false2"))
+      showToast(translate("ui.zonesAndCiphers.region.nav.note.false2"))
       return
     }
     if (S.survivorState[index] > 0) {
@@ -379,7 +379,7 @@ export function changeStates(index) {
     }
   } else {
     if (S.survivorState[index] > 0) {
-      showToast(translate("ui.cipherAnalysis.region.nav.note.false1"))
+      showToast(translate("ui.zonesAndCiphers.region.nav.note.false1"))
       return
     }
     if (S.hunterState[index] === 0) {
@@ -406,8 +406,8 @@ export function changeStates(index) {
 export function updateSelectionInfo() {
   const sCount = S.survivorState.filter(s => s > 0).length
   const hCount = S.hunterState.filter(s => s < 0).length
-  survivorInfo.textContent = translate("ui.cipherAnalysis.region.nav.status.survivor", { count: sCount })
-  hunterInfo.textContent = translate("ui.cipherAnalysis.region.nav.status.hunter", { count: hCount })
+  survivorInfo.textContent = translate("ui.zonesAndCiphers.region.nav.status.survivor", { count: sCount })
+  hunterInfo.textContent = translate("ui.zonesAndCiphers.region.nav.status.hunter", { count: hCount })
   updateDistancePanel()
   refreshSpawn()
 }

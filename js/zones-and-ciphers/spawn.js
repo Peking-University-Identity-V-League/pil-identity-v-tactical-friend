@@ -9,7 +9,7 @@ import { buildSpawnCandidates, estimateSpawnDistributions, matchSpawnHistory, SP
 import { renderSpawnHeatmap } from './spawn-heatmap.js';
 import { rotateMapPoint } from './map-rotation.js';
 
-const tr = (key, params) => translate('ui.cipherAnalysis.spawn.' + key, params);
+const tr = (key, params) => translate('ui.zonesAndCiphers.spawn.' + key, params);
 const byId = suffix => document.getElementById('regionSpawn' + suffix);
 const colors = ['#ff6478', '#50b8ff', '#4ee59e', '#ffd658', '#c795ff'];
 const cancel = byId('Cancel'), clear = byId('Clear'), toggleHeat = byId('ToggleHeat');
@@ -284,7 +284,7 @@ export function trySpawnPick(zone, rx, ry, assign) {
   const occupant = zonesBySlot.indexOf(zone);
   if (picking !== null && occupant >= 0 && (occupant === 0) !== (picking === 0)) {
     const note = picking === 0 ? 'false1' : 'false2';
-    showToast(translate('ui.cipherAnalysis.region.nav.note.' + note));
+    showToast(translate('ui.zonesAndCiphers.region.nav.note.' + note));
     return true;
   }
   const slot = occupant >= 0 ? occupant

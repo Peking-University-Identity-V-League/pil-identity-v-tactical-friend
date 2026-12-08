@@ -18,9 +18,9 @@ try {
      tactic.js 故意不在此列——进入战术面板时才按需加载。 -->
 <link rel="modulepreload" href="js/bootstrap.js">
 <link rel="modulepreload" href="js/main.js">
-<link rel="modulepreload" href="js/cipher-analysis/index.js">
+<link rel="modulepreload" href="js/zones-and-ciphers/index.js">
 <link rel="modulepreload" href="js/shell.js">
-<link rel="modulepreload" href="js/cipher-analysis/deduce.js">
+<link rel="modulepreload" href="js/zones-and-ciphers/deduce.js">
 <link rel="modulepreload" href="js/data/maps.js">
 <link rel="modulepreload" href="js/core/dom.js">
 <link rel="modulepreload" href="js/core/i18n.js">
@@ -41,7 +41,7 @@ try {
     </div>
     <div class="tab-bar" id="tabBar" style="display:none;">
       <button class="tab-btn" data-tab="tactic" data-i18n="ui.nav.tac.label"></button>
-      <button class="tab-btn" data-tab="cipherAnalysis" data-i18n="ui.nav.cipherAnalysis.label"></button>
+      <button class="tab-btn" data-tab="zonesAndCiphers" data-i18n="ui.nav.zonesAndCiphers.label"></button>
       <button class="tab-btn" data-tab="moreSites" data-i18n="ui.nav.moreSites.label"></button>
     </div>
   </div>
@@ -60,9 +60,9 @@ try {
       <button class="tac-tool" id="tacUndoBtn" disabled data-i18n="ui.tac.tool.undo"></button>
       <button class="tac-tool" id="tacExportBtn" data-i18n="ui.tac.tool.export"></button>
   </div>
-    <div class="cipher-analysis-tools" id="cipherAnalysisTools" role="group" data-i18n-attributes='{"aria-label":"ui.cipherAnalysis.toolbar.label"}'>
-      <button type="button" class="tac-tool" data-analysis-tool="region" aria-controls="selectView" aria-pressed="false" data-i18n="ui.cipherAnalysis.tool.region"></button>
-      <button type="button" class="tac-tool" data-analysis-tool="deduce" aria-controls="deduceView" aria-pressed="false" data-i18n="ui.cipherAnalysis.tool.deduce"></button>
+    <div class="zones-and-ciphers-tools" id="zonesAndCiphersTools" role="group" data-i18n-attributes='{"aria-label":"ui.zonesAndCiphers.toolbar.label"}'>
+      <button type="button" class="tac-tool" data-analysis-tool="region" aria-controls="selectView" aria-pressed="false" data-i18n="ui.zonesAndCiphers.tool.region"></button>
+      <button type="button" class="tac-tool" data-analysis-tool="deduce" aria-controls="deduceView" aria-pressed="false" data-i18n="ui.zonesAndCiphers.tool.deduce"></button>
     </div>
     <nav class="more-sites-tools" id="moreSitesTools" data-i18n-attributes='{"aria-label":"ui.nav.moreSites.label"}'></nav>
   <button type="button" class="theme-toggle" id="themeToggle" aria-label="theme">🌙</button>
@@ -78,11 +78,11 @@ try {
   
   <div class="view active" id="homeView">
     <nav class="home-shortcuts">
-      <button type="button" data-home-tab="cipherAnalysis" aria-controls="cipherAnalysisView" aria-labelledby="homeCipherLabel" aria-describedby="homeCipherDescription">
+      <button type="button" data-home-tab="zonesAndCiphers" aria-controls="zonesAndCiphersView" aria-labelledby="homeZonesAndCiphersLabel" aria-describedby="homeZonesAndCiphersDescription">
         <span class="home-shortcut-icon" aria-hidden="true"></span>
         <span class="home-shortcut-content">
-          <span id="homeCipherLabel" data-i18n="ui.nav.cipherAnalysis.label"></span>
-          <span class="home-shortcut-description" id="homeCipherDescription" data-i18n="ui.home.shortcut.cipherAnalysis.description"></span>
+          <span id="homeZonesAndCiphersLabel" data-i18n="ui.nav.zonesAndCiphers.label"></span>
+          <span class="home-shortcut-description" id="homeZonesAndCiphersDescription" data-i18n="ui.home.shortcut.zonesAndCiphers.description"></span>
         </span>
       </button>
       <button type="button" data-home-tab="tactic" aria-controls="tacticView" aria-labelledby="homeTacticLabel" aria-describedby="homeTacticDescription">
@@ -1120,7 +1120,7 @@ try {
   </div>
 
   
-  <div class="view landscape-scalable" id="cipherAnalysisView">
+  <div class="view landscape-scalable" id="zonesAndCiphersView">
   <div class="view" id="selectView">
   <div class="content-grid">
     <div class="main-left">
@@ -1138,12 +1138,12 @@ try {
               <div class="side-btn active" data-side="1" data-i18n="common.survivor"></div>
               <div class="side-btn" data-side="-1" data-i18n="common.hunter"></div>
             </div>
-            <div class="side-toggle card-switcher" id="regionSpawnMapMode" role="group" data-i18n-attributes='{"aria-label":"ui.cipherAnalysis.spawn.mapMode"}'>
-              <button type="button" class="side-btn" value="fixed" aria-controls="mapCanvas" aria-pressed="false" data-i18n="ui.cipherAnalysis.spawn.mapFixMode"></button>
-              <button type="button" class="side-btn active" value="zone" aria-controls="mapCanvas" aria-pressed="true" data-i18n="ui.cipherAnalysis.spawn.mapZoneMode"></button>
+            <div class="side-toggle card-switcher" id="regionSpawnMapMode" role="group" data-i18n-attributes='{"aria-label":"ui.zonesAndCiphers.spawn.mapMode"}'>
+              <button type="button" class="side-btn" value="fixed" aria-controls="mapCanvas" aria-pressed="false" data-i18n="ui.zonesAndCiphers.spawn.mapFixMode"></button>
+              <button type="button" class="side-btn active" value="zone" aria-controls="mapCanvas" aria-pressed="true" data-i18n="ui.zonesAndCiphers.spawn.mapZoneMode"></button>
             </div>
-            <button class="reset-btn" id="resetBtn" data-i18n-attributes='{"aria-label":"ui.cipherAnalysis.region.nav.reset.button"}'>
-              <span class="region-reset-label" aria-hidden="true" data-i18n="ui.cipherAnalysis.region.nav.reset.button"></span>
+            <button class="reset-btn" id="resetBtn" data-i18n-attributes='{"aria-label":"ui.zonesAndCiphers.region.nav.reset.button"}'>
+              <span class="region-reset-label" aria-hidden="true" data-i18n="ui.zonesAndCiphers.region.nav.reset.button"></span>
               <span class="region-reset-icon" aria-hidden="true">⟲</span>
             </button>
           </div>
@@ -1160,15 +1160,15 @@ try {
           <div class="legend-inline" id="legendInline">
             <div class="legend-item">
               <div class="legend-dot survivor"></div>
-              <span data-i18n="ui.cipherAnalysis.region.nav.legend.survivor"></span>
+              <span data-i18n="ui.zonesAndCiphers.region.nav.legend.survivor"></span>
             </div>
             <div class="legend-item">
               <div class="legend-dot hunter"></div>
-              <span data-i18n="ui.cipherAnalysis.region.nav.legend.hunter"></span>
+              <span data-i18n="ui.zonesAndCiphers.region.nav.legend.hunter"></span>
             </div>
             <div class="legend-item">
               <div class="legend-dot lock"></div>
-              <span data-i18n="ui.cipherAnalysis.region.nav.legend.constrain"></span>
+              <span data-i18n="ui.zonesAndCiphers.region.nav.legend.constrain"></span>
             </div>
           </div>
           <div class="selection-info">
@@ -1181,31 +1181,31 @@ try {
 
     <div class="ded-panel distance-panel" id="distancePanel">
       <div class="ded-card card-switcher-panel">
-        <div class="side-toggle card-switcher" id="regionToolbar" role="group" data-i18n-attributes='{"aria-label":"ui.cipherAnalysis.tool.region"}'>
-          <button type="button" class="side-btn active" aria-pressed="true" aria-controls="regionSpawnCard" data-i18n="ui.cipherAnalysis.spawn.title"></button>
-          <button type="button" class="side-btn" aria-pressed="false" aria-controls="regionAnalysisCard regionHintCard" data-i18n="ui.cipherAnalysis.region.analysis.label"></button>
-          <button type="button" class="side-btn" aria-pressed="false" aria-controls="regionSettingsCard" data-i18n="ui.cipherAnalysis.region.settings.label"></button>
+        <div class="side-toggle card-switcher" id="regionToolbar" role="group" data-i18n-attributes='{"aria-label":"ui.zonesAndCiphers.tool.region"}'>
+          <button type="button" class="side-btn active" aria-pressed="true" aria-controls="regionSpawnCard" data-i18n="ui.zonesAndCiphers.spawn.title"></button>
+          <button type="button" class="side-btn" aria-pressed="false" aria-controls="regionAnalysisCard regionHintCard" data-i18n="ui.zonesAndCiphers.region.analysis.label"></button>
+          <button type="button" class="side-btn" aria-pressed="false" aria-controls="regionSettingsCard" data-i18n="ui.zonesAndCiphers.region.settings.label"></button>
         </div>
       </div>
       <details class="ded-card region-spawn-card" id="regionSpawnCard" open>
         <summary>
           <span class="ded-sec-title">
-            <span class="ded-sec-zh" data-i18n="ui.cipherAnalysis.spawn.title"></span>
-            <span class="ded-sec-en" data-i18n-en="ui.cipherAnalysis.spawn.title"></span>
+            <span class="ded-sec-zh" data-i18n="ui.zonesAndCiphers.spawn.title"></span>
+            <span class="ded-sec-en" data-i18n-en="ui.zonesAndCiphers.spawn.title"></span>
           </span>
           <span class="arrow">▶</span>
         </summary>
         <div class="ded-card-body">
           <div class="region-spawn-bulk">
-            <button type="button" class="tac-add-btn" id="regionSpawnClear" data-i18n="ui.cipherAnalysis.spawn.clear" hidden></button>
+            <button type="button" class="tac-add-btn" id="regionSpawnClear" data-i18n="ui.zonesAndCiphers.spawn.clear" hidden></button>
           </div>
-          <table class="region-spawn-table" data-i18n-attributes='{"aria-label":"ui.cipherAnalysis.spawn.title"}'>
+          <table class="region-spawn-table" data-i18n-attributes='{"aria-label":"ui.zonesAndCiphers.spawn.title"}'>
             <thead>
               <tr>
-                <th scope="col" data-i18n="ui.cipherAnalysis.spawn.playerColumn"></th>
-                <th scope="col" data-i18n="ui.cipherAnalysis.spawn.zoneColumn"></th>
-                <th scope="col" data-i18n="ui.cipherAnalysis.spawn.pointColumn"></th>
-                <th scope="col" data-i18n="ui.cipherAnalysis.spawn.selectColumn"></th>
+                <th scope="col" data-i18n="ui.zonesAndCiphers.spawn.playerColumn"></th>
+                <th scope="col" data-i18n="ui.zonesAndCiphers.spawn.zoneColumn"></th>
+                <th scope="col" data-i18n="ui.zonesAndCiphers.spawn.pointColumn"></th>
+                <th scope="col" data-i18n="ui.zonesAndCiphers.spawn.selectColumn"></th>
               </tr>
             </thead>
             <tbody id="regionSpawnPlayers"></tbody>
@@ -1216,37 +1216,37 @@ try {
           </div>
           <div class="region-spawn-legend">
             <div class="region-spawn-footer region-spawn-heat-controls">
-              <div class="side-toggle card-switcher" id="regionSpawnHeatModes" role="group" data-i18n-attributes='{"aria-label":"ui.cipherAnalysis.spawn.heatMode"}'>
-                <button type="button" class="side-btn active" value="hotspots" aria-pressed="true" aria-controls="mapCanvas" data-i18n="ui.cipherAnalysis.spawn.hotspots"></button>
-                <button type="button" class="side-btn" value="full" aria-pressed="false" aria-controls="mapCanvas" data-i18n="ui.cipherAnalysis.spawn.fullHeat"></button>
+              <div class="side-toggle card-switcher" id="regionSpawnHeatModes" role="group" data-i18n-attributes='{"aria-label":"ui.zonesAndCiphers.spawn.heatMode"}'>
+                <button type="button" class="side-btn active" value="hotspots" aria-pressed="true" aria-controls="mapCanvas" data-i18n="ui.zonesAndCiphers.spawn.hotspots"></button>
+                <button type="button" class="side-btn" value="full" aria-pressed="false" aria-controls="mapCanvas" data-i18n="ui.zonesAndCiphers.spawn.fullHeat"></button>
               </div>
-              <button type="button" class="tac-add-btn" id="regionSpawnToggleHeat" aria-controls="mapCanvas" data-i18n="ui.cipherAnalysis.spawn.hideHeat"></button>
+              <button type="button" class="tac-add-btn" id="regionSpawnToggleHeat" aria-controls="mapCanvas" data-i18n="ui.zonesAndCiphers.spawn.hideHeat"></button>
             </div>
-            <p class="region-spawn-status" id="regionSpawnHeatLegend" role="status" data-i18n="ui.cipherAnalysis.spawn.hotspotsLegend"></p>
+            <p class="region-spawn-status" id="regionSpawnHeatLegend" role="status" data-i18n="ui.zonesAndCiphers.spawn.hotspotsLegend"></p>
           </div>
           <div class="tac-carry-sep"></div>
           <div class="tac-detail">
             <div class="tac-detail-head">
-              <button type="button" class="tac-detail-toggle tac-lvl1" id="regionSpawnAdvancedToggle" aria-expanded="false" aria-controls="regionSpawnAdvancedBody" data-i18n="ui.cipherAnalysis.spawn.advanced.title"></button>
+              <button type="button" class="tac-detail-toggle tac-lvl1" id="regionSpawnAdvancedToggle" aria-expanded="false" aria-controls="regionSpawnAdvancedBody" data-i18n="ui.zonesAndCiphers.spawn.advanced.title"></button>
             </div>
             <div class="tac-detail-body region-spawn-advanced" id="regionSpawnAdvancedBody" hidden>
               <div class="region-spawn-setting">
-                <span class="tac-sub-label" id="regionSpawnSamplesLabel" data-i18n="ui.cipherAnalysis.spawn.advanced.samples"></span>
+                <span class="tac-sub-label" id="regionSpawnSamplesLabel" data-i18n="ui.zonesAndCiphers.spawn.advanced.samples"></span>
                 <div class="side-toggle card-switcher" role="group" aria-labelledby="regionSpawnSamplesLabel">
-                  <button type="button" class="side-btn" data-spawn-setting="samples" value="off" aria-pressed="false" data-i18n="ui.cipherAnalysis.spawn.advanced.off"></button>
+                  <button type="button" class="side-btn" data-spawn-setting="samples" value="off" aria-pressed="false" data-i18n="ui.zonesAndCiphers.spawn.advanced.off"></button>
                   <button type="button" class="side-btn active" data-spawn-setting="samples" value="default" aria-pressed="true" data-i18n="common.default"></button>
-                  <button type="button" class="side-btn" data-spawn-setting="samples" value="strong" aria-pressed="false" data-i18n="ui.cipherAnalysis.spawn.advanced.strong"></button>
+                  <button type="button" class="side-btn" data-spawn-setting="samples" value="strong" aria-pressed="false" data-i18n="ui.zonesAndCiphers.spawn.advanced.strong"></button>
                 </div>
               </div>
               <div class="region-spawn-setting">
-                <span class="tac-sub-label" id="regionSpawnSpacingLabel" data-i18n="ui.cipherAnalysis.spawn.advanced.spacing"></span>
+                <span class="tac-sub-label" id="regionSpawnSpacingLabel" data-i18n="ui.zonesAndCiphers.spawn.advanced.spacing"></span>
                 <div class="side-toggle card-switcher" role="group" aria-labelledby="regionSpawnSpacingLabel">
-                  <button type="button" class="side-btn" data-spawn-setting="spacing" value="relaxed" aria-pressed="false" data-i18n="ui.cipherAnalysis.spawn.advanced.relaxed"></button>
+                  <button type="button" class="side-btn" data-spawn-setting="spacing" value="relaxed" aria-pressed="false" data-i18n="ui.zonesAndCiphers.spawn.advanced.relaxed"></button>
                   <button type="button" class="side-btn active" data-spawn-setting="spacing" value="default" aria-pressed="true" data-i18n="common.default"></button>
-                  <button type="button" class="side-btn" data-spawn-setting="spacing" value="strict" aria-pressed="false" data-i18n="ui.cipherAnalysis.spawn.advanced.strict"></button>
+                  <button type="button" class="side-btn" data-spawn-setting="spacing" value="strict" aria-pressed="false" data-i18n="ui.zonesAndCiphers.spawn.advanced.strict"></button>
                 </div>
               </div>
-              <button type="button" class="tac-add-btn" id="regionSpawnAdvancedReset" disabled data-i18n="ui.cipherAnalysis.spawn.advanced.reset"></button>
+              <button type="button" class="tac-add-btn" id="regionSpawnAdvancedReset" disabled data-i18n="ui.zonesAndCiphers.spawn.advanced.reset"></button>
             </div>
           </div>
         </div>
@@ -1255,8 +1255,8 @@ try {
       <details class="ded-card sel-analysis-card" id="regionAnalysisCard" open hidden>
         <summary>
           <span class="ded-sec-title" style="margin-bottom:0">
-            <span class="ded-sec-zh" data-i18n="ui.cipherAnalysis.region.analysis.title"></span>
-            <span class="ded-sec-en" data-i18n-en="ui.cipherAnalysis.region.analysis.title"></span>
+            <span class="ded-sec-zh" data-i18n="ui.zonesAndCiphers.region.analysis.title"></span>
+            <span class="ded-sec-en" data-i18n-en="ui.zonesAndCiphers.region.analysis.title"></span>
           </span>
           <span class="arrow">▶</span>
         </summary>
@@ -1271,31 +1271,31 @@ try {
           </div>
           <div class="cipher-list" id="cipherList">
             <div class="cipher-list-header">
-              <span data-i18n="ui.cipherAnalysis.region.analysis.cipher.table.id"></span>
-              <span data-i18n="ui.cipherAnalysis.region.analysis.cipher.table.name"></span>
-              <span data-i18n="ui.cipherAnalysis.region.analysis.cipher.table.feature"></span>
+              <span data-i18n="ui.zonesAndCiphers.region.analysis.cipher.table.id"></span>
+              <span data-i18n="ui.zonesAndCiphers.region.analysis.cipher.table.name"></span>
+              <span data-i18n="ui.zonesAndCiphers.region.analysis.cipher.table.feature"></span>
             </div>
             <div id="cipherRows"></div>
           </div>
           <div class="hunter-position-card" id="hunterPositionCard">
-            <h4 data-i18n="ui.cipherAnalysis.region.analysis.hunter.title"></h4>
+            <h4 data-i18n="ui.zonesAndCiphers.region.analysis.hunter.title"></h4>
             <div class="coord-row two-col">
               <div class="coord-pair">
-                <span class="coord-label" data-i18n="ui.cipherAnalysis.region.analysis.hunter.zoneName"></span>
+                <span class="coord-label" data-i18n="ui.zonesAndCiphers.region.analysis.hunter.zoneName"></span>
                 <span class="coord-value name" id="hunterZoneName">--</span>
               </div>
               <div class="coord-pair" id="regionPixelCoordRow">
-                <span class="coord-label" data-i18n="ui.cipherAnalysis.region.analysis.hunter.zoneCenter"></span>
+                <span class="coord-label" data-i18n="ui.zonesAndCiphers.region.analysis.hunter.zoneCenter"></span>
                 <span class="coord-value" id="hunterPixelCoord">--</span>
               </div>
             </div>
             <div class="coord-row two-col">
               <div class="coord-pair">
-                <span class="coord-label" data-i18n="ui.cipherAnalysis.region.analysis.hunter.cipherName"></span>
+                <span class="coord-label" data-i18n="ui.zonesAndCiphers.region.analysis.hunter.cipherName"></span>
                 <span class="coord-value name" id="lockCipherName">--</span>
               </div>
               <div class="coord-pair">
-                <span class="coord-label" data-i18n="ui.cipherAnalysis.region.analysis.hunter.cipherDistance"></span>
+                <span class="coord-label" data-i18n="ui.zonesAndCiphers.region.analysis.hunter.cipherDistance"></span>
                 <span class="coord-value" id="lockCipherDist">--</span>
               </div>
             </div>
@@ -1307,8 +1307,8 @@ try {
       <details class="ded-card" id="regionHintCard" open hidden>
         <summary>
           <span class="ded-sec-title" style="margin-bottom:0">
-            <span class="ded-sec-zh" data-i18n="ui.cipherAnalysis.region.hint.title"></span>
-            <span class="ded-sec-en" data-i18n-en="ui.cipherAnalysis.region.hint.title"></span>
+            <span class="ded-sec-zh" data-i18n="ui.zonesAndCiphers.region.hint.title"></span>
+            <span class="ded-sec-en" data-i18n-en="ui.zonesAndCiphers.region.hint.title"></span>
           </span>
           <span class="arrow">▶</span>
         </summary>
@@ -1322,14 +1322,14 @@ try {
       <details class="ded-card" id="regionSettingsCard" open hidden>
         <summary>
           <span class="ded-sec-title" style="margin-bottom:0">
-            <span class="ded-sec-zh" data-i18n="ui.cipherAnalysis.region.settings.title"></span>
-            <span class="ded-sec-en" data-i18n-en="ui.cipherAnalysis.region.settings.title"></span>
+            <span class="ded-sec-zh" data-i18n="ui.zonesAndCiphers.region.settings.title"></span>
+            <span class="ded-sec-en" data-i18n-en="ui.zonesAndCiphers.region.settings.title"></span>
           </span>
           <span class="arrow">▶</span>
         </summary>
         <div class="tac-display-list">
           <div class="tac-display-group">
-            <div class="tac-display-group-label" data-i18n="ui.cipherAnalysis.region.settings.general"></div>
+            <div class="tac-display-group-label" data-i18n="ui.zonesAndCiphers.region.settings.general"></div>
             <div class="tac-manage-entry">
               <div class="tac-manage-head"><label class="tac-display-toggle tac-head-toggle"><input type="checkbox" id="selShowRoles" checked><span data-i18n="common.roles"></span></label></div>
               <div class="tac-manage-row tac-display-row">
@@ -1339,7 +1339,7 @@ try {
               </div>
             </div>
             <div class="tac-manage-entry">
-              <div class="tac-manage-head"><label class="tac-display-toggle tac-head-toggle"><input type="checkbox" id="selShowFixedSpawns" checked><span data-i18n="ui.cipherAnalysis.region.settings.fixedSpawns"></span></label></div>
+              <div class="tac-manage-head"><label class="tac-display-toggle tac-head-toggle"><input type="checkbox" id="selShowFixedSpawns" checked><span data-i18n="ui.zonesAndCiphers.region.settings.fixedSpawns"></span></label></div>
               <div class="tac-manage-row tac-display-row">
                 <span class="tac-display-mid"></span>
                 <label class="tac-manage-slider"><span data-i18n="application.common.icon.size"></span><input type="range" id="selFixedSpawnSize" min="2" max="24" step="1" value="12"></label>
@@ -1371,14 +1371,14 @@ try {
             </div>
           </div>
           <div class="tac-display-group">
-            <div class="tac-display-group-label" data-i18n="ui.cipherAnalysis.region.settings.blocking"></div>
+            <div class="tac-display-group-label" data-i18n="ui.zonesAndCiphers.region.settings.blocking"></div>
             <div class="tac-display-snap no-line">
-              <label class="tac-display-toggle"><input type="checkbox" id="selShowLockCipher" checked><span data-i18n="ui.cipherAnalysis.region.settings.markLockCipher"></span></label>
+              <label class="tac-display-toggle"><input type="checkbox" id="selShowLockCipher" checked><span data-i18n="ui.zonesAndCiphers.region.settings.markLockCipher"></span></label>
               <div class="region-lock-style">
-                <span class="tac-display-snap-label" id="selLockStyleLabel" data-i18n="ui.cipherAnalysis.region.settings.lockStyle"></span>
+                <span class="tac-display-snap-label" id="selLockStyleLabel" data-i18n="ui.zonesAndCiphers.region.settings.lockStyle"></span>
                 <div class="side-toggle card-switcher" id="selLockStyle" role="group" aria-labelledby="selLockStyleLabel">
-                  <button type="button" class="side-btn active" data-lock-style="icon" aria-pressed="true" data-i18n="ui.cipherAnalysis.region.settings.lockIcon"></button>
-                  <button type="button" class="side-btn" data-lock-style="ring" aria-pressed="false" data-i18n="ui.cipherAnalysis.region.settings.lockRing"></button>
+                  <button type="button" class="side-btn active" data-lock-style="icon" aria-pressed="true" data-i18n="ui.zonesAndCiphers.region.settings.lockIcon"></button>
+                  <button type="button" class="side-btn" data-lock-style="ring" aria-pressed="false" data-i18n="ui.zonesAndCiphers.region.settings.lockRing"></button>
                 </div>
               </div>
             </div>
@@ -1399,13 +1399,13 @@ try {
             <div class="map-title" id="dedMapTitle" data-i18n="maps.theRedChurch.mapName"></div>
             <div class="map-title-en" id="dedMapTitleEn">The Red Church</div>
           </div>
-          <div class="ded-progress" id="dedProgress" title="" data-i18n-attributes="{&quot;title&quot;:&quot;ui.cipherAnalysis.deduce.nav.progress.message&quot;}"></div>
+          <div class="ded-progress" id="dedProgress" title="" data-i18n-attributes="{&quot;title&quot;:&quot;ui.zonesAndCiphers.deduce.nav.progress.message&quot;}"></div>
           <div class="map-view-actions">
             <button class="tac-zoom-btn tac-zoom-rot" id="dedRotateBtn" type="button"
               data-i18n-attributes='{"title":"ui.tac.map.rotate.message","aria-label":"ui.tac.map.rotate.message"}'><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button>
-            <button class="reset-btn" id="dedResetBtn" data-i18n="ui.cipherAnalysis.deduce.nav.reset.button"></button>
+            <button class="reset-btn" id="dedResetBtn" data-i18n="ui.zonesAndCiphers.deduce.nav.reset.button"></button>
           </div>
-          <div class="ded-conclusion" id="dedConclusion" data-i18n="ui.cipherAnalysis.deduce.nav.result.pend1"></div>
+          <div class="ded-conclusion" id="dedConclusion" data-i18n="ui.zonesAndCiphers.deduce.nav.result.pend1"></div>
         </div>
         <div class="map-container">
           <div class="ded-map-wrap" id="dedMapWrap">
@@ -1417,29 +1417,29 @@ try {
         </div>
         <div class="action-bar">
           <div class="ded-legend" id="dedLegend"></div>
-          <div class="ded-tip" data-i18n="ui.cipherAnalysis.deduce.nav.help"></div>
+          <div class="ded-tip" data-i18n="ui.zonesAndCiphers.deduce.nav.help"></div>
         </div>
       </div>
     </div>
 
     <div class="ded-panel" id="dedPanel">
       <div class="ded-card card-switcher-panel">
-        <div class="side-toggle card-switcher" id="dedToolbar" role="group" data-i18n-attributes='{"aria-label":"ui.cipherAnalysis.tool.deduce"}'>
-          <button type="button" class="side-btn active" aria-pressed="true" aria-controls="dedBasisCard" data-i18n="ui.cipherAnalysis.deduce.basis.label"></button>
-          <button type="button" class="side-btn" aria-pressed="false" aria-controls="dedLayoutsCard" data-i18n="ui.cipherAnalysis.deduce.layout.label"></button>
-          <button type="button" class="side-btn" aria-pressed="false" aria-controls="dedRulesCard" data-i18n="ui.cipherAnalysis.deduce.ruleBook.label"></button>
+        <div class="side-toggle card-switcher" id="dedToolbar" role="group" data-i18n-attributes='{"aria-label":"ui.zonesAndCiphers.tool.deduce"}'>
+          <button type="button" class="side-btn active" aria-pressed="true" aria-controls="dedBasisCard" data-i18n="ui.zonesAndCiphers.deduce.basis.label"></button>
+          <button type="button" class="side-btn" aria-pressed="false" aria-controls="dedLayoutsCard" data-i18n="ui.zonesAndCiphers.deduce.layout.label"></button>
+          <button type="button" class="side-btn" aria-pressed="false" aria-controls="dedRulesCard" data-i18n="ui.zonesAndCiphers.deduce.ruleBook.label"></button>
         </div>
       </div>
       <div class="ded-alert" id="dedAlert" style="display:none" role="alert">
-        <div class="ded-alert-title" data-i18n="ui.cipherAnalysis.deduce.contradict.title"></div>
+        <div class="ded-alert-title" data-i18n="ui.zonesAndCiphers.deduce.contradict.title"></div>
         <div class="ded-alert-text" id="dedAlertText"></div>
       </div>
 
       <details class="ded-card" id="dedBasisCard" open>
         <summary>
           <span class="ded-sec-title" style="margin-bottom:0">
-            <span class="ded-sec-zh" data-i18n="ui.cipherAnalysis.deduce.basis.title"></span>
-            <span class="ded-sec-en" data-i18n-en="ui.cipherAnalysis.deduce.basis.title"></span>
+            <span class="ded-sec-zh" data-i18n="ui.zonesAndCiphers.deduce.basis.title"></span>
+            <span class="ded-sec-en" data-i18n-en="ui.zonesAndCiphers.deduce.basis.title"></span>
           </span>
           <span class="arrow">▶</span>
         </summary>
@@ -1452,8 +1452,8 @@ try {
       <details class="ded-card" id="dedLayoutsCard" open hidden>
         <summary>
           <span class="ded-sec-title" style="margin-bottom:0">
-            <span class="ded-sec-zh" data-i18n="ui.cipherAnalysis.deduce.layout.title"></span>
-            <span class="ded-sec-en" data-i18n-en="ui.cipherAnalysis.deduce.layout.title"></span>
+            <span class="ded-sec-zh" data-i18n="ui.zonesAndCiphers.deduce.layout.title"></span>
+            <span class="ded-sec-en" data-i18n-en="ui.zonesAndCiphers.deduce.layout.title"></span>
           </span>
           <span class="arrow">▶</span>
         </summary>
@@ -1465,30 +1465,30 @@ try {
       <details class="ded-card ded-rules" id="dedRulesCard" open hidden>
         <summary>
           <span class="ded-sec-title" style="margin-bottom:0">
-            <span class="ded-sec-zh" data-i18n="ui.cipherAnalysis.deduce.ruleBook.title"></span>
-            <span class="ded-sec-en" data-i18n-en="ui.cipherAnalysis.deduce.ruleBook.title"></span>
+            <span class="ded-sec-zh" data-i18n="ui.zonesAndCiphers.deduce.ruleBook.title"></span>
+            <span class="ded-sec-en" data-i18n-en="ui.zonesAndCiphers.deduce.ruleBook.title"></span>
           </span>
           <span class="arrow">▶</span>
         </summary>
         <ul id="dedRuleList"></ul>
         <div class="ded-law-btns">
-          <button class="law-btn" id="dedLawBtn" title="" data-i18n-attributes="{&quot;title&quot;:&quot;ui.cipherAnalysis.deduce.ruleBook.teach.button.bilibili.message&quot;}">
+          <button class="law-btn" id="dedLawBtn" title="" data-i18n-attributes="{&quot;title&quot;:&quot;ui.zonesAndCiphers.deduce.ruleBook.teach.button.bilibili.message&quot;}">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
               stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M7 3l2.5 3M17 3l-2.5 3"/>
               <rect x="2.5" y="6" width="19" height="14" rx="3"/>
               <path d="M8.5 11.5v3M15.5 11.5v3"/>
-            </svg><span data-i18n="ui.cipherAnalysis.deduce.ruleBook.teach.button"></span>
+            </svg><span data-i18n="ui.zonesAndCiphers.deduce.ruleBook.teach.button"></span>
           </button>
           <button class="law-btn douyin-btn" id="dedLawBtnDouyin"
-            title="" data-i18n-attributes="{&quot;title&quot;:&quot;ui.cipherAnalysis.deduce.ruleBook.teach.button.tiktok.message&quot;}">
+            title="" data-i18n-attributes="{&quot;title&quot;:&quot;ui.zonesAndCiphers.deduce.ruleBook.teach.button.tiktok.message&quot;}">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
               stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M14.5 4v10.2"/>
               <path d="M14.5 4c.4 2.9 2.1 4.6 5 5"/>
               <circle cx="10.6" cy="16.6" r="3.6"/>
               <path d="M14.2 14.4a3.6 3.6 0 0 0-3.6-1.4"/>
-            </svg><span data-i18n="ui.cipherAnalysis.deduce.ruleBook.teach.button"></span>
+            </svg><span data-i18n="ui.zonesAndCiphers.deduce.ruleBook.teach.button"></span>
           </button>
         </div>
       </details>

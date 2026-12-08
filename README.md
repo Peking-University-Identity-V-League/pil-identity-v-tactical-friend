@@ -54,9 +54,9 @@ https://pil-tactical-friend.ok.kimi.link
 选定地图后，顶部有两个工作界面。
 
 1. **战术面板**：放置角色和道具、绘制图形与文字、测距、计算移动时间、制作造物移动动画（含全局时间轴协同播放）、导出图片。
-2. **密码机分析**包含两个工具。
+2. **区选与电机**包含两个工具。
+   - **区域选择**：选择求生者和监管者区域、推算出生点、查看封禁密码机和距离分析。
    - **密码机推演**：手动标记点位有无密码机，根据地图规则推断剩余点位和可能的密码机布局。
-   - **区域选择**：选择求生者和监管者区域、切换密码机组、查看封禁密码机和距离分析。
 
 项目使用原生 **HTML + CSS + JavaScript ES Modules**，没有 Vue、React、TypeScript 或第三方运行时依赖。地图、角色头像等图片主要来自外部 URL，因此部分资源需要联网加载。
 
@@ -182,8 +182,8 @@ app/
     ├── main.js                ← 首页初始化：粒子背景、地图卡片
     ├── shell.js               ← 页签切换、标题切换、地图切换菜单
     ├── tactic.js              ← 战术面板完整交互与渲染，最大的业务文件
-    ├── cipher-analysis/
-    │   ├── index.js           ← 密码机分析工具栏与子面板切换
+    ├── zones-and-ciphers/
+    │   ├── index.js           ← 区选与电机工具栏与子面板切换
     │   ├── deduce.js          ← 密码机推演引擎与推演界面
     │   ├── region.js          ← 区域选择、Canvas 绘制、封禁和距离分析
     │   └── region-settings.js ← 区域选择显示设置
@@ -262,10 +262,10 @@ app/
 | 改地图实际宽度，用于米数换算 | `js/data/maps.js` | `widthM` |
 | 改固定角色点位，如摄像机、鳞片 | `js/data/maps.js` | `fixedSpawns` |
 | 改某地图推演规则 | `js/data/maps.js` | 目标地图的 `deduction`、`rules` |
-| 改推演算法本身 | `js/cipher-analysis/deduce.js` | `deduce` |
-| 改推演页标记和结果显示 | `js/cipher-analysis/deduce.js` | `renderDedMap`、`renderDedSteps`、`renderDedTopBar` |
-| 改区域点击和阵营选择 | `js/cipher-analysis/region.js` | `handleMapClick`、`changeStates`、`toggleSide` |
-| 改封禁密码机显示或分析面板 | `js/cipher-analysis/region.js` | `checkLock`、`updateDistancePanel` |
+| 改推演算法本身 | `js/zones-and-ciphers/deduce.js` | `deduce` |
+| 改推演页标记和结果显示 | `js/zones-and-ciphers/deduce.js` | `renderDedMap`、`renderDedSteps`、`renderDedTopBar` |
+| 改区域点击和阵营选择 | `js/zones-and-ciphers/region.js` | `handleMapClick`、`changeStates`、`toggleSide` |
+| 改封禁密码机显示或分析面板 | `js/zones-and-ciphers/region.js` | `checkLock`、`updateDistancePanel` |
 | 改封禁密码机的计算方式 | `js/data/geo.js` | `calculateLockCipher` |
 | 新增角色 | `js/data/survivor.js` 或 `js/data/hunter.js` | `TAC_SURVIVOR_ROLES` / `TAC_HUNTER_ROLES`，必要时同时改 `items` 和语言包 |
 | 新增道具 | `js/data/items.js` | `TAC_ITEM_TYPES`，并加入拥有者的 `items` |
@@ -280,7 +280,7 @@ app/
 | 改导出图片 | `js/tactic.js` | `tacExportImage` |
 | 改快捷键 | `js/tactic.js` | `window.addEventListener('keydown'` |
 | 改默认图标大小、缩放范围 | `js/data/tactic-data.js` | `TAC_DISPLAY_DEFAULT`、`TAC_MANAGE_DEFAULT`、`TAC_ZOOM_MIN/MAX` |
-| 改区域选择页默认图标大小 | `js/cipher-analysis/region-settings.js` | `SEL_DISPLAY_DEFAULT` |
+| 改区域选择页默认图标大小 | `js/zones-and-ciphers/region-settings.js` | `SEL_DISPLAY_DEFAULT` |
 | 改本地存档内容 | `js/core/persist.js` | `tacSave`、`saveRegionSel`、`restoreRegionSel` |
 | 增加一种语言 | `locales/` 和 `js/core/i18n.js` | 新增 JSON，并修改 `SUPPORTED_LOCALES` |
 
@@ -304,7 +304,7 @@ initializeI18n()
 动态 import('./main.js')
         │
         ├── 加载 data/maps.js、data/deduction.js、data/tactic-data.js、data/roles.js、data/items.js 等数据模块
-        ├── 加载 shell.js、cipher-analysis/ 等模块，进入战术面板时加载 tactic/
+        ├── 加载 shell.js、zones-and-ciphers/ 等模块，进入战术面板时加载 tactic/
         └── 各模块注册事件并准备共享状态
         │
         ▼
@@ -380,7 +380,7 @@ node scripts/dev-server.js
 | 页头 | `appHeader` | 冻结顶栏：返回键、页签、战术工具按钮组（`tacTopTools`）和深浅主题切换（`themeToggle`）；子页面隐藏居中大标题 |
 | 首页 | `homeView` | 放置由 `main.js` 生成的地图卡片 |
 | 战术面板 | `tacticView` | 地图、角色、绘制、测算、设置等卡片；动画工具下底部显示冻结时间轴（`tacTimeline`） |
-| 密码机分析 | `cipherAnalysisView` | 工具栏切换密码机推演（`deduceView`）和区域选择（`selectView`） |
+| 区选与电机 | `zonesAndCiphersView` | 工具栏切换区域选择（`selectView`）和密码机推演（`deduceView`） |
 | 页脚 | `footer` | 左侧放置语言切换和更新公告，另有赛事链接、英文名称、版本和联系方式 |
 | 轻提示 | `toastMessage` | 由 `showToast()` 显示短暂消息 |
 | 各类弹窗 | `tacTalentModal` 等 | 天赋、特质、其它加成、自定义加成和帮助 |
@@ -526,7 +526,7 @@ node scripts/dev-server.js
 
 ## 8. 三个业务页面
 
-## 8.1 `js/cipher-analysis/region.js`：区域选择
+## 8.1 `js/zones-and-ciphers/region.js`：区域选择
 
 这是区域选择页的渲染和交互中心。
 
@@ -570,7 +570,7 @@ SEL_DISPLAY_DEFAULT
 
 这里控制区域选择页的角色、密码机和逃生门图标默认大小。`bindSelDisplay()` 负责把设置控件、持久化数据和画布刷新连接起来。
 
-## 8.2 `js/cipher-analysis/deduce.js`：密码机推演
+## 8.2 `js/zones-and-ciphers/deduce.js`：密码机推演
 
 这个文件可以分成两部分：**推演算法**和**推演界面**。
 
@@ -1373,8 +1373,9 @@ window.addEventListener('keydown'
 |---|---|
 | `S.` | 跨页签共享状态 |
 | `tac` | tactic，战术面板 |
-| `cipherAnalysis.deduce` | 密码机分析中的推演文案 |
-| `cipherAnalysis.region` | 密码机分析中的区域选择文案 |
+| `ui.zonesAndCiphers.deduce` | 区选与电机中的推演文案 |
+| `ui.zonesAndCiphers.region` | 区选与电机中的区域选择文案 |
+| `ui.zonesAndCiphers.spawn` | 区选与电机中的出生推算文案 |
 | `mapId` | `MAPS_DATA` 数组下标 |
 | `role` | 角色或角色键，需结合上下文判断 |
 | `kind` | 道具或规则种类 |

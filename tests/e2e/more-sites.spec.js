@@ -71,7 +71,7 @@ test('more sites highlights its tab and groups sites into four columns per deskt
   await expect(page.locator('.tab-btn[data-tab="moreSites"]')).toHaveCSS('background-image', activeBackground);
   await expect(page.locator('#moreSitesView')).toBeVisible();
   await expect(page.locator('#tacticView')).toBeHidden();
-  await expect(page.locator('#cipherAnalysisView')).toBeHidden();
+  await expect(page.locator('#zonesAndCiphersView')).toBeHidden();
 
   const categories = page.locator('#moreSitesCategories .more-sites-panel');
   const titles = MORE_SITE_CATEGORIES.map(({ titleKey }) => labels[titleKey]);

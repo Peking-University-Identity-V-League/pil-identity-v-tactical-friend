@@ -2,7 +2,7 @@
 import { homeMapGrid } from './core/dom.js';
 import { MAPS_DATA } from './data/maps.js';
 import { enterMap } from './shell.js';
-import { initCipherAnalysis } from './cipher-analysis/index.js';
+import { initZonesAndCiphers } from './zones-and-ciphers/index.js';
 import { translate } from './core/i18n.js';
 
 export function initParticles() {
@@ -61,5 +61,5 @@ export function initHomePage() {
 
 // ------------------------------------------------------------
 
-initCipherAnalysis();
+initZonesAndCiphers();
 initHomePage()

@@ -271,7 +271,7 @@ body.has-tabs .header-title { display: none; }
 .header-title { text-align: center; min-width: 0; }
 
 /* 冻结顶栏显示当前页签的工具按钮组，窄屏可横向滚动 */
-:is(.tac-top-tools, .cipher-analysis-tools, .more-sites-tools) {
+:is(.tac-top-tools, .zones-and-ciphers-tools, .more-sites-tools) {
   display: none;
   align-items: center;
   gap: 6px;
@@ -280,12 +280,12 @@ body.has-tabs .header-title { display: none; }
   overflow-x: auto;
   scrollbar-width: none;
 }
-:is(.tac-top-tools, .cipher-analysis-tools, .more-sites-tools)::-webkit-scrollbar { display: none; }
+:is(.tac-top-tools, .zones-and-ciphers-tools, .more-sites-tools)::-webkit-scrollbar { display: none; }
 body.tab-tactic .tac-top-tools,
-body.tab-cipher-analysis .cipher-analysis-tools,
+body.tab-zones-and-ciphers .zones-and-ciphers-tools,
 body.tab-more-sites .more-sites-tools { display: flex; }
-body:is(.tab-cipher-analysis, .tab-more-sites) .header-right { margin-inline-start: auto; }
-:is(.tac-top-tools, .cipher-analysis-tools, .more-sites-tools) .tac-tool {
+body:is(.tab-zones-and-ciphers, .tab-more-sites) .header-right { margin-inline-start: auto; }
+:is(.tac-top-tools, .zones-and-ciphers-tools, .more-sites-tools) .tac-tool {
   flex: none;
   padding: 7px 12px;
   border-radius: 9px;
@@ -527,7 +527,7 @@ body:not(.has-tabs) .header .theme-toggle { display: none; }
   --shortcut-pattern: linear-gradient(90deg, var(--shortcut-pattern-ink) 1px, transparent 1px),
     linear-gradient(var(--shortcut-pattern-ink) 1px, transparent 1px);
 }
-.home-shortcuts [data-home-tab="cipherAnalysis"] {
+.home-shortcuts [data-home-tab="zonesAndCiphers"] {
   --shortcut-color: var(--gold-text);
   --shortcut-pattern: repeating-linear-gradient(135deg, var(--shortcut-pattern-ink) 0 1px, transparent 1px 8px);
   --shortcut-pattern-size: auto;
@@ -569,7 +569,7 @@ body:not(.has-tabs) .header .theme-toggle { display: none; }
     radial-gradient(circle, currentColor 2px, transparent 2.5px);
   background-repeat: no-repeat;
 }
-[data-home-tab="cipherAnalysis"] .home-shortcut-icon::before {
+[data-home-tab="zonesAndCiphers"] .home-shortcut-icon::before {
   width: 22px;
   height: 20px;
   border-bottom: 1.5px solid currentColor;
@@ -5323,7 +5323,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
 .map-view-actions .reset-btn { flex: 0 0 auto; }
 .map-action-short { display: none; }
 #deduceMapToolbar .map-view-actions { flex-direction: row; flex-wrap: nowrap; }
-#cipherAnalysisView .tac-zoom-rot { flex: none; }
+#zonesAndCiphersView .tac-zoom-rot { flex: none; }
 @media (max-width: 480px) {
   .map-3d-button:not(:where(.mobile-landscape-scaled .landscape-scalable *)) { padding: 8px 10px; font-size: 11px; }
   .map-view-actions:not(:where(.mobile-landscape-scaled .landscape-scalable *)) { flex-direction: column; align-items: stretch; }
@@ -5587,14 +5587,14 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
     align-items: stretch;
     gap: 0;
   }
-  :is(.tac-top-tools, .cipher-analysis-tools, .more-sites-tools) { gap: 4px; }
-  :is(.tac-top-tools, .cipher-analysis-tools, .more-sites-tools) .tac-tool {
+  :is(.tac-top-tools, .zones-and-ciphers-tools, .more-sites-tools) { gap: 4px; }
+  :is(.tac-top-tools, .zones-and-ciphers-tools, .more-sites-tools) .tac-tool {
     min-height: 32px;
     padding: 4px 8px;
     border-radius: 7px;
     white-space: nowrap;
   }
-  .cipher-analysis-tools .tac-tool {
+  .zones-and-ciphers-tools .tac-tool {
     min-width: 0;
     flex: 0 1 auto;
     white-space: normal;
@@ -5611,15 +5611,15 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
     gap: 5px 6px;
     container: tactic-map-toolbar / inline-size;
   }
-  :is(.tactic-view, :where(#cipherAnalysisView)) .map-title-group { grid-column: 1 / -1; min-width: 0; }
-  :is(.tactic-view, :where(#cipherAnalysisView)) .map-title { font-size: 15px; }
-  :is(.tactic-view, :where(#cipherAnalysisView)) .map-title-en { font-size: 10px; }
+  :is(.tactic-view, :where(#zonesAndCiphersView)) .map-title-group { grid-column: 1 / -1; min-width: 0; }
+  :is(.tactic-view, :where(#zonesAndCiphersView)) .map-title { font-size: 15px; }
+  :is(.tactic-view, :where(#zonesAndCiphersView)) .map-title-en { font-size: 10px; }
   .tactic-view .tac-zoom { gap: 3px; justify-self: start; }
   .tactic-view .tac-zoom-btn { width: 27px; height: 30px; font-size: 13px; }
   .tactic-view .tac-zoom-val { min-width: 32px; font-size: 11px; }
   .tactic-view .map-view-actions { flex-direction: row; flex-wrap: nowrap; justify-self: stretch; gap: 4px; }
   .tactic-view .map-view-actions .reset-btn { padding: 4px 7px; font-size: 11px; }
-  :is(.tactic-view, :where(#cipherAnalysisView)) .map-viewer { --map-card-padding: 6px; }
+  :is(.tactic-view, :where(#zonesAndCiphersView)) .map-viewer { --map-card-padding: 6px; }
   .ded-card { padding: 10px; }
   .ded-sec-title { gap: 5px; margin-bottom: 6px; font-size: 14px; }
   .ded-sec-en { padding-left: 5px; font-size: 10px; letter-spacing: .5px; }
@@ -5649,11 +5649,11 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
   .tac-panel .tac-role { min-width: 0; gap: 4px; padding: 5px 3px; overflow-wrap: anywhere; }
   .tac-panel .tac-role-dot { width: 28px; height: 28px; }
 
-  #cipherAnalysisView :is(.content-grid, .main-left, .ded-panel) { gap: 8px; }
-  #cipherAnalysisView .top-bar { justify-content: stretch; justify-items: start; gap: 5px 6px; }
-  #cipherAnalysisView .map-title-group { justify-self: start; gap: 6px; white-space: normal; }
-  #cipherAnalysisView .map-title-en { padding-left: 6px; letter-spacing: .5px; }
-  #cipherAnalysisView .top-bar .reset-btn { min-height: 30px; padding: 4px 7px; font-size: 11px; letter-spacing: 0; }
+  #zonesAndCiphersView :is(.content-grid, .main-left, .ded-panel) { gap: 8px; }
+  #zonesAndCiphersView .top-bar { justify-content: stretch; justify-items: start; gap: 5px 6px; }
+  #zonesAndCiphersView .map-title-group { justify-self: start; gap: 6px; white-space: normal; }
+  #zonesAndCiphersView .map-title-en { padding-left: 6px; letter-spacing: .5px; }
+  #zonesAndCiphersView .top-bar .reset-btn { min-height: 30px; padding: 4px 7px; font-size: 11px; letter-spacing: 0; }
   #selectView .selection-info { flex: 1 1 100%; min-width: 0; }
   #selectView .info-text {
     min-width: 0;
@@ -5663,12 +5663,12 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
     text-align: center;
   }
   #regionMapToolbar { grid-template-columns: minmax(0, 1fr); }
-  #cipherAnalysisView #regionMapToolbar .map-title-group { grid-column: 1; }
+  #zonesAndCiphersView #regionMapToolbar .map-title-group { grid-column: 1; }
   #regionAnalysisCard .cipher-nav { min-height: 37px; padding: 3px 8px; }
   #regionAnalysisCard .cipher-nav .switch-btn { width: 24px; height: 24px; font-size: 13px; }
   #regionAnalysisCard .cipher-text { font-size: 11px; letter-spacing: 0; }
   #regionAnalysisCard .cipher-dots { gap: 3px; }
-  #cipherAnalysisView #regionMapToolbar .side-actions {
+  #zonesAndCiphersView #regionMapToolbar .side-actions {
     grid-column: 1 / -1;
     min-width: 0;
     flex-wrap: nowrap;
@@ -5676,8 +5676,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
     justify-self: stretch;
     gap: 4px;
   }
-  #cipherAnalysisView .tac-zoom-rot { width: 24px; height: 24px; padding: 0; }
-  #cipherAnalysisView #regionMapToolbar .side-actions .reset-btn {
+  #zonesAndCiphersView .tac-zoom-rot { width: 24px; height: 24px; padding: 0; }
+  #zonesAndCiphersView #regionMapToolbar .side-actions .reset-btn {
     min-width: 0;
     white-space: normal;
     line-height: 1.15;
@@ -5686,7 +5686,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
   #regionMapToolbar .side-btn { min-height: 24px; padding: 3px 6px; font-size: 11px; letter-spacing: 0; }
   #regionMapToolbar #regionSpawnMapMode { margin-inline-end: 0; }
   #regionSpawnMapMode .side-btn { padding-inline: 5px; line-height: 1.15; }
-  #cipherAnalysisView .deduce-view .top-bar {
+  #zonesAndCiphersView .deduce-view .top-bar {
     grid-template-columns: minmax(56px, 1fr) auto minmax(min(100px, 34%), max-content);
   }
   #deduceMapToolbar .ded-progress {
@@ -5868,7 +5868,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
 }
 
 @media (orientation: portrait) and (max-width: 360px) {
-  #cipherAnalysisView #regionMapToolbar .side-actions { gap: 3px; }
+  #zonesAndCiphersView #regionMapToolbar .side-actions { gap: 3px; }
   #regionMapToolbar #sideToggle { flex: 0 1 auto; min-width: 0; }
   #regionMapToolbar #sideToggle .side-btn {
     min-width: 0;
@@ -5877,12 +5877,12 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
     text-align: center;
     overflow-wrap: anywhere;
   }
-  #cipherAnalysisView #regionMapToolbar .side-btn { font-size: 9px; padding-inline: 3px; }
+  #zonesAndCiphersView #regionMapToolbar .side-btn { font-size: 9px; padding-inline: 3px; }
   #regionMapToolbar :is(#sideToggle, #regionSpawnMapMode) .side-btn {
     padding-inline: 4px;
     font-size: 10px;
   }
-  #cipherAnalysisView #regionMapToolbar #resetBtn {
+  #zonesAndCiphersView #regionMapToolbar #resetBtn {
     flex: 0 0 28px;
     padding-inline: 0;
   }
