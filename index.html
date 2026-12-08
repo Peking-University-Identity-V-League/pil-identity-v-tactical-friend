@@ -337,9 +337,11 @@ try {
                 <div class="tac-manage-head"><label class="tac-display-toggle tac-head-toggle"><input type="checkbox" id="tacReplayDirection" checked><span data-i18n="ui.replay.settings.direction"></span></label></div>
                 <div class="tac-manage-row tac-display-row">
                   <label class="tac-display-toggle"><input type="checkbox" id="tacReplayTrail" checked><span data-i18n="ui.replay.settings.trail"></span></label>
-                  <label><input type="range" id="tacReplayTrailSeconds" min="1" max="30" step="1" value="8"
-                    data-i18n-attributes='{"aria-label":"ui.replay.settings.trailLength"}'></label>
-                  <output id="tacReplayTrailLength" for="tacReplayTrailSeconds"></output>
+                  <span class="tac-replay-trail-duration">
+                    <input type="range" id="tacReplayTrailSeconds" min="1" max="30" step="1" value="8"
+                      data-i18n-attributes='{"aria-label":"ui.replay.settings.trailLength"}'>
+                    <output id="tacReplayTrailLength" for="tacReplayTrailSeconds"></output>
+                  </span>
                 </div>
               </div>
             </div>

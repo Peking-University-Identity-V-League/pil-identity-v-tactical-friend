@@ -1195,6 +1195,9 @@ test('demo picker imports the chosen bundled reference replay', async ({ page })
   const trail = settings.getByRole('checkbox', { name: '轨迹线', exact: true });
   const size = settings.getByRole('slider', { name: '图标大小' });
   const trailLength = settings.getByRole('slider', { name: '轨迹线长度' });
+  const trailSlider = await trailLength.boundingBox();
+  const trailSeconds = await settings.locator('output').boundingBox();
+  expect(trailSeconds.x - (trailSlider.x + trailSlider.width)).toBeCloseTo(5, 0);
   const rows = page.locator('#tacReplayInfoCard .tac-replay-settings .tac-display-row:visible');
   for (const row of await rows.all()) {
     const gaps = await row.evaluate(el => {

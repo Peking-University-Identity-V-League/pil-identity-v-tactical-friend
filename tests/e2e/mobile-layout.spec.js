@@ -518,7 +518,7 @@ test.describe('portrait phone', () => {
     await expectScroll(1);
     await expectOneLine(info.locator('.tac-manage-entry:has(#tacReplayRoleSize)'), '.tac-head-toggle, .tac-manage-slider, .tac-manage-def');
     await expectOneLine(info.locator('.tac-manage-entry:has(#tacReplayItemSize)'), '.tac-head-toggle, .tac-manage-slider, .tac-manage-def');
-    await expectOneLine(info.locator('.tac-display-row:has(#tacReplayTrailSeconds)'), 'label, output');
+    await expectOneLine(info.locator('.tac-display-row:has(#tacReplayTrailSeconds)'), 'label, input[type="range"], output');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   });
 
