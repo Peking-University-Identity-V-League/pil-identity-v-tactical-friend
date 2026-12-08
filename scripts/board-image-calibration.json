@@ -1,0 +1,168 @@
+{
+  "quality": 95,
+  "edgeBlendPixels": 30,
+  "maps": [
+    {
+      "mapId": 0,
+      "name": "ArmsFactory",
+      "size": [
+        750,
+        644
+      ],
+      "source": "https://patchwiki.biligame.com/images/dwrg/thumb/4/44/bk8sfefxhz54qr2uxqq6grugfshrczs.png/750px-%E5%86%9B%E5%B7%A5%E5%8E%82_%E4%BF%AF%E8%A7%86%E5%9B%BE_%E5%85%A8.png",
+      "sourceSha256": "6ee52d9a1a5c5a0927ee1289875ae196a9620f8dd9c46dcd59f90c3199cc7292",
+      "targetPixelToOriginalOffset": [
+        -2.5,
+        -4.5,
+        4.0,
+        0.0,
+        0.0,
+        4.0
+      ]
+    },
+    {
+      "mapId": 1,
+      "name": "SacredHeartHospital",
+      "size": [
+        644,
+        604
+      ],
+      "source": "https://patchwiki.biligame.com/images/dwrg/6/64/1znuvz3676hq8xyjdd26vxz99l3n3ds.png",
+      "sourceSha256": "2ee9670836b041a6c8c2d90d8b61263e606633e28233a03bfb8c31bfdec894f3",
+      "targetPixelToOriginalOffset": [
+        2.0,
+        -4.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "mapId": 2,
+      "name": "TheRedChurch",
+      "size": [
+        596,
+        599
+      ],
+      "source": "https://patchwiki.biligame.com/images/dwrg/2/21/tqsaom4k0h9tijgczzutlq6tyatxtty.png",
+      "sourceSha256": "a67b35e90bf73d3a06b5393925c7958cdeb20ebc092dc45cb7bbde892beb7b4f",
+      "targetPixelToOriginalOffset": [
+        -1.0,
+        -4.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "mapId": 3,
+      "name": "LakesideVillage",
+      "size": [
+        1280,
+        1208
+      ],
+      "source": "https://patchwiki.biligame.com/images/dwrg/0/0e/h7t6n6gum5qpc0h8mhhk5fissh04xbq.png",
+      "sourceSha256": "afaef0caef0f1dd384f6aad2c955e3cfe40373886e8c1941cafb7974d4952de2",
+      "targetPixelToOriginalOffset": [
+        -2.75,
+        -2.25,
+        -9.33,
+        2.0,
+        16.0,
+        -2.0
+      ]
+    },
+    {
+      "mapId": 4,
+      "name": "MoonlitRiverPark",
+      "size": [
+        1492,
+        1028
+      ],
+      "source": "https://patchwiki.biligame.com/images/dwrg/1/10/3qp1mkiy5mhg421bfbytquibtwyh5j8.png",
+      "sourceSha256": "8d4c283c72736a2dd10af85ba67acf0cb821a4f3e1de5db25ea3acd0d725af4e",
+      "targetPixelToOriginalOffset": [
+        4.0,
+        -0.5,
+        8.0,
+        0.0,
+        0.0,
+        17.32
+      ]
+    },
+    {
+      "mapId": 5,
+      "name": "LeosMemory",
+      "size": [
+        750,
+        635
+      ],
+      "source": "https://patchwiki.biligame.com/images/dwrg/thumb/5/53/t9v9ezb7qvnlatez60eex59ab1f7w8p.png/750px-%E9%87%8C%E5%A5%A5%E7%9A%84%E5%9B%9E%E5%BF%86_%E4%BF%AF%E8%A7%86%E5%9B%BE_%E5%85%A8.png",
+      "sourceSha256": "c57971dc3206563aa023b28710bec5acc7b3c61d856e319b8b442329dd397e5a",
+      "targetPixelToOriginalOffset": [
+        1.0,
+        -6.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "mapId": 6,
+      "name": "EversleepingTown",
+      "size": [
+        750,
+        874
+      ],
+      "source": "https://patchwiki.biligame.com/images/dwrg/thumb/2/2f/cdwrcy0q4j8t8wqmo6gv50xbe0mptak.png/750px-%E6%B0%B8%E7%9C%A0%E9%95%87_%E4%BF%AF%E8%A7%86%E5%9B%BE_%E5%85%A8.png",
+      "sourceSha256": "7b00464823e52585f78ac564ad807b0b219be77fd8727754d4bc5c1b2950e6a4",
+      "targetPixelToOriginalOffset": [
+        -4.5,
+        -5.0,
+        12.0,
+        0.0,
+        0.0,
+        8.0
+      ]
+    },
+    {
+      "mapId": 7,
+      "name": "ChinaTown",
+      "size": [
+        1345,
+        1152
+      ],
+      "source": "https://patchwiki.biligame.com/images/dwrg/c/cb/4g9knengpuuk8uyssm4zvpf1evw3d80.png",
+      "sourceSha256": "1e95cb6950096df91cbded88a2f3a3f2a1773f7ce1a560c0b2a9fa7bb3a83b96",
+      "targetPixelToOriginalOffset": [
+        -0.5,
+        -5.49,
+        -4.0,
+        0.0,
+        0.0,
+        6.69
+      ]
+    },
+    {
+      "mapId": 8,
+      "name": "Darkwoods",
+      "size": [
+        1247,
+        1265
+      ],
+      "source": "https://patchwiki.biligame.com/images/dwrg/f/f7/40wez8dwwtlpyuljfmydkle6lpp0gdv.png",
+      "sourceSha256": "b2c24a4115f0175b326deb60695f79e893f8cab5014690532e4368aa8b7ebdc4",
+      "targetPixelToOriginalOffset": [
+        2.0,
+        -6.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ]
+}
