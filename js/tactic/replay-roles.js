@@ -371,12 +371,30 @@ function createWarpMovementReader(isUid, isPosition, lastPosition) {
 
 function createAcrobatJumpReader(isUid, isPosition) {
   const jumps = new Map();
-  let landing;
+  const landings = new Map();
+  const completed = new Map();
   return (event, time, record) => {
-    const { et, op, uid, params, data } = event;
+    const { et, op, opt, uid, params, data, args } = event;
+    if (et === 54 && opt === 8 && event.skill_id === 3070 && isPosition(args?.roll_position)) {
+      const landed = completed.get(uid);
+      completed.delete(uid);
+      if (landed != null && time - landed <= 0.15) {
+        record(landed, uid, args.roll_position, 4, worldDirection(args.roll_direction), { keep: true, gap: false });
+      }
+      return;
+    }
     if (et === 10999 && data?.func === 'process_root_motion_event') {
       const motion = data.args?.[0];
-      if (motion?.op === 'sync_end_pos_dir' && isPosition(motion.end_pos)) landing = { time, motion };
+      if (motion?.op === 'sync_end_pos_dir' && isPosition(motion.end_pos)
+          && typeof motion.anim_name === 'string' && motion.anim_name.startsWith('jump_over_')) {
+        landings.set(motion.anim_name, { time, motion, component: data.id });
+      } else if (motion?.op === 'block' && isPosition(motion.param?.fixed_pos)) {
+        for (const landing of landings.values()) {
+          if (landing.component !== data.id || time - landing.time > 0.05) continue;
+          landing.time = time;
+          landing.motion = { end_pos: motion.param.fixed_pos, end_dir: motion.param.fixed_dir };
+        }
+      }
       return;
     }
     if (et !== 202 || event.state_id !== 110 || !isUid(uid)) return;
@@ -389,14 +407,36 @@ function createAcrobatJumpReader(isUid, isPosition) {
       const jump = jumps.get(uid);
       if (!jump) return;
       jumps.delete(uid);
+      const landing = landings.get(jump.animation);
       // The root-motion packet has no UID. Match it to the animation leaving the jump state.
       if (landing && landing.time >= jump.time && landing.time <= time && time - landing.time <= 0.05
           && jump.animation && landing.motion.anim_name === jump.animation) {
         record(landing.time, uid, landing.motion.end_pos, 4, worldDirection(landing.motion.end_dir), { keep: true, gap: false });
-        landing = null;
+        completed.set(uid, landing.time);
+        landings.delete(jump.animation);
       } else if (params?.break_flag === false) {
         record(time, uid, params.sync_lb_pos?.pos ?? jump.plannedEnd, 4, null, { keep: true, gap: false });
+        completed.set(uid, time);
       }
+    }
+  };
+}
+
+function createChainPullReader(isPosition, lastPosition, isHunter) {
+  const pulls = new Map();
+  return (event, time, record) => {
+    const { uid, et, op, opt, params } = event;
+    if (et === 202 && op === 0 && event.state_id === 74 && params?.stage === 3
+        && isHunter(params.butcher_uid) && !isHunter(uid) && params.time > 0 && params.time <= 2) {
+      const pos = lastPosition(uid);
+      if (isPosition(pos)) pulls.set(uid, { time, pos, end: time + params.time });
+    } else if (et === 32 && opt === 6 && isPosition(event.pos)) {
+      const pull = pulls.get(uid);
+      if (!pull || time < pull.end - 0.2) return;
+      pulls.delete(uid);
+      if (time > pull.end + 0.2) return;
+      record(pull.time, uid, pull.pos, 4, null, { keep: true });
+      record(time, uid, event.pos, 4, worldDirection(event.dir), { keep: true, gap: false });
     }
   };
 }
@@ -495,12 +535,21 @@ export function createRoleMovementReader(isUid, isPosition, lastPosition, compon
   const readWarpMovement = createWarpMovementReader(isUid, isPosition, lastPosition);
   const readMemoryFragmentMovement = createMemoryFragmentMovementReader(isUid, isPosition, lastPosition);
   const readAcrobatJump = createAcrobatJumpReader(isUid, isPosition);
+  const readChainPull = createChainPullReader(isPosition, lastPosition, isHunter);
   const readMagnetMovement = createMagnetMovementReader(isUid, isPosition, componentOwner, isHunter);
   const readSmileyDash = createSmileyDashReader(isPosition, lastPosition, isSmiley);
   return (event, time, record) => {
+    if (event.et === 410 && isHunter(event.uid)) {
+      if (event.opt === 28) record(time, event.uid, event.new_pos, 4, event.cam_dir, { keep: true });
+      if (event.opt === 8 && event.hit_col) {
+        record(time, event.uid, lastPosition(event.uid), 4, null, { keep: true });
+      }
+      if (event.opt === 29) record(time, event.uid, event.pos, 4, null, { keep: true, gap: false });
+    }
     if ([32, 54, 202, 8900].includes(event.et)) readSmileyDash(event, time, record);
     readMagnetMovement(event, time, record);
     readAcrobatJump(event, time, record);
+    readChainPull(event, time, record);
     readWarpMovement(event, time, record);
     readMemoryFragmentMovement(event, time, record);
     readAirbagMovement(event, time, record);
@@ -632,6 +681,8 @@ export function createRoleObjectRecorder(isUid, isPosition, itemProfiles = {}) {
   const magnetTypes = ['meteoriteMagnetN', 'meteoriteMagnetS'];
   let smileyFace;
   const warpsByComponent = new Map();
+  const hooksByOwner = new Map();
+  const teleportsByOwner = new Map();
   const livingImages = new Map();
   const thrownPickaxes = new Set();
   const guardBombs = new Map();
@@ -686,6 +737,83 @@ export function createRoleObjectRecorder(isUid, isPosition, itemProfiles = {}) {
     const previous = object.moves?.at(-1)?.pos ?? object.pos;
     if (keep || pos.some((value, axis) => value !== previous[axis])) (object.moves ??= []).push({ time, pos });
   };
+
+  function readChainHook(event, time) {
+    const { uid, et, opt, clasp_uid: clasp, info } = event;
+    if (et === 410 && opt === 1 && matchesUnit('chainHook', info?.unit_type)) {
+      const action = event.creature_action?.[1];
+      if (action === 'cast_chain' && isPosition(info.pos) && isUid(clasp) && isUid(uid)) {
+        hooksByOwner.set(uid, { clasp, time, pos: info.pos, direction: worldDirection(info.direction) });
+      } else if (action === 'extend_chain') {
+        const hook = hooksByOwner.get(uid);
+        if (hook?.clasp === clasp && isPosition(info.pos)) {
+          hook.pos = info.pos;
+          hook.direction = worldDirection(info.direction);
+        }
+      }
+      return;
+    }
+    const hook = hooksByOwner.get(uid);
+    if (!hook) return;
+    if (et === 410 && opt === 28 && isPosition(event.new_pos)) {
+      // Capture the cast packet before the late extend_chain animation message.
+      hook.time = time;
+      hook.pos = event.new_pos;
+      hook.direction = event.cam_dir;
+    } else if (et === 410 && opt === 8 && clasp === hook.clasp) {
+      hook.hitTime = time;
+    } else if (et === 410 && opt === 5 && clasp === hook.clasp) {
+      end('chainHook', clasp, time);
+      hooksByOwner.delete(uid);
+    } else if (et === 54 && opt === 8 && event.args?.socket === 'pendant_chain') {
+      const args = event.args;
+      const action = args.creature_action?.[1];
+      if (action === 'recuit_chain') {
+        const object = active('chainHook', hook.clasp, time);
+        if (object) object.hookRetractTime = time;
+        return;
+      }
+      const missed = action === 'unhit_chain';
+      if (!missed && action !== 'hit_chain' && action !== 'hit_collision_chain') return;
+      let tip = args.hit_pos;
+      const missRangeM = itemProfiles.chainHook?.linkMaxM;
+      if (missed && isPosition(hook.direction)) {
+        const [dx, , dz] = hook.direction;
+        const length = Math.hypot(dx, dz);
+        const range = missRangeM * worldUnitsPerMeter;
+        if (length > 0 && Number.isFinite(range)) {
+          const [x, y, z] = hook.pos;
+          tip = [x + dx * range / length, y, z + dz * range / length];
+        }
+      }
+      const hitTime = missed ? time : hook.hitTime ?? time;
+      if (!isPosition(tip) || hitTime < hook.time) return;
+      const target = action === 'hit_chain' && isUid(args.hit_uid) ? args.hit_uid : null;
+      create('chainHook', { uid: hook.clasp, pos: hook.pos }, hook.time, {
+        ownerUid: uid, hookHitTime: hitTime, hookTargetUid: target,
+        ...(missed ? { hookRetractTime: time, missRangeM } : {}),
+        // The clasp destruction normally replaces this bound.
+        end: time + 3,
+      });
+      move(active('chainHook', hook.clasp, hitTime), tip, hitTime, true);
+    }
+  }
+  function readTeleport(event, time) {
+    const { uid, opt, args, skill_id: skill } = event;
+    if (skill !== 744 || !isUid(uid)) return;
+    const previous = teleportsByOwner.get(uid);
+    if (opt === 8 && args?.will_cast !== false && isPosition(args?.target_pos)) {
+      if (previous) end('teleport', previous, time);
+      const key = `teleport:${uid}:${time}`;
+      create('teleport', { uid, pos: args.target_pos }, time, { end: time + 2.2 }, key);
+      teleportsByOwner.set(uid, key);
+    } else if ((opt === 4 || opt === 5) && previous) {
+      const object = objects.get(previous);
+      if (object && isPosition(args?.finish_pos)) object.pos = args.finish_pos;
+      end('teleport', previous, time);
+      teleportsByOwner.delete(uid);
+    }
+  }
   function readWarp(component, packet, time) {
     if (!isUid(component)) return;
     const closePair = () => {
@@ -1249,6 +1377,8 @@ export function createRoleObjectRecorder(isUid, isPosition, itemProfiles = {}) {
     },
     read(event, time) {
       const { et, opt, op, info } = event;
+      if (et === 410 || et === 54) readChainHook(event, time);
+      if (et === 54) readTeleport(event, time);
       if (et === 420 && event.key === 'pick' && isUid(smileyFace) && event.owner_uid === smileyFace) {
         const part = objects.get(event.uid);
         if (part?.smileyPart) end(part.type, event.uid, time);
@@ -1476,7 +1606,7 @@ export function createRoleObjectRecorder(isUid, isPosition, itemProfiles = {}) {
     cueTracks() {
       return [...cueZones.values()].filter(zone => zone.history.length);
     },
-    toMap(project) {
+    toMap(project, map) {
       for (const { first, second, start, end, duration } of violinChordsByComponent.values()) {
         if (start === null) continue;
         const note = objects.get(first);
@@ -1485,7 +1615,7 @@ export function createRoleObjectRecorder(isUid, isPosition, itemProfiles = {}) {
         note.noteLink = { peerUid: second, start, end: until };
       }
       return [...objects.values()].filter(object => !object.waitingForLanding).map(({
-        pos, moves, directions, duration, motion, catFields, moving, rider, direction, speed, ...object
+        pos, moves, directions, duration, motion, catFields, moving, rider, direction, speed, missRangeM, ...object
       }) => {
         const xy = project(pos);
         if (object.end === null && Number.isFinite(duration) && duration > 0
@@ -1505,10 +1635,16 @@ export function createRoleObjectRecorder(isUid, isPosition, itemProfiles = {}) {
             [kind, field.map(([time, radius, growth, until]) =>
               [time, radius / worldUnitsPerMeter, growth / worldUnitsPerMeter, until])]));
         }
-        return moves?.length ? {
-          ...object, xy, positions: [[object.start, ...xy], ...moves.sort((a, b) => a.time - b.time)
-            .map(({ time, pos }) => [time, ...project(pos)])],
-        } : { ...object, xy };
+        if (!moves?.length) return { ...object, xy };
+        const positions = [[object.start, ...xy], ...moves.sort((a, b) => a.time - b.time)
+          .map(({ time, pos }) => [time, ...project(pos)])];
+        if (missRangeM > 0 && map?.widthM > 0) {
+          const [time, x, y] = positions.at(-1);
+          const dx = x - xy[0], dy = y - xy[1];
+          const range = Math.hypot(dx, dy * map.size[1] / map.size[0]) * map.widthM;
+          if (range > 0) positions[positions.length - 1] = [time, xy[0] + dx * missRangeM / range, xy[1] + dy * missRangeM / range];
+        }
+        return { ...object, xy, positions };
       });
     },
   };

@@ -6309,10 +6309,9 @@ text.tac-map-label {
   .tac-replay-tutorials .law-btn svg { width: 12px; height: 12px; }
 }
 .tac-replay-actions label { display: flex; align-items: center; gap: 4px; }
-#tacReplayInfoCard .tac-replay-actions { display: grid; gap: 6px; }
-#tacReplayInfoCard .tac-replay-actions .tac-manage-row { align-items: center; }
-#tacReplayInfoCard .tac-replay-actions #tacReplayTrailSeconds { width: 96px; flex: none; }
-#tacReplayInfoCard .tac-replay-actions #tacReplayTrailLength { color: var(--text-secondary); font-size: 11px; }
+.tac-replay-trail-duration { display: inline-flex; align-items: center; gap: 5px; }
+#tacReplayTrailSeconds { flex: none; width: clamp(36px, 12vw, 96px); margin: 0; accent-color: var(--scrub-accent); }
+#tacReplayTrailLength { color: var(--text-secondary); font-size: 11px; white-space: nowrap; }
 .tac-replay-match-controls { flex-wrap: nowrap; }
 .tac-replay-match-controls .tac-timeline-play { flex: none; }
 .tac-replay-match-controls .tac-add-btn { min-width: 0; overflow-wrap: anywhere; }
@@ -6512,7 +6511,6 @@ text.tac-map-label {
   .tac-replay-bearing::before { border-block-width: 2px; border-left-width: 4px; }
   .tac-abyss-outline { stroke-width: var(--tac-range-stroke); }
 }
-#tacReplayTrailSeconds { width: clamp(65px, 26%, 140px); accent-color: var(--scrub-accent); }
 
 /* Replay talent viewer uses the same modal and theme tokens as the panel. */
 .tac-replay-dialog {

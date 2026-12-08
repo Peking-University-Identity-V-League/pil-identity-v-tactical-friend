@@ -46,12 +46,14 @@ test('Toy routes replay tutorials, deduction tutorials and site cards through th
 
   await page.goto('https://www.bilibilitoy.com' + toyPath);
   await page.locator('.home-card').first().click();
+  await expect(page.locator('#tacMapImage')).toHaveAttribute('src', /assets\/maps\//);
   await page.locator('#tacTopTools [data-tool="replay"]').click();
   const tutorial = page.locator('.tac-replay-tutorials a').first();
   await tutorial.click();
   await page.locator('[data-tab="zonesAndCiphers"]').click();
-  await page.locator('[data-analysis-tool="deduce"]').click();
-  await page.locator('[data-analysis-tool="deduce"]').click();
+  const deduce = page.locator('[data-analysis-tool="deduce"]');
+  await deduce.click();
+  await expect(deduce).toHaveAttribute('aria-pressed', 'true');
   await page.locator('#dedToolbar').getByRole('button', { name: '规律速查' }).click();
   await page.locator('#dedLawBtn').click();
   await page.locator('[data-tab="moreSites"]').click();

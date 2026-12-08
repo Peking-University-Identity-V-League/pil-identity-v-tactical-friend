@@ -40,6 +40,7 @@ test('the packaged application versions every module and locale under both entry
       await expect(thumbnail).toHaveAttribute('src', 'assets/home-thumb/0.webp');
       expect(await thumbnail.evaluate(async image => { await image.decode(); return image.naturalWidth; })).toBeGreaterThan(0);
       await page.locator('.home-card').first().click();
+      await expect(page.locator('#tacMapImage')).toHaveAttribute('src', /assets\/maps\//);
       await page.locator('[data-map-3d]:visible').first().click();
       await expect(page).toHaveURL(base + prefix + '/3d/ordnance_factory1.html');
       const own = requests.filter(path => path.startsWith(prefix + '/') && /\.(?:js|css|json)(?:\?|$)/.test(path));

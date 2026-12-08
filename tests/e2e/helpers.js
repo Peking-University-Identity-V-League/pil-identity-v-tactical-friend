@@ -5,6 +5,10 @@ export const test = base.extend({
   page: async ({ page }, use) => {
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
+    // PNG download assertions must not open the host OS share sheet.
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => false });
+    });
     // Keep the tests offline and deterministic; they exercise state and input,
     // not image appearance or the availability of the external image host.
     const stubImage = (route) => route.fulfill({

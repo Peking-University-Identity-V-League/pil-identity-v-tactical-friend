@@ -1264,7 +1264,7 @@ export async function parseReplay(files, maps, {
     players: roster, rescues: matchStats.rescueRows(),
     ciphers: ciphers.map((c, i) => ({ uid: c.uid, id: targets[i].id, name: targets[i].name,
       xy: targets[i].location.map((coord, axis) => coord / map.size[axis]), ...cipherTracks.get(c.uid) })),
-    staticPoints, doors, events, hasZoneSelection, roleObjects: roleObjects.toMap(toMap),
+    staticPoints, doors, events, hasZoneSelection, roleObjects: roleObjects.toMap(toMap, map),
     cueTracks: roleObjects.cueTracks(),
     layouts: { ...identifyLayouts(staticPoints, map, dungeon), spawnGroup },
   };

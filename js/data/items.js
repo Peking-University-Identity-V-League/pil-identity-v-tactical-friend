@@ -783,6 +783,7 @@ export const TAC_ITEM_TYPES = {
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/7/70/srcqhct6nl21fi6xojxtwh5sbsm7nlp.png/90px-%E5%B0%8F%E4%B8%911%E9%98%B6%E6%8A%80%E8%83%BD.png',
   },
   chainHook: {
+    replay: { unit_type: 204 },
     name: translate("items.gameKeeper.chainHook.name"),
     ranges: {
       key: 'showItem',

@@ -66,6 +66,7 @@ test.describe('portrait phone', () => {
     await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('idv5_tactic_v1'))?.map)).toBe(2);
 
     await page.reload();
+    await expect(page.locator('.home-card').first()).toBeVisible();
     await zonesAndCiphers.tap();
     await expect(page.locator('#currentMapTitle')).toHaveText('红教堂');
     await back.tap();
@@ -517,6 +518,7 @@ test.describe('portrait phone', () => {
     await expectScroll(1);
     await expectOneLine(info.locator('.tac-manage-entry:has(#tacReplayRoleSize)'), '.tac-head-toggle, .tac-manage-slider, .tac-manage-def');
     await expectOneLine(info.locator('.tac-manage-entry:has(#tacReplayItemSize)'), '.tac-head-toggle, .tac-manage-slider, .tac-manage-def');
+    await expectOneLine(info.locator('.tac-display-row:has(#tacReplayTrailSeconds)'), 'label, input[type="range"], output');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   });
 

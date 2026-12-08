@@ -194,7 +194,7 @@ function elapsedTime(replay, at) {
 }
 
 const interpolatedRoleObjects = new Set([
-  'cueBall', 'swarmOfInsects', 'sculpture', 'sculptureOfNobility', 'freezingFog', 'projectionLanternLivingImage',
+  'cueBall', 'swarmOfInsects', 'sculpture', 'sculptureOfNobility', 'freezingFog', 'projectionLanternLivingImage', 'chainHook',
 ]);
 
 function floorIndex(points, target, timestamp = point => point[0]) {
@@ -521,7 +521,11 @@ function makeRoleObjectPins(replay, svg) {
         node.owner = replay.players.find(player => player.uid === object.ownerUid);
       }
     }
-    if (object.warpPeerUid != null || object.noteLink) {
+    if (object.type === 'chainHook') {
+      node.owner = replay.players.find(player => player.uid === object.ownerUid);
+      node.hookedPlayer = replay.players.find(player => player.uid === object.hookTargetUid);
+    }
+    if (object.warpPeerUid != null || object.noteLink || node.type === 'chainHook') {
       const line = document.createElementNS(TAC_SVG_NS, 'path');
       line.classList.add(`tac-replay-${object.type}-link`);
       line.setAttribute('stroke', item.linkColor);
@@ -595,6 +599,21 @@ function drawReplayLink(line, from, to) {
   } else {
     line.removeAttribute('d');
   }
+}
+
+function chainHookPoint(node, tip, at) {
+  const { hookHitTime, hookedPlayer, hookRetractTime, owner, end } = node;
+  if (at < hookHitTime) return tip;
+  const retracting = hookRetractTime != null && at >= hookRetractTime && end > hookRetractTime;
+  if (hookedPlayer) {
+    const atHit = positionAt(hookedPlayer, hookHitTime);
+    const player = positionAt(hookedPlayer, retracting ? hookRetractTime : at);
+    if (atHit && player) tip = tip.map((value, axis) => value + player[axis] - atHit[axis]);
+  }
+  if (!retracting || !owner) return tip;
+  const ownerPoint = positionAt(owner, at);
+  const amount = (at - hookRetractTime) / (end - hookRetractTime);
+  return ownerPoint ? tip.map((value, axis) => value + (ownerPoint[axis] - value) * amount) : tip;
 }
 
 function renderAbyss({ abyss, owner, xy, start, throwTime, recallTime, abyssUntil = Infinity }, at) {
@@ -823,13 +842,17 @@ function render() {
         point = [x + amount * (next[1] - x), y + amount * (next[2] - y)];
       } else point = [x, y];
     }
+    if (present && node.type === 'chainHook') point = chainHookPoint(node, point, time);
     el.hidden = !present || !point || !usable(point) || (node.smileyPart && !tacDisplay.replaySmileyParts);
     if (!el.hidden && (positions || mirror || node.catMotion || node.rider)) movePin(el, point);
     if (line) {
       const from = mirror?.xy ?? (owner && selected.has(owner.uid) ? positionAt(owner, time) : null);
       drawReplayLink(line, from, el.hidden ? null : point);
     }
-    if (node.itemLine) {
+    if (node.itemLine && node.type === 'chainHook') {
+      const from = !el.hidden && owner && selected.has(owner.uid) ? positionAt(owner, time) : null;
+      drawReplayLink(node.itemLine, from, point);
+    } else if (node.itemLine) {
       const link = node.noteLink ?? node;
       const peer = node.itemPeer;
       const visible = !el.hidden && peer && time >= Math.max(link.start, peer.start)
