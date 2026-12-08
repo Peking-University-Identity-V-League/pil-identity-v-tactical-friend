@@ -109,7 +109,7 @@ async function tacExportImage() {
   });
 
 
-  const base = await tacLoadImg(getImageUrl(map.mapId));
+  const base = await tacLoadImg(getImageUrl(map.mapId, tacDisplay.mapPalette));
   if (base) ctx.drawImage(base, vx * W0, vy * H0, W0 * vw, H0 * vh, 0, 0, W, H);
   else { ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 0, W, H); }
 

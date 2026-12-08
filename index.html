@@ -905,11 +905,17 @@ try {
         <div class="tac-display-list" style="margin-top:12px">
 
           <div class="tac-display-group">
-            <div class="tac-display-group-label" data-i18n="ui.tac.display.mapToolbar.label"></div>
-            <label class="tac-display-toggle tac-head-toggle">
-              <input type="checkbox" id="tacShowMapToolbar" aria-controls="tacticMapToolbar" checked>
-              <span data-i18n="ui.tac.display.mapToolbar.show"></span>
-            </label>
+            <div class="tac-display-group-label" data-i18n="ui.tac.display.mapSettings.label"></div>
+            <div class="tac-map-settings-row">
+              <label class="tac-display-toggle tac-head-toggle">
+                <input type="checkbox" id="tacShowMapToolbar" aria-controls="tacticMapToolbar" checked>
+                <span data-i18n="ui.tac.display.mapToolbar.show"></span>
+              </label>
+              <div class="side-toggle" id="tacMapPalette" role="group" data-i18n-attributes='{"aria-label":"ui.tac.display.mapSettings.palette"}'>
+                <button type="button" class="side-btn active" value="original" aria-pressed="true" data-i18n="ui.tac.display.mapSettings.original"></button>
+                <button type="button" class="side-btn" value="bright" aria-pressed="false" data-i18n="ui.tac.display.mapSettings.bright"></button>
+              </div>
+            </div>
           </div>
 
           <div class="tac-display-group">

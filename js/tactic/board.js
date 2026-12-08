@@ -135,11 +135,9 @@ import {
 const { loading: tacLoading, error: tacImageError } =
   mountImageOverlays(tacMapWrap);
 
-const tacImageState = { url: null, timer: null, loaded: null };
+const tacImageState = { url: null, timer: null };
 
 function syncTacImage() {
-  const url = getImageUrl(S.currentMapId);
-
   // 推算绘制按地图各自保留：保存旧图的选中与结果，恢复目标图的（无则清空）
   tacDedOnMapSwitch();
   if (tacCarryCard) syncTacCarryChairRow();
@@ -178,8 +176,12 @@ function syncTacImage() {
   syncTacSpawnText();
   const spawnEntry = $('tacSpawnEntry');
   if (spawnEntry) spawnEntry.style.display = (MAPS_DATA[S.currentMapId].spawnPointCombinations || []).length ? '' : 'none';
-  if (url === tacImageState.loaded) return;
-  tacImageState.loaded = url;
+  loadTacMapImage();
+}
+
+function loadTacMapImage() {
+  const url = getImageUrl(S.currentMapId, tacDisplay.mapPalette);
+  if (url === tacImageState.url) return;
   const [mw, mh] = MAPS_DATA[S.currentMapId].mapSize;
   tacMapWrap.style.aspectRatio = `${mw} / ${mh}`;
   tacApplyRotation();
@@ -1697,6 +1699,7 @@ export function observeMapSize() {
 }
 
 export {
+  loadTacMapImage,
   renderTacArrows,
   renderTacBoard,
   renderTacBoxes,

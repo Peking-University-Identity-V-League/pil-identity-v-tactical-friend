@@ -1,6 +1,6 @@
 
 import { cipherDots, cipherRows, cipherText, currentMapTitle, currentMapTitleEn, hintDynamic, hintFixed, hunterInfo, hunterPixelCoord, hunterZoneName, lockCipherDist, lockCipherName, mapCanvas, mapImage, selectView, nextCipherBtn, prevCipherBtn, resetBtn, showToast, sideToggle, survivorInfo } from '../core/dom.js';
-import { saveRegionSel } from '../core/persist.js';
+import { saveRegionSel, tacDisplay } from '../core/persist.js';
 import { S } from '../core/state.js';
 import { bindCardSwitcher } from '../core/card-switcher.js';
 import { $, loadImageWithStatus, mountImageOverlays } from '../core/utils.js';
@@ -75,7 +75,7 @@ export let regionImgUrl = null
 
  
 export function loadMapImage() {
-  const url = getImageUrl(S.currentMapId)
+  const url = getImageUrl(S.currentMapId, tacDisplay.mapPalette)
   setMapContainerHeight()
   
   if (url === regionImgUrl && mapImage.style.visibility === 'visible') {

@@ -4268,6 +4268,22 @@ tr.tac-base-row:hover td { background: rgba(255, 255, 255, 0.05); }
   font-weight: 800;
   letter-spacing: 1px;
 }
+.tac-map-settings-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.tac-map-settings-row .side-btn {
+  padding: 5px 12px;
+  letter-spacing: 0;
+}
+@media (orientation: portrait) and (max-width: 768px) {
+  .tac-map-settings-row { gap: 6px; }
+  .tac-map-settings-row .tac-head-toggle,
+  .tac-map-settings-row .side-btn { font-size: 11px; }
+  .tac-map-settings-row .side-btn { padding: 4px 7px; }
+}
 
 
 .tac-snap-ripple {

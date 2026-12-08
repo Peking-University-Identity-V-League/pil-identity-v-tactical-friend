@@ -1,6 +1,6 @@
 
 import { dedAlert, dedAlertText, dedChainSvg, dedConclusion, dedLawBtn, dedLawBtnDouyin, dedLayouts, dedLegend, dedMapImage, dedMapTitle, dedMapTitleEn, dedMapWrap, dedProgress, dedResetBtn, dedRuleList, dedSteps, deduceView } from '../core/dom.js';
-import { saveRegionSel } from '../core/persist.js';
+import { saveRegionSel, tacDisplay } from '../core/persist.js';
 import { S } from '../core/state.js';
 import { promptExternalNavigation, tryToyNavigation } from '../core/toy-navigation.js';
 import { bindCardSwitcher } from '../core/card-switcher.js';
@@ -409,10 +409,12 @@ export function markKind(pos, value, userMark) {
 export const dedImageState = { url: null, timer: null };
 
 export function loadDedMapImage() {
+  const url = getImageUrl(S.currentMapId, tacDisplay.mapPalette);
+  if (url === dedImageState.url) return;
   dedImageSize = null;
   rotateDedMap();
   loadImageWithStatus({
-    url: getImageUrl(S.currentMapId),
+    url,
     img: dedMapImage,
     loading: dedLoading,
     error: dedImageError,
@@ -435,7 +437,6 @@ export function enterDeduce() {
     S.dedLayoutView = null;
     dedMapTitle.textContent = MAPS_DATA[S.currentMapId].mapName;
     dedMapTitleEn.textContent = MAPS_DATA[S.currentMapId].mapNameEn;
-    loadDedMapImage();
     
     dedLegend.innerHTML = DED_LEGEND.map((item) =>
       `<div class="legend-item">
@@ -446,6 +447,7 @@ export function enterDeduce() {
       + `<span class="rule-text"> — ${r.text}</span></li>`).join('');
   }
   
+  loadDedMapImage();
   rotateDedMap();
   renderDeduction();
 }
