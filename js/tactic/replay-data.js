@@ -253,9 +253,43 @@ function legacyCipherOrders(axes, pool, evaluate) {
   }
 }
 
-function matchCipherGroup(ciphers, map) {
+function matchCalibratedCiphers(ciphers, map) {
+  if (!map.worldToPixel) return null;
+  const [a, b, c, d, e, f] = map.worldToPixel;
+  const toPixels = ([x, , z]) => [a * x + c * z + e, b * x + d * z + f];
+  const byPos = new Map();
+  for (const cipher of map.ciphers) {
+    if (!Number.isInteger(cipher.pos_id)) continue;
+    if (!byPos.has(cipher.pos_id)) byPos.set(cipher.pos_id, []);
+    byPos.get(cipher.pos_id).push(cipher);
+  }
+  const targets = [];
+  let squares = 0, max = 0;
+  for (const cipher of ciphers) {
+    const [x, y] = toPixels(cipher.pos);
+    const candidates = byPos.get(cipher.pos_id) ?? map.ciphers;
+    const [best, next] = candidates.map(target => ({ target,
+      distance: Math.hypot(x - target.location[0], y - target.location[1]),
+    })).sort((first, second) => first.distance - second.distance);
+    if (!best || best.distance > 6 || (next && next.distance - best.distance < 2)
+        || targets.includes(best.target)) return null;
+    targets.push(best.target);
+    squares += best.distance ** 2;
+    max = Math.max(max, best.distance);
+  }
+  const rms = Math.sqrt(squares / ciphers.length);
+  if (rms > 3) return null;
+  const ids = new Set(targets.map(target => target.id));
+  const group = map.combinations.findIndex(layout => layout.length === ids.size && layout.every(id => ids.has(id)));
+  return { rms, max, group: group < 0 ? null : group, targets,
+    toMap: pos => toPixels(pos).map((coord, axis) => coord / map.size[axis]) };
+}
+
+export function matchCipherGroup(ciphers, map) {
   const n = ciphers.length;
   if (n !== 7) throw new ReplayError('calibration');
+  const calibrated = matchCalibratedCiphers(ciphers, map);
+  if (calibrated) return calibrated;
   // Some maps use rotated board axes relative to replay X/Z.
   const mapAxes = ([x, , z]) => map.rotateWorldAxes ? [-z, x] : [x, z];
   const anchorAxes = ciphers.map(({ pos }) => mapAxes(pos));

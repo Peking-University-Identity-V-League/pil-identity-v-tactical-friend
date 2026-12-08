@@ -368,7 +368,8 @@ test('replay tracks follow the hunter and chair, then return to independent move
   await seek('8.35');
   await expect(visibleChairs).toHaveCount(0);
   const [escapedX, escapedY] = await point(survivor);
-  expect(escapedX).toBeCloseTo(rescuedX, 3);
+  // The calibrated projection can map motion along one world axis to both screen axes.
+  expect(Math.abs(escapedX - rescuedX)).toBeLessThan(0.005);
   expect(escapedY).toBeGreaterThan(rescuedY);
   await seek('8.6');
   await expect(visibleChairs).toHaveCount(5);
@@ -701,8 +702,9 @@ test('the Bloody Queen and her image stay linked to the recorded mirror until it
   const [hunterX, hunterY] = await center(hunter);
   const [, mirrorY] = await center(mirror);
   const [imageX, imageY] = await center(image);
-  expect(imageX).toBeCloseTo(hunterX, 2);
-  expect(imageY + hunterY).toBeCloseTo(2 * mirrorY, 2);
+  // The recorded world-space mirror is nearly horizontal after projection.
+  expect(Math.abs(imageX - hunterX)).toBeLessThan(0.03);
+  expect(Math.abs(imageY + hunterY - 2 * mirrorY)).toBeLessThan(0.03);
   await seek('7.1');
   await expect(mirror).toBeHidden();
   await expect(image).toBeHidden();
