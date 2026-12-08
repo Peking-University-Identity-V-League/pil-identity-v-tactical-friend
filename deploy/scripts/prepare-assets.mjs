@@ -73,6 +73,7 @@ export async function prepareAssets(sourceRoot, commit, configRevision = 'local'
   for (const [folder, extension] of allowedExtensions) await copyDirectory(folder, [extension]);
   await copyDirectory(join('assets', 'sites'), ['.webp', '.jpg', '.jpeg', '.png'], true);
   await copyDirectory(join('assets', 'home-thumb'), ['.webp'], true);
+  await copyDirectory(join('assets', 'maps'), ['.webp'], true);
   const replayDirectory = join(source, 'replay_reference');
   const replayInfo = await lstat(replayDirectory).catch(error => {
     if (error.code !== 'ENOENT') throw error;

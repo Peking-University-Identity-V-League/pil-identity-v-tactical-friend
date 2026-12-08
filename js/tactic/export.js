@@ -18,7 +18,7 @@ import { getTreasureRings } from '../core/treasure.js';
 import { cipherOf, mapsZonesRelative } from '../data/geo.js';
 import { COMMON_ICON_URL, TAC_COMMON_ITEM_TYPES } from '../data/items_common.js';
 import { TAC_ITEM_TYPES } from '../data/items.js';
-import { MAPS_DATA, rocketChairGroups, spawnPointGroups } from '../data/maps.js';
+import { MAPS_DATA, getImageUrl, rocketChairGroups, spawnPointGroups } from '../data/maps.js';
 import { TAC_ROLES } from '../data/roles.js';
 import { TAC_SVG_NS, TAC_TREASURE_RULE } from '../data/tactic-data.js';
 import { CIPHER_ICON_URL } from '../map-icons.js';
@@ -109,7 +109,7 @@ async function tacExportImage() {
   });
 
 
-  const base = await tacLoadImg(map.mapImage);
+  const base = await tacLoadImg(getImageUrl(map.mapId));
   if (base) ctx.drawImage(base, vx * W0, vy * H0, W0 * vw, H0 * vh, 0, 0, W, H);
   else { ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 0, W, H); }
 

@@ -75,7 +75,7 @@ export let regionImgUrl = null
 
  
 export function loadMapImage() {
-  const url = getImageUrl(S.currentMapId, S.currentCipherIndex)
+  const url = getImageUrl(S.currentMapId)
   setMapContainerHeight()
   
   if (url === regionImgUrl && mapImage.style.visibility === 'visible') {

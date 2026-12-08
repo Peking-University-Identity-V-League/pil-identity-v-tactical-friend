@@ -5,7 +5,7 @@ import { S } from '../core/state.js';
 import { promptExternalNavigation, tryToyNavigation } from '../core/toy-navigation.js';
 import { bindCardSwitcher } from '../core/card-switcher.js';
 import { $, cnNum, loadImageWithStatus, mountImageOverlays } from '../core/utils.js';
-import { MAPS_DATA } from '../data/maps.js';
+import { MAPS_DATA, getImageUrl } from '../data/maps.js';
 import { applyMapRotation, bindMapRotation } from './map-rotation.js';
 
 import { translate } from '../core/i18n.js';
@@ -412,7 +412,7 @@ export function loadDedMapImage() {
   dedImageSize = null;
   rotateDedMap();
   loadImageWithStatus({
-    url: S.dedMap.mapImage,
+    url: getImageUrl(S.currentMapId),
     img: dedMapImage,
     loading: dedLoading,
     error: dedImageError,

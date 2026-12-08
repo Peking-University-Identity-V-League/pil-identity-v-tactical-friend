@@ -7,12 +7,14 @@ export const test = base.extend({
     page.on('pageerror', (error) => errors.push(error.message));
     // Keep the tests offline and deterministic; they exercise state and input,
     // not image appearance or the availability of the external image host.
-    await page.route('https://**/*', (route) => route.fulfill({
+    const stubImage = (route) => route.fulfill({
       status: 200,
       contentType: 'image/svg+xml',
       headers: { 'access-control-allow-origin': '*' },
       body: '<svg xmlns="http://www.w3.org/2000/svg" width="750" height="644"><rect width="750" height="644" fill="#ccc"/></svg>',
-    }));
+    });
+    await page.route('https://**/*', stubImage);
+    await page.route('**/assets/maps/*.webp', stubImage);
     await page.goto('/');
     await page.locator('.home-card').first().click();
     await waitForSave(page);
