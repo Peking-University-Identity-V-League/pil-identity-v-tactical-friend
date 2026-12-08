@@ -8,11 +8,14 @@ import { TAC_ROLES } from '../data/roles.js';
 import { TAC_ABYSS_MAX_M, TAC_MANAGE_DEFAULT } from '../data/tactic-data.js';
 import { buildTacAnimBox, setTacAnimArmed, tacAnimArmed } from './animation.js';
 import {
+  nextTacSmileyPartSample,
   renderTacArrows,
   renderTacBoard,
   renderTacFixedSpawns,
   renderTacTreasure,
   setTacFontSize,
+  switchTacCipher,
+  syncTacSmileyPartControls,
 } from './board.js';
 import { tacTool } from './panel.js';
 import {
@@ -954,7 +957,8 @@ function renderTacManage() {
     if (role === 'naiad') {
       buildAbyssManageBox(settings, token);
     }
-const fixedSpawnCfg = (MAPS_DATA[S.currentMapId].fixedSpawns || {})[role];
+    const fixedSpawnCfg = MAPS_DATA[S.currentMapId].fixedSpawns?.[role]
+      ?? (role === 'smileyFace' ? { label: translate('maps.fixedSpawns.smileyFace'), item: [] } : null);
     if (fixedSpawnCfg) {
       // 同角色多个造物共享固定点位设置（教授鳞片 / 摄影师照相机 / 疯眼控制台 / 小丑零件）
       const roleTokens = board.tokens.filter((t) => t.role === role);
@@ -992,6 +996,18 @@ const fixedSpawnCfg = (MAPS_DATA[S.currentMapId].fixedSpawns || {})[role];
         tacSave();
       });
       fsBox.appendChild(fsRow);
+      if (role === 'smileyFace') {
+        const sampleRow = document.createElement('div');
+        sampleRow.className = 'tac-box-line tac-smiley-sample-row';
+        sampleRow.dataset.smileySampleControls = '';
+        sampleRow.innerHTML = '<button type="button" class="tac-add-btn" data-smiley-group></button>'
+          + '<span aria-live="polite"><span data-smiley-case-before></span>'
+          + '<button type="button" class="tac-add-btn" data-smiley-sample></button><span data-smiley-case-after></span></span>';
+        sampleRow.querySelector('[data-smiley-group]').addEventListener('click', () => switchTacCipher(1));
+        sampleRow.querySelector('[data-smiley-sample]').addEventListener('click', nextTacSmileyPartSample);
+        syncTacSmileyPartControls(sampleRow);
+        fsBox.appendChild(sampleRow);
+      }
 
 
       if (fsRangeItem && MAPS_DATA[S.currentMapId].widthM) {

@@ -34,7 +34,7 @@ function pickle(value) {
 export function files({ zoneSelection = true, attachments = false, cageEvents = [], swarm = false, backstep = false,
   eliminationEvents = [], foolsGoldMatch = false, props = false, hunterDashSkill = null, umbrellaAndMusicboxes = false,
   sculptor = false, bloodyQueen = false, naiad = false, projectionAndWarp = false, scoreboard = false,
-  rescueReport = false } = {}) {
+  rescueReport = false, smileyParts = false } = {}) {
   const world = ([x, y]) => [(x - 630) / 0.786, 0, (640 - y) / 0.788];
   const spawn = zoneSelection ? [[550, 700], [150, 395], [288, 880], [422, 310], [906, 720]]
     : [[894, 974], [602, 266], [237, 401], [1018, 463], [352, 805]];
@@ -46,7 +46,7 @@ export function files({ zoneSelection = true, attachments = false, cageEvents = 
     ...spawn.map((point, i) => [i + 1, {
       uid: i + 1, pid: (foolsGoldMatch ? [133, 94, 146, 17, 131]
         : [dashHunter ?? (cageEvents.length || backstep ? 140 : umbrellaAndMusicboxes ? 66 : sculptor ? 101
-          : bloodyQueen ? 85 : naiad ? 109 : 136),
+          : bloodyQueen ? 85 : naiad ? 109 : smileyParts ? 2 : 136),
           props ? 139 : umbrellaAndMusicboxes ? 36 : 107, 152,
           props ? 91 : 17, swarm ? 100 : 131])[i],
       unit_type: i === 0 ? 1 : 2, pos: world(point),
@@ -343,7 +343,12 @@ export function files({ zoneSelection = true, attachments = false, cageEvents = 
           survivor: { entity_id: 2, components: { action: { shadow_instance_id: 22 } } },
           cipher: { entity_id: 8, components: { progress: { shadow_instance_id: 88 } } },
         } } : {}),
-        entities_in_scene: { 18: { uid: 18, unit_type: 6, door_idx: '2' } } } },
+        entities_in_scene: {
+          18: { uid: 18, unit_type: 6, door_idx: '2' },
+          ...(smileyParts ? {
+            20: { uid: 20, owner_uid: 1, unit_type: 209, creature_id: 17, position: world([300, 500]) },
+          } : {}),
+        } } },
         battle_event: [
           ...intro, ...moves, ...cipherEvents, ...gateEvents, ...attachmentEvents, ...cageEvents,
           ...swarmEvents, ...backstepEvents, ...eliminationEvents, ...foolsGoldEvents, ...propEvents, ...dashEvents, ...musicboxEvents,

@@ -8,10 +8,12 @@ let overlay;
 let urlInput;
 let copyButton;
 let previousFocus;
+let currentPrompt;
 
 function closePrompt() {
   if (!overlay || overlay.hidden) return;
   overlay.hidden = true;
+  currentPrompt = null;
   if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
   previousFocus = null;
 }
@@ -28,8 +30,9 @@ function selectURL() {
 }
 
 async function copyURL() {
-  const value = urlInput?.value || '';
-  if (!value) return;
+  const prompt = currentPrompt;
+  if (!prompt) return;
+  const { value, messages } = prompt;
 
   let copied = false;
   try {
@@ -40,6 +43,7 @@ async function copyURL() {
   } catch {
     // 剪贴板权限被 WebView 拒绝时走 execCommand 兜底。
   }
+  if (currentPrompt !== prompt) return;
   if (!copied) {
     try {
       selectURL();
@@ -51,11 +55,11 @@ async function copyURL() {
 
   if (copied) {
     closePrompt();
-    showToast(translate('ui.toyLink.copied'));
+    showToast(translate(`${messages}.copied`));
   } else {
     // 复制失败时保留弹窗并选中链接，用户可长按手动复制。
     selectURL();
-    showToast(translate('ui.toyLink.copyFailed'));
+    showToast(translate(`${messages}.copyFailed`));
   }
 }
 
@@ -84,11 +88,7 @@ function buildPrompt() {
   const closeButton = overlay.querySelector('.toy-link-close');
   closeButton.setAttribute('aria-label', translate('common.close'));
   closeButton.textContent = '×';
-  overlay.querySelector('.toy-link-title').textContent = translate('ui.toyLink.title');
-  overlay.querySelector('.toy-link-desc').textContent = translate('ui.toyLink.desc');
-  overlay.querySelector('.toy-link-hint').textContent = translate('ui.toyLink.hint');
   copyButton = overlay.querySelector('.toy-link-copy');
-  copyButton.textContent = translate('ui.toyLink.copy');
   urlInput = overlay.querySelector('.toy-link-url');
 
   closeButton.addEventListener('click', closePrompt);
@@ -118,14 +118,29 @@ function buildPrompt() {
   document.body.appendChild(overlay);
 }
 
-export function showToyLinkPrompt(href) {
+function showCopyPrompt(value, messages, inputMode) {
+  if (!value) return false;
   buildPrompt();
   if (!overlay) return false;
   if (overlay.hidden) previousFocus = document.activeElement;
-  urlInput.value = href;
-  urlInput.title = href;
+  currentPrompt = { value, messages };
+  for (const part of ['title', 'desc', 'hint']) {
+    overlay.querySelector(`.toy-link-${part}`).textContent = translate(`${messages}.${part}`);
+  }
+  copyButton.textContent = translate(`${messages}.copy`);
+  urlInput.value = value;
+  urlInput.title = value;
+  urlInput.inputMode = inputMode;
   overlay.hidden = false;
   // 不直接聚焦输入框，避免移动端自动弹出键盘；长按输入框仍可复制。
   copyButton.focus({ preventScroll: true });
   return true;
+}
+
+export function showToyLinkPrompt(href) {
+  return showCopyPrompt(href, 'ui.toyLink', 'url');
+}
+
+export function showWechatSearchPrompt(name) {
+  return showCopyPrompt(name, 'ui.moreSites.wechat', 'text');
 }

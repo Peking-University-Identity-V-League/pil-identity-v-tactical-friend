@@ -396,6 +396,14 @@ test.describe('portrait phone', () => {
         await expect(reset).toHaveCSS('font-size', '10px');
       };
       await expectTitleReset(page.locator('#tacticMapToolbar'), '#tacClearBtn');
+      await page.locator('#tacTopTools [data-tool="display"]').tap();
+      const palette = page.locator('#tacMapPalette');
+      await expectOneLine(palette, 'button');
+      expect((await palette.boundingBox()).height).toBeLessThanOrEqual(32);
+      await expect(palette.locator('button').first()).toHaveCSS('min-height', '26px');
+      await palette.locator('[value="bright"]').tap();
+      await expect(palette.locator('[value="bright"]')).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.locator('#tacMapImage')).toHaveAttribute('src', /maps_bright\//);
       await page.locator('#tacTopTools [data-tool="replay"]').tap();
       await expect(page.locator('#tacReplayToolbar')).toBeVisible();
       const replaySwitcher = await page.locator('#tacReplayToolbar').boundingBox();

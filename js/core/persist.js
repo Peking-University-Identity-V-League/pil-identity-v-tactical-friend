@@ -218,6 +218,7 @@ export const tacDisplay = {
   replayCircle: false, replayRoleSize: TAC_DISPLAY_DEFAULT.replayIconSize,
   replayDirection: true, replayTrail: true, replayTrailSeconds: 8,
   replayItemCircle: false, replayItemIconSize: TAC_DISPLAY_DEFAULT.replayItemIconSize,
+  replaySmileyParts: true, replaySmileyPartSize: TAC_DISPLAY_DEFAULT.replaySmileyPartSize,
 
   showCoords: false,
   selGlow: true,

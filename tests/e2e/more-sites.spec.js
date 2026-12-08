@@ -4,6 +4,60 @@ import { DEFAULT_SITE, MORE_SITE_CATEGORIES } from '../../js/data/sites.js';
 
 const labels = JSON.parse(readFileSync(new URL('../../locales/zh-CN.json', import.meta.url), 'utf8'));
 
+for (const mobile of [false, true]) {
+  test.describe(`WeChat mini programs on ${mobile ? 'Bilibili mobile' : 'desktop'}`, () => {
+    if (mobile) test.use({
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+      userAgent: 'Mozilla/5.0 (Linux; Android 13) Chrome/120.0.0.0 Mobile Safari/537.36 BiliApp/7.0.0',
+    });
+
+    test('copies each flagged destination without navigating', async ({ page }) => {
+      await page.evaluate(async () => {
+        const { MORE_SITE_CATEGORIES } = await import('/js/data/sites.js');
+        const { renderMoreSites } = await import('/js/more-sites.js');
+        MORE_SITE_CATEGORIES[0].sites = [
+          { id: 1, url: '小程序甲', source: 'https://example.com/', flag_wechat: { url: true, source: false } },
+          { id: 2, url: '小程序乙', source: '来源小程序乙', flag_wechat: { url: true, source: true } },
+          { id: 3, url: 'https://example.com/', source: '来源小程序丙', flag_wechat: { url: false, source: true } },
+        ];
+        Object.defineProperty(navigator, 'clipboard', {
+          configurable: true, value: { writeText: async value => { window.copiedSite = value; } },
+        });
+        renderMoreSites();
+      });
+      await tab(page, 'moreSites');
+      const cards = page.locator('.more-sites-panel').first().locator('.site-card');
+      const normalSource = cards.nth(0).locator('.site-btn-source');
+      await expect(normalSource).toHaveAttribute('href', 'https://example.com/');
+      for (const index of [1, 2]) {
+        const wechatSource = cards.nth(index).locator('.site-btn-source');
+        await expect(wechatSource).toHaveClass(/site-btn-source-wechat/);
+        await expect(wechatSource.locator('svg')).toBeVisible();
+      }
+      await expect(cards.nth(2).locator('.site-btn-go')).toHaveAttribute('href', 'https://example.com/');
+      const originalPage = page.url();
+      for (const [index, selector, value] of [
+        [0, '.site-btn-go', '小程序甲'],
+        [0, '.site-card-url', '小程序甲'],
+        [1, '.site-btn-source', '来源小程序乙'],
+        [2, '.site-btn-source', '来源小程序丙'],
+      ]) {
+        const action = cards.nth(index).locator(selector);
+        await action.click();
+        const dialog = page.getByRole('dialog', { name: '微信小程序' });
+        await expect(dialog).toBeVisible();
+        await expect(dialog.getByRole('textbox')).toHaveValue(value);
+        await dialog.getByRole('button', { name: '复制小程序名称' }).click();
+        await expect(dialog).toBeHidden();
+        expect(await page.evaluate(() => window.copiedSite)).toBe(value);
+        await expect(page).toHaveURL(originalPage);
+      }
+    });
+  });
+}
+
 test('more sites styles source buttons by platform', async ({ page }) => {
   await page.evaluate(async () => {
     const { MORE_SITE_CATEGORIES } = await import('/js/data/sites.js');
@@ -21,6 +75,10 @@ test('more sites styles source buttons by platform', async ({ page }) => {
       'https://xhslink.com/post',
       'https://www.xiaohongshu.com/explore/post',
       'https://www.douyin.com.example.org/video',
+      'https://mp.weixin.qq.com/s/example',
+      'https://x.com/example',
+      'https://mp.weixin.qq.com.example.org/s/example',
+      'https://x.com.example.org/example',
     ].map((source, index) => ({ id: index + 1, source, url: 'https://www.bilibili.com/toy/dwrgdraw' }));
     renderMoreSites();
   });
@@ -31,7 +89,7 @@ test('more sites styles source buttons by platform', async ({ page }) => {
     return { color, borderColor, backgroundColor };
   });
   const sources = panel.locator('.site-btn-source');
-  for (const index of [0, 1, 2, 3, 6, 7, 8, 9, 10]) {
+  for (const index of [0, 1, 2, 3, 6, 7, 8, 9, 10, 12, 13]) {
     const source = sources.nth(index);
     await expect(source.locator('svg:first-child')).toHaveAttribute('aria-hidden', 'true');
     await expect(source).toHaveAccessibleName('来源');
@@ -47,7 +105,7 @@ test('more sites styles source buttons by platform', async ({ page }) => {
     const { color, borderColor, backgroundImage } = getComputedStyle(button);
     return { color, borderColor, backgroundImage };
   });
-  for (const index of [6, 7]) {
+  for (const index of [6, 7, 13]) {
     await expect(sources.nth(index)).toHaveCSS('color', douyinColors.color);
     await expect(sources.nth(index)).toHaveCSS('border-color', douyinColors.borderColor);
     await expect(sources.nth(index)).toHaveCSS('background-image', douyinColors.backgroundImage);
@@ -56,11 +114,18 @@ test('more sites styles source buttons by platform', async ({ page }) => {
     await expect(sources.nth(index)).toHaveCSS('color', 'rgb(255, 97, 119)');
     await expect(sources.nth(index)).toHaveCSS('border-color', 'rgba(255, 36, 66, 0.5)');
   }
-  await expect(sources.nth(11).locator('svg')).toHaveCount(0);
+  const wechat = sources.nth(12);
+  await expect(wechat).toHaveCSS('color', 'rgb(71, 220, 138)');
+  await expect(wechat).toHaveCSS('border-color', 'rgba(7, 193, 96, 0.5)');
+  await expect(wechat).toHaveAttribute('href', 'https://mp.weixin.qq.com/s/example');
+  for (const index of [11, 14, 15]) {
+    await expect(sources.nth(index).locator('svg')).toHaveCount(0);
+  }
   await expect(panel.locator('.site-btn-go').first()).not.toHaveCSS('color', colors.color);
   await page.locator('#themeToggle').click();
   await expect(sources.nth(6)).toHaveCSS('background-image', douyinColors.backgroundImage);
   await expect(sources.nth(8)).toHaveCSS('color', 'rgb(208, 22, 60)');
+  await expect(wechat).toHaveCSS('color', 'rgb(8, 122, 66)');
 });
 
 test('more sites highlights its tab and groups sites into four columns per desktop card', async ({ page }) => {
@@ -135,14 +200,20 @@ test('more sites highlights its tab and groups sites into four columns per deskt
   await expect(toolkit.locator('.site-btn-go')).toHaveAttribute('href', toolkitUrl);
   await expect(toolkit.locator('.site-btn-go')).toHaveAttribute('title', `前往 ${toolkitUrl}`);
 
-  // 每张卡片都有 来源 / 前往 两个外链按钮
+  // 每张卡片都有来源和前往操作，微信小程序使用复制按钮。
   const configuredSites = MORE_SITE_CATEGORIES.flatMap(({ sites }) => sites);
   for (const [cls, key] of [['.site-btn-source', 'source'], ['.site-btn-go', 'url']]) {
     const links = categories.locator(cls);
     await expect(links).toHaveCount(configuredSites.length);
     for (const [index, site] of configuredSites.entries()) {
-      await expect(links.nth(index)).toHaveAttribute('href', site[key]?.trim() || DEFAULT_SITE[key]);
-      await expect(links.nth(index)).toHaveAttribute('target', '_blank');
+      const action = links.nth(index);
+      if (site.flag_wechat?.[key] === true) {
+        await expect(action).toHaveAttribute('aria-haspopup', 'dialog');
+        await expect(action).not.toHaveAttribute('href');
+      } else {
+        await expect(action).toHaveAttribute('href', site[key]?.trim() || DEFAULT_SITE[key]);
+        await expect(action).toHaveAttribute('target', '_blank');
+      }
     }
   }
 

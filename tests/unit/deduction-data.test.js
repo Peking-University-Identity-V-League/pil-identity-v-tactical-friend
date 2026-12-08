@@ -15,6 +15,7 @@ globalThis.document = {
   querySelectorAll: () => [],
   querySelector: () => elStub,
   createElement: () => elStub,
+  createElementNS: () => elStub,
   addEventListener: () => {},
   documentElement: elStub,
   body: elStub,

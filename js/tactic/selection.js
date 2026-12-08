@@ -791,6 +791,9 @@ export function bindMapSelection() {
         tid: ++tacBoard().tokenSeq, role: tacPlaceRole,
         x: p.x, y: p.y, size: TAC_MANAGE_DEFAULT.roleSize,
       };
+      if (token.role === 'smileyFace') {
+        token.showFixedSpawns = tacBoard().tokens.find(entry => entry.role === token.role)?.showFixedSpawns ?? true;
+      }
       tacBoard().tokens.push(token);
       tacAutoLinkToken(token);
       const rp = tacClampTokenToLinkedItems(token, p.x, p.y);

@@ -10,8 +10,8 @@ import { MAPS_DATA } from '../data/maps.js';
 import { TAC_ROLES } from '../data/roles.js';
 import { TAC_DISPLAY_DEFAULT, TAC_MANAGE_DEFAULT, TAC_SVG_NS } from '../data/tactic-data.js';
 import { switchMap } from '../shell.js';
-import { renderTacCiphers, syncTacCipherCard, tacCipherIconFor, tacCipherPctOf, tacCipherSetProgress, tacLayer } from './board.js';
-import { replayMapProfiles, replayRoleIds as roleIds } from './replay-profiles.js';
+import { hideTacFixedSpawns, renderTacCiphers, syncTacCipherCard, tacCipherIconFor, tacCipherPctOf, tacCipherSetProgress, tacLayer } from './board.js';
+import { replayItemProfiles as itemProfiles, replayMapProfiles, replayRoleIds as roleIds } from './replay-profiles.js';
 import { bindReplayTalentTree, closeReplayTalentTree, openReplayTalentTree } from './replay-talents.js';
 import { tacCrossSvg, tacItemMetersToPercent } from './roles-items.js';
 import { tacUndoStack } from './selection.js';
@@ -52,6 +52,7 @@ async function parseLocally(files, map, task) {
   const { parseReplay } = await import('./replay-data.js');
   return parseReplay(files, map, {
     roleIds,
+    itemProfiles,
     roleModuleUrl: replayAssetUrl(roleModulePath),
     cancelled: () => task.cancelled,
     progress: (done, total) => progress(task, done, total),
@@ -80,7 +81,7 @@ function parseWithWorker(files, map, task) {
       };
       startupTimeout = setTimeout(() => finish(reject, { fallback: true }), 15000);
       // Workers do not inherit the page import map for fingerprinted assets.
-      worker.postMessage({ files, map, roleIds, roleModuleUrl: replayAssetUrl(roleModulePath) });
+      worker.postMessage({ files, map, roleIds, itemProfiles, roleModuleUrl: replayAssetUrl(roleModulePath) });
     } catch {
       finish(reject, { fallback: true });
     }
@@ -117,6 +118,7 @@ async function runImport(readReplay, demo = null) {
     const result = await readReplay(task);
     if (job !== task) return;
     installSession(result);
+    hideTacFixedSpawns(result.mapId);
     if (demo) {
       pending = { demo: demo.number, folder: demo.fileName };
       $('Path').value = demo.path;
@@ -448,6 +450,7 @@ function makeRoleObjectPins(replay, svg) {
       if (width == null) return [];
     }
     const { el } = makePin('tac-replay-item tac-replay-' + object.type, item.icon, item.name);
+    if (object.smileyPart) el.classList.add('tac-replay-smiley-part');
     const styleRange = node => {
       if (item.color) node.style.setProperty('--ic', item.color);
       if (item.fill) node.style.setProperty('--ic-fill', item.fill);
@@ -820,7 +823,7 @@ function render() {
         point = [x + amount * (next[1] - x), y + amount * (next[2] - y)];
       } else point = [x, y];
     }
-    el.hidden = !present || !point || !usable(point);
+    el.hidden = !present || !point || !usable(point) || (node.smileyPart && !tacDisplay.replaySmileyParts);
     if (!el.hidden && (positions || mirror || node.catMotion || node.rider)) movePin(el, point);
     if (line) {
       const from = mirror?.xy ?? (owner && selected.has(owner.uid) ? positionAt(owner, time) : null);
@@ -853,6 +856,7 @@ function render() {
   layer.style.setProperty('--replay-role-size', tacDisplay.replayRoleSize + '%');
   layer.classList.toggle('tac-replay-item-circle', tacDisplay.replayItemCircle);
   layer.style.setProperty('--replay-item-size', tacDisplay.replayItemIconSize);
+  layer.style.setProperty('--replay-smiley-part-size', tacDisplay.replaySmileyPartSize);
   let showAllChairs = false;
   const occupiedChairs = new Set();
   for (const player of session.players) {
@@ -946,6 +950,8 @@ function tick(now) {
 
 function syncReplayCards() {
   if (!session) selectedPanel = 'import';
+  $('SmileyPartsRow').hidden = !session?.players.some(player => player.camp === 'hunter'
+    && (player.role === 'smileyFace' || player.pid === 2));
   const toolbar = $('Toolbar');
   toolbar.hidden = !active;
   for (const button of toolbar.querySelectorAll('[data-replay-panel]')) {
@@ -977,6 +983,7 @@ function bindReplaySettings() {
   const sizes = [
     ['RoleSize', TAC_DISPLAY_DEFAULT.replayIconSize],
     ['ItemSize', TAC_DISPLAY_DEFAULT.replayItemIconSize],
+    ['SmileyPartSize', TAC_DISPLAY_DEFAULT.replaySmileyPartSize],
   ].map(([id, defaultSize]) => ({ size: $(id), reset: $(id + 'Default'), defaultSize }));
   const sync = () => {
     for (const { size, reset } of sizes) reset.checked = size.value === size.defaultValue;
@@ -995,6 +1002,7 @@ function bindReplaySettings() {
     ['Circle', 'replayCircle'], ['RoleSize', 'replayRoleSize'], ['Direction', 'replayDirection'],
     ['Trail', 'replayTrail'], ['TrailSeconds', 'replayTrailSeconds'],
     ['ItemCircle', 'replayItemCircle'], ['ItemSize', 'replayItemIconSize'],
+    ['SmileyParts', 'replaySmileyParts'], ['SmileyPartSize', 'replaySmileyPartSize'],
   ]) {
     const control = $(id);
     const checkbox = control.type === 'checkbox';
