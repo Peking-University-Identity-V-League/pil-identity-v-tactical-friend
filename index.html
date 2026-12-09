@@ -260,13 +260,24 @@ try {
       <details class="ded-card tac-replay-card" id="tacReplayCipherCard" open hidden>
         <summary>
           <span class="ded-sec-title">
-            <span class="ded-sec-zh" data-i18n="ui.replay.scene.ciphers"></span>
-            <span class="ded-sec-en" data-i18n-en="ui.replay.scene.ciphers"></span>
+            <span class="ded-sec-zh" data-i18n="ui.replay.card.progress"></span>
+            <span class="ded-sec-en" data-i18n-en="ui.replay.card.progress"></span>
           </span>
           <span class="arrow">▶</span>
         </summary>
         <div class="tac-replay-body">
-          <ul id="tacReplayCiphers" class="tac-replay-ciphers"></ul>
+          <section class="tac-replay-progress-section" id="tacReplayChairProgress" hidden>
+            <h4 data-i18n="common.rocketChair"></h4>
+            <ul id="tacReplayChairRows" class="tac-replay-ciphers tac-replay-chair-progress"></ul>
+          </section>
+          <section class="tac-replay-progress-section" id="tacReplayDoorProgress" hidden>
+            <h4 data-i18n="common.escapeDoor"></h4>
+            <ul id="tacReplayDoorRows" class="tac-replay-ciphers tac-replay-door-progress"></ul>
+          </section>
+          <section class="tac-replay-progress-section">
+            <h4 data-i18n="ui.replay.scene.ciphers"></h4>
+            <ul id="tacReplayCiphers" class="tac-replay-ciphers"></ul>
+          </section>
         </div>
       </details>
 

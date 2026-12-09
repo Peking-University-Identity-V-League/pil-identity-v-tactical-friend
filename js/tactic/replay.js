@@ -36,6 +36,7 @@ let roleObjectNodes = [];
 let cueTrackNodes = [];
 let eventNodes = [];
 let cipherRows = [];
+let matchProgressRows = null;
 let pending = null;
 
 function replayAssetUrl(path) {
@@ -345,6 +346,19 @@ function renderScene(replay) {
   }));
 }
 
+function makeMatchProgressSlider(label) {
+  const bar = document.createElement('input');
+  bar.type = 'range';
+  bar.min = '0';
+  bar.max = '100';
+  bar.step = '0.1';
+  bar.value = '0';
+  bar.tabIndex = -1;
+  bar.className = 'tac-cipher-row-slider tac-replay-cipher-slider';
+  bar.setAttribute('aria-label', label);
+  return bar;
+}
+
 function buildCipherRows(ciphers, roles) {
   const list = $('Ciphers');
   list.replaceChildren();
@@ -358,28 +372,21 @@ function buildCipherRows(ciphers, roles) {
     const name = document.createElement('span');
     name.className = 'tac-cipher-row-name';
     name.textContent = cipher.name;
-    // 只读滑动条：外观与密码机卡片的进度滑块一致
-    const bar = document.createElement('input');
-    bar.type = 'range';
-    bar.min = '0';
-    bar.max = '100';
-    bar.step = '0.1';
-    bar.value = '0';
-    bar.tabIndex = -1;
-    bar.className = 'tac-cipher-row-slider tac-replay-cipher-slider';
-    bar.setAttribute('aria-label', cipher.name);
+    const bar = makeMatchProgressSlider(cipher.name);
     const percent = document.createElement('span');
     percent.className = 'tac-cipher-row-val';
     const fixers = document.createElement('span');
     fixers.className = 'tac-replay-cipher-fixers';
+    const time = document.createElement('span');
+    time.className = 'tac-replay-cipher-time';
     const samples = cipher.samples.map(sample => ({
       ...sample,
       fixers: [...new Set(sample.players.map(id => roles.get(id)))].concat(
         sample.unknownFixer ? [tr('cipher.unknownRole')] : []).join(' · '),
     }));
-    row.append(icon, name, bar, percent, fixers);
+    row.append(icon, name, bar, percent, fixers, time);
     list.append(row);
-    return { cipher, samples, icon, bar, percent, fixers };
+    return { cipher, samples, icon, bar, percent, fixers, time };
   });
 }
 
@@ -399,11 +406,14 @@ function cipherStateAt(cipher, at) {
 }
 
 function renderCipherRows(at) {
-  for (const { cipher, samples, icon, bar, percent, fixers } of cipherRows) {
+  for (const { cipher, samples, icon, bar, percent, fixers, time } of cipherRows) {
     const { done, forced, index, value, pct } = cipherStateAt(cipher, at);
     const rounded = value == null ? null : Math.round(value * 10) / 10;
     const shown = rounded == null ? tr('cipher.unknown') : rounded.toFixed(1) + '%';
     const actors = done ? tr('event.cipher') : forced ? tr('cipher.forced') : samples[index]?.fixers || '—';
+    const rate = samples[index]?.rate;
+    const remaining = done ? 0 : forced ? null : (value == null || !rate || rate <= 0) ? null : (100 - value) / rate;
+    const timeText = remaining == null ? '—' : `${Math.max(0, Math.round(remaining))}s`;
     if (percent.textContent !== shown) {
       percent.textContent = shown;
       // 用 visibility 而非 hidden：保留滑块占位，「未知」行与有进度行按列对齐
@@ -413,6 +423,112 @@ function renderCipherRows(at) {
       if (icon.getAttribute('src') !== src) icon.src = src;
     }
     if (fixers.textContent !== actors) fixers.textContent = actors;
+    if (time.textContent !== timeText) time.textContent = timeText;
+  }
+}
+
+function buildMatchProgressRows(replay, roles) {
+  function makeRow(list, iconUrl, label, cells) {
+    const el = document.createElement('li');
+    const icon = document.createElement('img');
+    icon.className = 'tac-cipher-row-icon';
+    icon.src = iconUrl;
+    icon.alt = '';
+    const name = document.createElement('span');
+    name.className = 'tac-cipher-row-name';
+    name.textContent = label;
+    const bar = makeMatchProgressSlider(label);
+    const extra = Array.from({ length: cells }, () => document.createElement('span'));
+    list.append(el);
+    return { el, icon, name, bar, extra };
+  }
+  const chairList = $('ChairRows'), doorList = $('DoorRows');
+  chairList.replaceChildren();
+  doorList.replaceChildren();
+  const chairs = replay.players.filter(player => player.camp === 'survivor').flatMap(player => {
+    const intervals = [];
+    let previous;
+    for (const [start, end, uid] of player.chairVisibility ?? []) {
+      if (uid == null) continue;
+      const seated = previous?.end === start ? previous.seated : start;
+      previous = { start, end, seated };
+      intervals.push(previous);
+    }
+    if (!intervals.length) return [];
+    const row = makeRow(chairList, COMMON_ICON_URL.rocketChair, translate('common.rocketChair'), 3);
+    const [percent, occupant, duration] = row.extra;
+    const track = document.createElement('span');
+    track.className = 'tac-replay-chair-track';
+    track.append(row.bar);
+    occupant.className = 'tac-replay-cipher-fixers';
+    occupant.textContent = roles.get(player.uid);
+    row.bar.setAttribute('aria-label', `${row.name.textContent} · ${occupant.textContent}`);
+    percent.className = 'tac-cipher-row-val';
+    duration.className = 'tac-replay-cipher-time';
+    row.el.append(row.icon, row.name, track, percent, occupant, duration);
+    return [{ ...row, player, intervals, track, percent, duration,
+      samples: replay.matchProgress?.chair?.[player.uid] ?? [] }];
+  });
+  const gates = replay.events.filter(event => event.type === 'gate');
+  const completed = replay.ciphers.map(cipher => cipher.doneAt).filter(Number.isFinite).sort((a, b) => a - b);
+  const ready = replay.matchProgress?.doorsReady ?? Math.min(completed[4] ?? Infinity,
+    ...replay.ciphers.map(cipher => cipher.forcedAt ?? Infinity), ...gates.map(event => event.time));
+  const doors = replay.doors.map(door => {
+    const row = makeRow(doorList, COMMON_ICON_URL.escapeDoor, door.name, 3);
+    const [percent, actor, time] = row.extra;
+    actor.className = 'tac-replay-cipher-fixers';
+    percent.className = 'tac-cipher-row-val';
+    time.className = 'tac-replay-cipher-time';
+    row.el.append(row.icon, row.name, row.bar, percent, actor, time);
+    return { ...row, percent, actor, time, samples: replay.matchProgress?.doors?.[door.game_id] ?? [],
+      openedAt: gates.find(event => event.doorId === door.game_id)?.time ?? Infinity };
+  });
+  return { chairs, doors, ready, roles };
+}
+
+function renderMatchProgress(at) {
+  if (!matchProgressRows) return;
+  const { chairs, doors, ready, roles } = matchProgressRows;
+  let chairVisible = false;
+  for (const row of chairs) {
+    const { el, player, intervals, samples, track, bar, percent, duration } = row;
+    const interval = intervals[floorIndex(intervals, at, item => item.start)];
+    el.hidden = at < interval.start || at >= interval.end || (player.end != null && at >= player.end);
+    if (el.hidden) continue;
+    chairVisible = true;
+    const start = samples.find(sample => sample[0] >= interval.seated && sample[0] <= at && sample[2] > 0);
+    const index = floorIndex(samples, at);
+    const sample = samples[index];
+    const value = start ? Math.min(100, Math.max(0, 100 - sample[1] + (at - sample[0]) * sample[2])) : null;
+    const elapsed = Math.max(0, at - (start?.[0] ?? interval.seated));
+    let activeRate = 0;
+    if (start) {
+      for (let i = index; i >= 0 && samples[i][0] >= start[0]; i--) {
+        if (samples[i][2] <= 0) continue;
+        activeRate = samples[i][2];
+        break;
+      }
+    }
+    percent.textContent = value == null ? tr('cipher.unknown') : value.toFixed(1) + '%';
+    duration.textContent = `${Math.floor(elapsed)}/${activeRate ? Math.round(100 / activeRate) : 60}s`;
+    track.style.visibility = value == null ? 'hidden' : 'visible';
+    el.classList.toggle('is-over-half', value > 50);
+    if (value != null) bar.value = value;
+  }
+  $('ChairProgress').hidden = !chairVisible;
+  $('DoorProgress').hidden = at < ready || !doors.length;
+  if (at < ready) return;
+  for (const { bar, percent, actor, time, samples, openedAt } of doors) {
+    const sample = samples.length && at >= samples[0][0] ? samples[floorIndex(samples, at)] : null;
+    const opened = at >= openedAt || sample?.[1] === 100;
+    const value = opened ? 100 : sample ? Math.min(100, sample[1] + (at - sample[0]) * sample[2]) : null;
+    bar.style.visibility = (!opened && !sample && !samples.length) ? 'hidden' : 'visible';
+    bar.value = value ?? 0;
+    percent.textContent = value == null ? tr('cipher.unknown') : value.toFixed(1) + '%';
+    actor.textContent = opened ? tr('event.gate') : roles.get(sample?.[3]) ?? '—';
+    const rate = sample?.[2];
+    const remaining = opened ? 0 : (value == null || !rate || rate <= 0) ? null : (100 - value) / rate;
+    time.textContent = remaining == null ? '—' : `${Math.max(0, Math.round(remaining))}s`;
   }
 }
 
@@ -718,6 +834,7 @@ function installSession(replay) {
   }
   const roles = new Map(replay.players.map(p => [p.uid, playerRoleName(p)]));
   cipherRows = buildCipherRows(replay.ciphers, roles);
+  matchProgressRows = buildMatchProgressRows(replay, roles);
   const ciphers = new Map(replay.ciphers.map(p => [p.uid, p.name]));
   const doors = new Map(replay.doors.map(door => [door.game_id, door.name]));
   eventNodes = replay.events.filter(event => event.time >= replay.playbackStart).map(event => {
@@ -809,7 +926,10 @@ function render() {
   $('Add').disabled = !here;
   $('Scrub').value = String(elapsedTime(session, time));
   $('Time').textContent = formatTimelineTime(elapsedTime(session, time), elapsedTime(session, session.duration));
-  if (active) renderCipherRows(time);
+  if (active) {
+    renderMatchProgress(time);
+    renderCipherRows(time);
+  }
 
   for (const { event, row } of eventNodes) row.classList.toggle('is-past', event.time <= time);
   if (!show) return;
@@ -1154,6 +1274,7 @@ export function bindReplay(onAdd) {
     cueTrackNodes = [];
     eventNodes = [];
     cipherRows = [];
+    matchProgressRows = null;
     $('Players').replaceChildren();
     $('SurvivorStats').replaceChildren();
     $('HunterStats').replaceChildren();

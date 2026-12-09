@@ -115,7 +115,7 @@ test('replay folder import checks files, jumps to a cipher event and transfers s
   await expect(page.locator('#tacReplayInfoCard')).toBeHidden();
   const cipherCard = page.locator('#tacReplayCipherCard');
   await expect(cipherCard).toBeVisible();
-  const machines = cipherCard.locator('li');
+  const machines = cipherCard.locator('#tacReplayCiphers li');
   await expect(machines).toHaveCount(7);
   await expect(machines.first()).toContainText('未知');
   await cipherCard.locator('summary').click();
@@ -128,6 +128,7 @@ test('replay folder import checks files, jumps to a cipher event and transfers s
   await seek('5.51');
   await expect(machines.first().locator(':scope > .tac-cipher-row-slider + .tac-cipher-row-val')).toHaveText('25.0%');
   await expect(machines.first()).toContainText('玩具商');
+  await expect(machines.first().locator('.tac-replay-cipher-time')).toContainText('s');
   await seek('6.51');
   await expect(machines.first()).toContainText('35.0%');
   await expect(page.locator('.tac-replay-cipher-pct').first()).toBeVisible();
@@ -1121,6 +1122,55 @@ test('Game Keeper demo animates Chain Hook misses, obstacles and survivor hits',
   expect(await point(teleport)).toEqual(destination);
   await seek('302.22');
   await expect(teleport).toBeHidden();
+});
+
+test('match progress shows occupied chairs and unlocked doors at the current replay time', async ({ page }) => {
+  await tool(page, 'replay');
+  await page.locator('#tacReplayTryDemo').click();
+  await page.getByRole('button', { name: '示例04' }).click();
+  await expect(page.locator('#tacReplayTimeline')).toBeVisible();
+  const chair = page.locator('#tacReplayChairProgress');
+  const doors = page.locator('#tacReplayDoorProgress');
+  const seek = value => page.locator('#tacReplayScrub').evaluate((input, time) => {
+    input.value = time;
+    input.dispatchEvent(new Event('input'));
+  }, value);
+  await expect(chair).toBeHidden();
+  await expect(doors).toBeHidden();
+  await seek('125');
+  await expect(chair).toBeVisible();
+  const occupied = chair.locator('li:visible');
+  await expect(occupied).toHaveCount(1);
+  await expect(occupied).toContainText('玩具商');
+  await expect(occupied.locator('.tac-cipher-row-name')).toHaveText('狂欢之椅');
+  await expect(occupied).toContainText('10/60s');
+  const chairSlider = occupied.locator('input[type="range"]');
+  await expect(chairSlider).toBeVisible();
+  await expect(chairSlider).toHaveCSS('accent-color', 'rgb(234, 179, 8)');
+  await expect(occupied.locator('.tac-cipher-row-val')).toHaveCSS('color', 'rgb(234, 179, 8)');
+  await seek('138');
+  await expect(chair).toBeHidden();
+  await seek('273');
+  await expect(doors.locator('li')).toHaveCount(2);
+  const sideDoor = doors.locator('li').filter({ hasText: '侧门' });
+  const doorSlider = sideDoor.locator('input[type="range"]');
+  await expect(sideDoor).toContainText('玩具商');
+  await expect(doorSlider).toHaveCSS('accent-color', 'rgb(245, 158, 11)');
+  expect(Number(await doorSlider.inputValue())).toBeGreaterThan(20);
+  await expect(sideDoor.locator('.tac-cipher-row-val')).toContainText('%');
+  await expect(sideDoor.locator('.tac-cipher-row-val')).toHaveCSS('color', 'rgb(245, 158, 11)');
+  await expect(sideDoor.locator('.tac-replay-cipher-time')).toContainText('s');
+  await seek('282');
+  await expect(sideDoor).not.toContainText('玩具商');
+  expect(Number(await doorSlider.inputValue())).toBeCloseTo(63.8, 1);
+  await seek('304');
+  await expect(occupied).toContainText('5/60s');
+  await expect(chairSlider).toHaveCSS('accent-color', 'rgb(239, 68, 68)');
+  await expect(occupied.locator('.tac-cipher-row-val')).toHaveCSS('color', 'rgb(239, 68, 68)');
+  await seek('325');
+  await expect(doorSlider).toHaveValue('100');
+  await seek('0');
+  await expect(doors).toBeHidden();
 });
 
 test('demo picker imports the chosen bundled reference replay', async ({ page }) => {

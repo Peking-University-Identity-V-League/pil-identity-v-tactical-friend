@@ -1441,6 +1441,7 @@
   "ui.replay.card.import": "Import replay",
   "ui.replay.card.info": "Match information",
   "ui.replay.card.match": "Match controls",
+  "ui.replay.card.progress": "Match progress",
   "ui.replay.cipher.forced": "Gates unlocked",
   "ui.replay.cipher.unknown": "Unknown",
   "ui.replay.cipher.unknownPoint": "Unknown location",

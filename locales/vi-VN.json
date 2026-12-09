@@ -1442,6 +1442,7 @@
   "ui.replay.card.import": "Nhập bản phát lại",
   "ui.replay.card.info": "Thông tin trận đấu",
   "ui.replay.card.match": "Điều khiển trận đấu",
+  "ui.replay.card.progress": "Tiến độ trận đấu",
   "ui.replay.cipher.forced": "Cổng đã mở khóa",
   "ui.replay.cipher.unknown": "Chưa rõ",
   "ui.replay.cipher.unknownPoint": "Vị trí chưa rõ",

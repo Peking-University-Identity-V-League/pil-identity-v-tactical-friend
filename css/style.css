@@ -6375,7 +6375,7 @@ text.tac-map-label {
 .tac-replay-ciphers { list-style: none; padding: 0; margin: 0; font-size: 12px; }
 .tac-replay-ciphers li {
   display: grid;
-  grid-template-columns: 22px minmax(0, 1fr) minmax(80px, 1fr) 44px minmax(0, 1fr);
+  grid-template-columns: 22px minmax(0, 1fr) minmax(56px, 1fr) 6ch auto auto;
   align-items: center;
   gap: 8px;
   padding: 5px 0;
@@ -6383,10 +6383,43 @@ text.tac-map-label {
 .tac-replay-ciphers li + li { border-top: 1px solid rgba(148, 163, 184, 0.15); }
 .tac-replay-cipher-slider { pointer-events: none; accent-color: var(--accent-ui); }
 .tac-replay-cipher-fixers { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); }
+.tac-replay-cipher-time {
+  min-width: 0;
+  white-space: nowrap;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.tac-replay-progress-section h4 { color: var(--gold); font-size: 12px; margin-bottom: 4px; }
+.tac-replay-ciphers.tac-replay-chair-progress li {
+  font-variant-numeric: tabular-nums;
+}
+.tac-replay-chair-track {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.tac-replay-chair-track::after {
+  content: '';
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 2px;
+  height: 12px;
+  transform: translate(-50%, -50%);
+  background: var(--text-secondary);
+  pointer-events: none;
+}
+.tac-replay-ciphers .tac-replay-chair-track .tac-replay-cipher-slider { accent-color: #eab308; }
+.tac-replay-chair-progress li.is-over-half .tac-replay-cipher-slider { accent-color: #ef4444; }
+.tac-replay-ciphers.tac-replay-door-progress .tac-replay-cipher-slider { accent-color: #f59e0b; }
+.tac-replay-chair-progress .tac-cipher-row-val { color: #eab308; }
+.tac-replay-chair-progress li.is-over-half .tac-cipher-row-val { color: #ef4444; }
+.tac-replay-door-progress .tac-cipher-row-val { color: #f59e0b; }
+.tac-replay-chair-progress li[hidden] { display: none; }
 @media (orientation: portrait) and (max-width: 768px) {
   .tac-replay-ciphers { zoom: .8; }
   .tac-replay-ciphers li {
-    grid-template-columns: 22px minmax(0, 1.15fr) minmax(48px, 1fr) 8ch minmax(0, 1fr);
+    grid-template-columns: 22px minmax(0, 1.15fr) minmax(48px, 1fr) 8ch auto auto;
     gap: 6px;
   }
   .tac-replay-ciphers .tac-cipher-row-val { overflow-wrap: anywhere; }
