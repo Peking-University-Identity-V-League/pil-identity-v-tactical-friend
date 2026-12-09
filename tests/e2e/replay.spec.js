@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import { clickPoint, expect, pickRole, read, switchMap, tab, test, tool } from './helpers.js';
 import { files, writeReplayFolder } from '../fixtures/replay.js';
 
@@ -57,16 +58,16 @@ test('replay folder import checks files, jumps to a cipher event and transfers s
   await expect(timeline).toBeHidden();
   await expect(footer).toBeVisible();
   const input = page.locator('#tacReplayFolder');
-  const pathInput = page.locator('#tacReplayPath');
+  const filesInput = page.locator('#tacReplayFiles');
+  const pick = page.locator('#tacReplayPick');
   const selectFolder = async (name, entries) => {
     const path = await writeReplayFolder(testInfo, name, entries);
     await input.setInputFiles(path);
   };
   const recording = files();
-  await expect(page.locator('#tacReplayImportCard input[type=file]')).toHaveCount(1);
-  await expect(page.locator('.tac-replay-folder-row #tacReplayFolderButton + #tacReplayPath')).toBeVisible();
-  await expect(page.locator('#tacReplayFolderButton')).toHaveText('选择文件夹');
-  await expect(pathInput).toHaveAccessibleName('回放文件夹路径');
+  await expect(page.locator('#tacReplayImportCard input[type=file]')).toHaveCount(2);
+  await expect(pick).toHaveText('添加文件夹');
+  await expect(page.locator('#tacReplaySelection')).toHaveText('尚未选择文件');
   const importCard = page.locator('#tacReplayImportCard');
   await expect(importCard.locator('hr')).toBeVisible();
   await expect(importCard).toContainText('如何获取回放文件？');
@@ -87,17 +88,15 @@ test('replay folder import checks files, jumps to a cipher event and transfers s
   await expect(dialog).toBeHidden();
   await expect(help).toBeFocused();
   await selectFolder('incomplete', recording.filter(file => !file.name.endsWith('_1.txt')));
-  await expect(pathInput).toHaveValue('incomplete');
   await expect(page.locator('#tacReplaySelection')).toContainText('「incomplete」');
+  await expect(page.locator('#tacReplayFileList li')).toHaveCount(recording.length - 1);
   await page.locator('#tacReplayStart').click();
   await expect(page.locator('#tacReplayStatus')).toContainText('battle_frames_snapshot_1.txt');
   await expect(timeline).toBeHidden();
   await expect(footer).toBeVisible();
-  const fullPath = testInfo.outputPath('complete');
-  await pathInput.fill('"' + fullPath + '"');
   await selectFolder('complete', recording);
-  await expect(pathInput).toHaveValue(fullPath);
-  await expect(pathInput).toHaveAttribute('title', fullPath);
+  await expect(page.locator('#tacReplayFileList li')).toHaveCount(recording.length);
+  await expect(page.locator('#tacReplayStart')).toBeEnabled();
   await expect(page.locator('#tacReplayInfoCard')).toBeHidden();
   await page.locator('#tacReplayStart').click();
   await expect(timeline).toBeVisible();
@@ -232,10 +231,9 @@ test('replay folder import checks files, jumps to a cipher event and transfers s
   await expect(page.locator('.tac-replay-player:visible')).toHaveCount(4);
   await importPanel.click();
   await selectFolder('invalid', [{ name: 'total_info.txt', buffer: Buffer.from('invalid') }]);
-  await expect(pathInput).toHaveValue('');
   await expect(page.locator('#tacReplaySelection')).toContainText('「invalid」');
-  await page.locator('#tacReplayStart').click();
-  await expect(page.locator('#tacReplayStatus')).toContainText('game_info.txt');
+  await expect(page.locator('#tacReplaySelection')).toContainText('game_info.txt');
+  await expect(page.locator('#tacReplayStart')).toBeDisabled();
   await expect(page.locator('.tac-replay-player:visible')).toHaveCount(4);
   await matchPanel.click();
   await page.locator('#tacReplayMatchCard').getByRole('button', { name: '将此刻置入战术面板' }).click();
@@ -263,6 +261,64 @@ test('replay folder import checks files, jumps to a cipher event and transfers s
   await expect(matchPanel).toBeDisabled();
   await expect(timeline).toBeHidden();
   await expect(footer).toBeVisible();
+});
+
+test('selecting a folder after a demo imports the folder instead of the demo', async ({ page }, testInfo) => {
+  await tool(page, 'replay');
+  await page.locator('#tacReplayTryDemo').click();
+  await page.getByRole('dialog', { name: '内置回放文件' }).getByRole('button', { name: '示例04' }).click();
+  await expect(page.locator('#tacReplayTimeline')).toBeVisible();
+  await page.locator('#tacReplayToolbar').getByRole('button', { name: '导入回放' }).click();
+  const folder = await writeReplayFolder(testInfo, 'after-demo', files());
+  await page.locator('#tacReplayFolder').setInputFiles(folder);
+  await expect(page.locator('#tacReplaySelection')).toContainText('after-demo');
+  await page.locator('#tacReplayStart').click();
+  await expect(page.locator('#tacReplaySelection')).toContainText('after-demo');
+  await expect(page.locator('#tacReplayTimeline')).toBeVisible();
+});
+
+test('replay file import adds and removes individual files before starting', async ({ page }, testInfo) => {
+  await tool(page, 'replay');
+  const modeFiles = page.locator('.side-btn[data-mode="files"]');
+  const pick = page.locator('#tacReplayPick');
+  const start = page.locator('#tacReplayStart');
+  const list = page.locator('#tacReplayFileList li');
+  await expect(modeFiles).toHaveAttribute('aria-pressed', 'false');
+  await modeFiles.click();
+  await expect(modeFiles).toHaveAttribute('aria-pressed', 'true');
+  await expect(pick).toHaveText('添加文件');
+  const recording = files();
+  const folder = await writeReplayFolder(testInfo, 'files', recording);
+  const file = name => join(folder, name);
+  await page.locator('#tacReplayFiles').setInputFiles([
+    file('game_info.txt'), file('total_info.txt'), file('battle_frames_snapshot_0.txt'),
+  ]);
+  await expect(page.locator('#tacReplaySelection')).toHaveText('已选 3 个文件');
+  await expect(list).toHaveCount(3);
+  await expect(start).toBeEnabled();
+  // 移除必需文件后不能开始导入
+  await list.filter({ hasText: 'total_info.txt' }).locator('.tac-replay-file-del').click();
+  await expect(list).toHaveCount(2);
+  await expect(page.locator('#tacReplaySelection')).toContainText('还需要 total_info.txt');
+  await expect(start).toBeDisabled();
+  // 补回文件后恢复
+  await page.locator('#tacReplayFiles').setInputFiles([file('total_info.txt')]);
+  await expect(list).toHaveCount(3);
+  await expect(start).toBeEnabled();
+  // 展开/收起文件列表
+  await page.locator('#tacReplayListToggle').click();
+  await expect(page.locator('#tacReplayFileWrap')).toBeHidden();
+  await page.locator('#tacReplayListToggle').click();
+  await expect(page.locator('#tacReplayFileWrap')).toBeVisible();
+  // 清空后不能开始导入
+  await page.locator('#tacReplayFilesClear').click();
+  await expect(list).toHaveCount(0);
+  await expect(start).toBeDisabled();
+  // 选齐后可以导入
+  await page.locator('#tacReplayFiles').setInputFiles(recording.map(entry => file(entry.name)));
+  await expect(start).toBeEnabled();
+  await start.click();
+  await expect(page.locator('#tacReplayTimeline')).toBeVisible();
 });
 
 test('replay player overview and statistics show camp-specific columns and leave unavailable values blank', async ({ page }, testInfo) => {
@@ -990,7 +1046,7 @@ test('Guard 26 demo shows bomb cross ranges and continuous magnet pulls', async 
   await tool(page, 'replay');
   await page.locator('#tacReplayTryDemo').click();
   await page.getByRole('dialog', { name: '内置回放文件' }).getByRole('button', { name: '示例09' }).click();
-  await expect(page.locator('#tacReplayPath')).toHaveValue('replay_reference/replay_09.json');
+  await expect(page.locator('#tacReplaySelection')).toHaveText('replay_09.json');
   await expect(page.locator('#tacReplayTimeline')).toBeVisible();
 
   const seek = time => page.locator('#tacReplayScrub').evaluate((input, value) => {
@@ -1251,7 +1307,7 @@ test('demo picker imports the chosen bundled reference replay', async ({ page })
   } finally {
     finishDownload();
   }
-  await expect(page.locator('#tacReplayPath')).toHaveValue('replay_reference/replay_04.json');
+  await expect(page.locator('#tacReplaySelection')).toHaveText('replay_04.json');
   await expect(dialog).toBeHidden();
   await expect(page.locator('#tacReplayTimeline')).toBeVisible({ timeout: 60000 });
   expect(requests).toEqual(['/replay_reference/replay_04.json']);

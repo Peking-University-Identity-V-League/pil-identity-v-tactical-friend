@@ -6337,23 +6337,36 @@ text.tac-map-label {
 .tac-replay-match-controls { flex-wrap: nowrap; }
 .tac-replay-match-controls .tac-timeline-play { flex: none; }
 .tac-replay-match-controls .tac-add-btn { min-width: 0; overflow-wrap: anywhere; }
-.tac-replay-folder-row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: stretch; gap: 8px; }
-.tac-replay-folder-row .tac-add-btn { display: inline-flex; align-items: center; justify-content: center; }
-.tac-replay-path {
-  box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
-  padding: 9px 12px;
-  font: inherit;
-  font-size: 13px;
-  color: var(--text);
-  background: var(--bg-elevated);
+.tac-replay-import-head { display: flex; align-items: center; flex-wrap: nowrap; gap: 8px; }
+.tac-replay-import-head .side-btn { padding: 6px 12px; font-size: 11px; letter-spacing: 0; }
+.tac-replay-import-head .tac-add-btn { flex: none; }
+.tac-replay-mode-text { font-size: 11px; color: var(--text-secondary); white-space: nowrap; }
+.tac-replay-file-box {
+  position: relative;
+  padding: 10px 12px 10px 16px;
   border: 1px solid var(--border);
-  border-radius: 10px;
-  outline: none;
-  transition: border-color 0.2s;
+  border-radius: var(--radius);
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.08), rgba(244, 114, 182, 0.04));
+  overflow: hidden;
 }
-.tac-replay-path:focus { border-color: var(--primary-light); }
+.tac-replay-file-box::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0; width: 3px;
+  background: linear-gradient(180deg, var(--primary-light), var(--secondary-light));
+}
+.tac-replay-file-box-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.tac-replay-file-wrap { overflow: visible; }
+.tac-replay-file-list { list-style: none; margin: 0; padding: 0; max-height: 190px; overflow: auto; }
+.tac-replay-file { display: flex; align-items: center; gap: 8px; padding: 3px 0; border-top: 1px solid var(--border); }
+.tac-replay-file:first-child { border-top: 0; }
+.tac-replay-file-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--text); }
+.tac-replay-file-del { flex: none; width: 16px; height: 16px; font-size: 12px; }
+#tacReplaySelection.is-missing { color: #fca5a5; }
+#tacReplaySelection { margin: 0; line-height: 1.4; white-space: normal; overflow-wrap: anywhere; }
+@media (orientation: portrait) and (max-width: 768px) {
+  .tac-replay-file-del { order: -1; }
+}
 .tac-replay-timeline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .tac-replay-timeline .tac-timeline-ctl { flex: 1 1 270px; min-width: 0; }
 .tac-replay-timeline .tac-timeline-play { white-space: nowrap; }

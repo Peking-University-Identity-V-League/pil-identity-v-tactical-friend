@@ -185,13 +185,27 @@ try {
         </summary>
         <div class="tac-replay-body">
           <div class="tac-manage-entry">
-            <div class="tac-replay-folder-row">
-              <button type="button" class="tac-add-btn" id="tacReplayFolderButton" data-i18n="ui.replay.import.folder"></button>
-              <input type="text" class="tac-replay-path" id="tacReplayPath" autocomplete="off" spellcheck="false"
-                data-i18n-attributes='{"aria-label":"ui.replay.import.path","placeholder":"ui.replay.import.pathPlaceholder"}'>
+            <div class="tac-replay-import-head">
+              <button type="button" class="tac-add-btn" id="tacReplayPick" data-i18n="ui.replay.import.folder.add"></button>
+              <span class="tac-replay-mode-text" data-i18n="ui.replay.import.mode.prefix"></span>
+              <div class="side-toggle" role="group" data-i18n-attributes='{"aria-label":"ui.replay.import.mode"}'>
+                <button type="button" class="side-btn active" data-mode="folder" aria-pressed="true" data-i18n="ui.replay.import.mode.folder"></button>
+                <button type="button" class="side-btn" data-mode="files" aria-pressed="false" data-i18n="ui.replay.import.mode.files"></button>
+              </div>
+              <span class="tac-replay-mode-text" data-i18n="ui.replay.import.mode.suffix"></span>
             </div>
             <input type="file" id="tacReplayFolder" webkitdirectory hidden>
-            <p id="tacReplaySelection" class="tac-display-text"></p>
+            <input type="file" id="tacReplayFiles" multiple accept=".txt" hidden>
+            <div class="tac-replay-file-box" id="tacReplayFileBox">
+              <p id="tacReplaySelection" class="tac-display-text"></p>
+              <div class="tac-replay-file-box-head" id="tacReplayFileHead" hidden>
+                <button type="button" class="tac-detail-toggle" id="tacReplayListToggle" aria-expanded="true"></button>
+                <button type="button" class="tac-add-btn" id="tacReplayFilesClear" data-i18n="ui.replay.import.files.clear"></button>
+              </div>
+              <div class="tac-detail-body tac-replay-file-wrap" id="tacReplayFileWrap" hidden>
+                <ul id="tacReplayFileList" class="tac-replay-file-list"></ul>
+              </div>
+            </div>
             <div class="tac-replay-actions">
               <button type="button" class="tac-add-btn tac-carry-big" id="tacReplayStart" data-i18n="ui.replay.import.start"></button>
               <button type="button" class="tac-add-btn tac-carry-big" id="tacReplayClose" data-i18n="ui.replay.import.clear" disabled></button>

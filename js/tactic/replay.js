@@ -38,6 +38,10 @@ let eventNodes = [];
 let cipherRows = [];
 let matchProgressRows = null;
 let pending = null;
+let importMode = 'folder';
+let importFolderName = '';
+const importFiles = { folder: new Map(), files: new Map() };
+let importListOpen = true;
 
 function replayAssetUrl(path) {
   const assets = document.getElementById('pil-assets');
@@ -93,19 +97,89 @@ function progress(task, done, total) {
   if (job === task) $('Status').textContent = tr('status.progress', { done, total });
 }
 
+const SNAPSHOT_NAME = /^battle_frames_snapshot_(\d+)\.txt$/;
+const IMPORT_ORDER = name => name === 'game_info.txt' ? 0 : name === 'total_info.txt' ? 1 : 2;
+const importSnapshots = fileMap => new Set([...fileMap.keys()]
+  .map(name => SNAPSHOT_NAME.exec(name)).filter(Boolean).map(match => Number(match[1])));
+const importMissing = fileMap => {
+  const missing = [];
+  if (!fileMap.has('game_info.txt')) missing.push('game_info.txt');
+  if (!fileMap.has('total_info.txt')) missing.push('total_info.txt');
+  const indices = importSnapshots(fileMap);
+  if (!indices.size) {
+    missing.push('battle_frames_snapshot_*.txt');
+  } else {
+    const last = Math.max(...indices);
+    for (let i = 0; i <= last; i++) {
+      if (!indices.has(i)) { missing.push(`battle_frames_snapshot_${i}.txt`); break; }
+    }
+  }
+  return missing;
+};
+const importComplete = fileMap => importMissing(fileMap).length === 0;
+const importOrdered = fileMap => [...fileMap.values()]
+  .sort((a, b) => IMPORT_ORDER(a.name) - IMPORT_ORDER(b.name)
+    || a.name.localeCompare(b.name, undefined, { numeric: true }));
+
+function renderImportList(files) {
+  const list = $('FileList');
+  if (!files.size) {
+    list.replaceChildren();
+    return;
+  }
+  list.replaceChildren(...importOrdered(files).map(file => {
+    const item = document.createElement('li');
+    item.className = 'tac-replay-file';
+    const name = document.createElement('span');
+    name.className = 'tac-replay-file-name';
+    name.textContent = file.name;
+    name.title = file.name;
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'tac-buff-del tac-replay-file-del';
+    remove.dataset.file = file.name;
+    remove.title = tr('import.files.remove');
+    remove.setAttribute('aria-label', `${tr('import.files.remove')} ${file.name}`);
+    remove.textContent = '×';
+    item.append(name, remove);
+    return item;
+  }));
+}
+
 function syncImport() {
-  $('Start').disabled = !!job;
-  $('FolderButton').disabled = !!job;
-  $('Demo').disabled = !!job;
-  $('TryDemo').disabled = !!job;
-  $('Demos').disabled = !!job;
-  const path = $('Path');
-  path.disabled = !!job;
-  path.title = path.value;
-  $('Start').textContent = tr(job ? 'import.running' : 'import.start');
-  $('Cancel').hidden = !job;
-  $('Close').disabled = !session && !pending && !job && !path.value;
-  $('Selection').textContent = pending?.files ? tr('import.selected', { folder: pending.folder, count: pending.files.length }) : '';
+  const busy = !!job;
+  const files = importFiles[importMode];
+  const usable = importComplete(files);
+  $('Start').disabled = busy || (files.size ? !usable : !pending?.demo);
+  $('Pick').disabled = busy;
+  $('Folder').disabled = busy;
+  $('Files').disabled = busy;
+  $('Demo').disabled = busy;
+  $('TryDemo').disabled = busy;
+  $('Demos').disabled = busy;
+  $('Start').textContent = tr(busy ? 'import.running' : 'import.start');
+  $('Cancel').hidden = !busy;
+  $('Close').disabled = !session && !pending && !busy && !files.size;
+  $('Pick').textContent = tr(importMode === 'folder' ? 'import.folder.add' : 'import.files.pick');
+  $('Pick').dataset.i18n = importMode === 'folder' ? 'ui.replay.import.folder.add' : 'ui.replay.import.files.pick';
+  document.querySelectorAll('.side-btn[data-mode]').forEach(button => {
+    const active = button.dataset.mode === importMode;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
+  const summary = files.size ? tr(importMode === 'folder' ? 'import.folder.selected' : 'import.files.selected',
+    { folder: importFolderName, count: files.size })
+    : pending?.demo ? pending.folder
+      : tr('import.files.empty');
+  const missing = !busy && files.size && !usable ? importMissing(files) : [];
+  $('Selection').textContent = missing.length
+    ? tr('import.summary.missing', { summary, files: missing.join('、') }) : summary;
+  $('Selection').classList.toggle('is-missing', missing.length > 0);
+  renderImportList(files);
+  $('FileHead').hidden = !files.size;
+  $('FileWrap').hidden = !files.size || !importListOpen;
+  $('ListToggle').textContent = tr('import.list', { value: importListOpen ? '▾' : '▸' });
+  $('ListToggle').setAttribute('aria-expanded', String(importListOpen));
 }
 
 async function runImport(readReplay, demo = null) {
@@ -122,7 +196,6 @@ async function runImport(readReplay, demo = null) {
     hideTacFixedSpawns(result.mapId);
     if (demo) {
       pending = { demo: demo.number, folder: demo.fileName };
-      $('Path').value = demo.path;
     }
     $('Status').textContent = '';
     if (active && tacticView.classList.contains('active')) goToReplayMap();
@@ -1236,35 +1309,64 @@ export function bindReplay(onAdd) {
     });
     demos.appendChild(button);
   }
-  const input = $('Folder');
-  const path = $('Path');
-  const enteredPath = () => path.value.trim().replace(/^"|"$/g, '');
-  const typedFolder = () => enteredPath().replace(/[\\/]+$/, '').split(/[\\/]/).pop();
-  $('FolderButton').addEventListener('click', () => input.click());
-  input.addEventListener('change', () => {
-    const files = Array.from(input.files);
-    input.value = '';
+  const folderInput = $('Folder');
+  const filesInput = $('Files');
+  document.querySelectorAll('.side-btn[data-mode]').forEach(button => {
+    button.addEventListener('click', () => {
+      importMode = button.dataset.mode === 'files' ? 'files' : 'folder';
+      syncImport();
+    });
+  });
+  $('Pick').addEventListener('click', () => (importMode === 'folder' ? folderInput : filesInput).click());
+  folderInput.addEventListener('change', () => {
+    const files = Array.from(folderInput.files);
+    folderInput.value = '';
     if (!files.length) return;
-    // 浏览器目录选择器只暴露相对路径：未输入路径时回显文件夹名；已输入绝对路径且末段匹配时保留；不匹配的过期路径清空
-    const folder = files[0].webkitRelativePath.split('/')[0];
+    // 目录选择器只暴露相对路径；手机上 webkitdirectory 不可用时会退化成单文件，交给「按文件导入」处理
+    const folder = files[0].webkitRelativePath.split('/')[0] || '';
     const direct = files.filter(file => file.webkitRelativePath.split('/').length === 2);
-    const fullPath = enteredPath();
-    const absolute = /^(?:[a-z]:[\\/]|\\\\|\/)/i.test(fullPath);
-    path.value = !fullPath ? folder : (absolute && typedFolder() === folder ? fullPath : '');
-    pending = { files: direct, folder };
+    pending = null;
+    importFolderName = folder;
+    importFiles.folder = new Map(direct.map(file => [file.name, file]));
+    importMode = 'folder';
+    importListOpen = true;
     $('Status').textContent = '';
     syncImport();
   });
-  path.addEventListener('input', syncImport);
+  filesInput.addEventListener('change', () => {
+    const files = Array.from(filesInput.files);
+    filesInput.value = '';
+    if (!files.length) return;
+    pending = null;
+    for (const file of files) importFiles.files.set(file.name, file);
+    importMode = 'files';
+    importListOpen = true;
+    $('Status').textContent = '';
+    syncImport();
+  });
+  $('FileList').addEventListener('click', event => {
+    const remove = event.target.closest('[data-file]');
+    if (!remove) return;
+    importFiles[importMode].delete(remove.dataset.file);
+    syncImport();
+  });
+  $('ListToggle').addEventListener('click', () => {
+    importListOpen = !importListOpen;
+    syncImport();
+  });
+  $('FilesClear').addEventListener('click', () => {
+    importFiles[importMode].clear();
+    if (importMode === 'folder') importFolderName = '';
+    syncImport();
+  });
   $('Start').addEventListener('click', () => {
-    const folder = typedFolder();
-    if (!pending || (folder && pending.folder !== folder)) {
-      $('Status').textContent = tr('import.chooseFirst');
-      input.click();
+    const files = [...importFiles[importMode].values()];
+    if (files.length) {
+      if (!importComplete(importFiles[importMode])) return;
+      void importReplay(files);
       return;
     }
-    if (pending.demo) void importDemo(pending.demo);
-    else void importReplay(pending.files);
+    if (pending?.demo) void importDemo(pending.demo);
   });
   $('Cancel').addEventListener('click', cancelImport);
   $('Go').addEventListener('click', goToReplayMap);
@@ -1301,7 +1403,9 @@ export function bindReplay(onAdd) {
     session = null;
     pending = null;
     selected.clear();
-    $('Path').value = '';
+    importFiles.folder.clear();
+    importFiles.files.clear();
+    importFolderName = '';
     rosterNodes = [];
     markerNodes = [];
     roleObjectNodes = [];
@@ -1323,5 +1427,6 @@ export function bindReplay(onAdd) {
     layer?.remove();
     layer = null;
     syncReplayView();
+    syncImport();
   });
 }
