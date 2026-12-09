@@ -3985,9 +3985,15 @@ tr.tac-base-row:hover td { background: rgba(255, 255, 255, 0.05); }
   border-top: 1px solid var(--border);
   margin-top: 12px;
 }
-#tacCarryCard .tac-speed-line:has(input[type="range"]) { flex-wrap: nowrap; }
-/* 求生者+初始挣扎进度合并行：窄屏允许换行 */
+#tacCarryCard .tac-speed-line:has(input[type="range"]):not(.tac-carry-surv-line) { flex-wrap: nowrap; }
+/* 求生者+初始挣扎进度合并行：窄屏允许换行，初始挣扎进度作为整体换到下一行 */
 #tacCarryCard .tac-speed-line.tac-carry-surv-line { flex-wrap: wrap; row-gap: 6px; }
+#tacCarryCard .tac-carry-initial {
+  display: flex; align-items: center; gap: 10px;
+  flex: 1 1 auto; min-width: 0; flex-wrap: nowrap;
+}
+#tacCarryCard .tac-carry-initial .tac-sub-label { min-width: 0; white-space: nowrap; }
+#tacCarryCard .tac-carry-initial .tac-width-val { flex: none; }
 #tacCarryCard .tac-speed-line input[type="range"] { flex: 1 1 auto; min-width: 60px; }
 #tacCarryPickBtn, #tacPathPickA, #tacPathPickB { padding: 6px 14px; font-size: 12px; flex: none; }
 #tacCarryCard .tac-carry-pick .tac-carry-chair-name,
