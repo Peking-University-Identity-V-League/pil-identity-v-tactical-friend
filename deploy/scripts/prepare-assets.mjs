@@ -91,6 +91,7 @@ export async function prepareAssets(sourceRoot, commit, configRevision = 'local'
   const htmlPath = join(output, 'index.html');
   let html = await readFile(htmlPath, 'utf8');
   if (!/<\/head\s*>/i.test(html)) throw new Error('Application HTML has no closing head');
+  if (!/<\/body\s*>/i.test(html)) throw new Error('Application HTML has no closing body');
   // This deployment owns its tracker configuration; avoid duplicate pageviews
   // if the upstream application later adds the same tracker host.
   html = html.replace(/<script\b[^>]*\bsrc=["']https:\/\/umami\.pkuidv\.com\/script\.js["'][^>]*>\s*<\/script>/gi, '');
@@ -105,7 +106,26 @@ export async function prepareAssets(sourceRoot, commit, configRevision = 'local'
     files += 1;
     clientAssets.push('telemetry/' + name);
   }
-  html = html.replace(/<\/head\s*>/i, scripts + '\n</head>');
+  // 统计脚本必须排在应用入口之后：第三方脚本是 defer，而 defer 与 module 脚本共用
+  // 按文档顺序执行的队列——放在 head 里一旦 umami 请求挂起（如 iPadOS 内容拦截/网络异常），
+  // 会阻塞 bootstrap.js，页面只剩静态骨架（标题、三张入口卡，地图按钮与文案都不出来）。
+  html = html.replace(/<\/body\s*>/i, scripts + '\n</body>');
+  // Safari / iPadOS < 16.4 不支持 import map：hash 构建里模块的相对导入会 404，
+  // 页面只剩静态骨架（文案为空、地图按钮不出现）。这类内核回退到未 hash 的 js/ 完整模块树。
+  const fallback = [
+    '<script>',
+    '(function () {',
+    '  var supports = !!(window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports("importmap"));',
+    '  if (supports) return;',
+    '  var meta = document.querySelector(\'meta[name="pil-client-revision"]\');',
+    '  var s = document.createElement("script");',
+    '  s.type = "module";',
+    '  s.setAttribute("src", "./js/bootstrap.js" + (meta ? "?v=" + meta.content : ""));',
+    '  document.body.appendChild(s);',
+    '})();',
+    '</script>',
+  ].join('\n');
+  html = html.replace(/<\/body\s*>/i, fallback + '\n</body>');
   await writeFile(htmlPath, version ? versionClientAssets(html, clientAssets, commit) : html);
   await writeFile(join(output, '__release.json'), JSON.stringify({
     source_commit: commit,

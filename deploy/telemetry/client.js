@@ -29,11 +29,12 @@ async function start(attempt = 0) {
     return;
   }
   try {
-    const [{ S }, { tacBoards }, definitions] = await Promise.all([
-      import('../js/core/state.js'), import('../js/core/persist.js'), import('../js/data/role.js'),
+    const [{ S }, { tacBoards }, rolesDef, itemsDef] = await Promise.all([
+      import('../js/core/state.js'), import('../js/core/persist.js'),
+      import('../js/data/roles.js'), import('../js/data/items.js'),
     ]);
-    const roles = new Set(Object.keys(definitions.TAC_ROLES || {}));
-    const items = new Set(Object.keys(definitions.TAC_ITEM_TYPES || {}));
+    const roles = new Set(Object.keys(rolesDef.TAC_ROLES || {}));
+    const items = new Set(Object.keys(itemsDef.TAC_ITEM_TYPES || {}));
     const sessions = new Map();
     let activeMap = null;
     let activeMode = null;
