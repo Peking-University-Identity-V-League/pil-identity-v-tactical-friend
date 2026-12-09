@@ -3765,7 +3765,7 @@ body.tac-timeline-visible .footer { display: none; }
 .tac-col-speed { width: 184px; } 
 .tac-col-speed2 { width: 92px; } 
 .tac-col-pt { width: 80px; }
-.tac-col-del { width: 22px; }
+.tac-col-del { width: 24px; }
 tr.tac-base-row td { cursor: pointer; }
 tr.tac-base-row:hover td { background: rgba(255, 255, 255, 0.05); }
 .tac-buff-filter select {
@@ -3784,11 +3784,20 @@ tr.tac-base-row:hover td { background: rgba(255, 255, 255, 0.05); }
 }
 .tac-detail-body td select option { color: #000; background: #fff; }
 .tac-buff-del {
-  background: none; border: none; padding: 0 2px;
-  color: #fca5a5; font-size: 12px; cursor: pointer;
-  opacity: 0; transition: opacity 0.15s;
+  -webkit-appearance: none;
+  appearance: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 18px; height: 18px; padding: 0; border-radius: 4px;
+  border: 1px solid rgba(248, 113, 113, 0.55);
+  background: rgba(248, 113, 113, 0.14);
+  color: #fca5a5; font-size: 13px; line-height: 1; cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
-.tac-detail-body tr:hover .tac-buff-del { opacity: 1; }
+.tac-buff-del:hover {
+  background: rgba(248, 113, 113, 0.3);
+  border-color: rgba(248, 113, 113, 0.85);
+  color: #fecaca;
+}
 .tac-detail-empty {
   padding: 10px 6px; text-align: center;
   color: var(--text-secondary); font-size: 11px;

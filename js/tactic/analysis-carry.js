@@ -879,7 +879,7 @@ function renderTacCarryBuffs() {
     + `<th class="tac-col-del"></th></tr></thead><tbody>`
     + rows.map((r) =>
       `<tr><td>${r.name}</td><td>${r.value}</td><td>${r.type}</td>`
-      + `<td class="tac-col-del"><button type="button" class="tac-buff-del tac-carry-buff-del" data-cbid="${r.id}">×</button></td></tr>`).join('')
+      + `<td class="tac-col-del"><button type="button" class="tac-buff-del tac-carry-buff-del" data-cbid="${r.id}" title="${translate('common.delete')}" aria-label="${translate('common.delete')}">×</button></td></tr>`).join('')
     + '</tbody></table>';
 }
 
