@@ -1045,6 +1045,7 @@ export function bindReplay(onAdd) {
   bindReplayTalentTree();
   bindReplaySettings();
   const scrollLabel = translate('ui.tac.settings.horizontalScroll');
+  bindPortraitScrollbar($('Events'), scrollLabel);
   for (const table of $('InfoCard').querySelectorAll('.tac-replay-table-scroll')) {
     bindPortraitScrollbar(table, scrollLabel);
   }

@@ -27,6 +27,27 @@ test.beforeEach(async ({ page }) => {
 test.describe('portrait phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
+  test('portrait: map titles stay on one line beside the clear button', async ({ page }) => {
+    await page.goto('/');
+    await page.locator('.home-card').filter({ hasText: '圣心医院' }).tap();
+    const toolbar = page.locator('#tacticMapToolbar');
+    for (const name of ['圣心医院', '月亮河公园']) {
+      if (name === '月亮河公园') {
+        await toolbar.locator('.map-title-group').tap();
+        await page.locator('.map-switch-item').filter({ hasText: name }).tap();
+      }
+      await expect(toolbar.locator('.map-title')).toHaveText(name);
+      await expectOneLine(toolbar, '.map-title, .map-title-en, .map-switch-caret, #tacClearBtn');
+      for (const title of await toolbar.locator('.map-title, .map-title-en').all()) {
+        expect(await title.evaluate(el => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          return range.getClientRects().length;
+        })).toBe(1);
+      }
+    }
+  });
+
   test('portrait: home shortcuts open each feature and restore the last map', async ({ page }) => {
     await page.goto('/');
     const shortcuts = page.locator('.home-shortcuts');
@@ -127,6 +148,7 @@ test.describe('portrait phone', () => {
     await expect(group).not.toHaveText(originalGroup);
 
     const row = card.locator('.tac-cipher-row').first();
+    await expect(row.locator('.tac-cipher-row-name')).toHaveCSS('white-space', 'normal');
     await row.locator('.tac-display-toggle').tap();
     const slider = row.locator('.tac-cipher-row-slider');
     await expect(slider).toBeEnabled();
@@ -496,9 +518,24 @@ test.describe('portrait phone', () => {
     await page.addInitScript(() => localStorage.setItem('identityV.locale', 'vi-VN'));
     await page.goto('/');
     await page.locator('.home-card').first().tap();
+    await expect(page.locator('#tacMapImage')).toHaveAttribute('src', /assets\/maps\//);
     await page.locator('#tacTopTools [data-tool="replay"]').tap();
     await page.locator('#tacReplayFolder').setInputFiles(await writeReplayFolder(testInfo, 'compact-replay', files()));
     await page.locator('#tacReplayStart').tap();
+    const events = page.locator('#tacReplayEvents');
+    await expect(events.locator('.tac-replay-event-action').first()).toHaveCSS('white-space', 'normal');
+    const eventsScroll = page.locator('#tacReplayEvents + .horizontal-scrollbar');
+    await expect(eventsScroll).toBeVisible();
+    await eventsScroll.fill(await eventsScroll.getAttribute('max'));
+    expect(await events.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
+    const cipher = page.locator('#tacReplayCiphers li').first();
+    await expect(cipher.locator('.tac-cipher-row-name')).toHaveCSS('white-space', 'normal');
+    expect(await cipher.evaluate(el => {
+      const [progress, fixers] = el.querySelectorAll('.tac-cipher-row-val, .tac-replay-cipher-fixers');
+      const text = document.createRange();
+      text.selectNodeContents(progress);
+      return text.getBoundingClientRect().right <= fixers.getBoundingClientRect().left;
+    })).toBe(true);
     await page.locator('#tacReplayToolbar [aria-controls="tacReplayInfoCard"]').tap();
     const info = page.locator('#tacReplayInfoCard');
     const nav = info.locator('#tacReplayPlayerNav');

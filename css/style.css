@@ -5761,10 +5761,13 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
   :is(#tacticMapToolbar, #regionMapToolbar, #deduceMapToolbar) .map-title-group {
     width: 100%;
     min-height: 32px;
-    padding-inline-end: 118px;
+    padding-inline-end: var(--map-reset-space, 118px);
     white-space: normal;
     overflow-wrap: anywhere;
   }
+  #tacticMapToolbar { --map-reset-space: 76px; }
+  html[lang="zh-CN"] :is(#tacticMapToolbar, #regionMapToolbar, #deduceMapToolbar) { --map-reset-space: 64px; }
+  :is(#tacticMapToolbar, #regionMapToolbar, #deduceMapToolbar) .map-title { word-break: keep-all; }
   .top-bar .reset-btn:is(#tacClearBtn, #resetBtn, #dedResetBtn) {
     position: absolute;
     inset-block-start: 0;
@@ -5810,6 +5813,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
   .tac-cipher-card-body { margin-top: 8px; }
   #tacCipherList { zoom: .8; }
   .tac-cipher-card-body .tac-cipher-row { gap: 6px; }
+  :is(#tacCipherList, .tac-replay-ciphers) .tac-cipher-row-name {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
   .tac-measure-stroke { --tac-measure-scale: .55; }
   .tac-measure-dot::before {
     inset: 3px;
@@ -6379,9 +6386,11 @@ text.tac-map-label {
 @media (orientation: portrait) and (max-width: 768px) {
   .tac-replay-ciphers { zoom: .8; }
   .tac-replay-ciphers li {
-    grid-template-columns: 22px minmax(0, 1fr) minmax(54px, 1fr) 44px minmax(0, 1fr);
+    grid-template-columns: 22px minmax(0, 1.15fr) minmax(48px, 1fr) 8ch minmax(0, 1fr);
     gap: 6px;
   }
+  .tac-replay-ciphers .tac-cipher-row-val { overflow-wrap: anywhere; }
+  .tac-replay-cipher-fixers { white-space: normal; overflow-wrap: anywhere; }
 }
 .tac-replay-events {
   display: grid;
@@ -6430,6 +6439,16 @@ text.tac-map-label {
   overflow-wrap: anywhere;
 }
 .tac-replay-event-action { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (orientation: portrait) and (max-width: 768px) {
+  .tac-replay-events:has(li) { grid-template-columns: minmax(300px, 1fr); gap: 2px; }
+  .tac-replay-events li {
+    grid-template-columns: 36px 7ch minmax(0, 1.6fr) minmax(0, 1fr);
+    gap: 5px;
+    padding: 1px 3px;
+  }
+  .tac-replay-events li > .tac-add-btn { padding: 2px 4px; }
+  .tac-replay-events .tac-replay-event-action { white-space: normal; }
+}
 .tac-replay-events li.is-past { color: var(--hover-text); background: var(--hover-bg); }
 .tac-show-replay :is(.tac-token, .tac-item-pin, .tac-item-circle, .tac-role-circle,
     .tac-text, .tac-arrow-svg, .tac-measure-dot, .tac-anim-dot,
