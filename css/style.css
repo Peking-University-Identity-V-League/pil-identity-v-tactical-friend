@@ -6375,7 +6375,7 @@ text.tac-map-label {
 .tac-replay-ciphers { list-style: none; padding: 0; margin: 0; font-size: 12px; }
 .tac-replay-ciphers li {
   display: grid;
-  grid-template-columns: 22px minmax(0, 1fr) minmax(56px, 1fr) 6ch auto auto;
+  grid-template-columns: 22px minmax(0, 1fr) minmax(56px, 1fr) 6ch 12ch 10ch;
   align-items: center;
   gap: 8px;
   padding: 5px 0;
@@ -6385,6 +6385,8 @@ text.tac-map-label {
 .tac-replay-cipher-fixers { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); }
 .tac-replay-cipher-time {
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
@@ -6419,7 +6421,7 @@ text.tac-map-label {
 @media (orientation: portrait) and (max-width: 768px) {
   .tac-replay-ciphers { zoom: .8; }
   .tac-replay-ciphers li {
-    grid-template-columns: 22px minmax(0, 1.15fr) minmax(48px, 1fr) 8ch auto auto;
+    grid-template-columns: 22px minmax(0, 1.15fr) minmax(48px, 1fr) 8ch 11ch 9ch;
     gap: 6px;
   }
   .tac-replay-ciphers .tac-cipher-row-val { overflow-wrap: anywhere; }
@@ -6485,7 +6487,7 @@ text.tac-map-label {
 .tac-replay-events li.is-past { color: var(--hover-text); background: var(--hover-bg); }
 .tac-show-replay :is(.tac-token, .tac-item-pin, .tac-item-circle, .tac-role-circle,
     .tac-text, .tac-arrow-svg, .tac-measure-dot, .tac-anim-dot,
-    .tac-cipher, .tac-cipher-pct:not(.tac-replay-cipher-pct), .tac-door, .tac-chair, .tac-box,
+    .tac-cipher, .tac-cipher-pct:not(.tac-replay-cipher-pct):not(.tac-replay-door-pct), .tac-door, .tac-chair, .tac-box,
     .tac-fixed-spawn, .tac-fixed-spawn-range:not(.tac-spring-box-range)) { visibility: hidden; }
 .tac-replay-layer { position: absolute; inset: 0; z-index: 300; pointer-events: none; }
 .tac-replay-layer svg { position: absolute; inset: 0; width: 100%; height: 100%; }

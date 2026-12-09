@@ -306,8 +306,8 @@ export const MAPS_DATA = [
     ];
 
     const escapeDoors = [
-      { game_id: '1', name: translate("maps.default.escapeDoor.mainEntrance"), location: [321.8, 533.0], location_lock: [311, 530] },
-      { game_id: '2', name: translate("maps.default.escapeDoor.sideEntrance"), location: [610.5, 88.9], location_lock: [615, 104] },
+      { game_id: '2', name: translate("maps.default.escapeDoor.mainEntrance"), location: [321.8, 533.0], location_lock: [311, 530] },
+      { game_id: '1', name: translate("maps.default.escapeDoor.sideEntrance"), location: [610.5, 88.9], location_lock: [615, 104] },
     ];
 
     const dungeons = [[144.9, 325.0], [510.5, 483.9], [579.1, 300.3]];
@@ -1685,8 +1685,8 @@ export const MAPS_DATA = [
     ];
 
     const escapeDoors = [
-      { game_id: '1', name: translate("maps.default.escapeDoor.mainEntrance"), location: [363.5, 34.4], location_lock: [374, 20] },
-      { game_id: '2', name: translate("maps.default.escapeDoor.sideEntrance"), location: [234.2, 622.3], location_lock: [209, 616] },
+      { game_id: '2', name: translate("maps.default.escapeDoor.mainEntrance"), location: [363.5, 34.4], location_lock: [374, 20] },
+      { game_id: '1', name: translate("maps.default.escapeDoor.sideEntrance"), location: [234.2, 622.3], location_lock: [209, 616] },
     ];
 
     const dungeons = [[159.5, 308.5], [621.1, 533.4], [400.5, 345.5]];

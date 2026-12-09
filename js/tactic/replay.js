@@ -402,21 +402,25 @@ function cipherStateAt(cipher, at) {
   const value = done ? 100 : !sample ? null : estimated
     ? Math.max(0, Math.min(99.9, sample.value + (lookupTime - sample.time) * sample.rate)) : sample.value;
   const pct = value == null ? null : done ? 100 : Math.min(99, Math.round(value));
-  return { done, forced, index, estimated, value, pct };
+  // 停止破译（rate 归零）后沿用最后一次有效速率，保留最后一刻的「还需 n s」
+  let lastRate = 0;
+  for (let i = index; i >= 0; i--) {
+    if (samples[i].rate > 0) { lastRate = samples[i].rate; break; }
+  }
+  return { done, forced, index, estimated, value, pct, lastRate };
 }
 
 function renderCipherRows(at) {
   for (const { cipher, samples, icon, bar, percent, fixers, time } of cipherRows) {
-    const { done, forced, index, value, pct } = cipherStateAt(cipher, at);
+    const { done, forced, index, value, pct, lastRate } = cipherStateAt(cipher, at);
     const rounded = value == null ? null : Math.round(value * 10) / 10;
     const shown = rounded == null ? tr('cipher.unknown') : rounded.toFixed(1) + '%';
     const actors = done ? tr('event.cipher') : forced ? tr('cipher.forced') : samples[index]?.fixers || '—';
-    const rate = samples[index]?.rate;
-    const remaining = done ? 0 : forced ? null : (value == null || !rate || rate <= 0) ? null : (100 - value) / rate;
-    const timeText = remaining == null ? '—' : `${Math.max(0, Math.round(remaining))}s`;
+    const remaining = done ? 0 : forced ? null : (value == null || !lastRate) ? null : (100 - value) / lastRate;
+    const timeText = remaining == null ? '—' : tr('time.remaining', { seconds: Math.max(0, Math.round(remaining)) });
     if (percent.textContent !== shown) {
       percent.textContent = shown;
-      // 用 visibility 而非 hidden：保留滑块占位，「未知」行与有进度行按列对齐
+      // 用 visibility 而非 hidden：保留滑块占位，「无进度」行与有进度行按列对齐
       bar.style.visibility = value == null ? 'hidden' : 'visible';
       if (rounded != null) bar.value = rounded;
       const src = tacCipherIconFor(pct);
@@ -480,7 +484,7 @@ function buildMatchProgressRows(replay, roles) {
     percent.className = 'tac-cipher-row-val';
     time.className = 'tac-replay-cipher-time';
     row.el.append(row.icon, row.name, row.bar, percent, actor, time);
-    return { ...row, percent, actor, time, samples: replay.matchProgress?.doors?.[door.game_id] ?? [],
+    return { ...row, doorId: door.game_id, percent, actor, time, samples: replay.matchProgress?.doors?.[door.game_id] ?? [],
       openedAt: gates.find(event => event.doorId === door.game_id)?.time ?? Infinity };
   });
   return { chairs, doors, ready, roles };
@@ -500,7 +504,6 @@ function renderMatchProgress(at) {
     const index = floorIndex(samples, at);
     const sample = samples[index];
     const value = start ? Math.min(100, Math.max(0, 100 - sample[1] + (at - sample[0]) * sample[2])) : null;
-    const elapsed = Math.max(0, at - (start?.[0] ?? interval.seated));
     let activeRate = 0;
     if (start) {
       for (let i = index; i >= 0 && samples[i][0] >= start[0]; i--) {
@@ -509,8 +512,11 @@ function renderMatchProgress(at) {
         break;
       }
     }
+    // m/n 直接由进度百分比换算：再次上椅时进度从 50% 开始，即 30/60s
+    const full = activeRate ? Math.round(100 / activeRate) : 60;
+    const used = value == null ? 0 : Math.round(value * full / 100);
     percent.textContent = value == null ? tr('cipher.unknown') : value.toFixed(1) + '%';
-    duration.textContent = `${Math.floor(elapsed)}/${activeRate ? Math.round(100 / activeRate) : 60}s`;
+    duration.textContent = `${used}/${full}s`;
     track.style.visibility = value == null ? 'hidden' : 'visible';
     el.classList.toggle('is-over-half', value > 50);
     if (value != null) bar.value = value;
@@ -519,16 +525,21 @@ function renderMatchProgress(at) {
   $('DoorProgress').hidden = at < ready || !doors.length;
   if (at < ready) return;
   for (const { bar, percent, actor, time, samples, openedAt } of doors) {
-    const sample = samples.length && at >= samples[0][0] ? samples[floorIndex(samples, at)] : null;
+    const index = samples.length && at >= samples[0][0] ? floorIndex(samples, at) : -1;
+    const sample = samples[index];
     const opened = at >= openedAt || sample?.[1] === 100;
     const value = opened ? 100 : sample ? Math.min(100, sample[1] + (at - sample[0]) * sample[2]) : null;
-    bar.style.visibility = (!opened && !sample && !samples.length) ? 'hidden' : 'visible';
+    bar.style.visibility = value == null ? 'hidden' : 'visible';
     bar.value = value ?? 0;
     percent.textContent = value == null ? tr('cipher.unknown') : value.toFixed(1) + '%';
     actor.textContent = opened ? tr('event.gate') : roles.get(sample?.[3]) ?? '—';
-    const rate = sample?.[2];
-    const remaining = opened ? 0 : (value == null || !rate || rate <= 0) ? null : (100 - value) / rate;
-    time.textContent = remaining == null ? '—' : `${Math.max(0, Math.round(remaining))}s`;
+    // 停止点门（rate 归零）时沿用最后一次有效速率，保留最后一刻的「还需 n s」
+    let lastRate = 0;
+    for (let i = index; i >= 0; i--) {
+      if (samples[i][2] > 0) { lastRate = samples[i][2]; break; }
+    }
+    const remaining = opened ? 0 : (value == null || !lastRate) ? null : (100 - value) / lastRate;
+    time.textContent = remaining == null ? '—' : tr('time.remaining', { seconds: Math.max(0, Math.round(remaining)) });
   }
 }
 
@@ -819,11 +830,15 @@ function installSession(replay) {
     layer.append(pin.el, pctLabel);
     return { ...pin, type: 'cipher', cipher, pctLabel };
   });
-  replay.doors.forEach(({ xy, name }) => {
+  replay.doors.forEach(({ xy, name, game_id }) => {
     const pin = makePin('tac-replay-door', COMMON_ICON_URL.escapeDoor, name);
     movePin(pin.el, xy);
-    layer.append(pin.el);
-    markerNodes.push({ ...pin, type: 'gate' });
+    const pctLabel = document.createElement('span');
+    pctLabel.className = 'tac-cipher-pct tac-replay-door-pct';
+    pctLabel.hidden = true;
+    movePin(pctLabel, xy);
+    layer.append(pin.el, pctLabel);
+    markerNodes.push({ ...pin, type: 'gate', doorId: game_id, pctLabel });
   });
   for (const point of replay.staticPoints) {
     if (point.type === 'gate' || !usable(point.xy)) continue;
@@ -835,6 +850,13 @@ function installSession(replay) {
   const roles = new Map(replay.players.map(p => [p.uid, playerRoleName(p)]));
   cipherRows = buildCipherRows(replay.ciphers, roles);
   matchProgressRows = buildMatchProgressRows(replay, roles);
+  // 把逃生门的进度样本挂到地图上的门标记，供渲染帧更新「开门进度」
+  const doorRows = new Map(matchProgressRows.doors.map(row => [row.doorId, row]));
+  for (const node of markerNodes) {
+    if (node.type !== 'gate') continue;
+    const row = doorRows.get(node.doorId);
+    if (row) { node.samples = row.samples; node.openedAt = row.openedAt; }
+  }
   const ciphers = new Map(replay.ciphers.map(p => [p.uid, p.name]));
   const doors = new Map(replay.doors.map(door => [door.game_id, door.name]));
   eventNodes = replay.events.filter(event => event.time >= replay.playbackStart).map(event => {
@@ -1010,7 +1032,7 @@ function render() {
     if (chair == null) showAllChairs = true;
     else occupiedChairs.add(chair);
   }
-  for (const { el, img, type, uid, basement, cipher, pctLabel } of markerNodes) {
+  for (const { el, img, type, uid, basement, cipher, pctLabel, samples, openedAt } of markerNodes) {
     const [visible, width] = type === 'cipher' ? [tacDisplay.ciphers, tacDisplay.cipherSize]
       : type === 'gate' ? [tacDisplay.escapeDoors, tacDisplay.escapeDoorSize]
         : type === 'chair' ? [showAllChairs || occupiedChairs.has(uid)
@@ -1025,6 +1047,18 @@ function render() {
       pctLabel.hidden = !visible || pct == null;
       if (!pctLabel.hidden) {
         const text = pct + '%';
+        if (pctLabel.textContent !== text) pctLabel.textContent = text;
+        pctLabel.style.setProperty('--cipher-offset', (width / 2 + 0.05) + 'cqw');
+      }
+    } else if (type === 'gate') {
+      // 地图上显示逃生门开启进度，样式与密码机进度一致
+      const index = samples?.length && time >= samples[0][0] ? floorIndex(samples, time) : -1;
+      const sample = index >= 0 ? samples[index] : null;
+      const opened = time >= (openedAt ?? Infinity) || sample?.[1] === 100;
+      const value = opened ? 100 : sample ? Math.min(100, sample[1] + (time - sample[0]) * sample[2]) : null;
+      pctLabel.hidden = !visible || value == null || value <= 0;
+      if (!pctLabel.hidden) {
+        const text = Math.round(value) + '%';
         if (pctLabel.textContent !== text) pctLabel.textContent = text;
         pctLabel.style.setProperty('--cipher-offset', (width / 2 + 0.05) + 'cqw');
       }
