@@ -49,6 +49,7 @@ import {
   tacPathVaultEl,
 } from '../core/dom.js';
 import { translate } from '../core/i18n.js';
+import { syncBuffDeleteColumn } from './buff-delete.js';
 import {
   computePath,
   loadNavGrid,
@@ -598,6 +599,7 @@ function renderTacPathBuffs() {
       `<tr><td>${r.name}</td><td>${r.value}</td><td>${r.duration}</td>`
       + `<td class="tac-col-del"><button type="button" class="tac-buff-del tac-path-buff-del" data-pbid="${r.id}" title="${translate('common.delete')}" aria-label="${translate('common.delete')}">×</button></td></tr>`).join('')
     + '</tbody></table>';
+  syncBuffDeleteColumn(tacPathBuffBodyEl.querySelector('.tac-detail-tbl'));
 }
 
 function tacPathAddBuff(entry) {
