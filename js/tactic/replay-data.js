@@ -720,6 +720,50 @@ function replayComponentOwners(combatCore, hasEntity) {
   return ownerByComponent;
 }
 
+function createMatchProgressRecorder() {
+  const chair = Object.create(null);
+  const doorStreams = new Map();
+  const interactions = new Map();
+  let doorsReady = Infinity;
+  function read({ id, func, args }, time, players, doorIds, componentOwners) {
+    if (!Array.isArray(args)) return;
+    const [value, rate, flag, actor] = args;
+    if (func === 'client_update_attack_normal' && players.get(value)?.camp === 'survivor'
+        && Number.isFinite(rate) && rate >= 0 && Number.isFinite(flag) && flag >= 0 && flag <= 100) {
+      (chair[value] ??= []).push([time, flag, rate]);
+    } else if (func === 'door_set_can_open' && value === true) {
+      doorsReady = Math.min(doorsReady, time);
+    } else if (func === 'broadcast_all' && value?.opt === 1 && doorIds.has(value.door_uid)
+        && players.get(value.uid)?.camp === 'survivor') {
+      interactions.set(value.uid, { time, door: doorIds.get(value.door_uid) });
+    } else if (func === 'client_update_process' && uid(id) && typeof flag === 'boolean'
+        && Number.isFinite(value) && value >= 0 && value <= 100 && Number.isFinite(rate) && rate >= 0
+        && (actor == null || players.get(actor)?.camp === 'survivor')) {
+      if (!doorStreams.has(id)) doorStreams.set(id, { samples: [], doors: new Set() });
+      const stream = doorStreams.get(id);
+      stream.samples.push([time, value, rate, actor]);
+      const knownDoor = doorIds.get(componentOwners.get(id));
+      const hint = interactions.get(actor);
+      if (knownDoor != null) stream.doors.add(knownDoor);
+      else if (hint && Math.abs(time - hint.time) <= 0.15) stream.doors.add(hint.door);
+    }
+  }
+  return {
+    read,
+    finish(events, decodingCutoff) {
+      const doors = Object.create(null);
+      for (const { samples, doors: matches } of doorStreams.values()) {
+        if (matches.size !== 1) continue;
+        (doors[[...matches][0]] ??= []).push(...samples);
+      }
+      for (const samples of [...Object.values(chair), ...Object.values(doors)]) samples.sort((a, b) => a[0] - b[0]);
+      const ready = Math.min(doorsReady, decodingCutoff, ...Object.values(doors).map(samples => samples[0][0]),
+        ...events.filter(e => e.type === 'gate').map(e => e.time));
+      return { chair, doors, doorsReady: Number.isFinite(ready) ? ready : null };
+    },
+  };
+}
+
 function estimateDecoding(stats, tracks, cutoff, survivors) {
   let observed = false;
   const add = (delta, workers) => {
@@ -1052,6 +1096,7 @@ export async function parseReplay(files, maps, {
   const realChairByUid = new Map();
   const carriedBy = new Map();
   const cipherRecorder = createCipherRecorder();
+  const progressRecorder = createMatchProgressRecorder();
   const roleObjects = createRoleObjectRecorder(uid, position, itemProfiles);
   const readRoleMovement = createRoleMovementReader(
     uid, position, who => players.get(who)?.points.at(-1)?.pos,
@@ -1115,7 +1160,7 @@ export async function parseReplay(files, maps, {
       roleObjects.readInitialEntities(sceneEntities, entities.find(e => e.unit_type === 1).uid);
       ciphers = entities.filter(e => e.unit_type === 3);
       cipherUids = new Set(ciphers.map(cipher => cipher.uid));
-      ownerByComponent = replayComponentOwners(first.combat_core_info, id => players.has(id) || cipherUids.has(id));
+      ownerByComponent = replayComponentOwners(first.combat_core_info, id => players.has(id) || cipherUids.has(id) || doorIdByUid.has(id));
       matchStats = createReplayStats(gameInfo, players, ownerByComponent, sceneEntities);
       calibration = matchCipherGroup(ciphers, map);
     }
@@ -1141,6 +1186,7 @@ export async function parseReplay(files, maps, {
           if (event.et === 10150 && event.key === 'rot_end') rotationEnd = Math.min(rotationEnd, time);
         }
         const { func, args } = event.data ?? {}, arg = args?.[0];
+        if (func) progressRecorder.read(event.data, time, players, doorIdByUid, ownerByComponent);
         let who, pos, priority, direction;
         if (func === 'handle_joystick_move_self_event' || func === 'handle_joystick_move_all_event') {
           who = arg?.uid; pos = arg?.pos; priority = 1; direction = arg?.dir;
@@ -1265,6 +1311,7 @@ export async function parseReplay(files, maps, {
     ciphers: ciphers.map((c, i) => ({ uid: c.uid, id: targets[i].id, name: targets[i].name,
       xy: targets[i].location.map((coord, axis) => coord / map.size[axis]), ...cipherTracks.get(c.uid) })),
     staticPoints, doors, events, hasZoneSelection, roleObjects: roleObjects.toMap(toMap, map),
+    matchProgress: progressRecorder.finish(events, decodingCutoff),
     cueTracks: roleObjects.cueTracks(),
     layouts: { ...identifyLayouts(staticPoints, map, dungeon), spawnGroup },
   };

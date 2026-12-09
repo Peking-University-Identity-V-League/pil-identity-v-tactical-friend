@@ -261,7 +261,7 @@ function renderTacCiphers() {
   // The prediction remains visible and must update even when cipher icons do not.
   renderTacTreasure();
   renderTacFixedSpawns('smileyFace');
-  tacMapWrap.querySelectorAll('.tac-cipher, .tac-cipher-pct:not(.tac-replay-cipher-pct)').forEach((el) => el.remove());
+  tacMapWrap.querySelectorAll('.tac-cipher, .tac-cipher-pct:not(.tac-replay-cipher-pct):not(.tac-replay-door-pct)').forEach((el) => el.remove());
   if (!tacDisplay.ciphers || !cipherIcon.loaded) return;
   const map = MAPS_DATA[S.currentMapId];
   const [imgW, imgH] = map.mapSize;

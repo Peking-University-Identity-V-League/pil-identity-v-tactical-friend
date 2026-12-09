@@ -115,9 +115,9 @@ test('replay folder import checks files, jumps to a cipher event and transfers s
   await expect(page.locator('#tacReplayInfoCard')).toBeHidden();
   const cipherCard = page.locator('#tacReplayCipherCard');
   await expect(cipherCard).toBeVisible();
-  const machines = cipherCard.locator('li');
+  const machines = cipherCard.locator('#tacReplayCiphers li');
   await expect(machines).toHaveCount(7);
-  await expect(machines.first()).toContainText('未知');
+  await expect(machines.first()).toContainText('无进度');
   await cipherCard.locator('summary').click();
   await expect(machines.first()).toBeHidden();
   await cipherCard.locator('summary').click();
@@ -128,6 +128,7 @@ test('replay folder import checks files, jumps to a cipher event and transfers s
   await seek('5.51');
   await expect(machines.first().locator(':scope > .tac-cipher-row-slider + .tac-cipher-row-val')).toHaveText('25.0%');
   await expect(machines.first()).toContainText('玩具商');
+  await expect(machines.first().locator('.tac-replay-cipher-time')).toContainText('还需');
   await seek('6.51');
   await expect(machines.first()).toContainText('35.0%');
   await expect(page.locator('.tac-replay-cipher-pct').first()).toBeVisible();
@@ -137,7 +138,7 @@ test('replay folder import checks files, jumps to a cipher event and transfers s
   await expect(machines.nth(1)).toContainText('30.0%');
   await expect(machines.nth(1)).toContainText('大门解锁');
   await seek('0');
-  await expect(machines.first()).toContainText('未知');
+  await expect(machines.first()).toContainText('无进度');
   await expect(page.locator('.tac-replay-cipher-pct').first()).toBeHidden();
   for (const id of ['tacReplayEvents', 'tacReplayPlayers', 'tacReplayScene']) {
     if (id === 'tacReplayPlayers') {
@@ -1121,6 +1122,93 @@ test('Game Keeper demo animates Chain Hook misses, obstacles and survivor hits',
   expect(await point(teleport)).toEqual(destination);
   await seek('302.22');
   await expect(teleport).toBeHidden();
+});
+
+test('match progress shows occupied chairs and unlocked doors at the current replay time', async ({ page }) => {
+  await tool(page, 'replay');
+  await page.locator('#tacReplayTryDemo').click();
+  await page.getByRole('button', { name: '示例04' }).click();
+  await expect(page.locator('#tacReplayTimeline')).toBeVisible();
+  const chair = page.locator('#tacReplayChairProgress');
+  const doors = page.locator('#tacReplayDoorProgress');
+  const seek = value => page.locator('#tacReplayScrub').evaluate((input, time) => {
+    input.value = time;
+    input.dispatchEvent(new Event('input'));
+  }, value);
+  await expect(chair).toBeHidden();
+  await expect(doors).toBeHidden();
+  await seek('125');
+  await expect(chair).toBeVisible();
+  const occupied = chair.locator('li:visible');
+  await expect(occupied).toHaveCount(1);
+  await expect(occupied).toContainText('玩具商');
+  await expect(occupied.locator('.tac-cipher-row-name')).toHaveText('狂欢之椅');
+  await expect(occupied).toContainText('10/60s');
+  const chairSlider = occupied.locator('input[type="range"]');
+  await expect(chairSlider).toBeVisible();
+  await expect(chairSlider).toHaveCSS('accent-color', 'rgb(234, 179, 8)');
+  await expect(occupied.locator('.tac-cipher-row-val')).toHaveCSS('color', 'rgb(234, 179, 8)');
+  await seek('138');
+  await expect(chair).toBeHidden();
+  await seek('273');
+  await expect(doors.locator('li')).toHaveCount(2);
+  const sideDoor = doors.locator('li').filter({ hasText: '侧门' });
+  const doorSlider = sideDoor.locator('input[type="range"]');
+  await expect(sideDoor).toContainText('玩具商');
+  await expect(doorSlider).toHaveCSS('accent-color', 'rgb(245, 158, 11)');
+  expect(Number(await doorSlider.inputValue())).toBeGreaterThan(20);
+  await expect(sideDoor.locator('.tac-cipher-row-val')).toContainText('%');
+  await expect(sideDoor.locator('.tac-cipher-row-val')).toHaveCSS('color', 'rgb(245, 158, 11)');
+  await expect(sideDoor.locator('.tac-replay-cipher-time')).toContainText('还需');
+  await seek('282');
+  await expect(sideDoor).not.toContainText('玩具商');
+  expect(Number(await doorSlider.inputValue())).toBeCloseTo(63.8, 1);
+  await seek('304');
+  // m/n 由进度百分比换算（再次上椅时进度从 50% 起步，不再是墙钟秒数）
+  await expect.poll(async () => {
+    const pct = parseFloat(await occupied.locator('.tac-cipher-row-val').textContent());
+    const [used, full] = (await occupied.locator('.tac-replay-cipher-time').textContent()).replace('s', '').split('/').map(Number);
+    return Math.abs(used - pct * full / 100) < 1;
+  }).toBe(true);
+  await expect(chairSlider).toHaveCSS('accent-color', 'rgb(239, 68, 68)');
+  await expect(occupied.locator('.tac-cipher-row-val')).toHaveCSS('color', 'rgb(239, 68, 68)');
+  await seek('325');
+  await expect(doorSlider).toHaveValue('100');
+  await seek('0');
+  await expect(doors).toBeHidden();
+});
+
+test('replay progress derives chair time from progress and keeps the stopped door time on the map', async ({ page }) => {
+  await tool(page, 'replay');
+  await page.locator('#tacReplayTryDemo').click();
+  await page.getByRole('button', { name: '示例03' }).click();
+  await page.locator('#tacReplayTimeline').waitFor({ timeout: 60000 });
+  const seek = value => page.locator('#tacReplayScrub').evaluate((input, time) => {
+    input.value = time;
+    input.dispatchEvent(new Event('input'));
+  }, String(value));
+
+  // 3:40 舞女再次上椅：m/n 等于百分比进度（50% 即 30/60s）
+  await seek('221');
+  const chair = page.locator('#tacReplayChairRows li:visible');
+  await expect(chair).toHaveCount(1);
+  await expect(chair.locator('.tac-cipher-row-val')).toContainText('%');
+  await expect.poll(async () => {
+    const pct = parseFloat(await chair.locator('.tac-cipher-row-val').textContent());
+    const [used, full] = (await chair.locator('.tac-replay-cipher-time').textContent()).replace('s', '').split('/').map(Number);
+    return { used, expected: Math.round(pct * full / 100), full };
+  }).toEqual({ used: 30, expected: 30, full: 60 });
+
+  // 4:49 木偶师停止点门：保留最后一刻的「还需 4s」，地图上的门显示进度
+  await seek('289');
+  const doors = page.locator('#tacReplayDoorRows li');
+  await expect(doors).toHaveCount(2);
+  const stopped = doors.filter({ hasText: '还需 4s' });
+  await expect(stopped).toHaveCount(1);
+  await expect(stopped.locator('.tac-replay-cipher-time')).toHaveText('还需 4s');
+  const mapPct = page.locator('.tac-replay-door-pct:visible');
+  await expect(mapPct).toHaveCount(2);
+  await expect(mapPct.filter({ hasText: '77%' })).toHaveCount(1);
 });
 
 test('demo picker imports the chosen bundled reference replay', async ({ page }) => {
