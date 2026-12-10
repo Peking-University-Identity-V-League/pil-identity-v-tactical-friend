@@ -391,6 +391,8 @@
   "items.cheerleader.inspireIcon.name": "Inspire",
   "items.cheerleader.pompoms.name": "Pompoms",
   "items.chiefEditor.manuscript.name": "Manuscript",
+  "items.chiefEditor.revision.name": "Revision",
+  "items.chiefEditor.revision.range.revisionZone": "Revision Zone",
   "items.clerk.inspect.name": "Inspect",
   "items.clerk.invalid.name": "Invalid",
   "items.clerk.record.name": "Record",

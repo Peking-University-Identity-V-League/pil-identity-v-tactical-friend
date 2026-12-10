@@ -287,6 +287,8 @@ export function files({ zoneSelection = true, attachments = false, cageEvents = 
     [1007.58, { et: 8900, lst: [{ opt: 'panel_hit', h: true }, { opt: 'panel_hit', h: true }] }],
     [1007.6, { data: { func: 'handle_panel_event', args: [{ opt: 3, panel_uid: 40 }] } }],
     [1007.7, { data: { func: 'handle_attack_event', args: [{ opt: 2, hit_uid: 3, is_shock_hit: 1, is_normal_attack: true }] } }],
+    [1007.701, { data: { func: 'handle_attack_event', args: [{ opt: 2, hit_uid: 2, is_normal_attack: true }] } }],
+    [1007.702, { data: { func: 'handle_attack_event', args: [{ opt: 2, hit_uid: 5, is_normal_attack: true }] } }],
     [1007.72, { data: { func: 'handle_attack_event', args: [{ opt: 2, hit_uid: 4, is_shock_hit: 3 }] } }],
     [1007.9, { et: 202, op: 0, uid: 1, state_id: 6 }],
     [1008.1, { et: 202, op: 0, state_id: 38, uid: 3, params: { panel_uid: 42 } }],

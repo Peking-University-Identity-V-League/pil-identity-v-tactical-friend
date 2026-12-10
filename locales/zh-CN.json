@@ -391,6 +391,8 @@
   "items.cheerleader.inspireIcon.name": "振奋",
   "items.cheerleader.pompoms.name": "花球",
   "items.chiefEditor.manuscript.name": "书稿",
+  "items.chiefEditor.revision.name": "修订",
+  "items.chiefEditor.revision.range.revisionZone": "修订区域",
   "items.clerk.inspect.name": "审阅",
   "items.clerk.invalid.name": "无效",
   "items.clerk.record.name": "记录",

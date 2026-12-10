@@ -355,7 +355,7 @@ test('replay player overview and statistics show camp-specific columns and leave
   await expect(hunter.locator('th')).toHaveText(['角色', '剩余密码机', '破坏板子', '命中求生者', '恐惧震慑', '击倒']);
   await expect(hunter.locator('td').nth(1)).toHaveText('4');
   await expect(hunter.locator('td').nth(2)).toHaveText('1');
-  await expect(hunter.locator('td').nth(3)).toHaveText('2');
+  await expect(hunter.locator('td').nth(3)).toHaveText('4');
   await expect(hunter.locator('td').nth(4)).toHaveText('1');
   await expect(hunter.locator('td').nth(5)).toHaveText('1');
   await nav.getByRole('button', { name: '扩展' }).click();
@@ -368,6 +368,7 @@ test('replay player overview and statistics show camp-specific columns and leave
   await expect(hunterExtended.locator('th')).toHaveText(['角色', '普通攻击', '未命中', '切换目标', '翻越窗户', '挂椅']);
   await expect(survivorExtended.locator('tr').nth(1).locator('td')).toHaveText(['玩具商', '1', '1', '1', '1', '1']);
   await expect(hunterExtended.locator('td').nth(1)).toHaveText('2');
+  // 三条普攻受击记录来自同一刀，另一刀仍应计为未命中。
   await expect(hunterExtended.locator('td').nth(2)).toHaveText('1');
   await expect(hunterExtended.locator('td').nth(3)).toHaveText('2');
   await expect(hunterExtended.locator('td').nth(4)).toHaveText('1');
