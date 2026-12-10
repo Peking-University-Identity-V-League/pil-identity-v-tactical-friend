@@ -93,6 +93,13 @@ export const MORE_SITE_CATEGORIES = [
         source: 'https://id5.163.com/index.html',
         time: '2018-04-12',
       },
+      {
+        id: 11,
+        recommend: true,
+        url: 'https://ivl.163.com',
+        source: 'https://ivl.163.com',
+        time: '2018-04-12',
+      },
     ],
   },
   {
@@ -105,6 +112,13 @@ export const MORE_SITE_CATEGORIES = [
         recommend: true,
         url: 'https://wiki.biligame.com/dwrg/%E9%A6%96%E9%A1%B5',
         source: 'https://space.bilibili.com/37323315',
+        time: '2020-01-01',
+      },
+      {
+        id: 20,
+        recommend: true,
+        url: 'https://id5.fandom.com',
+        source: 'https://id5.fandom.com',
         time: '2020-01-01',
       },
       {
@@ -318,6 +332,12 @@ export const MORE_SITE_CATEGORIES = [
         url: 'https://okwgit.github.io/Okw-IdentityV-tools',
         source: 'https://www.bilibili.com/video/BV14mxY66EHr',
         time: '2026-10-09',
+      },
+      {
+        id: 14,
+        url: 'https://www.douyin.com/video/7700640156788804915',
+        source: 'https://www.douyin.com/video/7700640156788804915',
+        time: '2026-10-26',
       },
       {
         id: 16,

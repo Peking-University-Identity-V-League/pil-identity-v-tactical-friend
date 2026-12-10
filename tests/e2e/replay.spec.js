@@ -90,7 +90,7 @@ test('replay folder import checks files, jumps to a cipher event and transfers s
   const help = importCard.getByRole('button', { name: '导入须知' });
   const dialog = page.getByRole('dialog', { name: '导入须知' });
   await help.click();
-  await expect(dialog).toContainText('1、回放只在本地读取解析，不会上传服务器。支持匹配与排位模式对局回放。');
+  await expect(dialog).toContainText('1、回放只在本地读取解析，不会上传服务器。支持一名监管者对一名或多名求生者的对局。');
   await expect(dialog).toContainText('2、通常回放的前十秒为加载阶段，如果开局人物长时间不动，是正常现象。');
   await expect(dialog).toContainText('3、文件夹内需要有以下文件：');
   await expect(dialog).toContainText('battle_frames_snapshot_**.txt');
