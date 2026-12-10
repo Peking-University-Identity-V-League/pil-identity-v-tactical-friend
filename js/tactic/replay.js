@@ -686,12 +686,9 @@ function makeRoleObjectPins(replay, svg) {
   const nodes = replay.roleObjects.flatMap(object => {
     if (object.type === 'revisionZone') {
       const outline = document.createElementNS(TAC_SVG_NS, 'path');
-      const arrow = document.createElementNS(TAC_SVG_NS, 'path');
-      for (const [path, kind] of [[outline, 'outline'], [arrow, 'arrow']]) {
-        path.classList.add('tac-replay-revision-' + kind);
-        svg.prepend(path);
-      }
-      return [{ ...object, outline, arrow }];
+      outline.classList.add('tac-replay-revision-outline');
+      svg.prepend(outline);
+      return [{ ...object, outline }];
     }
     const item = TAC_ITEM_TYPES[object.type];
     if (!item?.icon || (!object.positions && !usable(object.xy))) return [];
@@ -702,8 +699,6 @@ function makeRoleObjectPins(replay, svg) {
       width = tacItemMetersToPercent(radius, replay.mapId);
       if (width == null) return [];
     }
-    const { el } = makePin('tac-replay-item tac-replay-' + object.type, item.icon, item.name);
-    if (object.smileyPart) el.classList.add('tac-replay-smiley-part');
     const styleRange = node => {
       if (item.color) node.style.setProperty('--ic', item.color);
       if (item.fill) node.style.setProperty('--ic-fill', item.fill);
@@ -717,7 +712,6 @@ function makeRoleObjectPins(replay, svg) {
       layer.append(node);
       return node;
     };
-    if (width != null) styleRange(el);
     let range;
     const rangeOption = item.ranges?.options?.[object.rangeTier === 1 ? 1 : 0];
     const size = rangeOption?.size_m;
@@ -736,18 +730,24 @@ function makeRoleObjectPins(replay, svg) {
         }
       }
     }
-    const catRanges = Object.entries(object.catFields ?? {}).filter(([, samples]) => samples.length)
-      .map(([kind, samples]) => {
-        const el = makeRange(`tac-replay-cat-${kind}-range`);
-        const option = kind === 'alert' ? 0 : 1;
-        el.title = item.ranges.options[option].label;
-        return { el, samples };
-      });
+    if (object.type === 'revision') {
+      if (!range) return [];
+      movePin(range, object.xy);
+      return [{ ...object, range }];
+    }
+    const paralysisSamples = object.catFields?.paralysis;
+    const paralysisRange = paralysisSamples?.length ? makeRange('tac-replay-cat-paralysis-range') : null;
+    if (paralysisRange) paralysisRange.title = item.ranges.options[1].label;
+    const { el } = makePin('tac-replay-item tac-replay-' + object.type, item.icon, item.name);
+    if (object.smileyPart) el.classList.add('tac-replay-smiley-part');
     movePin(el, object.xy);
-    if (width != null) el.style.width = width + '%';
+    if (width != null) {
+      styleRange(el);
+      el.style.width = width + '%';
+    }
     el.hidden = true;
     layer.append(el);
-    const node = { ...object, el, range, catRanges };
+    const node = { ...object, el, range, paralysisRange, paralysisSamples };
     if (object.type === 'yithian' && object.riderUid != null) {
       node.rider = replay.players.find(player => player.uid === object.riderUid);
       el.classList.add('tac-replay-yithian-attached');
@@ -819,24 +819,11 @@ function mirrorImagePoint(image, at) {
 
 const svgPoint = ([x, y]) => (x * 1000).toFixed(2) + ',' + (y * 1000).toFixed(2);
 
-function renderRevisionZone({ start, end, xy, outlines, arrows, outline, arrow }, at) {
+function renderRevisionZone({ start, end, outlines, outline }, at) {
   const visible = at >= start && (end == null || at < end);
   const shape = visible && outlines[floorIndex(outlines, at)];
   if (shape && at >= shape[0]) outline.setAttribute('d', 'M' + shape[1].map(svgPoint).join('L') + 'Z');
   else outline.removeAttribute('d');
-
-  const direction = visible && arrows[floorIndex(arrows, at)];
-  if (!direction || at < direction[0]) {
-    arrow.removeAttribute('d');
-    return;
-  }
-  const [, tip] = direction;
-  const [width, height] = MAPS_DATA[session.mapId].mapSize;
-  const dx = (tip[0] - xy[0]) * width;
-  const dy = (tip[1] - xy[1]) * height;
-  const wing = side => [tip[0] - (dx + side * dy) * 0.25 / width, tip[1] - (dy - side * dx) * 0.25 / height];
-  arrow.setAttribute('d', 'M' + svgPoint(xy) + 'L' + svgPoint(tip)
-    + 'M' + [wing(-1), tip, wing(1)].map(svgPoint).join('L'));
 }
 
 function makeCueTrackNodes(tracks, svg) {
@@ -1106,6 +1093,10 @@ function render() {
       renderRevisionZone(node, time);
       continue;
     }
+    if (node.type === 'revision') {
+      node.range.hidden = time < node.start || (node.end != null && time >= node.end);
+      continue;
+    }
     const { el, start, end, positions, xy, range, rangeStart = start, line, owner, mirror } = node;
     const mirrorAlive = mirror && time >= mirror.start && (mirror.end === null || time < mirror.end);
     const present = time >= start && (end === null || time < end) && (node.type !== 'mirrorImage' || mirrorAlive);
@@ -1152,14 +1143,15 @@ function render() {
       drawReplayLink(node.itemLine, visible ? peer.xy : null, point);
     }
     if (node.abyss) renderAbyss(node, time);
-    for (const { el: circle, samples } of node.catRanges) {
-      const [start, base, growth, until] = samples[floorIndex(samples, time)];
+    const { paralysisRange, paralysisSamples } = node;
+    if (paralysisRange) {
+      const [start, base, growth, until] = paralysisSamples[floorIndex(paralysisSamples, time)];
       const radius = base + growth * Math.max(0, Math.min(time, until) - start);
       const width = tacItemMetersToPercent(radius, session.mapId);
-      circle.hidden = el.hidden || time < start || !(width > 0);
-      if (!circle.hidden) {
-        circle.style.width = width + '%';
-        movePin(circle, point);
+      paralysisRange.hidden = el.hidden || time < start || !(width > 0);
+      if (!paralysisRange.hidden) {
+        paralysisRange.style.width = width + '%';
+        movePin(paralysisRange, point);
       }
     }
     if (!range) continue;

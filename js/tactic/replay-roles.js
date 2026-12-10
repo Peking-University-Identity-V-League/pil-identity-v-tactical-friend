@@ -695,7 +695,6 @@ export function createRoleObjectRecorder(isUid, isPosition, itemProfiles = {}) {
   const statueByComponent = new Map();
   const ostracons = new Map();
   const revisionCorners = new Map();
-  const revisionZonesByComponent = new Map();
   let yithian;
   let ripper;
   const cueZones = new Map();
@@ -1346,16 +1345,10 @@ export function createRoleObjectRecorder(isUid, isPosition, itemProfiles = {}) {
       create('revision', info, time, { ownerUid: info.owner_uid, duration });
       return;
     }
-    const component = components?.[277];
-    const direction = worldDirection(component?.direction ?? info.dir);
-    create('revisionZone', info, time, { ownerUid: info.owner_uid, duration,
-      pushDirections: isPosition(direction) ? [[time, direction]] : [] });
-    if (objects.get(info.uid)?.type === 'revisionZone' && isUid(component?.shadow_instance_id)) {
-      revisionZonesByComponent.set(component.shadow_instance_id, info.uid);
-    }
+    create('revisionZone', info, time, { ownerUid: info.owner_uid, duration });
   }
 
-  function readRevision({ func, args, id, kwargs }, time) {
+  function readRevision({ func, args }, time) {
     const arg = args?.[0];
     if (func === 'create_summon_client') {
       createRevisionObject(arg?.info, time);
@@ -1377,11 +1370,6 @@ export function createRoleObjectRecorder(isUid, isPosition, itemProfiles = {}) {
         outline.shapes.push([time, [0, 1, 2, 3].map(index => outline.pending.get(index))]);
         outline.pending.clear();
       }
-    } else if (func === 'sync_ring_dir') {
-      const zone = active('revisionZone', revisionZonesByComponent.get(id), time);
-      const { x, y, z } = kwargs?.dir ?? {};
-      const direction = worldDirection([x, y, z]);
-      if (zone && isPosition(direction)) zone.pushDirections.push([time, direction]);
     }
   }
   return {
@@ -1668,7 +1656,7 @@ export function createRoleObjectRecorder(isUid, isPosition, itemProfiles = {}) {
         note.noteLink = { peerUid: second, start, end: until };
       }
       return [...objects.values()].filter(object => !object.waitingForLanding).map(({
-        pos, moves, directions, duration, motion, catFields, moving, rider, direction, speed, missRangeM, pushDirections, ...object
+        pos, moves, directions, duration, motion, catFields, moving, rider, direction, speed, missRangeM, ...object
       }) => {
         const xy = project(pos);
         if ((object.type === 'revision' || object.type === 'revisionZone') && object.end === null) {
@@ -1677,9 +1665,7 @@ export function createRoleObjectRecorder(isUid, isPosition, itemProfiles = {}) {
         if (object.type === 'revisionZone') {
           const outlines = (revisionCorners.get(object.uid)?.shapes ?? []).sort((a, b) => a[0] - b[0])
             .map(([time, corners]) => [time, corners.map(project)]);
-          const arrows = pushDirections.sort((a, b) => a[0] - b[0]).map(([time, direction]) => [time, project(pos.map((value, axis) =>
-            value + direction[axis] * 5 * worldUnitsPerMeter))]);
-          return { ...object, xy, outlines, arrows };
+          return { ...object, xy, outlines };
         }
         if (object.end === null && Number.isFinite(duration) && duration > 0
             && (directions || ['wand', 'timeBomb', 'remoteControlledBomb'].includes(object.type))) {

@@ -6550,7 +6550,7 @@ text.tac-map-label {
   stroke-dasharray: 6 6;
 }
 .tac-replay-layer .tac-replay-abyss.is-closed { fill: rgba(125, 211, 252, 0.18); }
-.tac-replay-layer :is(.tac-replay-revision-outline, .tac-replay-revision-arrow) { stroke: #c4b5fd; }
+.tac-replay-layer .tac-replay-revision-outline { stroke: #c4b5fd; }
 .tac-replay-revision-range { --ic: #c4b5fd; }
 .tac-replay-badge {
   display: grid;
