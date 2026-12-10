@@ -708,4 +708,15 @@ export const TAC_SURVIVOR_ROLES = {
     ],
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/0/08/ejzgnfep2tdh21cx73mskh1svrj4uur.png/90px-%E2%80%9C%E7%A5%9E%E7%AB%A5%E2%80%9D%E5%A4%B4%E5%83%8F.png',
   },
+  chiefEditor: {
+    game_id: 158,
+    name: translate("characters.chiefEditor.name"),
+    camp: 'survivor',
+    traits: {
+      swiftRevision: { name: translate("movement.buff.trait.chiefEditor.swiftRevision.name"),
+                     speedBuff: { aim: 'survivor', mult: 1.04 } },
+    },
+    items: ['manuscript', 'revision'],
+    icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/a/a8/t9hqrnhxhzqljgykc1wngg4jn246han.png/113px-%E5%87%BA%E7%89%88%E7%BC%96%E8%BE%91%E5%A4%B4%E5%83%8F2.png',
+  },
 };

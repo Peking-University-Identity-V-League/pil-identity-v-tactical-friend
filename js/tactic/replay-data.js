@@ -888,6 +888,8 @@ function createReplayStats(gameInfo, players, ownerByComponent, sceneEntities) {
   const palletStateHits = [];
   const palletSmashes = [];
   const palletCollisions = [];
+  const normalSwings = [];
+  const normalHitTimes = [];
   const increment = (player, metric, target, time) => {
     const key = `${metric}:${player}:${target}:${time}`;
     if (counted.has(key)) return;
@@ -927,7 +929,9 @@ function createReplayStats(gameInfo, players, ownerByComponent, sceneEntities) {
         }
         if (stats.has(event.uid) && event.state_id === 6) countAction(event.uid, 'windowVaults', null, time);
         if (survivor && event.state_id === 39) countAction(event.uid, 'palletVaults', null, time);
-        if (event.uid === hunter && event.state_id === 46) countAction(hunter, 'normalAttacks', null, time);
+        if (event.uid === hunter && event.state_id === 46 && dedupAction(hunter, 'normalAttacks', null, time)) {
+          normalSwings.push(time);
+        }
         if (survivor && event.state_id === 20) rescues.seated(event.uid, time);
         if (survivor && event.state_id === 60) {
           rescues.seated(event.uid, time);
@@ -971,7 +975,7 @@ function createReplayStats(gameInfo, players, ownerByComponent, sceneEntities) {
       if (func === 'process_fix_compete' && Array.isArray(arg)) remaining(args[1]);
       if (func === 'handle_attack_event' && arg?.opt === 2 && players.get(arg.hit_uid)?.camp === 'survivor') {
         increment(hunter, 'hits', arg.hit_uid, time);
-        if (arg.is_normal_attack === true) countAction(hunter, 'normalHits', arg.hit_uid, time);
+        if (arg.is_normal_attack === true) normalHitTimes.push(time);
         // 只有值 1 与受击者结算的 frighten_num 一致，值 3 是其他受击类型。
         if (arg.is_shock_hit === 1 && Math.abs(time - (shockTimes.get(arg.hit_uid) ?? -Infinity)) > 0.15) {
           shockTimes.set(arg.hit_uid, time);
@@ -1027,11 +1031,26 @@ function createReplayStats(gameInfo, players, ownerByComponent, sceneEntities) {
         && settlement.attack_count >= settlement.attack_hit && settlement.attack_hit >= 0) {
         hunterStats.normalAttacks = settlement.attack_count;
         hunterStats.normalHits = settlement.attack_hit;
-      }
-      if (hunterStats.normalAttacks != null && hunterStats.normalAttacks >= (hunterStats.normalHits ?? 0)) {
-        hunterStats.normalHits ??= 0;
         hunterStats.normalMisses = hunterStats.normalAttacks - hunterStats.normalHits;
-      } else delete hunterStats.normalAttacks;
+      } else if (normalSwings.length) {
+        normalSwings.sort((a, b) => a - b);
+        normalHitTimes.sort((a, b) => a - b);
+        hunterStats.normalAttacks = normalSwings.length;
+        const hitSwings = new Set();
+        let swingIndex = -1;
+        // A single swing can report a hit for several survivors (e.g. shared damage).
+        // A hit with no nearby swing makes the miss count unreliable.
+        const allHitsMatched = normalHitTimes.every(time => {
+          while (normalSwings[swingIndex + 1] <= time) swingIndex++;
+          if (swingIndex < 0 || time - normalSwings[swingIndex] > 2) return false;
+          hitSwings.add(swingIndex);
+          return true;
+        });
+        if (allHitsMatched) {
+          hunterStats.normalHits = hitSwings.size;
+          hunterStats.normalMisses = normalSwings.length - hitSwings.size;
+        }
+      }
       if (survivors.has(selfUid) && Number.isFinite(fixRate) && fixRate > 0) stats.get(selfUid).decode = fixRate;
       // 监管者被板砸的状态直接带下板者。缺少该状态时，命中判定只归给同期唯一的砸板者。
       const confirmedPalletHits = [...palletStateHits];
@@ -1156,7 +1175,8 @@ export async function parseReplay(files, maps, {
           zone: matches.length === 1 && Number.isSafeInteger(matches[0].zone_id) ? matches[0].zone_id : null,
           talents, points: [{ time: 0, pos: e.pos, priority: 0 }], directions: [], attachments: [], end: null }];
       }));
-      if (players.size !== 5 || [...players.values()].filter(p => p.camp === 'hunter').length !== 1) throw new ReplayError('roster');
+      const hunterCount = [...players.values()].filter(player => player.camp === 'hunter').length;
+      if (hunterCount !== 1 || players.size === hunterCount) throw new ReplayError('roster');
       roleObjects.readInitialEntities(sceneEntities, entities.find(e => e.unit_type === 1).uid);
       ciphers = entities.filter(e => e.unit_type === 3);
       cipherUids = new Set(ciphers.map(cipher => cipher.uid));

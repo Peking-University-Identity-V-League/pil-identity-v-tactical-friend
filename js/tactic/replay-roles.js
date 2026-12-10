@@ -694,6 +694,7 @@ export function createRoleObjectRecorder(isUid, isPosition, itemProfiles = {}) {
   const harpoonByComponent = new Map();
   const statueByComponent = new Map();
   const ostracons = new Map();
+  const revisionCorners = new Map();
   let yithian;
   let ripper;
   const cueZones = new Map();
@@ -1333,11 +1334,50 @@ export function createRoleObjectRecorder(isUid, isPosition, itemProfiles = {}) {
       harpoonByComponent.delete(id);
     }
   }
+
+  function createRevisionObject(info, time) {
+    const isZone = info?.unit_type === 523;
+    if (!isZone && !matchesUnit('revision', info?.unit_type)) return;
+    const components = info.combat?.components;
+    const remaining = components?.[251]?.remain_time ?? info.life_time;
+    const duration = Number.isFinite(remaining) && remaining >= 0 && remaining <= 25 ? remaining : 25;
+    if (!isZone) {
+      create('revision', info, time, { ownerUid: info.owner_uid, duration });
+      return;
+    }
+    create('revisionZone', info, time, { ownerUid: info.owner_uid, duration });
+  }
+
+  function readRevision({ func, args }, time) {
+    const arg = args?.[0];
+    if (func === 'create_summon_client') {
+      createRevisionObject(arg?.info, time);
+    } else if (func === 'delete_summon_client') {
+      const item = objects.get(arg);
+      if (item?.type === 'revisionZone' || item?.type === 'revision') end(item.type, arg, time);
+    } else if (func === 's2c_sync_add_sfx_data') {
+      const { pos, from_uid: zoneId } = arg?.sfx_data ?? {};
+      const corner = arg?.wrapper_type - 1053;
+      if (arg?.basic_data?.t_s !== 4001 || arg.basic_data.t_id !== 1 || !Number.isInteger(corner)
+          || corner < 0 || corner > 3 || !isUid(zoneId) || !isPosition(pos)) return;
+      if (!revisionCorners.has(zoneId) && revisionCorners.size < 1024) {
+        revisionCorners.set(zoneId, { pending: new Map(), shapes: [] });
+      }
+      const outline = revisionCorners.get(zoneId);
+      if (!outline) return;
+      outline.pending.set(corner, pos);
+      if (outline.pending.size === 4) {
+        outline.shapes.push([time, [0, 1, 2, 3].map(index => outline.pending.get(index))]);
+        outline.pending.clear();
+      }
+    }
+  }
   return {
     readInitialEntities(entities, hunter) {
       if (entities.some(entity => entity?.uid === hunter && entity.unit_type === 1 && entity.pid === 2)) smileyFace = hunter;
       for (const entity of entities) {
         if (!isUid(entity?.uid)) continue;
+        createRevisionObject(entity, 0);
         const partType = entity.owner_uid === smileyFace && isUid(smileyFace)
           && Number.isSafeInteger(entity.unit_type) && Number.isSafeInteger(entity.creature_id)
           ? creatureTypes.get(`${entity.unit_type}:${entity.creature_id}`) : undefined;
@@ -1442,6 +1482,7 @@ export function createRoleObjectRecorder(isUid, isPosition, itemProfiles = {}) {
         return;
       }
       if (et === 10999) {
+        if (event.data) readRevision(event.data, time);
         const { func, args, id } = event.data ?? {};
         const arg = args?.[0];
         if (func === 'handle_bomber_event' || func === 'handle_bomb_event') {
@@ -1618,6 +1659,14 @@ export function createRoleObjectRecorder(isUid, isPosition, itemProfiles = {}) {
         pos, moves, directions, duration, motion, catFields, moving, rider, direction, speed, missRangeM, ...object
       }) => {
         const xy = project(pos);
+        if ((object.type === 'revision' || object.type === 'revisionZone') && object.end === null) {
+          object.end = object.start + duration;
+        }
+        if (object.type === 'revisionZone') {
+          const outlines = (revisionCorners.get(object.uid)?.shapes ?? []).sort((a, b) => a[0] - b[0])
+            .map(([time, corners]) => [time, corners.map(project)]);
+          return { ...object, xy, outlines };
+        }
         if (object.end === null && Number.isFinite(duration) && duration > 0
             && (directions || ['wand', 'timeBomb', 'remoteControlledBomb'].includes(object.type))) {
           object.end = object.start + duration;

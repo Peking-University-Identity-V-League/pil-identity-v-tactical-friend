@@ -136,12 +136,12 @@ test.describe('portrait phone', () => {
     await page.goto('/');
     await page.locator('.home-card').filter({ hasText: '湖景村' }).tap();
     const card = page.locator('#tacCipherCard');
-    const settings = card.locator('.tac-manage-entry');
+    const settings = card.locator('.tac-manage-entry').filter({ has: page.locator('#tacCipherCardShow') });
     await expect(card.locator('#tacCipherCardDuo')).toBeVisible();
     await expectOneLine(settings, '#tacCipherCardShow, #tacCipherCardPrev, #tacCipherCardText, #tacCipherCardNext, #tacCipherCardAll, #tacCipherCardDuo, #tacCipherCardSize, #tacCipherCardSizeDef');
     const settingsWidth = await settings.evaluate(el => el.scrollWidth - el.clientWidth);
     expect(settingsWidth).toBeLessThanOrEqual(1);
-    await expect(card.locator('.tac-settings-scrollbar')).toBeHidden();
+    await expect(card.locator('.tac-settings-scrollbar:visible')).toHaveCount(0);
     const group = card.locator('#tacCipherCardText');
     const originalGroup = await group.textContent();
     await card.locator('#tacCipherCardNext').tap();

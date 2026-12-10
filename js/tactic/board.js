@@ -208,9 +208,11 @@ function setTacFontSize(el, units, cap) {
 }
 
 const TAC_CIPHER_PROGRESS_LS_KEY = 'tacCipherProgressV1';
+const TAC_DOOR_PROGRESS_LS_KEY = 'tacDoorProgressV1';
 
 // 每张地图各密码机的破译进度（0-100；null/0 表示未开启进度显示）
 let tacCipherProgress = {};
+let tacDoorProgress = {};
 
 function tacCipherProgressSave() {
   try { localStorage.setItem(TAC_CIPHER_PROGRESS_LS_KEY, JSON.stringify(tacCipherProgress)); } catch (err) { /* ignore */ }
@@ -222,8 +224,16 @@ function tacCipherPctOf(mapId, cid) {
   return Math.min(100, Math.round(v));
 }
 
-function tacCipherSetPct(mapId, cid, pct) {
-  tacCipherSetProgress(mapId, [[cid, pct]]);
+function tacDoorPctOf(mapId, id) {
+  const value = tacDoorProgress[mapId]?.[id];
+  return Number.isInteger(value) && value >= 0 && value <= 100 ? value : null;
+}
+
+function tacDoorSetPct(mapId, id, pct) {
+  const doors = tacDoorProgress[mapId] ??= {};
+  if (pct == null) delete doors[id];
+  else doors[id] = pct;
+  try { localStorage.setItem(TAC_DOOR_PROGRESS_LS_KEY, JSON.stringify(tacDoorProgress)); } catch (err) { /* ignore */ }
 }
 
 export function tacCipherSetProgress(mapId, entries) {
@@ -261,7 +271,7 @@ function renderTacCiphers() {
   // The prediction remains visible and must update even when cipher icons do not.
   renderTacTreasure();
   renderTacFixedSpawns('smileyFace');
-  tacMapWrap.querySelectorAll('.tac-cipher, .tac-cipher-pct:not(.tac-replay-cipher-pct):not(.tac-replay-door-pct)').forEach((el) => el.remove());
+  tacMapWrap.querySelectorAll('.tac-cipher, .tac-cipher-pct:not(.tac-replay-progress-pct, .tac-door-pct)').forEach((el) => el.remove());
   if (!tacDisplay.ciphers || !cipherIcon.loaded) return;
   const map = MAPS_DATA[S.currentMapId];
   const [imgW, imgH] = map.mapSize;
@@ -339,66 +349,71 @@ function syncTacCipherCard() {
   tacCipherSizeEl.value = tacDisplay.cipherSize;
   tacCipherCardSizeDefEl.checked = tacDisplay.cipherSize === TAC_DISPLAY_DEFAULT.cipherSize;
   tacCipherSizeDefEl.checked = tacCipherCardSizeDefEl.checked;
-  tacCipherList.innerHTML = '';
+  const mapId = S.currentMapId;
+  tacCipherList.replaceChildren();
   (snapshot ?? combos[S.currentCipherIndex]).forEach((cid) => {
-    const c = cipherOf(S.currentMapId, cid);
+    const c = cipherOf(mapId, cid);
     if (!c) return;
-    const pct = tacCipherPctOf(S.currentMapId, cid);
-    const row = document.createElement('div');
-    row.className = 'tac-cipher-row';
-    const icon = document.createElement('img');
-    icon.className = 'tac-cipher-row-icon';
-    icon.src = tacCipherIconFor(pct);
-    icon.alt = c.name;
-    icon.draggable = false;
-    const name = document.createElement('span');
-    name.className = 'tac-cipher-row-name';
-    name.textContent = c.name;
-    const enableLabel = document.createElement('label');
-    enableLabel.className = 'tac-display-toggle';
-    const enable = document.createElement('input');
-    enable.type = 'checkbox';
-    enable.checked = pct != null;
-    const enableText = document.createElement('span');
-    enableText.textContent = translate("ui.tac.cipherCard.enableProgress");
-    enableLabel.appendChild(enable);
-    enableLabel.appendChild(enableText);
-    const slider = document.createElement('input');
-    slider.type = 'range';
-    slider.min = '0';
-    slider.max = '100';
-    slider.step = '1';
-    slider.value = pct != null ? pct : 0;
-    slider.disabled = pct == null;
-    slider.className = 'tac-cipher-row-slider';
-    const val = document.createElement('span');
-    val.className = 'tac-cipher-row-val';
-    val.textContent = pct != null ? `${pct}%` : '';
-    enable.addEventListener('change', () => {
-      if (enable.checked) {
-        slider.disabled = false;
-        tacCipherSetPct(S.currentMapId, cid, parseInt(slider.value, 10));
-      } else {
-        slider.disabled = true;
-        tacCipherSetPct(S.currentMapId, cid, null);
-      }
-      syncTacCipherCard();
+    tacCipherList.append(makeProgressRow(c.name, tacCipherPctOf(mapId, cid), tacCipherIconFor, pct => {
+      tacCipherSetProgress(mapId, [[cid, pct]]);
       renderTacCiphers();
-    });
-    slider.addEventListener('input', () => {
-      tacCipherSetPct(S.currentMapId, cid, parseInt(slider.value, 10));
-      const p = tacCipherPctOf(S.currentMapId, cid);
-      val.textContent = p != null ? `${p}%` : '';
-      icon.src = tacCipherIconFor(p);
-      renderTacCiphers();
-    });
-    row.appendChild(icon);
-    row.appendChild(name);
-    row.appendChild(enableLabel);
-    row.appendChild(slider);
-    row.appendChild(val);
-    tacCipherList.appendChild(row);
+    }));
   });
+  $('tacDoorList').replaceChildren(...map.escapeDoors.map(({ game_id, name }) =>
+    makeProgressRow(name, tacDoorPctOf(mapId, game_id), () => COMMON_ICON_URL.escapeDoor, pct => {
+      tacDoorSetPct(mapId, game_id, pct);
+      renderTacLandmarks();
+    })));
+}
+
+function makeProgressRow(label, pct, iconFor, onChange) {
+  const row = document.createElement('div');
+  row.className = 'tac-cipher-row';
+  const icon = document.createElement('img');
+  icon.className = 'tac-cipher-row-icon';
+  icon.src = iconFor(pct);
+  icon.alt = '';
+  icon.draggable = false;
+  const name = document.createElement('span');
+  name.className = 'tac-cipher-row-name';
+  name.textContent = label;
+  const enableLabel = document.createElement('label');
+  enableLabel.className = 'tac-display-toggle';
+  const enable = document.createElement('input');
+  enable.type = 'checkbox';
+  enable.checked = pct != null;
+  const enableText = document.createElement('span');
+  enableText.textContent = translate("ui.tac.cipherCard.enableProgress");
+  enableLabel.appendChild(enable);
+  enableLabel.appendChild(enableText);
+  const slider = document.createElement('input');
+  slider.type = 'range';
+  slider.setAttribute('aria-label', label);
+  slider.min = '0';
+  slider.max = '100';
+  slider.step = '1';
+  slider.value = pct != null ? pct : 0;
+  slider.disabled = pct == null;
+  slider.className = 'tac-cipher-row-slider';
+  const val = document.createElement('span');
+  val.className = 'tac-cipher-row-val';
+  val.textContent = pct != null ? `${pct}%` : '';
+  const update = () => {
+    const p = enable.checked ? Number(slider.value) : null;
+    slider.disabled = p == null;
+    val.textContent = p != null ? `${p}%` : '';
+    icon.src = iconFor(p);
+    onChange(p);
+    if (p == null) slider.value = 0;
+  };
+  enable.addEventListener('change', update);
+  slider.addEventListener('input', update);
+  row.appendChild(icon);
+  row.appendChild(name);
+  row.appendChild(enableLabel);
+  row.appendChild(slider);
+  row.appendChild(val);
+  return row;
 }
 
 function renderTacZones() {
@@ -529,7 +544,7 @@ function switchTacSpawn(step) {
 
 function renderTacLandmarks() {
   if (!tacMapWrap) return;
-  tacMapWrap.querySelectorAll('.tac-dungeon, .tac-door').forEach((el) => el.remove());
+  tacMapWrap.querySelectorAll('.tac-dungeon, .tac-door, .tac-door-pct').forEach((el) => el.remove());
   const map = MAPS_DATA[S.currentMapId];
   const [imgW, imgH] = map.mapSize;
   if (tacDisplay.dungeon && map.dungeons.length) {
@@ -559,6 +574,16 @@ function renderTacLandmarks() {
       el.style.width = `${tacDisplay.escapeDoorSize}%`;
       el.style.transform = `translate(-50%, -50%) rotate(${tacUpRot()}deg)`;
       tacLayer().appendChild(el);
+      const pct = tacDoorPctOf(S.currentMapId, map.escapeDoors[i].game_id);
+      if (pct != null) {
+        const label = document.createElement('span');
+        label.className = 'tac-cipher-pct tac-door-pct';
+        label.style.left = el.style.left;
+        label.style.top = el.style.top;
+        label.style.setProperty('--cipher-offset', `${tacDisplay.escapeDoorSize / 2 + 0.05}cqw`);
+        label.textContent = `${pct}%`;
+        tacLayer().appendChild(label);
+      }
     });
   }
   renderTacFixedSpawns();
@@ -1706,6 +1731,9 @@ export function bindCipherCard() {
   try {
     tacCipherProgress = JSON.parse(localStorage.getItem(TAC_CIPHER_PROGRESS_LS_KEY) || '{}') || {};
   } catch (err) { tacCipherProgress = {}; }
+  try {
+    tacDoorProgress = JSON.parse(localStorage.getItem(TAC_DOOR_PROGRESS_LS_KEY) || '{}') || {};
+  } catch (err) { tacDoorProgress = {}; }
 
   if (tacCipherCard) {
     tacCipherCardSizeDefEl._default = TAC_DISPLAY_DEFAULT.cipherSize;

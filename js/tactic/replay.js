@@ -38,6 +38,10 @@ let eventNodes = [];
 let cipherRows = [];
 let matchProgressRows = null;
 let pending = null;
+let importMode = 'folder';
+let importFolderName = '';
+const importFiles = { folder: new Map(), files: new Map() };
+let importListOpen = true;
 
 function replayAssetUrl(path) {
   const assets = document.getElementById('pil-assets');
@@ -93,19 +97,89 @@ function progress(task, done, total) {
   if (job === task) $('Status').textContent = tr('status.progress', { done, total });
 }
 
+const SNAPSHOT_NAME = /^battle_frames_snapshot_(\d+)\.txt$/;
+const IMPORT_ORDER = name => name === 'game_info.txt' ? 0 : name === 'total_info.txt' ? 1 : 2;
+const importSnapshots = fileMap => new Set([...fileMap.keys()]
+  .map(name => SNAPSHOT_NAME.exec(name)).filter(Boolean).map(match => Number(match[1])));
+const importMissing = fileMap => {
+  const missing = [];
+  if (!fileMap.has('game_info.txt')) missing.push('game_info.txt');
+  if (!fileMap.has('total_info.txt')) missing.push('total_info.txt');
+  const indices = importSnapshots(fileMap);
+  if (!indices.size) {
+    missing.push('battle_frames_snapshot_*.txt');
+  } else {
+    const last = Math.max(...indices);
+    for (let i = 0; i <= last; i++) {
+      if (!indices.has(i)) { missing.push(`battle_frames_snapshot_${i}.txt`); break; }
+    }
+  }
+  return missing;
+};
+const importComplete = fileMap => importMissing(fileMap).length === 0;
+const importOrdered = fileMap => [...fileMap.values()]
+  .sort((a, b) => IMPORT_ORDER(a.name) - IMPORT_ORDER(b.name)
+    || a.name.localeCompare(b.name, undefined, { numeric: true }));
+
+function renderImportList(files) {
+  const list = $('FileList');
+  if (!files.size) {
+    list.replaceChildren();
+    return;
+  }
+  list.replaceChildren(...importOrdered(files).map(file => {
+    const item = document.createElement('li');
+    item.className = 'tac-replay-file';
+    const name = document.createElement('span');
+    name.className = 'tac-replay-file-name';
+    name.textContent = file.name;
+    name.title = file.name;
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'tac-buff-del tac-replay-file-del';
+    remove.dataset.file = file.name;
+    remove.title = tr('import.files.remove');
+    remove.setAttribute('aria-label', `${tr('import.files.remove')} ${file.name}`);
+    remove.textContent = '×';
+    item.append(name, remove);
+    return item;
+  }));
+}
+
 function syncImport() {
-  $('Start').disabled = !!job;
-  $('FolderButton').disabled = !!job;
-  $('Demo').disabled = !!job;
-  $('TryDemo').disabled = !!job;
-  $('Demos').disabled = !!job;
-  const path = $('Path');
-  path.disabled = !!job;
-  path.title = path.value;
-  $('Start').textContent = tr(job ? 'import.running' : 'import.start');
-  $('Cancel').hidden = !job;
-  $('Close').disabled = !session && !pending && !job && !path.value;
-  $('Selection').textContent = pending?.files ? tr('import.selected', { folder: pending.folder, count: pending.files.length }) : '';
+  const busy = !!job;
+  const files = importFiles[importMode];
+  const usable = importComplete(files);
+  $('Start').disabled = busy || (files.size > 0 && !usable);
+  $('Pick').disabled = busy;
+  $('Folder').disabled = busy;
+  $('Files').disabled = busy;
+  $('Demo').disabled = busy;
+  $('TryDemo').disabled = busy;
+  $('Demos').disabled = busy;
+  $('Start').textContent = tr(busy ? 'import.running' : 'import.start');
+  $('Cancel').hidden = !busy;
+  $('Close').disabled = !session && !pending && !busy && !files.size;
+  $('Pick').textContent = tr(importMode === 'folder' ? 'import.folder.add' : 'import.files.pick');
+  $('Pick').dataset.i18n = importMode === 'folder' ? 'ui.replay.import.folder.add' : 'ui.replay.import.files.pick';
+  document.querySelectorAll('.side-btn[data-mode]').forEach(button => {
+    const active = button.dataset.mode === importMode;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
+  const summary = files.size ? tr(importMode === 'folder' ? 'import.folder.selected' : 'import.files.selected',
+    { folder: importFolderName, count: files.size })
+    : pending?.demo ? pending.folder
+      : tr('import.files.empty');
+  const missing = !busy && files.size && !usable ? importMissing(files) : [];
+  $('Selection').textContent = missing.length
+    ? tr('import.summary.missing', { summary, files: missing.join('、') }) : summary;
+  $('Selection').classList.toggle('is-missing', missing.length > 0);
+  renderImportList(files);
+  $('FileHead').hidden = !files.size;
+  $('FileWrap').hidden = !files.size || !importListOpen;
+  $('ListToggle').textContent = tr('import.list', { value: importListOpen ? '▾' : '▸' });
+  $('ListToggle').setAttribute('aria-expanded', String(importListOpen));
 }
 
 async function runImport(readReplay, demo = null) {
@@ -122,7 +196,6 @@ async function runImport(readReplay, demo = null) {
     hideTacFixedSpawns(result.mapId);
     if (demo) {
       pending = { demo: demo.number, folder: demo.fileName };
-      $('Path').value = demo.path;
     }
     $('Status').textContent = '';
     if (active && tacticView.classList.contains('active')) goToReplayMap();
@@ -456,7 +529,7 @@ function buildMatchProgressRows(replay, roles) {
       if (uid == null) continue;
       const seated = previous?.end === start ? previous.seated : start;
       previous = { start, end, seated };
-      intervals.push(previous);
+      intervals.push({ ...previous, uid });
     }
     if (!intervals.length) return [];
     const row = makeRow(chairList, COMMON_ICON_URL.rocketChair, translate('common.rocketChair'), 3);
@@ -490,7 +563,7 @@ function buildMatchProgressRows(replay, roles) {
   return { chairs, doors, ready, roles };
 }
 
-function renderMatchProgress(at) {
+function renderMatchProgress(at, chairProgress) {
   if (!matchProgressRows) return;
   const { chairs, doors, ready, roles } = matchProgressRows;
   let chairVisible = false;
@@ -504,6 +577,7 @@ function renderMatchProgress(at) {
     const index = floorIndex(samples, at);
     const sample = samples[index];
     const value = start ? Math.min(100, Math.max(0, 100 - sample[1] + (at - sample[0]) * sample[2])) : null;
+    if (value != null) chairProgress?.set(interval.uid, Math.round(value));
     let activeRate = 0;
     if (start) {
       for (let i = index; i >= 0 && samples[i][0] >= start[0]; i--) {
@@ -518,7 +592,7 @@ function renderMatchProgress(at) {
     percent.textContent = value == null ? tr('cipher.unknown') : value.toFixed(1) + '%';
     duration.textContent = `${used}/${full}s`;
     track.style.visibility = value == null ? 'hidden' : 'visible';
-    el.classList.toggle('is-over-half', value > 50);
+    el.classList.toggle('is-half-or-more', value >= 50);
     if (value != null) bar.value = value;
   }
   $('ChairProgress').hidden = !chairVisible;
@@ -558,6 +632,49 @@ function makePin(className, url, label) {
   return { el, img };
 }
 
+function makeProgressLabel(type, xy) {
+  const label = document.createElement('span');
+  label.className = 'tac-cipher-pct tac-replay-progress-pct tac-replay-' + type + '-pct';
+  label.hidden = true;
+  movePin(label, xy);
+  return label;
+}
+
+function renderProgressLabel(label, value, width) {
+  label.hidden = value == null;
+  if (label.hidden) return;
+  const text = value + '%';
+  if (label.textContent !== text) label.textContent = text;
+  label.style.setProperty('--cipher-offset', (width / 2 + 0.05) + 'cqw');
+}
+
+function positionDoorProgressLabels() {
+  if (!layer || layer.hidden) return;
+  const doors = markerNodes.filter(({ type, pctLabel }) => type === 'gate' && !pctLabel.hidden);
+  if (!doors.length) return;
+  const map = tacMapWrap.getBoundingClientRect();
+  if (!map.width || !tacMapWrap.offsetWidth) return;
+  const scale = map.width / tacMapWrap.offsetWidth;
+  const placements = doors.map(({ el, pctLabel }) => {
+    const door = el.getBoundingClientRect();
+    const label = pctLabel.getBoundingClientRect();
+    const centerX = (door.left + door.right) / 2;
+    const centerY = (door.top + door.bottom) / 2;
+    // Reconstruct the default position even when the label is already above the door.
+    const labelY = (label.top + label.bottom) / 2;
+    const belowBottom = pctLabel.classList.contains('is-above')
+      ? 2 * centerY - labelY : label.bottom;
+    const left = centerX - label.width / 2;
+    const right = centerX + label.width / 2;
+    const shift = Math.max(0, map.left - left) + Math.min(0, map.right - right);
+    return { pctLabel, shift, above: belowBottom > map.bottom || shift !== 0 };
+  });
+  for (const { pctLabel, shift, above } of placements) {
+    pctLabel.classList.toggle('is-above', above);
+    pctLabel.style.setProperty('--replay-door-shift', shift / scale + 'px');
+  }
+}
+
 function movePin(el, xy) {
   el.style.left = xy[0] * 100 + '%';
   el.style.top = xy[1] * 100 + '%';
@@ -567,6 +684,12 @@ function makeRoleObjectPins(replay, svg) {
   const mirrors = new Map();
   const latestAbysses = new Map();
   const nodes = replay.roleObjects.flatMap(object => {
+    if (object.type === 'revisionZone') {
+      const outline = document.createElementNS(TAC_SVG_NS, 'path');
+      outline.classList.add('tac-replay-revision-outline');
+      svg.prepend(outline);
+      return [{ ...object, outline }];
+    }
     const item = TAC_ITEM_TYPES[object.type];
     if (!item?.icon || (!object.positions && !usable(object.xy))) return [];
     let width;
@@ -576,8 +699,6 @@ function makeRoleObjectPins(replay, svg) {
       width = tacItemMetersToPercent(radius, replay.mapId);
       if (width == null) return [];
     }
-    const { el } = makePin('tac-replay-item tac-replay-' + object.type, item.icon, item.name);
-    if (object.smileyPart) el.classList.add('tac-replay-smiley-part');
     const styleRange = node => {
       if (item.color) node.style.setProperty('--ic', item.color);
       if (item.fill) node.style.setProperty('--ic-fill', item.fill);
@@ -591,13 +712,12 @@ function makeRoleObjectPins(replay, svg) {
       layer.append(node);
       return node;
     };
-    if (width != null) styleRange(el);
     let range;
     const rangeOption = item.ranges?.options?.[object.rangeTier === 1 ? 1 : 0];
     const size = rangeOption?.size_m;
     const cross = rangeOption?.crossWidth != null;
     const radius = cross || ['thurible', 'umbrella', 'hieroglyphicGraveyard', 'cueBall', 'corruptedOstracon', 'memoryFragment',
-      'meteoriteMagnetN', 'meteoriteMagnetS'].includes(object.type) ? size
+      'meteoriteMagnetN', 'meteoriteMagnetS', 'revision'].includes(object.type) ? size
       : object.rangeScale > 0 ? size?.max * object.rangeScale : null;
     if (radius > 0) {
       const diameter = tacItemMetersToPercent(radius, replay.mapId);
@@ -610,18 +730,24 @@ function makeRoleObjectPins(replay, svg) {
         }
       }
     }
-    const catRanges = Object.entries(object.catFields ?? {}).filter(([, samples]) => samples.length)
-      .map(([kind, samples]) => {
-        const el = makeRange(`tac-replay-cat-${kind}-range`);
-        const option = kind === 'alert' ? 0 : 1;
-        el.title = item.ranges.options[option].label;
-        return { el, samples };
-      });
+    if (object.type === 'revision') {
+      if (!range) return [];
+      movePin(range, object.xy);
+      return [{ ...object, range }];
+    }
+    const paralysisSamples = object.catFields?.paralysis;
+    const paralysisRange = paralysisSamples?.length ? makeRange('tac-replay-cat-paralysis-range') : null;
+    if (paralysisRange) paralysisRange.title = item.ranges.options[1].label;
+    const { el } = makePin('tac-replay-item tac-replay-' + object.type, item.icon, item.name);
+    if (object.smileyPart) el.classList.add('tac-replay-smiley-part');
     movePin(el, object.xy);
-    if (width != null) el.style.width = width + '%';
+    if (width != null) {
+      styleRange(el);
+      el.style.width = width + '%';
+    }
     el.hidden = true;
     layer.append(el);
-    const node = { ...object, el, range, catRanges };
+    const node = { ...object, el, range, paralysisRange, paralysisSamples };
     if (object.type === 'yithian' && object.riderUid != null) {
       node.rider = replay.players.find(player => player.uid === object.riderUid);
       el.classList.add('tac-replay-yithian-attached');
@@ -692,6 +818,13 @@ function mirrorImagePoint(image, at) {
 }
 
 const svgPoint = ([x, y]) => (x * 1000).toFixed(2) + ',' + (y * 1000).toFixed(2);
+
+function renderRevisionZone({ start, end, outlines, outline }, at) {
+  const visible = at >= start && (end == null || at < end);
+  const shape = visible && outlines[floorIndex(outlines, at)];
+  if (shape && at >= shape[0]) outline.setAttribute('d', 'M' + shape[1].map(svgPoint).join('L') + 'Z');
+  else outline.removeAttribute('d');
+}
 
 function makeCueTrackNodes(tracks, svg) {
   const def = TAC_ITEM_TYPES.contactPoint;
@@ -823,20 +956,14 @@ function installSession(replay) {
   markerNodes = replay.ciphers.map(cipher => {
     const pin = makePin('tac-replay-cipher', COMMON_ICON_URL.cipherMachine, cipher.name);
     movePin(pin.el, cipher.xy);
-    const pctLabel = document.createElement('span');
-    pctLabel.className = 'tac-cipher-pct tac-replay-cipher-pct';
-    pctLabel.hidden = true;
-    movePin(pctLabel, cipher.xy);
+    const pctLabel = makeProgressLabel('cipher', cipher.xy);
     layer.append(pin.el, pctLabel);
     return { ...pin, type: 'cipher', cipher, pctLabel };
   });
   replay.doors.forEach(({ xy, name, game_id }) => {
     const pin = makePin('tac-replay-door', COMMON_ICON_URL.escapeDoor, name);
     movePin(pin.el, xy);
-    const pctLabel = document.createElement('span');
-    pctLabel.className = 'tac-cipher-pct tac-replay-door-pct';
-    pctLabel.hidden = true;
-    movePin(pctLabel, xy);
+    const pctLabel = makeProgressLabel('door', xy);
     layer.append(pin.el, pctLabel);
     markerNodes.push({ ...pin, type: 'gate', doorId: game_id, pctLabel });
   });
@@ -845,7 +972,9 @@ function installSession(replay) {
     const pin = makePin('tac-replay-object', COMMON_ICON_URL[point.type === 'chair' ? 'rocketChair' : 'box'], tr('object.' + point.type));
     movePin(pin.el, point.xy);
     layer.append(pin.el);
-    markerNodes.push({ ...pin, type: point.type, uid: point.uid, basement: point.basement });
+    const pctLabel = point.type === 'chair' ? makeProgressLabel('chair', point.xy) : null;
+    if (pctLabel) layer.append(pctLabel);
+    markerNodes.push({ ...pin, type: point.type, uid: point.uid, basement: point.basement, pctLabel });
   }
   const roles = new Map(replay.players.map(p => [p.uid, playerRoleName(p)]));
   cipherRows = buildCipherRows(replay.ciphers, roles);
@@ -948,14 +1077,26 @@ function render() {
   $('Add').disabled = !here;
   $('Scrub').value = String(elapsedTime(session, time));
   $('Time').textContent = formatTimelineTime(elapsedTime(session, time), elapsedTime(session, session.duration));
+  const chairProgress = show && $('ShowChairProgress').checked ? new Map() : null;
   if (active) {
-    renderMatchProgress(time);
+    renderMatchProgress(time, chairProgress);
     renderCipherRows(time);
   }
 
   for (const { event, row } of eventNodes) row.classList.toggle('is-past', event.time <= time);
   if (!show) return;
+  const doorsReady = time >= (matchProgressRows?.ready ?? Infinity);
+  const showCiphers = !doorsReady && $('ShowCipherProgress').checked;
+  const showDoors = doorsReady && $('ShowDoorProgress').checked;
   for (const node of roleObjectNodes) {
+    if (node.type === 'revisionZone') {
+      renderRevisionZone(node, time);
+      continue;
+    }
+    if (node.type === 'revision') {
+      node.range.hidden = time < node.start || (node.end != null && time >= node.end);
+      continue;
+    }
     const { el, start, end, positions, xy, range, rangeStart = start, line, owner, mirror } = node;
     const mirrorAlive = mirror && time >= mirror.start && (mirror.end === null || time < mirror.end);
     const present = time >= start && (end === null || time < end) && (node.type !== 'mirrorImage' || mirrorAlive);
@@ -1002,14 +1143,15 @@ function render() {
       drawReplayLink(node.itemLine, visible ? peer.xy : null, point);
     }
     if (node.abyss) renderAbyss(node, time);
-    for (const { el: circle, samples } of node.catRanges) {
-      const [start, base, growth, until] = samples[floorIndex(samples, time)];
+    const { paralysisRange, paralysisSamples } = node;
+    if (paralysisRange) {
+      const [start, base, growth, until] = paralysisSamples[floorIndex(paralysisSamples, time)];
       const radius = base + growth * Math.max(0, Math.min(time, until) - start);
       const width = tacItemMetersToPercent(radius, session.mapId);
-      circle.hidden = el.hidden || time < start || !(width > 0);
-      if (!circle.hidden) {
-        circle.style.width = width + '%';
-        movePin(circle, point);
+      paralysisRange.hidden = el.hidden || time < start || !(width > 0);
+      if (!paralysisRange.hidden) {
+        paralysisRange.style.width = width + '%';
+        movePin(paralysisRange, point);
       }
     }
     if (!range) continue;
@@ -1044,24 +1186,16 @@ function render() {
       const { pct } = cipherStateAt(cipher, time);
       const src = tacCipherIconFor(pct);
       if (img.getAttribute('src') !== src) img.src = src;
-      pctLabel.hidden = !visible || pct == null;
-      if (!pctLabel.hidden) {
-        const text = pct + '%';
-        if (pctLabel.textContent !== text) pctLabel.textContent = text;
-        pctLabel.style.setProperty('--cipher-offset', (width / 2 + 0.05) + 'cqw');
-      }
+      renderProgressLabel(pctLabel, visible && showCiphers ? pct : null, width);
     } else if (type === 'gate') {
       // 地图上显示逃生门开启进度，样式与密码机进度一致
       const index = samples?.length && time >= samples[0][0] ? floorIndex(samples, time) : -1;
       const sample = index >= 0 ? samples[index] : null;
       const opened = time >= (openedAt ?? Infinity) || sample?.[1] === 100;
       const value = opened ? 100 : sample ? Math.min(100, sample[1] + (time - sample[0]) * sample[2]) : null;
-      pctLabel.hidden = !visible || value == null || value <= 0;
-      if (!pctLabel.hidden) {
-        const text = Math.round(value) + '%';
-        if (pctLabel.textContent !== text) pctLabel.textContent = text;
-        pctLabel.style.setProperty('--cipher-offset', (width / 2 + 0.05) + 'cqw');
-      }
+      renderProgressLabel(pctLabel, visible && showDoors && value > 0 ? Math.round(value) : null, width);
+    } else if (type === 'chair') {
+      renderProgressLabel(pctLabel, visible ? chairProgress?.get(uid) : null, width);
     }
   }
   for (const { player, el, img, path, bearing, icon } of rosterNodes) {
@@ -1093,6 +1227,7 @@ function render() {
     }
     path.setAttribute('d', d);
   }
+  positionDoorProgressLabels();
 }
 
 function seek(at) {
@@ -1198,6 +1333,13 @@ function bindReplaySettings() {
 export function bindReplay(onAdd) {
   bindReplayTalentTree();
   bindReplaySettings();
+  for (const type of ['Chair', 'Door', 'Cipher']) {
+    $('Show' + type + 'Progress').addEventListener('change', render);
+  }
+  new ResizeObserver(positionDoorProgressLabels).observe(tacMapWrap);
+  new MutationObserver(positionDoorProgressLabels).observe(tacLayer(), {
+    attributes: true, attributeFilter: ['style'],
+  });
   const scrollLabel = translate('ui.tac.settings.horizontalScroll');
   bindPortraitScrollbar($('Events'), scrollLabel);
   for (const table of $('InfoCard').querySelectorAll('.tac-replay-table-scroll')) {
@@ -1236,35 +1378,64 @@ export function bindReplay(onAdd) {
     });
     demos.appendChild(button);
   }
-  const input = $('Folder');
-  const path = $('Path');
-  const enteredPath = () => path.value.trim().replace(/^"|"$/g, '');
-  const typedFolder = () => enteredPath().replace(/[\\/]+$/, '').split(/[\\/]/).pop();
-  $('FolderButton').addEventListener('click', () => input.click());
-  input.addEventListener('change', () => {
-    const files = Array.from(input.files);
-    input.value = '';
+  const folderInput = $('Folder');
+  const filesInput = $('Files');
+  document.querySelectorAll('.side-btn[data-mode]').forEach(button => {
+    button.addEventListener('click', () => {
+      importMode = button.dataset.mode === 'files' ? 'files' : 'folder';
+      syncImport();
+    });
+  });
+  $('Pick').addEventListener('click', () => (importMode === 'folder' ? folderInput : filesInput).click());
+  folderInput.addEventListener('change', () => {
+    const files = Array.from(folderInput.files);
+    folderInput.value = '';
     if (!files.length) return;
-    // 浏览器目录选择器只暴露相对路径：未输入路径时回显文件夹名；已输入绝对路径且末段匹配时保留；不匹配的过期路径清空
-    const folder = files[0].webkitRelativePath.split('/')[0];
+    // 目录选择器只暴露相对路径；手机上 webkitdirectory 不可用时会退化成单文件，交给「按文件导入」处理
+    const folder = files[0].webkitRelativePath.split('/')[0] || '';
     const direct = files.filter(file => file.webkitRelativePath.split('/').length === 2);
-    const fullPath = enteredPath();
-    const absolute = /^(?:[a-z]:[\\/]|\\\\|\/)/i.test(fullPath);
-    path.value = !fullPath ? folder : (absolute && typedFolder() === folder ? fullPath : '');
-    pending = { files: direct, folder };
+    pending = null;
+    importFolderName = folder;
+    importFiles.folder = new Map(direct.map(file => [file.name, file]));
+    importMode = 'folder';
+    importListOpen = true;
     $('Status').textContent = '';
     syncImport();
   });
-  path.addEventListener('input', syncImport);
+  filesInput.addEventListener('change', () => {
+    const files = Array.from(filesInput.files);
+    filesInput.value = '';
+    if (!files.length) return;
+    pending = null;
+    for (const file of files) importFiles.files.set(file.name, file);
+    importMode = 'files';
+    importListOpen = true;
+    $('Status').textContent = '';
+    syncImport();
+  });
+  $('FileList').addEventListener('click', event => {
+    const remove = event.target.closest('[data-file]');
+    if (!remove) return;
+    importFiles[importMode].delete(remove.dataset.file);
+    syncImport();
+  });
+  $('ListToggle').addEventListener('click', () => {
+    importListOpen = !importListOpen;
+    syncImport();
+  });
+  $('FilesClear').addEventListener('click', () => {
+    importFiles[importMode].clear();
+    if (importMode === 'folder') importFolderName = '';
+    syncImport();
+  });
   $('Start').addEventListener('click', () => {
-    const folder = typedFolder();
-    if (!pending || (folder && pending.folder !== folder)) {
-      $('Status').textContent = tr('import.chooseFirst');
-      input.click();
+    const files = [...importFiles[importMode].values()];
+    if (!files.length) {
+      (importMode === 'folder' ? folderInput : filesInput).click();
       return;
     }
-    if (pending.demo) void importDemo(pending.demo);
-    else void importReplay(pending.files);
+    if (!importComplete(importFiles[importMode])) return;
+    void importReplay(files);
   });
   $('Cancel').addEventListener('click', cancelImport);
   $('Go').addEventListener('click', goToReplayMap);
@@ -1301,7 +1472,9 @@ export function bindReplay(onAdd) {
     session = null;
     pending = null;
     selected.clear();
-    $('Path').value = '';
+    importFiles.folder.clear();
+    importFiles.files.clear();
+    importFolderName = '';
     rosterNodes = [];
     markerNodes = [];
     roleObjectNodes = [];
@@ -1323,5 +1496,6 @@ export function bindReplay(onAdd) {
     layer?.remove();
     layer = null;
     syncReplayView();
+    syncImport();
   });
 }

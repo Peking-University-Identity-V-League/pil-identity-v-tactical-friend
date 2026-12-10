@@ -92,6 +92,19 @@ import { tacUpdateCoordsTip } from './selection.js';
 const tacMapToolbar = $('tacticMapToolbar');
 const tacShowMapToolbar = $('tacShowMapToolbar');
 const tacMapPaletteButtons = $('tacMapPalette').querySelectorAll('button');
+const doorDisplayControls = [
+  [tacShowDoorsEl, tacDoorSizeEl, tacDoorSizeDefEl, tacDoorLockEl],
+  [$('tacDoorCardShow'), $('tacDoorCardSize'), $('tacDoorCardSizeDef'), $('tacDoorCardLock')],
+];
+
+function syncDoorDisplayControls() {
+  for (const [show, size, defaultSize, lock] of doorDisplayControls) {
+    show.checked = tacDisplay.escapeDoors;
+    size.value = tacDisplay.escapeDoorSize;
+    defaultSize.checked = tacDisplay.escapeDoorSize === TAC_DISPLAY_DEFAULT.escapeDoorSize;
+    lock.checked = tacDisplay.escapeDoorLock;
+  }
+}
 
 function syncTacMapPalette() {
   const palette = tacDisplay.mapPalette === 'bright' ? 'bright' : 'original';
@@ -143,10 +156,7 @@ function syncTacDisplayUI() {
   tacSpringBoxSizeEl.value = tacDisplay.springBoxSize;
   tacSpringBoxSizeDefEl.checked = tacDisplay.springBoxSize === TAC_DISPLAY_DEFAULT.springBoxSize;
   tacShowBoxBasementEl.checked = tacDisplay.boxesBasement;
-  tacShowDoorsEl.checked = tacDisplay.escapeDoors;
-  tacDoorSizeEl.value = tacDisplay.escapeDoorSize;
-  tacDoorSizeDefEl.checked = tacDisplay.escapeDoorSize === TAC_DISPLAY_DEFAULT.escapeDoorSize;
-  tacDoorLockEl.checked = tacDisplay.escapeDoorLock;
+  syncDoorDisplayControls();
   tacSnapCipherEl.checked = tacDrawSettings.snap.cipher;
   tacSnapDungeonEl.checked = tacDrawSettings.snap.dungeon;
   tacSnapDoorEl.checked = tacDrawSettings.snap.escapeDoor;
@@ -275,8 +285,6 @@ export function bindDisplaySettings() {
 
   tacPhoneBoothSizeDefEl._default = TAC_DISPLAY_DEFAULT.phoneBoothSize;
 
-  tacDoorSizeDefEl._default = TAC_DISPLAY_DEFAULT.escapeDoorSize;
-
   tacShowZonesEl.addEventListener('change', () => {
     tacDisplay.zones = tacShowZonesEl.checked;
     renderTacZones();
@@ -335,9 +343,21 @@ export function bindDisplaySettings() {
     tacSave();
   });
 
-  bindTacDisplayRow(tacShowDoorsEl, tacDoorSizeEl, tacDoorSizeDefEl,
-    (v) => { tacDisplay.escapeDoors = v; renderTacLandmarks(); },
-    (v) => { tacDisplay.escapeDoorSize = v; renderTacLandmarks(); });
+  const updateDoorDisplay = (key, value) => {
+    tacDisplay[key] = value;
+    syncDoorDisplayControls();
+    renderTacLandmarks();
+  };
+  for (const [show, size, defaultSize, lock] of doorDisplayControls) {
+    defaultSize._default = TAC_DISPLAY_DEFAULT.escapeDoorSize;
+    bindTacDisplayRow(show, size, defaultSize,
+      value => updateDoorDisplay('escapeDoors', value),
+      value => updateDoorDisplay('escapeDoorSize', value));
+    lock.addEventListener('change', () => {
+      updateDoorDisplay('escapeDoorLock', lock.checked);
+      tacSave();
+    });
+  }
 
   tacCipherAllEl.addEventListener('change', () => tacSetCipherAll(tacCipherAllEl.checked));
 
@@ -365,12 +385,6 @@ export function bindDisplaySettings() {
 }
 
 export function bindDrawingSettings() {
-  tacDoorLockEl.addEventListener('change', () => {
-    tacDisplay.escapeDoorLock = tacDoorLockEl.checked;
-    renderTacLandmarks();
-    tacSave();
-  });
-
   tacSnapCipherEl.addEventListener('change', () => {
     tacDrawSettings.snap.cipher = tacSnapCipherEl.checked;
     tacSave();

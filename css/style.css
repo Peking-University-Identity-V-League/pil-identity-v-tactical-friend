@@ -3322,6 +3322,7 @@ button.site-card-url { background: none; border: 0; padding: 0; }
 
 /* 密码机卡片 */
 .tac-cipher-card-body { margin-top: 12px; }
+.tac-cipher-card-body #tacCipherList + .tac-carry-sep { border-top: 1px solid var(--border); margin: 8px 0; }
 .tac-cipher-row {
   display: grid;
   grid-template-columns: 22px minmax(0, 1fr) auto minmax(80px, 1fr) 38px;
@@ -3765,7 +3766,7 @@ body.tac-timeline-visible .footer { display: none; }
 .tac-col-speed { width: 184px; } 
 .tac-col-speed2 { width: 92px; } 
 .tac-col-pt { width: 80px; }
-.tac-col-del { width: 22px; }
+.tac-col-del { width: 24px; }
 tr.tac-base-row td { cursor: pointer; }
 tr.tac-base-row:hover td { background: rgba(255, 255, 255, 0.05); }
 .tac-buff-filter select {
@@ -3784,11 +3785,20 @@ tr.tac-base-row:hover td { background: rgba(255, 255, 255, 0.05); }
 }
 .tac-detail-body td select option { color: #000; background: #fff; }
 .tac-buff-del {
-  background: none; border: none; padding: 0 2px;
-  color: #fca5a5; font-size: 12px; cursor: pointer;
-  opacity: 0; transition: opacity 0.15s;
+  -webkit-appearance: none;
+  appearance: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 18px; height: 18px; padding: 0; border-radius: 4px;
+  border: 1px solid rgba(248, 113, 113, 0.55);
+  background: rgba(248, 113, 113, 0.14);
+  color: #fca5a5; font-size: 13px; line-height: 1; cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
-.tac-detail-body tr:hover .tac-buff-del { opacity: 1; }
+.tac-buff-del:hover {
+  background: rgba(248, 113, 113, 0.3);
+  border-color: rgba(248, 113, 113, 0.85);
+  color: #fecaca;
+}
 .tac-detail-empty {
   padding: 10px 6px; text-align: center;
   color: var(--text-secondary); font-size: 11px;
@@ -3976,9 +3986,15 @@ tr.tac-base-row:hover td { background: rgba(255, 255, 255, 0.05); }
   border-top: 1px solid var(--border);
   margin-top: 12px;
 }
-#tacCarryCard .tac-speed-line:has(input[type="range"]) { flex-wrap: nowrap; }
-/* 求生者+初始挣扎进度合并行：窄屏允许换行 */
+#tacCarryCard .tac-speed-line:has(input[type="range"]):not(.tac-carry-surv-line) { flex-wrap: nowrap; }
+/* 求生者+初始挣扎进度合并行：窄屏允许换行，初始挣扎进度作为整体换到下一行 */
 #tacCarryCard .tac-speed-line.tac-carry-surv-line { flex-wrap: wrap; row-gap: 6px; }
+#tacCarryCard .tac-carry-initial {
+  display: flex; align-items: center; gap: 10px;
+  flex: 1 1 auto; min-width: 0; flex-wrap: nowrap;
+}
+#tacCarryCard .tac-carry-initial .tac-sub-label { min-width: 0; white-space: nowrap; }
+#tacCarryCard .tac-carry-initial .tac-width-val { flex: none; }
 #tacCarryCard .tac-speed-line input[type="range"] { flex: 1 1 auto; min-width: 60px; }
 #tacCarryPickBtn, #tacPathPickA, #tacPathPickB { padding: 6px 14px; font-size: 12px; flex: none; }
 #tacCarryCard .tac-carry-pick .tac-carry-chair-name,
@@ -5811,9 +5827,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
   #regionHintCard .hint-text { font-size: 11px; line-height: 1.4; }
 
   .tac-cipher-card-body { margin-top: 8px; }
-  #tacCipherList { zoom: .8; }
+  :is(#tacCipherList, #tacDoorList) { zoom: .8; }
   .tac-cipher-card-body .tac-cipher-row { gap: 6px; }
-  :is(#tacCipherList, .tac-replay-ciphers) .tac-cipher-row-name {
+  :is(#tacCipherList, #tacDoorList, .tac-replay-ciphers) .tac-cipher-row-name {
     white-space: normal;
     overflow-wrap: anywhere;
   }
@@ -6322,23 +6338,36 @@ text.tac-map-label {
 .tac-replay-match-controls { flex-wrap: nowrap; }
 .tac-replay-match-controls .tac-timeline-play { flex: none; }
 .tac-replay-match-controls .tac-add-btn { min-width: 0; overflow-wrap: anywhere; }
-.tac-replay-folder-row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: stretch; gap: 8px; }
-.tac-replay-folder-row .tac-add-btn { display: inline-flex; align-items: center; justify-content: center; }
-.tac-replay-path {
-  box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
-  padding: 9px 12px;
-  font: inherit;
-  font-size: 13px;
-  color: var(--text);
-  background: var(--bg-elevated);
+.tac-replay-import-head { display: flex; align-items: center; flex-wrap: nowrap; gap: 8px; }
+.tac-replay-import-head .side-btn { padding: 6px 12px; font-size: 11px; letter-spacing: 0; }
+.tac-replay-import-head .tac-add-btn { flex: none; }
+.tac-replay-mode-text { font-size: 11px; color: var(--text-secondary); white-space: nowrap; }
+.tac-replay-file-box {
+  position: relative;
+  padding: 10px 12px 10px 16px;
   border: 1px solid var(--border);
-  border-radius: 10px;
-  outline: none;
-  transition: border-color 0.2s;
+  border-radius: var(--radius);
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.08), rgba(244, 114, 182, 0.04));
+  overflow: hidden;
 }
-.tac-replay-path:focus { border-color: var(--primary-light); }
+.tac-replay-file-box::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0; width: 3px;
+  background: linear-gradient(180deg, var(--primary-light), var(--secondary-light));
+}
+.tac-replay-file-box-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.tac-replay-file-wrap { overflow: visible; }
+.tac-replay-file-list { list-style: none; margin: 0; padding: 0; max-height: 190px; overflow: auto; }
+.tac-replay-file { display: flex; align-items: center; gap: 8px; padding: 3px 0; border-top: 1px solid var(--border); }
+.tac-replay-file:first-child { border-top: 0; }
+.tac-replay-file-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--text); }
+.tac-replay-file-del { flex: none; width: 16px; height: 16px; font-size: 12px; }
+#tacReplaySelection.is-missing { color: #fca5a5; }
+#tacReplaySelection { margin: 0; line-height: 1.4; white-space: normal; overflow-wrap: anywhere; }
+@media (orientation: portrait) and (max-width: 768px) {
+  .tac-replay-file-del { order: -1; }
+}
 .tac-replay-timeline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .tac-replay-timeline .tac-timeline-ctl { flex: 1 1 270px; min-width: 0; }
 .tac-replay-timeline .tac-timeline-play { white-space: nowrap; }
@@ -6391,7 +6420,8 @@ text.tac-map-label {
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
 }
-.tac-replay-progress-section h4 { color: var(--gold); font-size: 12px; margin-bottom: 4px; }
+.tac-replay-progress-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.tac-replay-progress-heading h4 { color: var(--gold); font-size: 12px; margin: 0; }
 .tac-replay-ciphers.tac-replay-chair-progress li {
   font-variant-numeric: tabular-nums;
 }
@@ -6408,14 +6438,15 @@ text.tac-map-label {
   width: 2px;
   height: 12px;
   transform: translate(-50%, -50%);
-  background: var(--text-secondary);
+  background: #ef4444;
   pointer-events: none;
 }
+.tac-replay-chair-progress li.is-half-or-more .tac-replay-chair-track::after { background: #eab308; }
 .tac-replay-ciphers .tac-replay-chair-track .tac-replay-cipher-slider { accent-color: #eab308; }
-.tac-replay-chair-progress li.is-over-half .tac-replay-cipher-slider { accent-color: #ef4444; }
+.tac-replay-chair-progress li.is-half-or-more .tac-replay-cipher-slider { accent-color: #ef4444; }
 .tac-replay-ciphers.tac-replay-door-progress .tac-replay-cipher-slider { accent-color: #f59e0b; }
 .tac-replay-chair-progress .tac-cipher-row-val { color: #eab308; }
-.tac-replay-chair-progress li.is-over-half .tac-cipher-row-val { color: #ef4444; }
+.tac-replay-chair-progress li.is-half-or-more .tac-cipher-row-val { color: #ef4444; }
 .tac-replay-door-progress .tac-cipher-row-val { color: #f59e0b; }
 .tac-replay-chair-progress li[hidden] { display: none; }
 @media (orientation: portrait) and (max-width: 768px) {
@@ -6487,9 +6518,13 @@ text.tac-map-label {
 .tac-replay-events li.is-past { color: var(--hover-text); background: var(--hover-bg); }
 .tac-show-replay :is(.tac-token, .tac-item-pin, .tac-item-circle, .tac-role-circle,
     .tac-text, .tac-arrow-svg, .tac-measure-dot, .tac-anim-dot,
-    .tac-cipher, .tac-cipher-pct:not(.tac-replay-cipher-pct):not(.tac-replay-door-pct), .tac-door, .tac-chair, .tac-box,
+    .tac-cipher, .tac-cipher-pct:not(.tac-replay-progress-pct), .tac-door, .tac-chair, .tac-box,
     .tac-fixed-spawn, .tac-fixed-spawn-range:not(.tac-spring-box-range)) { visibility: hidden; }
 .tac-replay-layer { position: absolute; inset: 0; z-index: 300; pointer-events: none; }
+.tac-replay-door-pct.is-above {
+  transform: translate(-50%, -50%) rotate(calc(var(--k, 0) * 90deg))
+    translate(var(--replay-door-shift, 0px), calc(-1 * var(--cipher-offset) - 50%));
+}
 .tac-replay-layer svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .tac-replay-layer path {
   fill: none;
@@ -6515,6 +6550,8 @@ text.tac-map-label {
   stroke-dasharray: 6 6;
 }
 .tac-replay-layer .tac-replay-abyss.is-closed { fill: rgba(125, 211, 252, 0.18); }
+.tac-replay-layer .tac-replay-revision-outline { stroke: #c4b5fd; }
+.tac-replay-revision-range { --ic: #c4b5fd; }
 .tac-replay-badge {
   display: grid;
   place-items: center;

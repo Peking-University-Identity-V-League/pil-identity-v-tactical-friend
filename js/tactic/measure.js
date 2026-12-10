@@ -58,6 +58,7 @@ import {
   tacTraitModal,
 } from '../core/dom.js';
 import { getActiveLocale, translate } from '../core/i18n.js';
+import { syncBuffDeleteColumn } from './buff-delete.js';
 import { measureBaseAt, simulateMovement } from '../core/measurements.js';
 import {
   computePath,
@@ -958,6 +959,7 @@ function renderTacBaseDetail() {
       `<table class="tac-detail-tbl"><tr><th>${translate("application.velocity.base.detail.table.name")}</th><th class="tac-col-speed">${translate("application.velocity.base.detail.table.speed")}</th><th class="tac-col-pt">${translate("ui.tac.measure.startPoint")}</th><th class="tac-col-pt">${translate("ui.tac.measure.endPoint")}</th><th class="tac-col-del"></th></tr>`
       + `<tr><td>${b.name}</td><td class="tac-col-speed"><b>${Math.round(b.speed * 100) / 100}</b></td>`
       + '<td class="tac-col-pt">—</td><td class="tac-col-pt">—</td><td class="tac-col-del"></td></tr></table>';
+    syncBuffDeleteColumn(tacBaseDetailBody.querySelector('.tac-detail-tbl'));
     return;
   }
   tacBaseMergeBox.style.display = '';
@@ -971,6 +973,7 @@ function renderTacBaseDetail() {
       + `<td class="tac-col-pt">${tacLetter(r.to)}</td>`
       + `<td class="tac-col-del"><button type="button" class="tac-buff-del" data-basedel="${i}" title="${translate("common.delete")}">×</button></td></tr>`).join('')
     + '</table>';
+  syncBuffDeleteColumn(tacBaseDetailBody.querySelector('.tac-detail-tbl'));
 
   tacBaseDetailBody.querySelectorAll('[data-brow]').forEach((tr) => {
     tr.addEventListener('click', (e) => {
@@ -1062,6 +1065,7 @@ function renderTacBuffDetail() {
       ? `<table class="tac-detail-tbl"><tr><th>${translate("application.velocity.buff.detail.table.name")}</th><th class="tac-col-speed2">${translate("application.velocity.buff.detail.table.value")}</th><th class="tac-col-speed2">${translate("application.velocity.buff.detail.table.duration")}</th><th class="tac-col-pt">${translate("ui.tac.measure.startPoint")}</th><th class="tac-col-pt">${translate("ui.tac.measure.endPoint")}</th><th class="tac-col-del"></th></tr>`
         + rowsHtml + '</table>'
       : `<div class="tac-detail-empty">${buffs.length ? translate("ui.tac.measure.setting.velocity.buff.detail.hint.none") : translate("application.velocity.buff.detail.hint.none")}</div>`);
+  syncBuffDeleteColumn(tacBuffDetailBody.querySelector('.tac-detail-tbl'));
 
 
   const fromSel = $('tacBuffFilterFrom');

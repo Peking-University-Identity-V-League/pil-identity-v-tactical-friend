@@ -34,10 +34,10 @@ function pickle(value) {
 export function files({ zoneSelection = true, attachments = false, cageEvents = [], swarm = false, backstep = false,
   eliminationEvents = [], foolsGoldMatch = false, props = false, hunterDashSkill = null, umbrellaAndMusicboxes = false,
   sculptor = false, bloodyQueen = false, naiad = false, projectionAndWarp = false, scoreboard = false,
-  rescueReport = false, smileyParts = false } = {}) {
+  rescueReport = false, smileyParts = false, survivorCount = 4 } = {}) {
   const world = ([x, y]) => [(x - 630) / 0.786, 0, (640 - y) / 0.788];
-  const spawn = zoneSelection ? [[550, 700], [150, 395], [288, 880], [422, 310], [906, 720]]
-    : [[894, 974], [602, 266], [237, 401], [1018, 463], [352, 805]];
+  const spawn = (zoneSelection ? [[550, 700], [150, 395], [288, 880], [422, 310], [906, 720]]
+    : [[894, 974], [602, 266], [237, 401], [1018, 463], [352, 805]]).slice(0, 1 + survivorCount);
   const machines = [[261, 442], [412, 952], [896, 399], [1059, 548], [1074, 880], [534, 278], [673, 733]];
   if (!zoneSelection) machines[0] = [379, 265];
   const basement = [[887, 453], [945, 467], [907, 526], [952, 526]];
@@ -287,6 +287,8 @@ export function files({ zoneSelection = true, attachments = false, cageEvents = 
     [1007.58, { et: 8900, lst: [{ opt: 'panel_hit', h: true }, { opt: 'panel_hit', h: true }] }],
     [1007.6, { data: { func: 'handle_panel_event', args: [{ opt: 3, panel_uid: 40 }] } }],
     [1007.7, { data: { func: 'handle_attack_event', args: [{ opt: 2, hit_uid: 3, is_shock_hit: 1, is_normal_attack: true }] } }],
+    [1007.701, { data: { func: 'handle_attack_event', args: [{ opt: 2, hit_uid: 2, is_normal_attack: true }] } }],
+    [1007.702, { data: { func: 'handle_attack_event', args: [{ opt: 2, hit_uid: 5, is_normal_attack: true }] } }],
     [1007.72, { data: { func: 'handle_attack_event', args: [{ opt: 2, hit_uid: 4, is_shock_hit: 3 }] } }],
     [1007.9, { et: 202, op: 0, uid: 1, state_id: 6 }],
     [1008.1, { et: 202, op: 0, state_id: 38, uid: 3, params: { panel_uid: 42 } }],

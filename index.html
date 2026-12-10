@@ -185,13 +185,27 @@ try {
         </summary>
         <div class="tac-replay-body">
           <div class="tac-manage-entry">
-            <div class="tac-replay-folder-row">
-              <button type="button" class="tac-add-btn" id="tacReplayFolderButton" data-i18n="ui.replay.import.folder"></button>
-              <input type="text" class="tac-replay-path" id="tacReplayPath" autocomplete="off" spellcheck="false"
-                data-i18n-attributes='{"aria-label":"ui.replay.import.path","placeholder":"ui.replay.import.pathPlaceholder"}'>
+            <div class="tac-replay-import-head">
+              <button type="button" class="tac-add-btn" id="tacReplayPick" data-i18n="ui.replay.import.folder.add"></button>
+              <span class="tac-replay-mode-text" data-i18n="ui.replay.import.mode.prefix"></span>
+              <div class="side-toggle" role="group" data-i18n-attributes='{"aria-label":"ui.replay.import.mode"}'>
+                <button type="button" class="side-btn active" data-mode="folder" aria-pressed="true" data-i18n="ui.replay.import.mode.folder"></button>
+                <button type="button" class="side-btn" data-mode="files" aria-pressed="false" data-i18n="ui.replay.import.mode.files"></button>
+              </div>
+              <span class="tac-replay-mode-text" data-i18n="ui.replay.import.mode.suffix"></span>
             </div>
             <input type="file" id="tacReplayFolder" webkitdirectory hidden>
-            <p id="tacReplaySelection" class="tac-display-text"></p>
+            <input type="file" id="tacReplayFiles" multiple hidden>
+            <div class="tac-replay-file-box" id="tacReplayFileBox">
+              <p id="tacReplaySelection" class="tac-display-text"></p>
+              <div class="tac-replay-file-box-head" id="tacReplayFileHead" hidden>
+                <button type="button" class="tac-detail-toggle" id="tacReplayListToggle" aria-expanded="true"></button>
+                <button type="button" class="tac-add-btn" id="tacReplayFilesClear" data-i18n="ui.replay.import.files.clear"></button>
+              </div>
+              <div class="tac-detail-body tac-replay-file-wrap" id="tacReplayFileWrap" hidden>
+                <ul id="tacReplayFileList" class="tac-replay-file-list"></ul>
+              </div>
+            </div>
             <div class="tac-replay-actions">
               <button type="button" class="tac-add-btn tac-carry-big" id="tacReplayStart" data-i18n="ui.replay.import.start"></button>
               <button type="button" class="tac-add-btn tac-carry-big" id="tacReplayClose" data-i18n="ui.replay.import.clear" disabled></button>
@@ -267,15 +281,24 @@ try {
         </summary>
         <div class="tac-replay-body">
           <section class="tac-replay-progress-section" id="tacReplayChairProgress" hidden>
-            <h4 data-i18n="common.rocketChair"></h4>
+            <div class="tac-replay-progress-heading">
+              <h4 id="tacReplayChairHeading" data-i18n="common.rocketChair"></h4>
+              <label class="tac-display-toggle"><input type="checkbox" id="tacReplayShowChairProgress" aria-labelledby="tacReplayChairHeading tacReplayShowChairLabel"><span id="tacReplayShowChairLabel" data-i18n="ui.replay.progress.show"></span></label>
+            </div>
             <ul id="tacReplayChairRows" class="tac-replay-ciphers tac-replay-chair-progress"></ul>
           </section>
           <section class="tac-replay-progress-section" id="tacReplayDoorProgress" hidden>
-            <h4 data-i18n="common.escapeDoor"></h4>
+            <div class="tac-replay-progress-heading">
+              <h4 id="tacReplayDoorHeading" data-i18n="common.escapeDoor"></h4>
+              <label class="tac-display-toggle"><input type="checkbox" id="tacReplayShowDoorProgress" aria-labelledby="tacReplayDoorHeading tacReplayShowDoorLabel" checked><span id="tacReplayShowDoorLabel" data-i18n="ui.replay.progress.show"></span></label>
+            </div>
             <ul id="tacReplayDoorRows" class="tac-replay-ciphers tac-replay-door-progress"></ul>
           </section>
           <section class="tac-replay-progress-section">
-            <h4 data-i18n="ui.replay.scene.ciphers"></h4>
+            <div class="tac-replay-progress-heading">
+              <h4 id="tacReplayCipherHeading" data-i18n="ui.replay.scene.ciphers"></h4>
+              <label class="tac-display-toggle"><input type="checkbox" id="tacReplayShowCipherProgress" aria-labelledby="tacReplayCipherHeading tacReplayShowCipherLabel" checked><span id="tacReplayShowCipherLabel" data-i18n="ui.replay.progress.show"></span></label>
+            </div>
             <ul id="tacReplayCiphers" class="tac-replay-ciphers"></ul>
           </section>
         </div>
@@ -404,6 +427,19 @@ try {
           </div>
           <div class="tac-carry-sep"></div>
           <div id="tacCipherList"></div>
+          <div class="tac-carry-sep"></div>
+          <div class="tac-manage-entry">
+            <div class="tac-manage-head"><label class="tac-display-toggle tac-head-toggle"><input type="checkbox" id="tacDoorCardShow" checked><span data-i18n="common.escapeDoor"></span></label></div>
+            <div class="tac-manage-row tac-display-row">
+              <span class="tac-display-mid">
+                <label class="tac-display-toggle" data-i18n-attributes='{"title":"ui.tac.display.escapeDoor.location.message"}'><input type="checkbox" id="tacDoorCardLock"><span data-i18n="ui.tac.display.escapeDoor.location"></span></label>
+              </span>
+              <label class="tac-manage-slider"><span data-i18n="application.common.icon.size"></span><input type="range" id="tacDoorCardSize" min="3" max="12" step="0.5" value="6"></label>
+              <label class="tac-manage-def"><input type="checkbox" id="tacDoorCardSizeDef" checked><span data-i18n="common.default"></span></label>
+            </div>
+          </div>
+          <div class="tac-carry-sep"></div>
+          <div id="tacDoorList"></div>
         </div>
       </details>
 
@@ -834,9 +870,11 @@ try {
               <option value="ordinary" data-i18n="ui.tac.rocketChair.balloon.setting.balloon.survivor.base.choose.custom"></option>
               <option value="forward" id="tacCarrySurvivorForward"></option>
             </select>
-            <span class="tac-sub-label" data-i18n="ui.tac.rocketChair.balloon.setting.balloon.survivor.base.struggle.initial"></span>
-            <input type="range" id="tacCarryInitial" min="0" max="99" step="1" value="0">
-            <span class="tac-width-val" id="tacCarryInitialVal">0%</span>
+            <div class="tac-carry-initial">
+              <span class="tac-sub-label" data-i18n="ui.tac.rocketChair.balloon.setting.balloon.survivor.base.struggle.initial"></span>
+              <input type="range" id="tacCarryInitial" min="0" max="99" step="1" value="0">
+              <span class="tac-width-val" id="tacCarryInitialVal">0%</span>
+            </div>
           </div>
           <div class="tac-speed-line">
             <span class="tac-sub-label" data-i18n="application.velocity.buff.label"></span>

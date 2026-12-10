@@ -1,5 +1,18 @@
+import { join } from 'node:path';
 import { clickPoint, expect, pickRole, read, switchMap, tab, test, tool } from './helpers.js';
 import { files, writeReplayFolder } from '../fixtures/replay.js';
+
+for (const survivorCount of [1, 2, 3]) {
+  test(`replay imports one hunter versus ${survivorCount} survivors`, async ({ page }, testInfo) => {
+    await tool(page, 'replay');
+    const folder = await writeReplayFolder(testInfo, 'small-roster', files({ zoneSelection: false, survivorCount }));
+    await page.locator('#tacReplayFolder').setInputFiles(folder);
+    await page.locator('#tacReplayStart').click();
+    await expect(page.locator('#tacReplayTimeline')).toBeVisible();
+    await page.locator('#tacReplayToolbar').getByRole('button', { name: '基础信息' }).click();
+    await expect(page.locator('#tacReplayPlayers tr')).toHaveCount(1 + survivorCount);
+  });
+}
 
 test('replay import clears tactical fixed spawns and shows only recorded Smiley Face parts', async ({ page }, testInfo) => {
   await switchMap(page, 8);
@@ -57,16 +70,16 @@ test('replay folder import checks files, jumps to a cipher event and transfers s
   await expect(timeline).toBeHidden();
   await expect(footer).toBeVisible();
   const input = page.locator('#tacReplayFolder');
-  const pathInput = page.locator('#tacReplayPath');
+  const filesInput = page.locator('#tacReplayFiles');
+  const pick = page.locator('#tacReplayPick');
   const selectFolder = async (name, entries) => {
     const path = await writeReplayFolder(testInfo, name, entries);
     await input.setInputFiles(path);
   };
   const recording = files();
-  await expect(page.locator('#tacReplayImportCard input[type=file]')).toHaveCount(1);
-  await expect(page.locator('.tac-replay-folder-row #tacReplayFolderButton + #tacReplayPath')).toBeVisible();
-  await expect(page.locator('#tacReplayFolderButton')).toHaveText('选择文件夹');
-  await expect(pathInput).toHaveAccessibleName('回放文件夹路径');
+  await expect(page.locator('#tacReplayImportCard input[type=file]')).toHaveCount(2);
+  await expect(pick).toHaveText('添加文件夹');
+  await expect(page.locator('#tacReplaySelection')).toHaveText('尚未选择文件');
   const importCard = page.locator('#tacReplayImportCard');
   await expect(importCard.locator('hr')).toBeVisible();
   await expect(importCard).toContainText('如何获取回放文件？');
@@ -87,17 +100,15 @@ test('replay folder import checks files, jumps to a cipher event and transfers s
   await expect(dialog).toBeHidden();
   await expect(help).toBeFocused();
   await selectFolder('incomplete', recording.filter(file => !file.name.endsWith('_1.txt')));
-  await expect(pathInput).toHaveValue('incomplete');
   await expect(page.locator('#tacReplaySelection')).toContainText('「incomplete」');
+  await expect(page.locator('#tacReplayFileList li')).toHaveCount(recording.length - 1);
   await page.locator('#tacReplayStart').click();
   await expect(page.locator('#tacReplayStatus')).toContainText('battle_frames_snapshot_1.txt');
   await expect(timeline).toBeHidden();
   await expect(footer).toBeVisible();
-  const fullPath = testInfo.outputPath('complete');
-  await pathInput.fill('"' + fullPath + '"');
   await selectFolder('complete', recording);
-  await expect(pathInput).toHaveValue(fullPath);
-  await expect(pathInput).toHaveAttribute('title', fullPath);
+  await expect(page.locator('#tacReplayFileList li')).toHaveCount(recording.length);
+  await expect(page.locator('#tacReplayStart')).toBeEnabled();
   await expect(page.locator('#tacReplayInfoCard')).toBeHidden();
   await page.locator('#tacReplayStart').click();
   await expect(timeline).toBeVisible();
@@ -232,24 +243,23 @@ test('replay folder import checks files, jumps to a cipher event and transfers s
   await expect(page.locator('.tac-replay-player:visible')).toHaveCount(4);
   await importPanel.click();
   await selectFolder('invalid', [{ name: 'total_info.txt', buffer: Buffer.from('invalid') }]);
-  await expect(pathInput).toHaveValue('');
   await expect(page.locator('#tacReplaySelection')).toContainText('「invalid」');
-  await page.locator('#tacReplayStart').click();
-  await expect(page.locator('#tacReplayStatus')).toContainText('game_info.txt');
+  await expect(page.locator('#tacReplaySelection')).toContainText('game_info.txt');
+  await expect(page.locator('#tacReplayStart')).toBeDisabled();
   await expect(page.locator('.tac-replay-player:visible')).toHaveCount(4);
   await matchPanel.click();
   await page.locator('#tacReplayMatchCard').getByRole('button', { name: '将此刻置入战术面板' }).click();
   await expect(timeline).toBeHidden();
   await expect(footer).toBeVisible();
   await expect(page.locator('.tac-token:visible')).toHaveCount(4);
-  const placedCiphers = page.locator('#tacCipherCard .tac-cipher-row');
+  const placedCiphers = page.locator('#tacCipherList .tac-cipher-row');
   await expect(page.locator('#tacCipherCardText')).toHaveText(/^第 3 \/ \d+ 组$/);
   await expect(placedCiphers).toHaveCount(7);
   await expect(placedCiphers.locator('.tac-cipher-row-val')).toHaveText(['100%', '30%', '', '', '', '', '']);
   await expect(placedCiphers.first().locator('img')).toHaveAttribute('src', doneIcon);
   await page.locator('#tacUndoBtn').click();
   await expect(page.locator('.tac-token:visible')).toHaveCount(0);
-  await expect(page.locator('#tacCipherCard .tac-cipher-row-val').filter({ hasText: '%' })).toHaveCount(0);
+  await expect(page.locator('#tacCipherList .tac-cipher-row-val').filter({ hasText: '%' })).toHaveCount(0);
   await tool(page, 'replay');
   await expect(timeline).toBeVisible();
   await tool(page, 'anim');
@@ -263,6 +273,72 @@ test('replay folder import checks files, jumps to a cipher event and transfers s
   await expect(matchPanel).toBeDisabled();
   await expect(timeline).toBeHidden();
   await expect(footer).toBeVisible();
+});
+
+test('start import with no files opens the picker', async ({ page }) => {
+  await tool(page, 'replay');
+  await expect(page.locator('#tacReplayStart')).toBeEnabled();
+  const chooser = page.waitForEvent('filechooser', { timeout: 5000 });
+  await page.locator('#tacReplayStart').click();
+  expect(await chooser).not.toBeNull();
+});
+
+test('selecting a folder after a demo imports the folder instead of the demo', async ({ page }, testInfo) => {
+  await tool(page, 'replay');
+  await page.locator('#tacReplayTryDemo').click();
+  await page.getByRole('dialog', { name: '内置回放文件' }).getByRole('button', { name: '示例04' }).click();
+  await expect(page.locator('#tacReplayTimeline')).toBeVisible();
+  await page.locator('#tacReplayToolbar').getByRole('button', { name: '导入回放' }).click();
+  const folder = await writeReplayFolder(testInfo, 'after-demo', files());
+  await page.locator('#tacReplayFolder').setInputFiles(folder);
+  await expect(page.locator('#tacReplaySelection')).toContainText('after-demo');
+  await page.locator('#tacReplayStart').click();
+  await expect(page.locator('#tacReplaySelection')).toContainText('after-demo');
+  await expect(page.locator('#tacReplayTimeline')).toBeVisible();
+});
+
+test('replay file import adds and removes individual files before starting', async ({ page }, testInfo) => {
+  await tool(page, 'replay');
+  const modeFiles = page.locator('.side-btn[data-mode="files"]');
+  const pick = page.locator('#tacReplayPick');
+  const start = page.locator('#tacReplayStart');
+  const list = page.locator('#tacReplayFileList li');
+  await expect(modeFiles).toHaveAttribute('aria-pressed', 'false');
+  await modeFiles.click();
+  await expect(modeFiles).toHaveAttribute('aria-pressed', 'true');
+  await expect(pick).toHaveText('添加文件');
+  const recording = files();
+  const folder = await writeReplayFolder(testInfo, 'files', recording);
+  const file = name => join(folder, name);
+  await page.locator('#tacReplayFiles').setInputFiles([
+    file('game_info.txt'), file('total_info.txt'), file('battle_frames_snapshot_0.txt'),
+  ]);
+  await expect(page.locator('#tacReplaySelection')).toHaveText('已选 3 个文件');
+  await expect(list).toHaveCount(3);
+  await expect(start).toBeEnabled();
+  // 移除必需文件后不能开始导入
+  await list.filter({ hasText: 'total_info.txt' }).locator('.tac-replay-file-del').click();
+  await expect(list).toHaveCount(2);
+  await expect(page.locator('#tacReplaySelection')).toContainText('还需要 total_info.txt');
+  await expect(start).toBeDisabled();
+  // 补回文件后恢复
+  await page.locator('#tacReplayFiles').setInputFiles([file('total_info.txt')]);
+  await expect(list).toHaveCount(3);
+  await expect(start).toBeEnabled();
+  // 展开/收起文件列表
+  await page.locator('#tacReplayListToggle').click();
+  await expect(page.locator('#tacReplayFileWrap')).toBeHidden();
+  await page.locator('#tacReplayListToggle').click();
+  await expect(page.locator('#tacReplayFileWrap')).toBeVisible();
+  // 清空后开始导入等价于点击添加文件（打开选择器）
+  await page.locator('#tacReplayFilesClear').click();
+  await expect(list).toHaveCount(0);
+  await expect(start).toBeEnabled();
+  // 选齐后可以导入
+  await page.locator('#tacReplayFiles').setInputFiles(recording.map(entry => file(entry.name)));
+  await expect(start).toBeEnabled();
+  await start.click();
+  await expect(page.locator('#tacReplayTimeline')).toBeVisible();
 });
 
 test('replay player overview and statistics show camp-specific columns and leave unavailable values blank', async ({ page }, testInfo) => {
@@ -291,7 +367,7 @@ test('replay player overview and statistics show camp-specific columns and leave
   await expect(hunter.locator('th')).toHaveText(['角色', '剩余密码机', '破坏板子', '命中求生者', '恐惧震慑', '击倒']);
   await expect(hunter.locator('td').nth(1)).toHaveText('4');
   await expect(hunter.locator('td').nth(2)).toHaveText('1');
-  await expect(hunter.locator('td').nth(3)).toHaveText('2');
+  await expect(hunter.locator('td').nth(3)).toHaveText('4');
   await expect(hunter.locator('td').nth(4)).toHaveText('1');
   await expect(hunter.locator('td').nth(5)).toHaveText('1');
   await nav.getByRole('button', { name: '扩展' }).click();
@@ -304,6 +380,7 @@ test('replay player overview and statistics show camp-specific columns and leave
   await expect(hunterExtended.locator('th')).toHaveText(['角色', '普通攻击', '未命中', '切换目标', '翻越窗户', '挂椅']);
   await expect(survivorExtended.locator('tr').nth(1).locator('td')).toHaveText(['玩具商', '1', '1', '1', '1', '1']);
   await expect(hunterExtended.locator('td').nth(1)).toHaveText('2');
+  // 三条普攻受击记录来自同一刀，另一刀仍应计为未命中。
   await expect(hunterExtended.locator('td').nth(2)).toHaveText('1');
   await expect(hunterExtended.locator('td').nth(3)).toHaveText('2');
   await expect(hunterExtended.locator('td').nth(4)).toHaveText('1');
@@ -350,7 +427,7 @@ test('legacy cipher positions import without a group and show non-zone spawns', 
   await page.locator('#tacReplayToolbar').getByRole('button', { name: '对局管理' }).click();
   await page.locator('#tacReplayMatchCard').getByRole('button', { name: '将此刻置入战术面板' }).click();
   await expect(page.locator('.tac-token:visible')).toHaveCount(0);
-  await expect(page.locator('#tacCipherCard .tac-cipher-row-val')).toHaveText(['100%', '30%', '', '', '', '', '']);
+  await expect(page.locator('#tacCipherList .tac-cipher-row-val')).toHaveText(['100%', '30%', '', '', '', '', '']);
   await expect(page.locator('#tacCipherCardText')).toHaveText('未知组别');
 });
 
@@ -990,7 +1067,7 @@ test('Guard 26 demo shows bomb cross ranges and continuous magnet pulls', async 
   await tool(page, 'replay');
   await page.locator('#tacReplayTryDemo').click();
   await page.getByRole('dialog', { name: '内置回放文件' }).getByRole('button', { name: '示例09' }).click();
-  await expect(page.locator('#tacReplayPath')).toHaveValue('replay_reference/replay_09.json');
+  await expect(page.locator('#tacReplaySelection')).toHaveText('replay_09.json');
   await expect(page.locator('#tacReplayTimeline')).toBeVisible();
 
   const seek = time => page.locator('#tacReplayScrub').evaluate((input, value) => {
@@ -1148,9 +1225,42 @@ test('match progress shows occupied chairs and unlocked doors at the current rep
   await expect(chairSlider).toBeVisible();
   await expect(chairSlider).toHaveCSS('accent-color', 'rgb(234, 179, 8)');
   await expect(occupied.locator('.tac-cipher-row-val')).toHaveCSS('color', 'rgb(234, 179, 8)');
+  const chairToggle = page.locator('#tacReplayShowChairProgress');
+  const cipherToggle = page.locator('#tacReplayShowCipherProgress');
+  const chairLabels = page.locator('.tac-replay-chair-pct:visible');
+  const cipherLabels = page.locator('.tac-replay-cipher-pct:visible');
+  await expect(chairToggle).not.toBeChecked();
+  await expect(chairLabels).toHaveCount(0);
+  await chairToggle.check();
+  await expect(chairLabels).toHaveCount(1);
+  await chairToggle.uncheck();
+  await expect(chairLabels).toHaveCount(0);
+  await expect(occupied).toBeVisible();
+  await expect(cipherToggle).toBeChecked();
+  await expect(cipherLabels).not.toHaveCount(0);
+  await cipherToggle.uncheck();
+  await expect(cipherLabels).toHaveCount(0);
+  await cipherToggle.check();
+  await expect(cipherLabels).not.toHaveCount(0);
   await seek('138');
   await expect(chair).toBeHidden();
   await seek('273');
+  await expect(cipherLabels).toHaveCount(0);
+  const doorToggle = page.locator('#tacReplayShowDoorProgress');
+  const doorLabels = page.locator('.tac-replay-door-pct:visible');
+  await expect(doorToggle).toBeChecked();
+  await expect(doorLabels).toHaveCount(1);
+  await doorToggle.uncheck();
+  await expect(doorLabels).toHaveCount(0);
+  await doorToggle.check();
+  await expect(doorLabels).toHaveCount(1);
+  const doorAtEdge = await doorLabels.evaluate(label => {
+    const pin = label.previousElementSibling;
+    pin.style.top = label.style.top = '100%';
+    document.getElementById('tacReplayShowDoorProgress').dispatchEvent(new Event('change'));
+    return label.getBoundingClientRect().bottom < pin.getBoundingClientRect().top;
+  });
+  expect(doorAtEdge).toBe(true);
   await expect(doors.locator('li')).toHaveCount(2);
   const sideDoor = doors.locator('li').filter({ hasText: '侧门' });
   const doorSlider = sideDoor.locator('input[type="range"]');
@@ -1174,6 +1284,8 @@ test('match progress shows occupied chairs and unlocked doors at the current rep
   await expect(occupied.locator('.tac-cipher-row-val')).toHaveCSS('color', 'rgb(239, 68, 68)');
   await seek('325');
   await expect(doorSlider).toHaveValue('100');
+  await seek('125');
+  await expect(cipherLabels).not.toHaveCount(0);
   await seek('0');
   await expect(doors).toBeHidden();
 });
@@ -1251,7 +1363,7 @@ test('demo picker imports the chosen bundled reference replay', async ({ page })
   } finally {
     finishDownload();
   }
-  await expect(page.locator('#tacReplayPath')).toHaveValue('replay_reference/replay_04.json');
+  await expect(page.locator('#tacReplaySelection')).toHaveText('replay_04.json');
   await expect(dialog).toBeHidden();
   await expect(page.locator('#tacReplayTimeline')).toBeVisible({ timeout: 60000 });
   expect(requests).toEqual(['/replay_reference/replay_04.json']);
@@ -1333,7 +1445,9 @@ test('demo picker imports the chosen bundled reference replay', async ({ page })
   await expect(page.locator('.tac-replay-layer svg path[d]')).toHaveCount(0);
   await expect.poll(async () => (await read(page)).stored?.display?.replayTrail).toBe(false);
   await toolbar.getByRole('button', { name: '导入回放' }).click();
+  const chooser = page.waitForEvent('filechooser', { timeout: 5000 });
   await page.locator('#tacReplayStart').click();
-  await expect.poll(() => requests).toEqual(Array(2).fill('/replay_reference/replay_04.json'));
-  await expect(toolbar.getByRole('button', { name: '对局管理' })).toHaveAttribute('aria-pressed', 'true');
+  expect(await chooser).not.toBeNull();
+  await expect.poll(() => requests).toEqual(['/replay_reference/replay_04.json']);
+  await expect(toolbar.getByRole('button', { name: '导入回放' })).toHaveAttribute('aria-pressed', 'true');
 });
