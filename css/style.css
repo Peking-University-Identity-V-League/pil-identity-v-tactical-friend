@@ -4360,13 +4360,17 @@ tr.tac-base-row:hover td { background: rgba(255, 255, 255, 0.05); }
 .tac-coords-tip {
   position: absolute;
   z-index: 20;
-  padding: 3px 8px;
+  padding: 4px 8px;
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.88);
-  border: 1px solid var(--border);
-  color: var(--sky-text);
-  font-size: 11px;
+  background: #0f172a;
+  border: 1px solid #cbd5e1;
+  color: #fff;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 55%);
+  font-size: 14px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-weight: 700;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
   pointer-events: none;
   display: none;
@@ -6448,10 +6452,11 @@ text.tac-map-label {
 .tac-replay-chair-progress li.is-half-or-more .tac-replay-chair-track::after { background: #eab308; }
 .tac-replay-ciphers .tac-replay-chair-track .tac-replay-cipher-slider { accent-color: #eab308; }
 .tac-replay-chair-progress li.is-half-or-more .tac-replay-cipher-slider { accent-color: #ef4444; }
-.tac-replay-ciphers.tac-replay-door-progress .tac-replay-cipher-slider { accent-color: #f59e0b; }
 .tac-replay-chair-progress .tac-cipher-row-val { color: #eab308; }
 .tac-replay-chair-progress li.is-half-or-more .tac-cipher-row-val { color: #ef4444; }
-.tac-replay-door-progress .tac-cipher-row-val { color: #f59e0b; }
+.tac-door-progress { --door-progress-color: #f59e0b; }
+.tac-door-progress .tac-cipher-row-slider[type="range"] { accent-color: var(--door-progress-color); }
+.tac-door-progress .tac-cipher-row-val { color: var(--door-progress-color); }
 .tac-replay-chair-progress li[hidden] { display: none; }
 @media (orientation: portrait) and (max-width: 768px) {
   .tac-replay-ciphers { zoom: .8; }
