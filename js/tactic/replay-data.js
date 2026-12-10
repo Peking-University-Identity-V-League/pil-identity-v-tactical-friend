@@ -1175,7 +1175,8 @@ export async function parseReplay(files, maps, {
           zone: matches.length === 1 && Number.isSafeInteger(matches[0].zone_id) ? matches[0].zone_id : null,
           talents, points: [{ time: 0, pos: e.pos, priority: 0 }], directions: [], attachments: [], end: null }];
       }));
-      if (players.size !== 5 || [...players.values()].filter(p => p.camp === 'hunter').length !== 1) throw new ReplayError('roster');
+      const hunterCount = [...players.values()].filter(player => player.camp === 'hunter').length;
+      if (hunterCount !== 1 || players.size === hunterCount) throw new ReplayError('roster');
       roleObjects.readInitialEntities(sceneEntities, entities.find(e => e.unit_type === 1).uid);
       ciphers = entities.filter(e => e.unit_type === 3);
       cipherUids = new Set(ciphers.map(cipher => cipher.uid));

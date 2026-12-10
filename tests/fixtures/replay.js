@@ -34,10 +34,10 @@ function pickle(value) {
 export function files({ zoneSelection = true, attachments = false, cageEvents = [], swarm = false, backstep = false,
   eliminationEvents = [], foolsGoldMatch = false, props = false, hunterDashSkill = null, umbrellaAndMusicboxes = false,
   sculptor = false, bloodyQueen = false, naiad = false, projectionAndWarp = false, scoreboard = false,
-  rescueReport = false, smileyParts = false } = {}) {
+  rescueReport = false, smileyParts = false, survivorCount = 4 } = {}) {
   const world = ([x, y]) => [(x - 630) / 0.786, 0, (640 - y) / 0.788];
-  const spawn = zoneSelection ? [[550, 700], [150, 395], [288, 880], [422, 310], [906, 720]]
-    : [[894, 974], [602, 266], [237, 401], [1018, 463], [352, 805]];
+  const spawn = (zoneSelection ? [[550, 700], [150, 395], [288, 880], [422, 310], [906, 720]]
+    : [[894, 974], [602, 266], [237, 401], [1018, 463], [352, 805]]).slice(0, 1 + survivorCount);
   const machines = [[261, 442], [412, 952], [896, 399], [1059, 548], [1074, 880], [534, 278], [673, 733]];
   if (!zoneSelection) machines[0] = [379, 265];
   const basement = [[887, 453], [945, 467], [907, 526], [952, 526]];

@@ -744,7 +744,7 @@ export const TAC_ITEM_TYPES = {
     ranges: {
       key: 'showItem',
       options: [
-        { size_m: 12.7, label: translate("items.chiefEditor.revision.range.revisionZone") },
+        { size_m: 4, label: translate("items.chiefEditor.revision.range.revisionZone") },
       ],
     },
     icon: 'https://patchwiki.biligame.com/images/dwrg/2/2c/owcylnn3v625qpm7rs547kf45at2igx.png',

@@ -2,6 +2,18 @@ import { join } from 'node:path';
 import { clickPoint, expect, pickRole, read, switchMap, tab, test, tool } from './helpers.js';
 import { files, writeReplayFolder } from '../fixtures/replay.js';
 
+for (const survivorCount of [1, 2, 3]) {
+  test(`replay imports one hunter versus ${survivorCount} survivors`, async ({ page }, testInfo) => {
+    await tool(page, 'replay');
+    const folder = await writeReplayFolder(testInfo, 'small-roster', files({ zoneSelection: false, survivorCount }));
+    await page.locator('#tacReplayFolder').setInputFiles(folder);
+    await page.locator('#tacReplayStart').click();
+    await expect(page.locator('#tacReplayTimeline')).toBeVisible();
+    await page.locator('#tacReplayToolbar').getByRole('button', { name: '基础信息' }).click();
+    await expect(page.locator('#tacReplayPlayers tr')).toHaveCount(1 + survivorCount);
+  });
+}
+
 test('replay import clears tactical fixed spawns and shows only recorded Smiley Face parts', async ({ page }, testInfo) => {
   await switchMap(page, 8);
   const roles = [
