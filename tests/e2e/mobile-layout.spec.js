@@ -166,8 +166,9 @@ test.describe('portrait phone', () => {
     await page.addInitScript(() => localStorage.setItem('identityV.locale', 'vi-VN'));
     await page.goto('/');
     await page.locator('.home-card').nth(3).tap();
-    const row = page.locator('#tacCipherCard .tac-settings-scroller');
-    const scrollbar = page.locator('#tacCipherCard .tac-settings-scrollbar');
+    const cipherSettings = '#tacCipherCard .tac-settings-scroller:has(#tacCipherCardShow)';
+    const row = page.locator(cipherSettings);
+    const scrollbar = page.locator(cipherSettings + ' + .tac-settings-scrollbar');
     await expect(scrollbar).toBeVisible();
     await scrollbar.press('End');
     await expect.poll(() => row.evaluate(el => el.scrollWidth - el.clientWidth - el.scrollLeft)).toBeLessThanOrEqual(1);
