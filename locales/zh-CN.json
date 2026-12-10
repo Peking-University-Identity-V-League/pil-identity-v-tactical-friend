@@ -1451,6 +1451,7 @@
   "ui.replay.cipher.unknownPoint": "未知点位",
   "ui.replay.cipher.unknownRole": "未知角色",
   "ui.replay.time.remaining": "还需 {seconds}s",
+  "ui.replay.progress.show": "显示进度",
   "ui.replay.control.add": "将此刻置入战术面板",
   "ui.replay.control.close": "关闭回放",
   "ui.replay.control.go": "返回回放地图",

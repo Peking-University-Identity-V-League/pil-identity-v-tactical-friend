@@ -1448,6 +1448,7 @@
   "ui.replay.cipher.unknownPoint": "Vị trí chưa rõ",
   "ui.replay.cipher.unknownRole": "Nhân vật chưa rõ",
   "ui.replay.time.remaining": "Còn {seconds}s",
+  "ui.replay.progress.show": "Hiện tiến độ",
   "ui.replay.control.add": "Đưa khoảnh khắc này lên bảng chiến thuật",
   "ui.replay.control.close": "Đóng phát lại",
   "ui.replay.control.go": "Về bản đồ phát lại",

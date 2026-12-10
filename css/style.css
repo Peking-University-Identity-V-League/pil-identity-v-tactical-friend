@@ -6419,7 +6419,8 @@ text.tac-map-label {
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
 }
-.tac-replay-progress-section h4 { color: var(--gold); font-size: 12px; margin-bottom: 4px; }
+.tac-replay-progress-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.tac-replay-progress-heading h4 { color: var(--gold); font-size: 12px; margin: 0; }
 .tac-replay-ciphers.tac-replay-chair-progress li {
   font-variant-numeric: tabular-nums;
 }
@@ -6516,9 +6517,13 @@ text.tac-map-label {
 .tac-replay-events li.is-past { color: var(--hover-text); background: var(--hover-bg); }
 .tac-show-replay :is(.tac-token, .tac-item-pin, .tac-item-circle, .tac-role-circle,
     .tac-text, .tac-arrow-svg, .tac-measure-dot, .tac-anim-dot,
-    .tac-cipher, .tac-cipher-pct:not(.tac-replay-cipher-pct):not(.tac-replay-door-pct), .tac-door, .tac-chair, .tac-box,
+    .tac-cipher, .tac-cipher-pct:not(.tac-replay-progress-pct), .tac-door, .tac-chair, .tac-box,
     .tac-fixed-spawn, .tac-fixed-spawn-range:not(.tac-spring-box-range)) { visibility: hidden; }
 .tac-replay-layer { position: absolute; inset: 0; z-index: 300; pointer-events: none; }
+.tac-replay-door-pct.is-above {
+  transform: translate(-50%, -50%) rotate(calc(var(--k, 0) * 90deg))
+    translate(var(--replay-door-shift, 0px), calc(-1 * var(--cipher-offset) - 50%));
+}
 .tac-replay-layer svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .tac-replay-layer path {
   fill: none;

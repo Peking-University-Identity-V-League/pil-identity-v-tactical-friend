@@ -1451,6 +1451,7 @@
   "ui.replay.cipher.unknownPoint": "Unknown location",
   "ui.replay.cipher.unknownRole": "Unknown role",
   "ui.replay.time.remaining": "Remaining {seconds}s",
+  "ui.replay.progress.show": "Show progress",
   "ui.replay.control.add": "Place this moment on the tactical board",
   "ui.replay.control.close": "Close replay",
   "ui.replay.control.go": "Go to replay map",

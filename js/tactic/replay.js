@@ -529,7 +529,7 @@ function buildMatchProgressRows(replay, roles) {
       if (uid == null) continue;
       const seated = previous?.end === start ? previous.seated : start;
       previous = { start, end, seated };
-      intervals.push(previous);
+      intervals.push({ ...previous, uid });
     }
     if (!intervals.length) return [];
     const row = makeRow(chairList, COMMON_ICON_URL.rocketChair, translate('common.rocketChair'), 3);
@@ -563,7 +563,7 @@ function buildMatchProgressRows(replay, roles) {
   return { chairs, doors, ready, roles };
 }
 
-function renderMatchProgress(at) {
+function renderMatchProgress(at, chairProgress) {
   if (!matchProgressRows) return;
   const { chairs, doors, ready, roles } = matchProgressRows;
   let chairVisible = false;
@@ -577,6 +577,7 @@ function renderMatchProgress(at) {
     const index = floorIndex(samples, at);
     const sample = samples[index];
     const value = start ? Math.min(100, Math.max(0, 100 - sample[1] + (at - sample[0]) * sample[2])) : null;
+    if (value != null) chairProgress?.set(interval.uid, Math.round(value));
     let activeRate = 0;
     if (start) {
       for (let i = index; i >= 0 && samples[i][0] >= start[0]; i--) {
@@ -629,6 +630,49 @@ function makePin(className, url, label) {
   badge.append(img);
   el.append(badge);
   return { el, img };
+}
+
+function makeProgressLabel(type, xy) {
+  const label = document.createElement('span');
+  label.className = 'tac-cipher-pct tac-replay-progress-pct tac-replay-' + type + '-pct';
+  label.hidden = true;
+  movePin(label, xy);
+  return label;
+}
+
+function renderProgressLabel(label, value, width) {
+  label.hidden = value == null;
+  if (label.hidden) return;
+  const text = value + '%';
+  if (label.textContent !== text) label.textContent = text;
+  label.style.setProperty('--cipher-offset', (width / 2 + 0.05) + 'cqw');
+}
+
+function positionDoorProgressLabels() {
+  if (!layer || layer.hidden) return;
+  const doors = markerNodes.filter(({ type, pctLabel }) => type === 'gate' && !pctLabel.hidden);
+  if (!doors.length) return;
+  const map = tacMapWrap.getBoundingClientRect();
+  if (!map.width || !tacMapWrap.offsetWidth) return;
+  const scale = map.width / tacMapWrap.offsetWidth;
+  const placements = doors.map(({ el, pctLabel }) => {
+    const door = el.getBoundingClientRect();
+    const label = pctLabel.getBoundingClientRect();
+    const centerX = (door.left + door.right) / 2;
+    const centerY = (door.top + door.bottom) / 2;
+    // Reconstruct the default position even when the label is already above the door.
+    const labelY = (label.top + label.bottom) / 2;
+    const belowBottom = pctLabel.classList.contains('is-above')
+      ? 2 * centerY - labelY : label.bottom;
+    const left = centerX - label.width / 2;
+    const right = centerX + label.width / 2;
+    const shift = Math.max(0, map.left - left) + Math.min(0, map.right - right);
+    return { pctLabel, shift, above: belowBottom > map.bottom || shift !== 0 };
+  });
+  for (const { pctLabel, shift, above } of placements) {
+    pctLabel.classList.toggle('is-above', above);
+    pctLabel.style.setProperty('--replay-door-shift', shift / scale + 'px');
+  }
 }
 
 function movePin(el, xy) {
@@ -896,20 +940,14 @@ function installSession(replay) {
   markerNodes = replay.ciphers.map(cipher => {
     const pin = makePin('tac-replay-cipher', COMMON_ICON_URL.cipherMachine, cipher.name);
     movePin(pin.el, cipher.xy);
-    const pctLabel = document.createElement('span');
-    pctLabel.className = 'tac-cipher-pct tac-replay-cipher-pct';
-    pctLabel.hidden = true;
-    movePin(pctLabel, cipher.xy);
+    const pctLabel = makeProgressLabel('cipher', cipher.xy);
     layer.append(pin.el, pctLabel);
     return { ...pin, type: 'cipher', cipher, pctLabel };
   });
   replay.doors.forEach(({ xy, name, game_id }) => {
     const pin = makePin('tac-replay-door', COMMON_ICON_URL.escapeDoor, name);
     movePin(pin.el, xy);
-    const pctLabel = document.createElement('span');
-    pctLabel.className = 'tac-cipher-pct tac-replay-door-pct';
-    pctLabel.hidden = true;
-    movePin(pctLabel, xy);
+    const pctLabel = makeProgressLabel('door', xy);
     layer.append(pin.el, pctLabel);
     markerNodes.push({ ...pin, type: 'gate', doorId: game_id, pctLabel });
   });
@@ -918,7 +956,9 @@ function installSession(replay) {
     const pin = makePin('tac-replay-object', COMMON_ICON_URL[point.type === 'chair' ? 'rocketChair' : 'box'], tr('object.' + point.type));
     movePin(pin.el, point.xy);
     layer.append(pin.el);
-    markerNodes.push({ ...pin, type: point.type, uid: point.uid, basement: point.basement });
+    const pctLabel = point.type === 'chair' ? makeProgressLabel('chair', point.xy) : null;
+    if (pctLabel) layer.append(pctLabel);
+    markerNodes.push({ ...pin, type: point.type, uid: point.uid, basement: point.basement, pctLabel });
   }
   const roles = new Map(replay.players.map(p => [p.uid, playerRoleName(p)]));
   cipherRows = buildCipherRows(replay.ciphers, roles);
@@ -1021,13 +1061,17 @@ function render() {
   $('Add').disabled = !here;
   $('Scrub').value = String(elapsedTime(session, time));
   $('Time').textContent = formatTimelineTime(elapsedTime(session, time), elapsedTime(session, session.duration));
+  const chairProgress = show && $('ShowChairProgress').checked ? new Map() : null;
   if (active) {
-    renderMatchProgress(time);
+    renderMatchProgress(time, chairProgress);
     renderCipherRows(time);
   }
 
   for (const { event, row } of eventNodes) row.classList.toggle('is-past', event.time <= time);
   if (!show) return;
+  const doorsReady = time >= (matchProgressRows?.ready ?? Infinity);
+  const showCiphers = !doorsReady && $('ShowCipherProgress').checked;
+  const showDoors = doorsReady && $('ShowDoorProgress').checked;
   for (const node of roleObjectNodes) {
     const { el, start, end, positions, xy, range, rangeStart = start, line, owner, mirror } = node;
     const mirrorAlive = mirror && time >= mirror.start && (mirror.end === null || time < mirror.end);
@@ -1117,24 +1161,16 @@ function render() {
       const { pct } = cipherStateAt(cipher, time);
       const src = tacCipherIconFor(pct);
       if (img.getAttribute('src') !== src) img.src = src;
-      pctLabel.hidden = !visible || pct == null;
-      if (!pctLabel.hidden) {
-        const text = pct + '%';
-        if (pctLabel.textContent !== text) pctLabel.textContent = text;
-        pctLabel.style.setProperty('--cipher-offset', (width / 2 + 0.05) + 'cqw');
-      }
+      renderProgressLabel(pctLabel, visible && showCiphers ? pct : null, width);
     } else if (type === 'gate') {
       // 地图上显示逃生门开启进度，样式与密码机进度一致
       const index = samples?.length && time >= samples[0][0] ? floorIndex(samples, time) : -1;
       const sample = index >= 0 ? samples[index] : null;
       const opened = time >= (openedAt ?? Infinity) || sample?.[1] === 100;
       const value = opened ? 100 : sample ? Math.min(100, sample[1] + (time - sample[0]) * sample[2]) : null;
-      pctLabel.hidden = !visible || value == null || value <= 0;
-      if (!pctLabel.hidden) {
-        const text = Math.round(value) + '%';
-        if (pctLabel.textContent !== text) pctLabel.textContent = text;
-        pctLabel.style.setProperty('--cipher-offset', (width / 2 + 0.05) + 'cqw');
-      }
+      renderProgressLabel(pctLabel, visible && showDoors && value > 0 ? Math.round(value) : null, width);
+    } else if (type === 'chair') {
+      renderProgressLabel(pctLabel, visible ? chairProgress?.get(uid) : null, width);
     }
   }
   for (const { player, el, img, path, bearing, icon } of rosterNodes) {
@@ -1166,6 +1202,7 @@ function render() {
     }
     path.setAttribute('d', d);
   }
+  positionDoorProgressLabels();
 }
 
 function seek(at) {
@@ -1271,6 +1308,13 @@ function bindReplaySettings() {
 export function bindReplay(onAdd) {
   bindReplayTalentTree();
   bindReplaySettings();
+  for (const type of ['Chair', 'Door', 'Cipher']) {
+    $('Show' + type + 'Progress').addEventListener('change', render);
+  }
+  new ResizeObserver(positionDoorProgressLabels).observe(tacMapWrap);
+  new MutationObserver(positionDoorProgressLabels).observe(tacLayer(), {
+    attributes: true, attributeFilter: ['style'],
+  });
   const scrollLabel = translate('ui.tac.settings.horizontalScroll');
   bindPortraitScrollbar($('Events'), scrollLabel);
   for (const table of $('InfoCard').querySelectorAll('.tac-replay-table-scroll')) {
