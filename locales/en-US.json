@@ -1769,6 +1769,8 @@
   "ui.tac.display.basement.layout.prev.message": "Previous basement group",
   "ui.tac.display.basement.showChest": "Chests",
   "ui.tac.display.basement.showChest.message": "Show chests of the selected basement",
+  "ui.tac.display.basement.showLocker": "Lockers",
+  "ui.tac.display.basement.showLocker.message": "Show lockers in the selected basement",
   "ui.tac.display.basement.showRocketChair": "Rocket Chairs",
   "ui.tac.display.basement.showRocketChair.message": "Show Rocket Chairs of the selected basement",
   "ui.tac.display.cipher.duoHunters": "Duo Hunters",

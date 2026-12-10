@@ -92,6 +92,7 @@ import { tacUpdateCoordsTip } from './selection.js';
 const tacMapToolbar = $('tacticMapToolbar');
 const tacShowMapToolbar = $('tacShowMapToolbar');
 const tacMapPaletteButtons = $('tacMapPalette').querySelectorAll('button');
+const basementLockerToggles = [$('tacShowLockerBasement'), $('tacCarryLockerBasement')];
 const doorDisplayControls = [
   [tacShowDoorsEl, tacDoorSizeEl, tacDoorSizeDefEl, tacDoorLockEl],
   [$('tacDoorCardShow'), $('tacDoorCardSize'), $('tacDoorCardSizeDef'), $('tacDoorCardLock')],
@@ -117,6 +118,7 @@ function syncTacMapPalette() {
 
 function syncTacDisplayUI() {
   syncTacMapPalette();
+  for (const toggle of basementLockerToggles) toggle.checked = tacDisplay.lockersBasement;
   tacShowMapToolbar.checked = tacDisplay.mapToolbar;
   tacMapToolbar.hidden = !tacShowMapToolbar.checked;
   tacShowZonesEl.checked = tacDisplay.zones;
@@ -317,6 +319,14 @@ export function bindDisplaySettings() {
   bindTacDisplayRow(tacShowLockersEl, tacLockerSizeEl, tacLockerSizeDefEl,
     (v) => { tacDisplay.lockers = v; renderTacLockers(); },
     (v) => { tacDisplay.lockerSize = v; renderTacLockers(); });
+  for (const toggle of basementLockerToggles) {
+    toggle.addEventListener('change', () => {
+      tacDisplay.lockersBasement = toggle.checked;
+      for (const control of basementLockerToggles) control.checked = toggle.checked;
+      renderTacLockers();
+      tacSave();
+    });
+  }
 
   bindTacDisplayRow(tacShowBoxesEl, tacBoxSizeEl, tacBoxSizeDefEl,
     (v) => { tacDisplay.boxes = v; renderTacBoxes(); },

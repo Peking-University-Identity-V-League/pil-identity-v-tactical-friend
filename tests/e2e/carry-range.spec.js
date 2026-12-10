@@ -177,6 +177,27 @@ test('basement chairs become pickable when the basement row is enabled', async (
   await expect(page.locator('.tac-chair.tac-carry-selected[data-chair-kind="basement"]')).toHaveCount(1);
 });
 
+test('basement lockers share their visibility and follow the selected basement', async ({ page }) => {
+  await switchMap(page, 0);
+  await tool(page, 'display');
+  const show = page.locator('#tacShowLockerBasement');
+  const carry = page.locator('#tacCarryLockerBasement');
+  const lockers = page.locator('#tacMapWrap .tac-locker');
+  await expect(show).not.toBeChecked();
+  await expect(page.locator('#tacShowLockers')).not.toBeChecked();
+  await show.check();
+  await expect(lockers).toHaveCount(3);
+  await expect(carry).toBeChecked();
+  await page.locator('#tacBasementNext').click();
+  await expect(lockers).toHaveCount(4);
+  await tool(page, 'deduce');
+  await carry.uncheck();
+  await expect(show).not.toBeChecked();
+  await expect(lockers).toHaveCount(0);
+  await carry.check();
+  await expect(lockers).toHaveCount(4);
+});
+
 // 隐藏选中圈：勾选后立即隐藏，再次选中也不再显示
 test('hide-ring checkbox suppresses the selected-chair circle', async ({ page }) => {
   await tool(page, 'deduce');

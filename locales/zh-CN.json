@@ -1767,6 +1767,8 @@
   "ui.tac.display.basement.layout.prev.message": "上一组地下室位置",
   "ui.tac.display.basement.showChest": "箱子",
   "ui.tac.display.basement.showChest.message": "显示所选地下室的箱子",
+  "ui.tac.display.basement.showLocker": "柜子",
+  "ui.tac.display.basement.showLocker.message": "显示所选地下室的柜子",
   "ui.tac.display.basement.showRocketChair": "狂欢之椅",
   "ui.tac.display.basement.showRocketChair.message": "显示所选地下室的狂欢之椅",
   "ui.tac.display.cipher.duoHunters": "联合狩猎",

@@ -905,18 +905,30 @@ function switchTacBasement(step) {
   tacCarryDeselectIfGone('basement');
   syncTacBasementText();
   renderTacChairs();
+  renderTacLockers();
   renderTacBoxes();
   saveRegionSel();
+}
+
+export function tacLockerPoints() {
+  const map = MAPS_DATA[S.currentMapId];
+  const points = tacDisplay.lockers ? (map?.lockers ?? []).map(({ location }) => location) : [];
+  const basements = tacBasementList();
+  if (tacDisplay.lockersBasement && basements.length) {
+    for (const [x, , z] of basements[S.tacChairBasementIndex % basements.length].lockers ?? []) {
+      points.push([x, z]);
+    }
+  }
+  return points;
 }
 
 function renderTacLockers() {
   if (!tacMapWrap) return;
   tacMapWrap.querySelectorAll('.tac-locker').forEach((el) => el.remove());
-  if (!tacDisplay.lockers) return;
   const map = MAPS_DATA[S.currentMapId];
-  if (!map || !map.lockers || !map.lockers.length) return;
+  if (!map) return;
   const [imgW, imgH] = map.mapSize;
-  map.lockers.forEach(({ location: [px, pz] }) => {
+  tacLockerPoints().forEach(([px, pz]) => {
     const el = document.createElement('img');
     el.className = 'tac-locker';
     el.src = COMMON_ICON_URL.locker;
@@ -1015,7 +1027,7 @@ function renderTacBoxes() {
   const bs = tacBasementList();
   if (tacDisplay.boxesBasement && bs.length) {
     const bIdx = S.tacChairBasementIndex % bs.length;
-    bs[bIdx].chest.forEach((pt) => draw(pt));
+    bs[bIdx].chests.forEach((pt) => draw(pt));
   }
 }
 

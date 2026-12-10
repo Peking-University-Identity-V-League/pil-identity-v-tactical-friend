@@ -963,8 +963,8 @@ export const TAC_ITEM_TYPES = {
     ranges: {
       key: 'showTrait',
       options: [
-        { size_m: 42.2, label: translate("items.dreamWitch.preach.range.followerControlTier0Tier1") },
-        { size_m: 59.1, label: translate("items.dreamWitch.preach.range.followerControlTier2") },
+        { size_m: 42.2, label: translate("characters.dreamWitch.range.followerControlTier0Tier1") },
+        { size_m: 59.1, label: translate("characters.dreamWitch.range.followerControlTier2") },
       ],
     },
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/8/82/kx1zlgqkwa70fxb9s2s56rkwqgv2r0w.png/90px-%E6%A2%A6%E4%B9%8B%E5%A5%B3%E5%B7%AB0%E9%98%B6%E6%8A%80%E8%83%BD1.png',
@@ -1455,6 +1455,14 @@ export const TAC_ITEM_TYPES = {
   },
   dentalMirror: {
     name: translate("items.dentist.dentalMirror.name"),
+    ranges: {
+      key: 'showItem',
+      options: [
+        { size_m: 6.56, ringInner: 4.56, label: translate("characters.dentist.range.dentalMirrorLensAngle1") },
+        { size_m: 11.4, ringInner: 9.4, label: translate("characters.dentist.range.dentalMirrorLensAngle2") },
+        { size_m: 18.9, ringInner: 16.9, label: translate("characters.dentist.range.dentalMirrorLensAngle3") },
+      ],
+    },
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/f/f9/sgo0dsl9833h5iomk0gj6qed3o23r05.png/90px-%E2%80%9C%E7%89%99%E5%8C%BB%E2%80%9D0%E9%98%B6%E6%8A%80%E8%83%BD2.png',
   },
   darkMire: {

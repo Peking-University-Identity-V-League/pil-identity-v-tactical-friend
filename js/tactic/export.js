@@ -26,6 +26,7 @@ import { tacCarryCanvas, tacCarryState } from './analysis-carry.js';
 import { tacPathCanvas, tacPathState } from './analysis-path.js';
 import {
   tacBasementList,
+  tacLockerPoints,
   tacCipherBoardIds,
   tacCipherPctOf,
   tacDoorPoints,
@@ -274,9 +275,9 @@ async function tacExportImage() {
     }
 
     // 柜子：固定点位
-    if (lockerIcon && tacDisplay.lockers && map.lockers) {
+    if (lockerIcon) {
       const size = tacDisplay.lockerSize / 100 * W * K;
-      map.lockers.forEach(({ location: [px, pz] }) => {
+      tacLockerPoints().forEach(([px, pz]) => {
         const [x, y] = PXY(px / W0, pz / H0);
         uctx.drawImage(lockerIcon, x - size / 2, y - size / 2, size, size);
       });
@@ -325,7 +326,7 @@ async function tacExportImage() {
       if (tacDisplay.boxes) bx.forEach(drawBox);
       const bs2 = tacBasementList();
       if (tacDisplay.boxesBasement && bs2.length) {
-        bs2[S.tacChairBasementIndex % bs2.length].chest.forEach(drawBox);
+        bs2[S.tacChairBasementIndex % bs2.length].chests.forEach(drawBox);
       }
     }
 

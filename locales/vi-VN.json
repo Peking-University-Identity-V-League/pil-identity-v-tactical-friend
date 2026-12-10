@@ -1769,6 +1769,8 @@
   "ui.tac.display.basement.layout.prev.message": "Nhóm vị trí tầng hầm trước",
   "ui.tac.display.basement.showChest": "Rương",
   "ui.tac.display.basement.showChest.message": "Hiện rương của tầng hầm đã chọn",
+  "ui.tac.display.basement.showLocker": "Tủ",
+  "ui.tac.display.basement.showLocker.message": "Hiện tủ trong tầng hầm đã chọn",
   "ui.tac.display.basement.showRocketChair": "Ghế Tên Lửa",
   "ui.tac.display.basement.showRocketChair.message": "Hiện Ghế Tên Lửa của tầng hầm đã chọn",
   "ui.tac.display.cipher.duoHunters": "Song Thợ Săn",
