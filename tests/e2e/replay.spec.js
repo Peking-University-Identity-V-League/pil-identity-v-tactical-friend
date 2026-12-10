@@ -263,6 +263,14 @@ test('replay folder import checks files, jumps to a cipher event and transfers s
   await expect(footer).toBeVisible();
 });
 
+test('start import with no files opens the picker', async ({ page }) => {
+  await tool(page, 'replay');
+  await expect(page.locator('#tacReplayStart')).toBeEnabled();
+  const chooser = page.waitForEvent('filechooser', { timeout: 5000 });
+  await page.locator('#tacReplayStart').click();
+  expect(await chooser).not.toBeNull();
+});
+
 test('selecting a folder after a demo imports the folder instead of the demo', async ({ page }, testInfo) => {
   await tool(page, 'replay');
   await page.locator('#tacReplayTryDemo').click();
@@ -310,10 +318,10 @@ test('replay file import adds and removes individual files before starting', asy
   await expect(page.locator('#tacReplayFileWrap')).toBeHidden();
   await page.locator('#tacReplayListToggle').click();
   await expect(page.locator('#tacReplayFileWrap')).toBeVisible();
-  // 清空后不能开始导入
+  // 清空后开始导入等价于点击添加文件（打开选择器）
   await page.locator('#tacReplayFilesClear').click();
   await expect(list).toHaveCount(0);
-  await expect(start).toBeDisabled();
+  await expect(start).toBeEnabled();
   // 选齐后可以导入
   await page.locator('#tacReplayFiles').setInputFiles(recording.map(entry => file(entry.name)));
   await expect(start).toBeEnabled();
@@ -1389,7 +1397,9 @@ test('demo picker imports the chosen bundled reference replay', async ({ page })
   await expect(page.locator('.tac-replay-layer svg path[d]')).toHaveCount(0);
   await expect.poll(async () => (await read(page)).stored?.display?.replayTrail).toBe(false);
   await toolbar.getByRole('button', { name: '导入回放' }).click();
+  const chooser = page.waitForEvent('filechooser', { timeout: 5000 });
   await page.locator('#tacReplayStart').click();
-  await expect.poll(() => requests).toEqual(Array(2).fill('/replay_reference/replay_04.json'));
-  await expect(toolbar.getByRole('button', { name: '对局管理' })).toHaveAttribute('aria-pressed', 'true');
+  expect(await chooser).not.toBeNull();
+  await expect.poll(() => requests).toEqual(['/replay_reference/replay_04.json']);
+  await expect(toolbar.getByRole('button', { name: '导入回放' })).toHaveAttribute('aria-pressed', 'true');
 });

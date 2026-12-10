@@ -150,7 +150,7 @@ function syncImport() {
   const busy = !!job;
   const files = importFiles[importMode];
   const usable = importComplete(files);
-  $('Start').disabled = busy || (files.size ? !usable : !pending?.demo);
+  $('Start').disabled = busy || (files.size > 0 && !usable);
   $('Pick').disabled = busy;
   $('Folder').disabled = busy;
   $('Files').disabled = busy;
@@ -1361,12 +1361,12 @@ export function bindReplay(onAdd) {
   });
   $('Start').addEventListener('click', () => {
     const files = [...importFiles[importMode].values()];
-    if (files.length) {
-      if (!importComplete(importFiles[importMode])) return;
-      void importReplay(files);
+    if (!files.length) {
+      (importMode === 'folder' ? folderInput : filesInput).click();
       return;
     }
-    if (pending?.demo) void importDemo(pending.demo);
+    if (!importComplete(importFiles[importMode])) return;
+    void importReplay(files);
   });
   $('Cancel').addEventListener('click', cancelImport);
   $('Go').addEventListener('click', goToReplayMap);
