@@ -1629,16 +1629,16 @@ export const MAPS_DATA = [
     const widthM = 137;
     const zonesInfo = [89.4, 30.2, 206.1, 196.3, 3, 3];
     const zones = [
-      { id: '1', game_id: '61', name: zoneName("topCenter", "maps.eversleepingTown.zoneNames.zoneNames61") },
-      { id: '2', game_id: '62', name: zoneName("bottomLeft", "maps.eversleepingTown.zoneNames.zoneNames62") },
-      { id: '3', game_id: '63', name: zoneName("midLeft", "maps.eversleepingTown.zoneNames.zoneNames63") },
-      { id: '4', game_id: '64', name: zoneName("topRight", "maps.eversleepingTown.zoneNames.zoneNames64") },
-      { id: '5', game_id: '65', name: zoneName("bottomCenter", "maps.eversleepingTown.zoneNames.zoneNames65") },
-      { id: '6', game_id: '66', name: zoneName("center", "maps.eversleepingTown.zoneNames.zoneNames66") },
-      { id: '7', game_id: '67', name: zoneName("right", "maps.eversleepingTown.zoneNames.zoneNames67") },
-      { id: '8', game_id: '68', name: zoneName("bottomRight", "maps.eversleepingTown.zoneNames.zoneNames68") },
-      { id: '9', game_id: '69', name: zoneName("midRight", "maps.eversleepingTown.zoneNames.zoneNames69") },
-      { id: '10', game_id: '70', name: zoneName("topLeft", "maps.eversleepingTown.zoneNames.zoneNames70") },
+      { id: '1', game_id: '61', name: zoneName("bottomLeft", "maps.eversleepingTown.zoneNames.zoneNames61") },
+      { id: '2', game_id: '62', name: zoneName("midLeft", "maps.eversleepingTown.zoneNames.zoneNames62") },
+      { id: '3', game_id: '63', name: zoneName("topLeft", "maps.eversleepingTown.zoneNames.zoneNames63") },
+      { id: '4', game_id: '64', name: zoneName("bottomCenter", "maps.eversleepingTown.zoneNames.zoneNames64") },
+      { id: '5', game_id: '65', name: zoneName("center", "maps.eversleepingTown.zoneNames.zoneNames65") },
+      { id: '6', game_id: '66', name: zoneName("topCenter", "maps.eversleepingTown.zoneNames.zoneNames66") },
+      { id: '7', game_id: '67', name: zoneName("bottomRight", "maps.eversleepingTown.zoneNames.zoneNames67") },
+      { id: '8', game_id: '68', name: zoneName("midRight", "maps.eversleepingTown.zoneNames.zoneNames68") },
+      { id: '9', game_id: '69', name: zoneName("topRight", "maps.eversleepingTown.zoneNames.zoneNames69") },
+      { id: '10', game_id: '70', name: zoneName("right", "maps.eversleepingTown.zoneNames.zoneNames70") },
     ];
     const law_urls = [];
 
