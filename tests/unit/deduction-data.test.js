@@ -30,6 +30,7 @@ globalThis.localStorage = { getItem: () => null, setItem: () => {} };
 Object.defineProperty(globalThis, 'navigator', { value: { language: 'zh-CN' }, configurable: true });
 globalThis.fetch = async () => { throw new Error('no fetch in unit test'); };
 globalThis.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
+globalThis.MutationObserver = class { observe() {} disconnect() {} };
 globalThis.requestAnimationFrame = (cb) => setTimeout(cb, 0);
 globalThis.Image = class { set src(v) {} };
 
