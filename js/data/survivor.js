@@ -712,8 +712,6 @@ export const TAC_SURVIVOR_ROLES = {
     name: translate("characters.chiefEditor.name"),
     camp: 'survivor',
     traits: {
-      revision: { name: translate("movement.buff.trait.chiefEditor.revision.name"),
-                     speedBuff: { aim: 'hunter', mult: 0.7, duration: 2.5 } },
       swiftRevision: { name: translate("movement.buff.trait.chiefEditor.swiftRevision.name"),
                      speedBuff: { aim: 'survivor', mult: 1.04 } },
     },
