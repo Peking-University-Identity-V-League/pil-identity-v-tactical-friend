@@ -6436,14 +6436,15 @@ text.tac-map-label {
   width: 2px;
   height: 12px;
   transform: translate(-50%, -50%);
-  background: var(--text-secondary);
+  background: #ef4444;
   pointer-events: none;
 }
+.tac-replay-chair-progress li.is-half-or-more .tac-replay-chair-track::after { background: #eab308; }
 .tac-replay-ciphers .tac-replay-chair-track .tac-replay-cipher-slider { accent-color: #eab308; }
-.tac-replay-chair-progress li.is-over-half .tac-replay-cipher-slider { accent-color: #ef4444; }
+.tac-replay-chair-progress li.is-half-or-more .tac-replay-cipher-slider { accent-color: #ef4444; }
 .tac-replay-ciphers.tac-replay-door-progress .tac-replay-cipher-slider { accent-color: #f59e0b; }
 .tac-replay-chair-progress .tac-cipher-row-val { color: #eab308; }
-.tac-replay-chair-progress li.is-over-half .tac-cipher-row-val { color: #ef4444; }
+.tac-replay-chair-progress li.is-half-or-more .tac-cipher-row-val { color: #ef4444; }
 .tac-replay-door-progress .tac-cipher-row-val { color: #f59e0b; }
 .tac-replay-chair-progress li[hidden] { display: none; }
 @media (orientation: portrait) and (max-width: 768px) {

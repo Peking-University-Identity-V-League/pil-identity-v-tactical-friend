@@ -735,6 +735,11 @@ export const TAC_ITEM_TYPES = {
     name: translate("items.prodigy.performanceState.name"),
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/f/f1/qn82xsqc631dn3w0xdfmfb0pjf0n1sz.png/60px-%E5%95%AE%E9%BD%BF%E4%BC%99%E4%BC%B4_%E5%B1%95%E6%BC%94.png',
   },
+  performanceState: {
+    name: translate("items.prodigy.performanceState.name"),
+    icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/9/9b/h311llps1rgingvkalcvsp1o66yeq8f.png/120px-%E5%87%BA%E7%89%88%E7%BC%96%E8%BE%91%E9%81%93%E5%85%B7.png',
+  },
+  
 
   phantom: {
     name: translate("items.hellEmber.phantom.name"),

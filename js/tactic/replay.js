@@ -591,7 +591,7 @@ function renderMatchProgress(at) {
     percent.textContent = value == null ? tr('cipher.unknown') : value.toFixed(1) + '%';
     duration.textContent = `${used}/${full}s`;
     track.style.visibility = value == null ? 'hidden' : 'visible';
-    el.classList.toggle('is-over-half', value > 50);
+    el.classList.toggle('is-half-or-more', value >= 50);
     if (value != null) bar.value = value;
   }
   $('ChairProgress').hidden = !chairVisible;

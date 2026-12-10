@@ -668,7 +668,7 @@ export const TAC_SURVIVOR_ROLES = {
       { form: 0, group: 'fixed', name: translate("movement.survivor.lanternist0"), speed: 4.18 },
     ],
     items: ['projectionLanternLivingImage', 'projectionLanternStaticProjection'],
-    icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/0/00/ovc4lksvcclqsfd8548sof4m0207b9h.png/90px-%E5%B9%BB%E7%81%AF%E5%B8%88%E5%A4%B4%E5%83%8F.png',
+    icon: 'https://patchwiki.biligame.com/images/dwrg/0/00/ovc4lksvcclqsfd8548sof4m0207b9h.png',
   },
   matador: {
     game_id: 152,
@@ -682,7 +682,7 @@ export const TAC_SURVIVOR_ROLES = {
       ],
     },
     items: ['muleta', 'gaoneraPass'],
-    icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/c/ce/sj6wwgwa3uqsi94yw71dsh3bbab1l54.png/90px-%E6%96%97%E7%89%9B%E5%A3%AB%E5%A4%B4%E5%83%8F.png',
+    icon: 'https://patchwiki.biligame.com/images/dwrg/c/ce/sj6wwgwa3uqsi94yw71dsh3bbab1l54.png',
   },
   mimeArtist: {
     game_id: 154,
@@ -695,7 +695,7 @@ export const TAC_SURVIVOR_ROLES = {
       ],
     },
     items: ['propUmbrella'],
-    icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/b/b4/ezpalvrvblo048p3uaf9ejyqlggq095.png/90px-%E9%BB%98%E5%89%A7%E8%89%BA%E4%BA%BA%E5%A4%B4%E5%83%8F.png',
+    icon: 'https://patchwiki.biligame.com/images/dwrg/b/b4/ezpalvrvblo048p3uaf9ejyqlggq095.png',
   },
   prodigy: {
     game_id: 157,
@@ -706,6 +706,18 @@ export const TAC_SURVIVOR_ROLES = {
       { form: 0, group: 'role', name: translate("movement.survivor.prodigy0"), speed: 3.92 },
       { form: 1, group: 'fixed', name: translate("movement.survivor.prodigy1"), speed: 3.8 },
     ],
-    icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/0/08/ejzgnfep2tdh21cx73mskh1svrj4uur.png/90px-%E2%80%9C%E7%A5%9E%E7%AB%A5%E2%80%9D%E5%A4%B4%E5%83%8F.png',
+    icon: 'https://patchwiki.biligame.com/images/dwrg/0/08/ejzgnfep2tdh21cx73mskh1svrj4uur.png',
+  },
+  prodigy2: {
+    name: translate("characters.prodigy.name"),
+    camp: 'survivor',
+    traits: {
+      smokeScreen: { name: translate("movement.buff.trait.escapologist.smokeScreen.name"),
+                     speedBuff: { aim: 'survivor', mult: 1.04 } },
+      smokeScreen: { name: translate("movement.buff.trait.escapologist.smokeScreen.name"),
+                     speedBuff: { aim: 'hunter', mult: 0.7, duration: 2.5 } },
+    },
+    items: ['hamster'],
+    icon: 'https://patchwiki.biligame.com/images/dwrg/7/7a/h7jltolj3jnafayyi0s2p26fl8u6llj.png',
   },
 };
