@@ -542,6 +542,34 @@ function switchTacSpawn(step) {
   saveRegionSel();
 }
 
+export function positionDoorProgressLabels() {
+  const labels = tacMapWrap?.querySelectorAll('.tac-door-progress-pct:not([hidden])');
+  if (!labels?.length) return;
+  const map = tacMapWrap.getBoundingClientRect();
+  if (!map.width || !tacMapWrap.offsetWidth) return;
+  const scale = map.width / tacMapWrap.offsetWidth;
+  const placements = [];
+  for (const label of labels) {
+    const box = label.getBoundingClientRect();
+    if (!box.width) continue;
+    // Both renderers insert the label immediately after its door marker.
+    const door = label.previousElementSibling.getBoundingClientRect();
+    const centerX = (door.left + door.right) / 2;
+    const centerY = (door.top + door.bottom) / 2;
+    // Reconstruct the lower position if the label has already moved above the door.
+    const belowBottom = label.classList.contains('is-above')
+      ? 2 * centerY - (box.top + box.bottom) / 2 : box.bottom;
+    const left = centerX - box.width / 2;
+    const right = centerX + box.width / 2;
+    const shift = Math.max(0, map.left - left) + Math.min(0, map.right - right);
+    placements.push({ label, shift, above: belowBottom > map.bottom || shift !== 0 });
+  }
+  for (const { label, shift, above } of placements) {
+    label.classList.toggle('is-above', above);
+    label.style.setProperty('--door-progress-shift', shift / scale + 'px');
+  }
+}
+
 function renderTacLandmarks() {
   if (!tacMapWrap) return;
   tacMapWrap.querySelectorAll('.tac-dungeon, .tac-door, .tac-door-pct').forEach((el) => el.remove());
@@ -577,7 +605,7 @@ function renderTacLandmarks() {
       const pct = tacDoorPctOf(S.currentMapId, map.escapeDoors[i].game_id);
       if (pct != null) {
         const label = document.createElement('span');
-        label.className = 'tac-cipher-pct tac-door-pct';
+        label.className = 'tac-cipher-pct tac-door-pct tac-door-progress-pct';
         label.style.left = el.style.left;
         label.style.top = el.style.top;
         label.style.setProperty('--cipher-offset', `${tacDisplay.escapeDoorSize / 2 + 0.05}cqw`);
@@ -586,6 +614,7 @@ function renderTacLandmarks() {
       }
     });
   }
+  positionDoorProgressLabels();
   renderTacFixedSpawns();
 }
 
@@ -1116,6 +1145,7 @@ function tacApplyRotation() {
   const rb = $('tacRotateBtn');
   if (rb) rb.classList.toggle('active', k !== 0);
   renderTacArrows();
+  positionDoorProgressLabels();
 }
 
 function tacZoomEls() {
@@ -1807,13 +1837,17 @@ export function observeMapSize() {
   // 观察旋转层而非外层容器：换图后新图片加载完成前 rot 高度仍是旧图比例，
   // 图片加载完成后 rot 高度才变化；监听 wrap 捕获不到这种内部尺寸变化，
   // 会导致 SVG viewBox 停留在旧地图宽高比，测距线/路径线与地图错位。
-  new ResizeObserver(() => {
+  const resize = new ResizeObserver(() => {
     if (tacticView.classList.contains('active')) { renderTacArrows(); tacApplyZoom(); }
-  }).observe(tacRot);
+    positionDoorProgressLabels();
+  });
+  resize.observe(tacRot);
+  resize.observe(tacMapWrap);
 
   // 兜底：图片加载完成后也强制重绘一次（首次加载或缓存命中时序差异）
   tacMapImage.addEventListener('load', () => {
     if (tacticView.classList.contains('active')) { renderTacArrows(); tacApplyZoom(); }
+    positionDoorProgressLabels();
   });
 }
 

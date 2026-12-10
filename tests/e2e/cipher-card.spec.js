@@ -103,3 +103,27 @@ test('door progress is per door and shares display controls', async ({ page }) =
   await enable.uncheck();
   await expect(labels).toHaveCount(0);
 });
+
+test('door progress moves above a door at the map edge', async ({ page }) => {
+  await tool(page, 'select');
+  const label = page.locator('#tacMapWrap .tac-door-pct');
+  const moveFirstDoor = y => page.evaluate(async fraction => {
+    const { MAPS_DATA } = await import('/js/data/maps.js');
+    const { S } = await import('/js/core/state.js');
+    const { renderTacLandmarks } = await import('/js/tactic/board.js');
+    const map = MAPS_DATA[S.currentMapId];
+    map.escapeDoors[0].location = [map.mapSize[0] / 2, map.mapSize[1] * fraction];
+    renderTacLandmarks();
+  }, y);
+  await moveFirstDoor(1);
+  await page.locator('#tacDoorList .tac-cipher-row').first().getByRole('checkbox').check();
+  await expect(label).toHaveClass(/\bis-above\b/);
+  expect(await label.evaluate(el => {
+    const number = el.getBoundingClientRect();
+    const door = el.previousElementSibling.getBoundingClientRect();
+    const map = el.closest('#tacMapWrap').getBoundingClientRect();
+    return number.bottom < (door.top + door.bottom) / 2 && number.top >= map.top && number.bottom <= map.bottom;
+  })).toBe(true);
+  await moveFirstDoor(0.5);
+  await expect(label).not.toHaveClass(/\bis-above\b/);
+});

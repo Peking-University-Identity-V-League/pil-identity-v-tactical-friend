@@ -1743,7 +1743,7 @@
   "ui.tac.anim.timeline.unfold": "展开轨道",
   "ui.tac.anim.title": "动画管理",
   "ui.tac.anim.totalTime": "总时长 {seconds} 秒",
-  "ui.tac.cipherCard.enableProgress": "开启进度",
+  "ui.tac.cipherCard.enableProgress": "开启",
   "ui.tac.cipherCard.title": "📊 进度",
   "ui.tac.creation.count": "当前造物数量：",
   "ui.tac.creation.deselect": "取消选中",

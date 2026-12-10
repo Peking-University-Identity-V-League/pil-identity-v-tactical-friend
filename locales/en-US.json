@@ -1745,7 +1745,7 @@
   "ui.tac.anim.timeline.unfold": "Expand tracks",
   "ui.tac.anim.title": "Animation Manager",
   "ui.tac.anim.totalTime": "Total {seconds} s",
-  "ui.tac.cipherCard.enableProgress": "Enable Progress",
+  "ui.tac.cipherCard.enableProgress": "Enable",
   "ui.tac.cipherCard.title": "📊 Progress",
   "ui.tac.creation.count": "Current count: ",
   "ui.tac.creation.deselect": "Deselect",

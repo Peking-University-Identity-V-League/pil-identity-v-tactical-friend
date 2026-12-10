@@ -3307,6 +3307,10 @@ button.site-card-url { background: none; border: 0; padding: 0; }
   pointer-events: none;
   user-select: none;
 }
+.tac-door-progress-pct.is-above {
+  transform: translate(-50%, -50%) rotate(calc(var(--k, 0) * 90deg))
+    translate(var(--door-progress-shift, 0px), calc(-1 * var(--cipher-offset) - 50%));
+}
 @media (max-width: 768px), (orientation: landscape) and (max-height: 500px) {
   .tac-cipher-pct:not(:where(.tac-scaled *)) {
     font-size: clamp(8px, 2.6cqw, 11px);
@@ -6521,10 +6525,6 @@ text.tac-map-label {
     .tac-cipher, .tac-cipher-pct:not(.tac-replay-progress-pct), .tac-door, .tac-chair, .tac-box,
     .tac-fixed-spawn, .tac-fixed-spawn-range:not(.tac-spring-box-range)) { visibility: hidden; }
 .tac-replay-layer { position: absolute; inset: 0; z-index: 300; pointer-events: none; }
-.tac-replay-door-pct.is-above {
-  transform: translate(-50%, -50%) rotate(calc(var(--k, 0) * 90deg))
-    translate(var(--replay-door-shift, 0px), calc(-1 * var(--cipher-offset) - 50%));
-}
 .tac-replay-layer svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .tac-replay-layer path {
   fill: none;
