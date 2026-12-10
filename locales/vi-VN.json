@@ -1604,7 +1604,7 @@
   "ui.tac.anim.title": "Quản lý hoạt ảnh",
   "ui.tac.anim.totalTime": "Tổng {seconds} giây",
   "ui.tac.cipherCard.enableProgress": "Bật tiến độ",
-  "ui.tac.cipherCard.title": "📟 Máy Mã Hóa",
+  "ui.tac.cipherCard.title": "📊 Tiến độ",
   "ui.tac.creation.count": "Số tạo vật hiện tại: ",
   "ui.tac.creation.deselect": "Bỏ chọn",
   "ui.tac.creation.hint": "Nhấn biểu tượng phía trên, điều chỉnh cài đặt tạo vật tương ứng ở dưới",

@@ -1607,7 +1607,7 @@
   "ui.tac.anim.title": "动画管理",
   "ui.tac.anim.totalTime": "总时长 {seconds} 秒",
   "ui.tac.cipherCard.enableProgress": "开启进度",
-  "ui.tac.cipherCard.title": "📟 密码机",
+  "ui.tac.cipherCard.title": "📊 进度",
   "ui.tac.creation.count": "当前造物数量：",
   "ui.tac.creation.deselect": "取消选中",
   "ui.tac.creation.hint": "点击上方图标，下方即可调整对应造物的设置",

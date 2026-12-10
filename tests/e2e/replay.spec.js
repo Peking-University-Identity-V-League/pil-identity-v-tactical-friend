@@ -240,14 +240,14 @@ test('replay folder import checks files, jumps to a cipher event and transfers s
   await expect(timeline).toBeHidden();
   await expect(footer).toBeVisible();
   await expect(page.locator('.tac-token:visible')).toHaveCount(4);
-  const placedCiphers = page.locator('#tacCipherCard .tac-cipher-row');
+  const placedCiphers = page.locator('#tacCipherList .tac-cipher-row');
   await expect(page.locator('#tacCipherCardText')).toHaveText(/^第 3 \/ \d+ 组$/);
   await expect(placedCiphers).toHaveCount(7);
   await expect(placedCiphers.locator('.tac-cipher-row-val')).toHaveText(['100%', '30%', '', '', '', '', '']);
   await expect(placedCiphers.first().locator('img')).toHaveAttribute('src', doneIcon);
   await page.locator('#tacUndoBtn').click();
   await expect(page.locator('.tac-token:visible')).toHaveCount(0);
-  await expect(page.locator('#tacCipherCard .tac-cipher-row-val').filter({ hasText: '%' })).toHaveCount(0);
+  await expect(page.locator('#tacCipherList .tac-cipher-row-val').filter({ hasText: '%' })).toHaveCount(0);
   await tool(page, 'replay');
   await expect(timeline).toBeVisible();
   await tool(page, 'anim');
@@ -414,7 +414,7 @@ test('legacy cipher positions import without a group and show non-zone spawns', 
   await page.locator('#tacReplayToolbar').getByRole('button', { name: '对局管理' }).click();
   await page.locator('#tacReplayMatchCard').getByRole('button', { name: '将此刻置入战术面板' }).click();
   await expect(page.locator('.tac-token:visible')).toHaveCount(0);
-  await expect(page.locator('#tacCipherCard .tac-cipher-row-val')).toHaveText(['100%', '30%', '', '', '', '', '']);
+  await expect(page.locator('#tacCipherList .tac-cipher-row-val')).toHaveText(['100%', '30%', '', '', '', '', '']);
   await expect(page.locator('#tacCipherCardText')).toHaveText('未知组别');
 });
 

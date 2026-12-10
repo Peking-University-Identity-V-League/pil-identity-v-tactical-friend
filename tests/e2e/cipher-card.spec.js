@@ -11,7 +11,7 @@ test('cipher card progress & shared row sync', async ({ page }) => {
   await expect(page.locator('#tacCipherCardShow')).toBeChecked();
 
   // 列表行数等于当前组密码机数量
-  const rows = card.locator('.tac-cipher-row');
+  const rows = card.locator('#tacCipherList .tac-cipher-row');
   const cipherCount = await page.locator('#tacMapWrap img.tac-cipher').count();
   await expect(rows).toHaveCount(cipherCount);
 
@@ -67,4 +67,39 @@ test('cipher card progress & shared row sync', async ({ page }) => {
   await page.locator('#tacCipherCardSize').fill('9');
   await expect(page.locator('#tacCipherSize')).toHaveValue('9');
   await expect(page.locator('#tacCipherCardSizeDef')).not.toBeChecked();
+});
+
+test('door progress is per door and shares display controls', async ({ page }) => {
+  await tool(page, 'select');
+  const card = page.locator('#tacCipherCard');
+  await expect(card.locator('.ded-sec-zh')).toContainText('进度');
+  const rows = card.locator('#tacDoorList .tac-cipher-row');
+  const icons = page.locator('#tacMapWrap .tac-door');
+  await expect(rows).toHaveCount(await icons.count());
+  const first = rows.first();
+  const enable = first.getByRole('checkbox');
+  const slider = first.getByRole('slider');
+  const labels = page.locator('#tacMapWrap .tac-door-pct');
+  await expect(slider).toBeDisabled();
+  await enable.check();
+  await slider.fill('65');
+  await expect(labels).toHaveText(['65%']);
+  const originalTop = await labels.first().evaluate(el => el.style.top);
+  await page.locator('#tacDoorCardLock').check();
+  await expect(page.locator('#tacDoorLock')).toBeChecked();
+  expect(await labels.first().evaluate(el => el.style.top)).not.toBe(originalTop);
+  await page.locator('#tacDoorCardSize').fill('9');
+  await expect(page.locator('#tacDoorSize')).toHaveValue('9');
+  await tool(page, 'display');
+  await page.locator('#tacDoorSizeDef').check();
+  await expect(page.locator('#tacDoorCardSize')).toHaveValue('6');
+  await page.locator('#tacShowDoors').uncheck();
+  await expect(page.locator('#tacDoorCardShow')).not.toBeChecked();
+  await expect(labels).toHaveCount(0);
+  await tool(page, 'select');
+  await page.locator('#tacDoorCardShow').check();
+  await expect(page.locator('#tacShowDoors')).toBeChecked();
+  await expect(labels).toHaveText(['65%']);
+  await enable.uncheck();
+  await expect(labels).toHaveCount(0);
 });

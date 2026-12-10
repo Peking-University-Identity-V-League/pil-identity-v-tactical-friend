@@ -3322,6 +3322,7 @@ button.site-card-url { background: none; border: 0; padding: 0; }
 
 /* 密码机卡片 */
 .tac-cipher-card-body { margin-top: 12px; }
+.tac-cipher-card-body #tacCipherList + .tac-carry-sep { border-top: 1px solid var(--border); margin: 8px 0; }
 .tac-cipher-row {
   display: grid;
   grid-template-columns: 22px minmax(0, 1fr) auto minmax(80px, 1fr) 38px;
@@ -5826,9 +5827,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
   #regionHintCard .hint-text { font-size: 11px; line-height: 1.4; }
 
   .tac-cipher-card-body { margin-top: 8px; }
-  #tacCipherList { zoom: .8; }
+  :is(#tacCipherList, #tacDoorList) { zoom: .8; }
   .tac-cipher-card-body .tac-cipher-row { gap: 6px; }
-  :is(#tacCipherList, .tac-replay-ciphers) .tac-cipher-row-name {
+  :is(#tacCipherList, #tacDoorList, .tac-replay-ciphers) .tac-cipher-row-name {
     white-space: normal;
     overflow-wrap: anywhere;
   }
