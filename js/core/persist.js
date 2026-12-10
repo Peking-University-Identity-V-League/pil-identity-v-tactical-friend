@@ -211,6 +211,7 @@ export const tacDisplay = {
   rocketChairs: false, rocketChairSize: TAC_DISPLAY_DEFAULT.rocketChairSize, chairAll: false,
   rocketChairsBasement: false,
   lockers: false, lockerSize: TAC_DISPLAY_DEFAULT.lockerSize,
+  lockersBasement: false,
   boxes: false, boxSize: TAC_DISPLAY_DEFAULT.boxSize,
   boxesBasement: false,
   phoneBooths: false, phoneBoothSize: TAC_DISPLAY_DEFAULT.phoneBoothSize,

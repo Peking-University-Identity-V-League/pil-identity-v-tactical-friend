@@ -10,7 +10,7 @@ import { MAPS_DATA } from '../data/maps.js';
 import { TAC_ROLES } from '../data/roles.js';
 import { TAC_DISPLAY_DEFAULT, TAC_MANAGE_DEFAULT, TAC_SVG_NS } from '../data/tactic-data.js';
 import { switchMap } from '../shell.js';
-import { hideTacFixedSpawns, renderTacCiphers, syncTacCipherCard, tacCipherIconFor, tacCipherPctOf, tacCipherSetProgress, tacLayer } from './board.js';
+import { hideTacFixedSpawns, positionDoorProgressLabels, renderTacCiphers, syncTacCipherCard, tacCipherIconFor, tacCipherPctOf, tacCipherSetProgress, tacLayer } from './board.js';
 import { replayItemProfiles as itemProfiles, replayMapProfiles, replayRoleIds as roleIds } from './replay-profiles.js';
 import { bindReplayTalentTree, closeReplayTalentTree, openReplayTalentTree } from './replay-talents.js';
 import { tacCrossSvg, tacItemMetersToPercent } from './roles-items.js';
@@ -648,33 +648,6 @@ function renderProgressLabel(label, value, width) {
   label.style.setProperty('--cipher-offset', (width / 2 + 0.05) + 'cqw');
 }
 
-function positionDoorProgressLabels() {
-  if (!layer || layer.hidden) return;
-  const doors = markerNodes.filter(({ type, pctLabel }) => type === 'gate' && !pctLabel.hidden);
-  if (!doors.length) return;
-  const map = tacMapWrap.getBoundingClientRect();
-  if (!map.width || !tacMapWrap.offsetWidth) return;
-  const scale = map.width / tacMapWrap.offsetWidth;
-  const placements = doors.map(({ el, pctLabel }) => {
-    const door = el.getBoundingClientRect();
-    const label = pctLabel.getBoundingClientRect();
-    const centerX = (door.left + door.right) / 2;
-    const centerY = (door.top + door.bottom) / 2;
-    // Reconstruct the default position even when the label is already above the door.
-    const labelY = (label.top + label.bottom) / 2;
-    const belowBottom = pctLabel.classList.contains('is-above')
-      ? 2 * centerY - labelY : label.bottom;
-    const left = centerX - label.width / 2;
-    const right = centerX + label.width / 2;
-    const shift = Math.max(0, map.left - left) + Math.min(0, map.right - right);
-    return { pctLabel, shift, above: belowBottom > map.bottom || shift !== 0 };
-  });
-  for (const { pctLabel, shift, above } of placements) {
-    pctLabel.classList.toggle('is-above', above);
-    pctLabel.style.setProperty('--replay-door-shift', shift / scale + 'px');
-  }
-}
-
 function movePin(el, xy) {
   el.style.left = xy[0] * 100 + '%';
   el.style.top = xy[1] * 100 + '%';
@@ -964,6 +937,7 @@ function installSession(replay) {
     const pin = makePin('tac-replay-door', COMMON_ICON_URL.escapeDoor, name);
     movePin(pin.el, xy);
     const pctLabel = makeProgressLabel('door', xy);
+    pctLabel.classList.add('tac-door-progress-pct');
     layer.append(pin.el, pctLabel);
     markerNodes.push({ ...pin, type: 'gate', doorId: game_id, pctLabel });
   });
@@ -1336,10 +1310,6 @@ export function bindReplay(onAdd) {
   for (const type of ['Chair', 'Door', 'Cipher']) {
     $('Show' + type + 'Progress').addEventListener('change', render);
   }
-  new ResizeObserver(positionDoorProgressLabels).observe(tacMapWrap);
-  new MutationObserver(positionDoorProgressLabels).observe(tacLayer(), {
-    attributes: true, attributeFilter: ['style'],
-  });
   const scrollLabel = translate('ui.tac.settings.horizontalScroll');
   bindPortraitScrollbar($('Events'), scrollLabel);
   for (const table of $('InfoCard').querySelectorAll('.tac-replay-table-scroll')) {

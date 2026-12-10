@@ -180,7 +180,7 @@ export const TAC_ITEM_TYPES = {
     ranges: {
       key: 'showItem',
       options: [
-        { size_m: 5.1, label: translate("items.enchantress.cursedEmblem.range.apeCurseParalyze") },
+        { size_m: 5.1, label: translate("characters.enchantress.range.apeCurseParalyze") },
       ],
     },
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/0/0d/5fx6ovc35w5dao0ujrhb190uyvnd0mp.png/120px-%E7%8C%BF%E7%8C%B4%E5%92%92%E5%83%8F.png',
@@ -190,7 +190,7 @@ export const TAC_ITEM_TYPES = {
     ranges: {
       key: 'showItem',
       options: [
-        { size_m: 5.1, label: translate("items.enchantress.cursedEmblem.range.apeCurseParalyze") },
+        { size_m: 5.1, label: translate("characters.enchantress.range.apeCurseParalyze") },
       ],
     },
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/0/07/qkowsptxeqk646hdsybe7vc2jyxjcxj.png/60px-%E7%8C%BF%E7%8C%B4%E5%92%92%E5%83%8F_%E5%BC%95%E7%88%86.png',
@@ -244,8 +244,8 @@ export const TAC_ITEM_TYPES = {
     ranges: {
       key: 'showItem',
       options: [
-        { size_m: 27, label: translate("items.firstOfficer.poseidonWatch.range.hypnotize1") },
-        { size_m: 8.4, label: translate("items.firstOfficer.poseidonWatch.range.hypnotize2") },
+        { size_m: 27, label: translate("characters.firstOfficer.range.hypnotize1") },
+        { size_m: 8.4, label: translate("characters.firstOfficer.range.hypnotize2") },
       ],
     },
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/b/b7/kfypkpcjk8dtc4pq1lrzall2wzviihu.png/120px-%E6%B5%B7%E7%A5%9E%E6%80%80%E8%A1%A8.png',
@@ -293,7 +293,7 @@ export const TAC_ITEM_TYPES = {
     ranges: {
       key: 'showItem',
       options: [
-        { size_m: 5.9, label: translate("items.prisoner.severeElectricCurrent.range.severeElectricCurrentStun") },
+        { size_m: 5.9, label: translate("characters.prisoner.range.severeElectricCurrentStun") },
       ],
     },
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/0/0e/dkivpbnay9pkemab2argg44aqufm7hs.png/120px-%E5%BC%BA%E7%94%B5%E6%B5%81.png',
@@ -935,7 +935,7 @@ export const TAC_ITEM_TYPES = {
     ranges: {
       key: 'showTrait',
       options: [
-        { size_m: 21.1, label: translate("items.theFeaster.nightmareGaze.range.nightmareGaze") },
+        { size_m: 21.1, label: translate("characters.theFeaster.range.nightmareGaze") },
       ],
     },
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/7/73/aablayf145aoupvbdmt94j1azg0b4aj.png/90px-%E9%BB%84%E8%A1%A3%E4%B9%8B%E4%B8%BB2%E9%98%B6%E6%8A%80%E8%83%BD.png',
@@ -953,7 +953,7 @@ export const TAC_ITEM_TYPES = {
     ranges: {
       key: 'showItem',
       options: [
-        { size_m: 20, label: translate("items.dreamWitch.hiddenDream.range.hiddenDreamsurvivorNotification") },
+        { size_m: 20, label: translate("characters.dreamWitch.range.hiddenDreamsurvivorNotification") },
       ],
     },
     icon: 'https://patchwiki.biligame.com/images/dwrg/3/33/265axozop5uoe1opp2e6gj8noxlby8e.png',
@@ -963,8 +963,8 @@ export const TAC_ITEM_TYPES = {
     ranges: {
       key: 'showTrait',
       options: [
-        { size_m: 42.2, label: translate("items.dreamWitch.preach.range.followerControlTier0Tier1") },
-        { size_m: 59.1, label: translate("items.dreamWitch.preach.range.followerControlTier2") },
+        { size_m: 42.2, label: translate("characters.dreamWitch.range.followerControlTier0Tier1") },
+        { size_m: 59.1, label: translate("characters.dreamWitch.range.followerControlTier2") },
       ],
     },
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/8/82/kx1zlgqkwa70fxb9s2s56rkwqgv2r0w.png/90px-%E6%A2%A6%E4%B9%8B%E5%A5%B3%E5%B7%AB0%E9%98%B6%E6%8A%80%E8%83%BD1.png',
@@ -1039,8 +1039,8 @@ export const TAC_ITEM_TYPES = {
     ranges: {
       key: 'showItem',
       options: [
-        { size_m: 10.5, crossWidth: 2.53, label: translate("items.guard26.timeBomb.range.explosionTierZeroOne") },
-        { size_m: 13, crossWidth: 2.53, label: translate("items.guard26.timeBomb.range.explosionTierTwo") },
+        { size_m: 10.5, crossWidth: 2.53, label: translate("items.guard26.timeBomb.range.explosionTier0Tier1") },
+        { size_m: 13, crossWidth: 2.53, label: translate("items.guard26.timeBomb.range.explosionTier2") },
       ],
     },
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/2/23/37z8z0ipuu3r6vcrroal6ox09kvnd7l.png/90px-26%E5%8F%B7%E5%AE%88%E5%8D%AB0%E9%98%B6%E6%8A%80%E8%83%BD1.png',
@@ -1050,8 +1050,8 @@ export const TAC_ITEM_TYPES = {
     ranges: {
       key: 'showItem',
       options: [
-        { size_m: 10.5, crossWidth: 2.53, label: translate("items.guard26.remoteControlledBomb.range.explosionTierZeroOne") },
-        { size_m: 13, crossWidth: 2.53, label: translate("items.guard26.remoteControlledBomb.range.explosionTierTwo") },
+        { size_m: 10.5, crossWidth: 2.53, label: translate("items.guard26.remoteControlledBomb.range.explosionTier0Tier1") },
+        { size_m: 13, crossWidth: 2.53, label: translate("items.guard26.remoteControlledBomb.range.explosionTier2") },
       ],
     },
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/e/e6/r71dvsitv6dmj2tq9gqeyjdtza4arpw.png/90px-26%E5%8F%B7%E5%AE%88%E5%8D%AB1%E9%98%B6%E6%8A%80%E8%83%BD.png',
@@ -1455,6 +1455,14 @@ export const TAC_ITEM_TYPES = {
   },
   dentalMirror: {
     name: translate("items.dentist.dentalMirror.name"),
+    ranges: {
+      key: 'showItem',
+      options: [
+        { size_m: 6.56, ringInner: 4.56, label: translate("characters.dentist.range.dentalMirrorLensAngle1") },
+        { size_m: 11.4, ringInner: 9.4, label: translate("characters.dentist.range.dentalMirrorLensAngle2") },
+        { size_m: 18.9, ringInner: 16.9, label: translate("characters.dentist.range.dentalMirrorLensAngle3") },
+      ],
+    },
     icon: 'https://patchwiki.biligame.com/images/dwrg/thumb/f/f9/sgo0dsl9833h5iomk0gj6qed3o23r05.png/90px-%E2%80%9C%E7%89%99%E5%8C%BB%E2%80%9D0%E9%98%B6%E6%8A%80%E8%83%BD2.png',
   },
   darkMire: {

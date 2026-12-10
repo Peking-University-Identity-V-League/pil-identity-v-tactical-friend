@@ -51,6 +51,7 @@ import {
   setTacPanDrag,
   tacApplyZoom,
   tacBasementList,
+  tacLockerPoints,
   tacCipherBoardIds,
   tacCipherSetProgress,
   tacDoorPoints,
@@ -198,11 +199,11 @@ function tacSnapTarget(p, excl) {
     }
     const bs = tacBasementList();
     if (tacDisplay.boxesBasement && bs.length) {
-      bs[S.tacChairBasementIndex % bs.length].chest.forEach(pushBox);
+      bs[S.tacChairBasementIndex % bs.length].chests.forEach(pushBox);
     }
   }
-  if (tacDrawSettings.snap.locker && tacDisplay.lockers && map.lockers) {
-    map.lockers.forEach(({ location: [px, pz] }) => {
+  if (tacDrawSettings.snap.locker) {
+    tacLockerPoints().forEach(([px, pz]) => {
       pts.push({ x: px / imgW, y: pz / imgH, size: tacDisplay.lockerSize, kind: 'locker' });
     });
   }
