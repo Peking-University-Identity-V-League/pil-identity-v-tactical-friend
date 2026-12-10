@@ -684,6 +684,15 @@ function makeRoleObjectPins(replay, svg) {
   const mirrors = new Map();
   const latestAbysses = new Map();
   const nodes = replay.roleObjects.flatMap(object => {
+    if (object.type === 'revisionZone') {
+      const outline = document.createElementNS(TAC_SVG_NS, 'path');
+      const arrow = document.createElementNS(TAC_SVG_NS, 'path');
+      for (const [path, kind] of [[outline, 'outline'], [arrow, 'arrow']]) {
+        path.classList.add('tac-replay-revision-' + kind);
+        svg.prepend(path);
+      }
+      return [{ ...object, outline, arrow }];
+    }
     const item = TAC_ITEM_TYPES[object.type];
     if (!item?.icon || (!object.positions && !usable(object.xy))) return [];
     let width;
@@ -714,7 +723,7 @@ function makeRoleObjectPins(replay, svg) {
     const size = rangeOption?.size_m;
     const cross = rangeOption?.crossWidth != null;
     const radius = cross || ['thurible', 'umbrella', 'hieroglyphicGraveyard', 'cueBall', 'corruptedOstracon', 'memoryFragment',
-      'meteoriteMagnetN', 'meteoriteMagnetS'].includes(object.type) ? size
+      'meteoriteMagnetN', 'meteoriteMagnetS', 'revision'].includes(object.type) ? size
       : object.rangeScale > 0 ? size?.max * object.rangeScale : null;
     if (radius > 0) {
       const diameter = tacItemMetersToPercent(radius, replay.mapId);
@@ -809,6 +818,26 @@ function mirrorImagePoint(image, at) {
 }
 
 const svgPoint = ([x, y]) => (x * 1000).toFixed(2) + ',' + (y * 1000).toFixed(2);
+
+function renderRevisionZone({ start, end, xy, outlines, arrows, outline, arrow }, at) {
+  const visible = at >= start && (end == null || at < end);
+  const shape = visible && outlines[floorIndex(outlines, at)];
+  if (shape && at >= shape[0]) outline.setAttribute('d', 'M' + shape[1].map(svgPoint).join('L') + 'Z');
+  else outline.removeAttribute('d');
+
+  const direction = visible && arrows[floorIndex(arrows, at)];
+  if (!direction || at < direction[0]) {
+    arrow.removeAttribute('d');
+    return;
+  }
+  const [, tip] = direction;
+  const [width, height] = MAPS_DATA[session.mapId].mapSize;
+  const dx = (tip[0] - xy[0]) * width;
+  const dy = (tip[1] - xy[1]) * height;
+  const wing = side => [tip[0] - (dx + side * dy) * 0.25 / width, tip[1] - (dy - side * dx) * 0.25 / height];
+  arrow.setAttribute('d', 'M' + svgPoint(xy) + 'L' + svgPoint(tip)
+    + 'M' + [wing(-1), tip, wing(1)].map(svgPoint).join('L'));
+}
 
 function makeCueTrackNodes(tracks, svg) {
   const def = TAC_ITEM_TYPES.contactPoint;
@@ -1073,6 +1102,10 @@ function render() {
   const showCiphers = !doorsReady && $('ShowCipherProgress').checked;
   const showDoors = doorsReady && $('ShowDoorProgress').checked;
   for (const node of roleObjectNodes) {
+    if (node.type === 'revisionZone') {
+      renderRevisionZone(node, time);
+      continue;
+    }
     const { el, start, end, positions, xy, range, rangeStart = start, line, owner, mirror } = node;
     const mirrorAlive = mirror && time >= mirror.start && (mirror.end === null || time < mirror.end);
     const present = time >= start && (end === null || time < end) && (node.type !== 'mirrorImage' || mirrorAlive);
