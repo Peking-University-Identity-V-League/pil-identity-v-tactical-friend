@@ -2,6 +2,20 @@ import { test, expect, tool } from './helpers.js';
 import { files } from '../fixtures/replay.js';
 import { rarReplay, zipReplay } from '../fixtures/replay-archives.js';
 
+test('replay highlights each selected import mode with the same background', async ({ page }) => {
+  await tool(page, 'replay');
+  const selected = page.locator('.tac-replay-mode [aria-pressed="true"]');
+  const background = await selected.evaluate(button => getComputedStyle(button).backgroundImage);
+  expect(background).not.toBe('none');
+  for (const mode of ['files', 'zip', 'rar', 'folder']) {
+    const button = page.locator(`.tac-replay-mode [data-mode="${mode}"]`);
+    await button.click();
+    await expect(selected).toHaveCount(1);
+    await expect(selected).toHaveAttribute('data-mode', mode);
+    await expect(button).toHaveCSS('background-image', background);
+  }
+});
+
 for (const { format, input, pack } of [
   { format: 'zip', input: 'Zip', pack: zipReplay },
   { format: 'rar', input: 'Rar', pack: rarReplay },

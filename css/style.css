@@ -1218,6 +1218,7 @@ html[lang="vi-VN"] .coord-pair .coord-value {
 /* 普通模式切换（单段/整体、牵气球/化险为夷、选椅/选点等）：北大红 */
 .side-btn:first-child.active,
 .side-btn:last-child.active,
+.tac-replay-mode .side-btn.active,
 .card-switcher .side-btn.active {
   background: var(--active-grad);
   box-shadow: 0 3px 13px var(--active-shadow), 0 0 0 1px rgba(255,255,255,0.1);
