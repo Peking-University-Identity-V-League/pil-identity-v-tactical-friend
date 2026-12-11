@@ -149,8 +149,8 @@ function renderImportList(files) {
 function syncImport() {
   const busy = !!job;
   const files = importFiles[importMode];
-  const usable = importComplete(files);
-  $('Start').disabled = busy || (files.size > 0 && !usable);
+  const missing = files.size ? importMissing(files) : [];
+  $('Start').disabled = busy || files.size === 0 || missing.length > 0;
   $('Pick').disabled = busy;
   $('Folder').disabled = busy;
   $('Files').disabled = busy;
@@ -159,7 +159,8 @@ function syncImport() {
   $('Demos').disabled = busy;
   $('Start').textContent = tr(busy ? 'import.running' : 'import.start');
   $('Cancel').hidden = !busy;
-  $('Close').disabled = !session && !pending && !busy && !files.size;
+  const hasFiles = importFiles.folder.size > 0 || importFiles.files.size > 0;
+  $('Close').disabled = !session && !pending && !busy && !hasFiles;
   $('Pick').textContent = tr(importMode === 'folder' ? 'import.folder.add' : 'import.files.pick');
   $('Pick').dataset.i18n = importMode === 'folder' ? 'ui.replay.import.folder.add' : 'ui.replay.import.files.pick';
   document.querySelectorAll('.side-btn[data-mode]').forEach(button => {
@@ -171,10 +172,14 @@ function syncImport() {
     { folder: importFolderName, count: files.size })
     : pending?.demo ? pending.folder
       : tr('import.files.empty');
-  const missing = !busy && files.size && !usable ? importMissing(files) : [];
-  $('Selection').textContent = missing.length
-    ? tr('import.summary.missing', { summary, files: missing.join('、') }) : summary;
-  $('Selection').classList.toggle('is-missing', missing.length > 0);
+  $('Selection').textContent = summary;
+  const fileCheck = $('FileCheck');
+  const showFileCheck = !busy && files.size > 0;
+  fileCheck.hidden = !showFileCheck;
+  fileCheck.classList.toggle('is-missing', missing.length > 0);
+  fileCheck.textContent = showFileCheck
+    ? (missing.length ? tr('import.summary.missing', { files: missing.join('、') }) : tr('import.summary.ready'))
+    : '';
   renderImportList(files);
   $('FileHead').hidden = !files.size;
   $('FileWrap').hidden = !files.size || !importListOpen;
@@ -1393,19 +1398,10 @@ export function bindReplay(onAdd) {
     importListOpen = !importListOpen;
     syncImport();
   });
-  $('FilesClear').addEventListener('click', () => {
-    importFiles[importMode].clear();
-    if (importMode === 'folder') importFolderName = '';
-    syncImport();
-  });
   $('Start').addEventListener('click', () => {
-    const files = [...importFiles[importMode].values()];
-    if (!files.length) {
-      (importMode === 'folder' ? folderInput : filesInput).click();
-      return;
-    }
-    if (!importComplete(importFiles[importMode])) return;
-    void importReplay(files);
+    const files = importFiles[importMode];
+    if (job || !files.size || !importComplete(files)) return;
+    void importReplay([...files.values()]);
   });
   $('Cancel').addEventListener('click', cancelImport);
   $('Go').addEventListener('click', goToReplayMap);

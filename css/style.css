@@ -6322,6 +6322,7 @@ text.tac-map-label {
 .tac-replay-tutorials { font-size: 12px; }
 .tac-replay-tutorials .law-btn { text-decoration: none; }
 .tac-replay-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+#tacReplayStart:disabled { opacity: 0.45; cursor: default; }
 @media (orientation: portrait) and (max-width: 768px) {
   .tac-replay-actions.tac-replay-tutorials {
     flex-wrap: nowrap;
@@ -6371,8 +6372,11 @@ text.tac-map-label {
 .tac-replay-file:first-child { border-top: 0; }
 .tac-replay-file-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--text); }
 .tac-replay-file-del { flex: none; width: 16px; height: 16px; font-size: 12px; }
-#tacReplaySelection.is-missing { color: #fca5a5; }
-#tacReplaySelection { margin: 0; line-height: 1.4; white-space: normal; overflow-wrap: anywhere; }
+:is(#tacReplaySelection, #tacReplayFileCheck) { margin: 0; line-height: 1.4; white-space: normal; overflow-wrap: anywhere; }
+#tacReplayFileCheck { font-weight: 700; color: #166534; }
+#tacReplayFileCheck.is-missing { color: #b91c1c; }
+:root[data-theme="dark"] #tacReplayFileCheck { color: var(--success); }
+:root[data-theme="dark"] #tacReplayFileCheck.is-missing { color: #fca5a5; }
 @media (orientation: portrait) and (max-width: 768px) {
   .tac-replay-file-del { order: -1; }
 }
