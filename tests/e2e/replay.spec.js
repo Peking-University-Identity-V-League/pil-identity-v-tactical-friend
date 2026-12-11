@@ -1242,7 +1242,8 @@ test('match progress shows occupied chairs and unlocked doors at the current rep
   const occupied = chair.locator('li:visible');
   await expect(occupied).toHaveCount(1);
   await expect(occupied).toContainText('玩具商');
-  await expect(occupied.locator('.tac-cipher-row-name')).toHaveText('狂欢之椅');
+  await expect(occupied.locator('.tac-cipher-row-name')).toHaveText('伐木林');
+  await expect(occupied).toHaveCSS('border-top-width', '0px');
   await expect(occupied).toContainText('10/60s');
   const chairSlider = occupied.locator('input[type="range"]');
   await expect(chairSlider).toBeVisible();
@@ -1468,9 +1469,10 @@ test('demo picker imports the chosen bundled reference replay', async ({ page })
   await expect(page.locator('.tac-replay-layer svg path[d]')).toHaveCount(0);
   await expect.poll(async () => (await read(page)).stored?.display?.replayTrail).toBe(false);
   await toolbar.getByRole('button', { name: '导入', exact: true }).click();
+  await expect(page.locator('#tacReplayStart')).toBeDisabled();
   const chooser = page.waitForEvent('filechooser', { timeout: 5000 });
-  await page.locator('#tacReplayStart').click();
-  expect(await chooser).not.toBeNull();
+  await page.locator('#tacReplayPick').click();
+  expect(await (await chooser).element().getAttribute('id')).toBe('tacReplayFolder');
   await expect.poll(() => requests).toEqual(['/replay_reference/replay_04.json']);
   await expect(toolbar.getByRole('button', { name: '导入', exact: true })).toHaveAttribute('aria-pressed', 'true');
 });

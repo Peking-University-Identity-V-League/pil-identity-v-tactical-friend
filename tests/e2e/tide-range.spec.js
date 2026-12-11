@@ -62,7 +62,7 @@ test('tide scenario picks a chair, computes bands and clears', async ({ page }) 
   await expect(page.locator('.tac-snap-ripple.chair.show')).toBeVisible();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await first.click({ force: true });
-  await expect(page.locator('#tacCarryChairName')).toContainText('当前已选中狂欢之椅：像素坐标 (');
+  await expect(page.locator('#tacCarryChairName')).toHaveText(/^当前已选中狂欢之椅：.+ \(\d+, \d+\)$/);
   await expect(first).toHaveClass(/tac-carry-selected/);
   await expect(page.locator('.tac-carry-ring')).toHaveCount(1);
 
@@ -101,7 +101,7 @@ test('switching scenario clears the computed result but keeps the chair', async 
   await expect(page.locator('.tac-carry-canvas')).toHaveCount(0);
   await expect(page.locator('#tacCarryResultBox')).toBeHidden();
   await expect(page.locator('#tacCarryNote')).toBeHidden();
-  await expect(page.locator('#tacCarryChairName')).toContainText('当前已选中狂欢之椅：像素坐标 (');
+  await expect(page.locator('#tacCarryChairName')).toHaveText(/^当前已选中狂欢之椅：.+ \(\d+, \d+\)$/);
 
   // tide 场景直接可算（无需重新选椅）
   await page.locator('#tacCarryRun').click();
@@ -112,7 +112,7 @@ test('switching scenario clears the computed result but keeps the chair', async 
   await page.locator('#tacDedScenarioCarry').click();
   await expect(page.locator('.tac-carry-canvas')).toHaveCount(0);
   await expect(page.locator('#tacCarryResultBox')).toBeHidden();
-  await expect(page.locator('#tacCarryChairName')).toContainText('当前已选中狂欢之椅：像素坐标 (');
+  await expect(page.locator('#tacCarryChairName')).toHaveText(/^当前已选中狂欢之椅：.+ \(\d+, \d+\)$/);
 });
 
 // 化险为夷 · 选点看可达椅：切换模式 → 选起点 → 计算 → 椅子时间标注与明细

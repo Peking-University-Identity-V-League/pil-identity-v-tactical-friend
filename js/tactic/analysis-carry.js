@@ -260,21 +260,21 @@ function tacCarryGroundChairs() {
   const ch = rocketChairGroups(map);
   if (!ch) return [];
   const out = [];
+  const names = new Map(map.rocketChairs.map(chair => [chair.location, chair.name]));
   const xz = (pt) => (pt.length > 2 ? [pt[0], pt[2]] : pt);
   const ground = (pt) => (pt.length > 2 ? pt[1] > -5 : true);
+  const addGround = (pt, kind, index) => {
+    if (!ground(pt)) return;
+    const [x, z] = xz(pt);
+    out.push({ kind, index, x, z, name: names.get(pt) });
+  };
   if (tacDisplay.chairAll) {
-    map.rocketChairs.forEach((rc, i) => {
-      if (ground(rc.location)) out.push({ kind: 'all', index: i, x: xz(rc.location)[0], z: xz(rc.location)[1] });
-    });
+    map.rocketChairs.forEach((rc, i) => addGround(rc.location, 'all', i));
   } else {
-    ch.fixed.forEach((pt, i) => {
-      if (ground(pt)) out.push({ kind: 'fixed', index: i, x: xz(pt)[0], z: xz(pt)[1] });
-    });
+    ch.fixed.forEach((pt, i) => addGround(pt, 'fixed', i));
     const setIdx = ch.sets.length ? S.tacChairIndex % ch.sets.length : -1;
     if (setIdx >= 0) {
-      ch.sets[setIdx].forEach((pt, i) => {
-        if (ground(pt)) out.push({ kind: 'set', index: i, x: xz(pt)[0], z: xz(pt)[1] });
-      });
+      ch.sets[setIdx].forEach((pt, i) => addGround(pt, 'set', i));
     }
   }
   if (tacDisplay.rocketChairsBasement) {
@@ -283,7 +283,7 @@ function tacCarryGroundChairs() {
       const bIdx = S.tacChairBasementIndex % bs.length;
       bs[bIdx].rocketChairs.forEach((pt, i) => {
         const [px, pz] = xz(pt);
-        out.push({ kind: 'basement', index: i, x: px, z: pz });
+        out.push({ kind: 'basement', index: i, x: px, z: pz, name: translate('common.basement') });
       });
     }
   }
@@ -310,6 +310,7 @@ function syncTacCarryChairName() {
     tacCarryChairName.textContent = translate(point ? 'ui.tac.rocketChair.common.point.pick.status.picking' : 'ui.tac.rocketChair.common.rc.pick.status.picking');
   } else if (tacCarryState.chair) {
     tacCarryChairName.textContent = translate(point ? 'ui.tac.rocketChair.common.point.pick.status.selected' : 'ui.tac.rocketChair.common.rc.pick.status.selected', {
+      name: tacCarryState.chair.name ?? translate('common.rocketChair'),
       x: Math.round(tacCarryState.chair.x), y: Math.round(tacCarryState.chair.z),
     });
   } else {
@@ -612,7 +613,7 @@ function renderTacCarryChairTimes(g, field, resolveBand) {
       translate(risk ? 'ui.tac.rocketChair.balloon.point.map.timeRisk' : 'ui.tac.rocketChair.balloon.point.map.timeSeconds',
         { seconds: t.toFixed(1) }),
       shown >= 0 ? CARRY_BAND_COLORS[shown] : '#a4afbb');
-    rows.push({ x: c.x, z: c.z, t, band });
+    rows.push({ name: c.name ?? translate('common.rocketChair'), x: c.x, z: c.z, t, band });
   }
   tacLayer().appendChild(layer);
   // 挂椅明细：按最短挂椅时间升序，缓存供明细表重开时复用
@@ -639,14 +640,18 @@ function renderTacCarryDetail(rows) {
   if (!rows.length) return;
   if (tacCarryDetailOpen) {
     tacCarryDetailBodyEl.innerHTML = `<table class="tac-detail-tbl"><thead><tr>`
+      + `<th>${translate('ui.tac.rocketChair.balloon.result.table.detailName')}</th>`
       + `<th>${translate('ui.tac.rocketChair.balloon.result.table.detailPos')}</th>`
       + `<th>${translate('ui.tac.rocketChair.balloon.result.table.detailTime')}</th>`
       + `<th>${translate('ui.tac.rocketChair.balloon.result.table.detailType')}</th></tr></thead><tbody>`
       + rows.map((r, i) =>
         `<tr data-row="${i}"${tacCarryState.detailMark === i ? ' class="marked"' : ''}>`
-        + `<td>${Math.round(r.x)}, ${Math.round(r.z)}</td><td>${r.t.toFixed(1)}</td>`
+        + `<td></td><td>${Math.round(r.x)}, ${Math.round(r.z)}</td><td>${r.t.toFixed(1)}</td>`
         + `<td>${translate(`ui.tac.rocketChair.balloon.band${r.band}`)}</td></tr>`).join('')
       + '</tbody></table>';
+    Array.from(tacCarryDetailBodyEl.querySelector('tbody').rows).forEach((tr, i) => {
+      tr.cells[0].textContent = rows[i].name;
+    });
   }
   renderTacCarryMark();
 }
