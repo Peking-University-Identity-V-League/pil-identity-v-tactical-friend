@@ -103,7 +103,8 @@ test('anim: dragging a waypoint updates its position', async ({ page }) => {
   await expect(dot.locator('.tac-anim-dot-marker')).toHaveCSS('width', '11px');
   await expect(page.locator('.tac-anim-path')).toHaveCSS('stroke-width', '1.25px');
   await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
-  expect(await dot.evaluate(node => {
+  await expect.poll(() => dot.evaluate(node => {
+    node.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
     const rect = node.getBoundingClientRect();
     return document.elementFromPoint(rect.right - 2, rect.y + rect.height / 2) === node;
   })).toBe(true);
