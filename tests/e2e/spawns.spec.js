@@ -12,7 +12,7 @@ test('Duo Hunters shows only eligible survivor spawns and can show every hunter 
   const allSurvivors = page.locator('#tacSpawnDuoAll');
   const allHunters = page.locator('#tacSpawnDuoHunterAll');
   const groups = await page.evaluate(async () => {
-    const { MAPS_DATA } = await import('/js/data/maps.js');
+    const { MAPS_DATA, SPAWN_SURVIVOR_HUNTER_DISTANCE_MIN } = await import('/js/data/maps.js');
     const { S } = await import('/js/core/state.js');
     const map = MAPS_DATA[S.currentMapId];
     const toLocation = pt => pt.location.join(',');
@@ -20,7 +20,7 @@ test('Duo Hunters shows only eligible survivor spawns and can show every hunter 
     const combos = map.spawnPointsHunterDuoHunters;
     const current = combos[S.tacSpawnDuoHunterIndex];
     const hunters = map.spawnPoints.hunter.filter(pt => current.includes(pt.id));
-    const minDistance = 36 / map.widthM * map.mapSize[0];
+    const minDistance = SPAWN_SURVIVOR_HUNTER_DISTANCE_MIN / map.widthM * map.mapSize[0];
     return {
       survivor: eligible.map(toLocation).sort(),
       hunter: map.spawnPoints.hunter.filter(pt => combos.some(group => group.includes(pt.id))).map(toLocation).sort(),

@@ -1218,6 +1218,7 @@ html[lang="vi-VN"] .coord-pair .coord-value {
 /* 普通模式切换（单段/整体、牵气球/化险为夷、选椅/选点等）：北大红 */
 .side-btn:first-child.active,
 .side-btn:last-child.active,
+.tac-replay-mode .side-btn.active,
 .card-switcher .side-btn.active {
   background: var(--active-grad);
   box-shadow: 0 3px 13px var(--active-shadow), 0 0 0 1px rgba(255,255,255,0.1);
@@ -6348,7 +6349,8 @@ text.tac-map-label {
 .tac-replay-match-controls { flex-wrap: nowrap; }
 .tac-replay-match-controls .tac-timeline-play { flex: none; }
 .tac-replay-match-controls .tac-add-btn { min-width: 0; overflow-wrap: anywhere; }
-.tac-replay-import-head { display: flex; align-items: center; flex-wrap: nowrap; gap: 8px; }
+.tac-replay-import-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.tac-replay-mode { display: flex; align-items: center; gap: 6px; }
 .tac-replay-import-head .side-btn { padding: 6px 12px; font-size: 11px; letter-spacing: 0; }
 .tac-replay-import-head .tac-add-btn { flex: none; }
 .tac-replay-mode-text { font-size: 11px; color: var(--text-secondary); white-space: nowrap; }

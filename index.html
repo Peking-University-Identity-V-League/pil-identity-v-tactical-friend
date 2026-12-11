@@ -187,15 +187,21 @@ try {
           <div class="tac-manage-entry">
             <div class="tac-replay-import-head">
               <button type="button" class="tac-add-btn" id="tacReplayPick" data-i18n="ui.replay.import.folder.add"></button>
-              <span class="tac-replay-mode-text" data-i18n="ui.replay.import.mode.prefix"></span>
-              <div class="side-toggle" role="group" data-i18n-attributes='{"aria-label":"ui.replay.import.mode"}'>
-                <button type="button" class="side-btn active" data-mode="folder" aria-pressed="true" data-i18n="ui.replay.import.mode.folder"></button>
-                <button type="button" class="side-btn" data-mode="files" aria-pressed="false" data-i18n="ui.replay.import.mode.files"></button>
+              <div class="tac-replay-mode">
+                <span class="tac-replay-mode-text" data-i18n="ui.replay.import.mode.prefix"></span>
+                <div class="side-toggle" role="group" data-i18n-attributes='{"aria-label":"ui.replay.import.mode"}'>
+                  <button type="button" class="side-btn active" data-mode="folder" aria-pressed="true" data-i18n="ui.replay.import.mode.folder"></button>
+                  <button type="button" class="side-btn" data-mode="files" aria-pressed="false" data-i18n="ui.replay.import.mode.files"></button>
+                  <button type="button" class="side-btn" data-mode="zip" aria-pressed="false">ZIP</button>
+                  <button type="button" class="side-btn" data-mode="rar" aria-pressed="false">RAR</button>
+                </div>
+                <span class="tac-replay-mode-text" data-i18n="ui.replay.import.mode.suffix"></span>
               </div>
-              <span class="tac-replay-mode-text" data-i18n="ui.replay.import.mode.suffix"></span>
             </div>
             <input type="file" id="tacReplayFolder" webkitdirectory hidden>
             <input type="file" id="tacReplayFiles" multiple hidden>
+            <input type="file" id="tacReplayZip" accept=".zip,application/zip" hidden>
+            <input type="file" id="tacReplayRar" accept=".rar,application/vnd.rar,application/x-rar-compressed" hidden>
             <div class="tac-replay-file-box" id="tacReplayFileBox">
               <p id="tacReplaySelection" class="tac-display-text"></p>
               <p id="tacReplayFileCheck" class="tac-display-text" hidden></p>
