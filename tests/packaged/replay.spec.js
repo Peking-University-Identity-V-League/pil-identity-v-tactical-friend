@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { files, writeReplayFolder } from '../fixtures/replay.js';
+import { zipReplay } from '../fixtures/replay-archives.js';
 
 test.use({ viewport: { width: 1600, height: 1400 } });
 
@@ -49,3 +50,26 @@ for (const useWorker of [true, false]) {
     expect(errors).toEqual([]);
   });
 }
+
+test('published replay loads the archive reader and WASM via versioned assets', async ({ page }) => {
+  const archiveAssets = [];
+  page.on('request', request => {
+    const path = new URL(request.url()).pathname;
+    if (/\/(libarchive(?:-binary)?|replay-archive-worker)\.js$/.test(path)) archiveAssets.push(path);
+  });
+  await page.route('https://**/*', route => route.abort());
+  await page.goto('/tactical-friend/?lang=zh-CN');
+  await page.locator('.home-card').first().click();
+  await expect(page.locator('#tacCipherList .tac-cipher-row').first()).toBeVisible();
+  await page.locator('.tac-tool[data-tool="replay"]').click();
+  await page.locator('.side-btn[data-mode="zip"]').click();
+  await page.locator('#tacReplayZip').setInputFiles({
+    name: 'match.zip', mimeType: 'application/zip', buffer: zipReplay(files()),
+  });
+  await expect(page.locator('#tacReplayFileCheck')).toContainText('文件齐全');
+  await page.locator('#tacReplayStart').click();
+  await expect(page.locator('#tacReplayTimeline')).toBeVisible();
+  const unique = [...new Set(archiveAssets)];
+  expect(unique).toHaveLength(3);
+  for (const path of unique) expect(path).toMatch(/^\/tactical-friend\/_assets\/[a-f0-9]{64}\//);
+});

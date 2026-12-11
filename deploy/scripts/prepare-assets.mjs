@@ -28,6 +28,7 @@ export async function prepareAssets(sourceRoot, commit, configRevision = 'local'
   await mkdir(output, { recursive: true });
   let bytes = 0;
   let replayBytes = 0;
+  let archiveReaderBytes = 0;
   let files = 0;
   const clientAssets = [];
 
@@ -37,9 +38,12 @@ export async function prepareAssets(sourceRoot, commit, configRevision = 'local'
     if (!info.isFile() || info.isSymbolicLink()) throw new Error('Non-regular asset: ' + relativePath);
     bytes += info.size;
     if (relativePath.startsWith('replay_reference' + sep)) replayBytes += info.size;
+    // The archive reader is fetched only when a user selects a ZIP or RAR.
+    if (relativePath.startsWith(join('js', 'vendor', 'libarchive') + sep)) archiveReaderBytes += info.size;
     files += 1;
     const budget = 10 * 1024 * 1024;
-    if (bytes - replayBytes > budget || replayBytes > budget || files > 2000) throw new Error('Static asset budget exceeded');
+    if (bytes - replayBytes - archiveReaderBytes > budget || replayBytes > budget
+        || archiveReaderBytes > 2 * 1024 * 1024 || files > 2000) throw new Error('Static asset budget exceeded');
     const target = join(output, relativePath);
     await mkdir(dirname(target), { recursive: true });
     await copyFile(sourcePath, target);

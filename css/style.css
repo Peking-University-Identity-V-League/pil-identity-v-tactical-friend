@@ -6348,7 +6348,8 @@ text.tac-map-label {
 .tac-replay-match-controls { flex-wrap: nowrap; }
 .tac-replay-match-controls .tac-timeline-play { flex: none; }
 .tac-replay-match-controls .tac-add-btn { min-width: 0; overflow-wrap: anywhere; }
-.tac-replay-import-head { display: flex; align-items: center; flex-wrap: nowrap; gap: 8px; }
+.tac-replay-import-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.tac-replay-mode { display: flex; align-items: center; gap: 6px; }
 .tac-replay-import-head .side-btn { padding: 6px 12px; font-size: 11px; letter-spacing: 0; }
 .tac-replay-import-head .tac-add-btn { flex: none; }
 .tac-replay-mode-text { font-size: 11px; color: var(--text-secondary); white-space: nowrap; }

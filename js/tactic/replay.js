@@ -40,7 +40,8 @@ let matchProgressRows = null;
 let pending = null;
 let importMode = 'folder';
 let importFolderName = '';
-const importFiles = { folder: new Map(), files: new Map() };
+const importFiles = { folder: new Map(), files: new Map(), zip: new Map(), rar: new Map() };
+const importArchives = { zip: null, rar: null };
 let importListOpen = true;
 
 function replayAssetUrl(path) {
@@ -154,24 +155,31 @@ function syncImport() {
   $('Pick').disabled = busy;
   $('Folder').disabled = busy;
   $('Files').disabled = busy;
+  $('Zip').disabled = busy;
+  $('Rar').disabled = busy;
   $('Demo').disabled = busy;
   $('TryDemo').disabled = busy;
   $('Demos').disabled = busy;
   $('Start').textContent = tr(busy ? 'import.running' : 'import.start');
   $('Cancel').hidden = !busy;
-  const hasFiles = importFiles.folder.size > 0 || importFiles.files.size > 0;
+  const hasFiles = Object.values(importFiles).some(files => files.size > 0) || Object.values(importArchives).some(Boolean);
   $('Close').disabled = !session && !pending && !busy && !hasFiles;
-  $('Pick').textContent = tr(importMode === 'folder' ? 'import.folder.add' : 'import.files.pick');
-  $('Pick').dataset.i18n = importMode === 'folder' ? 'ui.replay.import.folder.add' : 'ui.replay.import.files.pick';
+  const archive = importArchives[importMode];
+  const archiveMode = Object.hasOwn(importArchives, importMode);
+  const pickKey = importMode === 'folder' ? 'import.folder.add'
+    : archiveMode ? 'import.archive.pick' : 'import.files.pick';
+  $('Pick').textContent = tr(pickKey);
+  $('Pick').dataset.i18n = 'ui.replay.' + pickKey;
   document.querySelectorAll('.side-btn[data-mode]').forEach(button => {
     const active = button.dataset.mode === importMode;
     button.classList.toggle('active', active);
     button.setAttribute('aria-pressed', String(active));
   });
-  const summary = files.size ? tr(importMode === 'folder' ? 'import.folder.selected' : 'import.files.selected',
-    { folder: importFolderName, count: files.size })
+  const summary = archive ? tr('import.archive.selected', { name: archive.name, count: files.size })
+    : files.size ? tr(importMode === 'folder' ? 'import.folder.selected' : 'import.files.selected',
+      { folder: importFolderName, count: files.size })
     : pending?.demo ? pending.folder
-      : tr('import.files.empty');
+      : tr(archiveMode ? 'import.archive.empty' : 'import.files.empty');
   $('Selection').textContent = summary;
   const fileCheck = $('FileCheck');
   const showFileCheck = !busy && files.size > 0;
@@ -219,8 +227,69 @@ async function runImport(readReplay, demo = null) {
   }
 }
 
-function importReplay(files) {
+function readReplayArchive(file, format, wanted, task) {
+  return new Promise((resolve, reject) => {
+    const invalid = { code: 'archiveInvalid', params: { file: file.name } };
+    const worker = new Worker(replayAssetUrl('js/tactic/replay-archive-worker.js'), { type: 'module' });
+    const timeout = setTimeout(() => finish(reject, invalid), 60000);
+    function finish(callback, result) {
+      clearTimeout(timeout);
+      worker.terminate();
+      task.stop = null;
+      callback(result);
+    }
+    task.stop = () => finish(reject, { code: 'cancelled' });
+    worker.onerror = event => {
+      event.preventDefault();
+      finish(reject, invalid);
+    };
+    worker.onmessageerror = () => finish(reject, invalid);
+    worker.onmessage = ({ data }) => {
+      if (data.entries) finish(resolve, data.entries);
+      else finish(reject, { ...invalid, code: data.code });
+    };
+    try {
+      worker.postMessage({
+        file, format, wanted,
+        runtimeUrl: replayAssetUrl('js/vendor/libarchive/libarchive.js'),
+        binaryUrl: replayAssetUrl('js/vendor/libarchive/libarchive-binary.js'),
+      });
+    } catch {
+      finish(reject, invalid);
+    }
+  });
+}
+
+async function selectReplayArchive(mode, file) {
+  cancelImport();
+  pending = null;
+  importMode = mode;
+  importArchives[mode] = null;
+  importFiles[mode].clear();
+  const task = { cancelled: false, stop: null };
+  job = task;
+  syncImport();
+  $('Status').textContent = tr('import.archive.reading');
+  try {
+    const entries = await readReplayArchive(file, mode, null, task);
+    if (job !== task) return;
+    importArchives[mode] = file;
+    importFiles[mode] = new Map(entries.map(entry => [entry.name, entry]));
+    importListOpen = true;
+    $('Status').textContent = '';
+  } catch (error) {
+    if (job === task) $('Status').textContent = tr('error.' + (error.code || 'archiveInvalid'), { file: file.name });
+  } finally {
+    if (job === task) {
+      job = null;
+      syncImport();
+    }
+  }
+}
+
+function importReplay(files, archive, mode) {
   return runImport(async task => {
+    if (archive) files = await readReplayArchive(archive, mode, files.map(file => file.name), task);
     const map = replayMapProfiles();
     try {
       return await parseWithWorker(files, map, task);
@@ -1385,13 +1454,22 @@ export function bindReplay(onAdd) {
   }
   const folderInput = $('Folder');
   const filesInput = $('Files');
+  const modeInputs = { folder: folderInput, files: filesInput, zip: $('Zip'), rar: $('Rar') };
   document.querySelectorAll('.side-btn[data-mode]').forEach(button => {
     button.addEventListener('click', () => {
-      importMode = button.dataset.mode === 'files' ? 'files' : 'folder';
+      importMode = button.dataset.mode;
       syncImport();
     });
   });
-  $('Pick').addEventListener('click', () => (importMode === 'folder' ? folderInput : filesInput).click());
+  $('Pick').addEventListener('click', () => modeInputs[importMode].click());
+  for (const mode of Object.keys(importArchives)) {
+    const input = modeInputs[mode];
+    input.addEventListener('change', () => {
+      const file = input.files[0];
+      input.value = '';
+      if (file) void selectReplayArchive(mode, file);
+    });
+  }
   folderInput.addEventListener('change', () => {
     const files = Array.from(folderInput.files);
     folderInput.value = '';
@@ -1431,7 +1509,7 @@ export function bindReplay(onAdd) {
   $('Start').addEventListener('click', () => {
     const files = importFiles[importMode];
     if (job || !files.size || !importComplete(files)) return;
-    void importReplay([...files.values()]);
+    void importReplay([...files.values()], importArchives[importMode], importMode);
   });
   $('Cancel').addEventListener('click', cancelImport);
   $('Go').addEventListener('click', goToReplayMap);
@@ -1468,8 +1546,8 @@ export function bindReplay(onAdd) {
     session = null;
     pending = null;
     selected.clear();
-    importFiles.folder.clear();
-    importFiles.files.clear();
+    for (const files of Object.values(importFiles)) files.clear();
+    for (const mode of Object.keys(importArchives)) importArchives[mode] = null;
     importFolderName = '';
     rosterNodes = [];
     markerNodes = [];

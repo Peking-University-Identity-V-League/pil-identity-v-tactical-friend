@@ -77,7 +77,7 @@ test('replay folder import checks files, jumps to a cipher event and transfers s
     await input.setInputFiles(path);
   };
   const recording = files();
-  await expect(page.locator('#tacReplayImportCard input[type=file]')).toHaveCount(2);
+  await expect(page.locator('#tacReplayImportCard input[type=file]')).toHaveCount(4);
   await expect(pick).toHaveText('添加文件夹');
   await expect(page.locator('#tacReplaySelection')).toHaveText('尚未选择文件');
   const importCard = page.locator('#tacReplayImportCard');
