@@ -53,6 +53,7 @@ import {
   tacSnapPointEl,
   tacSpawnDuoAllEl,
   tacSpawnDuoEl,
+  tacSpawnDuoHunterAllEl,
   tacSpawnDuoRandomEl,
   tacSpawnSizeDefEl,
   tacSpawnSizeEl,
@@ -138,6 +139,7 @@ function syncTacDisplayUI() {
   tacShowSpawnsEl.checked = tacDisplay.spawns;
   tacSpawnDuoEl.checked = !!tacDisplay.spawnDuo;
   tacSpawnDuoAllEl.checked = !!tacDisplay.spawnDuoAll;
+  tacSpawnDuoHunterAllEl.checked = !!tacDisplay.spawnDuoHunterAll;
   tacSpawnSizeEl.value = tacDisplay.spawnSize;
   tacSpawnSizeDefEl.checked = tacDisplay.spawnSize === TAC_DISPLAY_DEFAULT.spawnSize;
   tacShowChairsEl.checked = tacDisplay.rocketChairs;
@@ -491,6 +493,11 @@ export function bindDrawingSettings() {
   });
 
   tacSpawnDuoRandomEl.addEventListener('click', () => tacSpawnDuoReroll());
+  tacSpawnDuoHunterAllEl.addEventListener('change', () => {
+    tacDisplay.spawnDuoHunterAll = tacSpawnDuoHunterAllEl.checked;
+    renderTacSpawns();
+    tacSave();
+  });
 }
 
 export function initializeDisplaySettings() {

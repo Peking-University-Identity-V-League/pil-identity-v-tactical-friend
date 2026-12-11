@@ -516,6 +516,7 @@ export const tacSpawnDuoEntryEl = $("tacSpawnDuoEntry");
 export const tacSpawnDuoRandomEl = $('tacSpawnDuoRandom');
 
 export const tacSpawnDuoAllEl = $('tacSpawnDuoAll');
+export const tacSpawnDuoHunterAllEl = $('tacSpawnDuoHunterAll');
 
 export const tacSpawnDuoHunterTextEl = $('tacSpawnDuoHunterText');
 

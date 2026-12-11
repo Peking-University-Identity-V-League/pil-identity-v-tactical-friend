@@ -4201,9 +4201,9 @@ tr.tac-base-row:hover td { background: rgba(255, 255, 255, 0.05); }
 #tacSpawnDuoEntry { align-items: stretch; }
 /* 子行组切换圆钮与主行同尺寸（22px，与 .tac-display-mid 内一致），保证行高一致 */
 #tacSpawnDuoRow .switch-btn { width: 22px; height: 22px; font-size: 13px; }
-/* 出生点行与子行内容不换行，避免框高度跳动、左缘错位（越南语等长文案） */
-#tacSpawnEntry > .tac-display-row,
-#tacSpawnDuoRow { flex-wrap: nowrap; }
+#tacSpawnEntry > .tac-display-row { flex-wrap: nowrap; }
+#tacSpawnDuoRow { min-width: 0; }
+.tac-spawn-duo-controls { display: inline-flex; align-items: center; gap: 6px; }
 /* 框外名称允许换行，避免长文案（如越南语）溢出压到右边的框 */
 .tac-manage-head .tac-head-toggle span {
   white-space: normal;
@@ -4360,13 +4360,17 @@ tr.tac-base-row:hover td { background: rgba(255, 255, 255, 0.05); }
 .tac-coords-tip {
   position: absolute;
   z-index: 20;
-  padding: 3px 8px;
+  padding: 4px 8px;
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.88);
-  border: 1px solid var(--border);
-  color: var(--sky-text);
-  font-size: 11px;
+  background: #0f172a;
+  border: 1px solid #cbd5e1;
+  color: #fff;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 55%);
+  font-size: 14px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-weight: 700;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
   pointer-events: none;
   display: none;
@@ -6318,6 +6322,7 @@ text.tac-map-label {
 .tac-replay-tutorials { font-size: 12px; }
 .tac-replay-tutorials .law-btn { text-decoration: none; }
 .tac-replay-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+#tacReplayStart:disabled { opacity: 0.45; cursor: default; }
 @media (orientation: portrait) and (max-width: 768px) {
   .tac-replay-actions.tac-replay-tutorials {
     flex-wrap: nowrap;
@@ -6367,8 +6372,11 @@ text.tac-map-label {
 .tac-replay-file:first-child { border-top: 0; }
 .tac-replay-file-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--text); }
 .tac-replay-file-del { flex: none; width: 16px; height: 16px; font-size: 12px; }
-#tacReplaySelection.is-missing { color: #fca5a5; }
-#tacReplaySelection { margin: 0; line-height: 1.4; white-space: normal; overflow-wrap: anywhere; }
+:is(#tacReplaySelection, #tacReplayFileCheck) { margin: 0; line-height: 1.4; white-space: normal; overflow-wrap: anywhere; }
+#tacReplayFileCheck { font-weight: 700; color: #166534; }
+#tacReplayFileCheck.is-missing { color: #b91c1c; }
+:root[data-theme="dark"] #tacReplayFileCheck { color: var(--success); }
+:root[data-theme="dark"] #tacReplayFileCheck.is-missing { color: #fca5a5; }
 @media (orientation: portrait) and (max-width: 768px) {
   .tac-replay-file-del { order: -1; }
 }
@@ -6448,10 +6456,11 @@ text.tac-map-label {
 .tac-replay-chair-progress li.is-half-or-more .tac-replay-chair-track::after { background: #eab308; }
 .tac-replay-ciphers .tac-replay-chair-track .tac-replay-cipher-slider { accent-color: #eab308; }
 .tac-replay-chair-progress li.is-half-or-more .tac-replay-cipher-slider { accent-color: #ef4444; }
-.tac-replay-ciphers.tac-replay-door-progress .tac-replay-cipher-slider { accent-color: #f59e0b; }
 .tac-replay-chair-progress .tac-cipher-row-val { color: #eab308; }
 .tac-replay-chair-progress li.is-half-or-more .tac-cipher-row-val { color: #ef4444; }
-.tac-replay-door-progress .tac-cipher-row-val { color: #f59e0b; }
+.tac-door-progress { --door-progress-color: #f59e0b; }
+.tac-door-progress .tac-cipher-row-slider[type="range"] { accent-color: var(--door-progress-color); }
+.tac-door-progress .tac-cipher-row-val { color: var(--door-progress-color); }
 .tac-replay-chair-progress li[hidden] { display: none; }
 @media (orientation: portrait) and (max-width: 768px) {
   .tac-replay-ciphers { zoom: .8; }

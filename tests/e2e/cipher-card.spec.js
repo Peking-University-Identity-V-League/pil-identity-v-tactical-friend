@@ -83,6 +83,8 @@ test('door progress is per door and shares display controls', async ({ page }) =
   await expect(slider).toBeDisabled();
   await enable.check();
   await slider.fill('65');
+  await expect(slider).toHaveCSS('accent-color', 'rgb(245, 158, 11)');
+  await expect(first.locator('.tac-cipher-row-val')).toHaveCSS('color', 'rgb(245, 158, 11)');
   await expect(labels).toHaveText(['65%']);
   const originalTop = await labels.first().evaluate(el => el.style.top);
   await page.locator('#tacDoorCardLock').check();

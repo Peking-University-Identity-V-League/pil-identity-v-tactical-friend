@@ -4,6 +4,52 @@ import { test, expect, tool, reloadMap, switchMap } from './helpers.js';
 const entry = page => page.locator('#tacSpawnEntry');
 const icons = page => page.locator('#tacMapWrap .tac-spawn');
 
+test('Duo Hunters shows only eligible survivor spawns and can show every hunter spawn', async ({ page }) => {
+  await switchMap(page, 3);
+  await tool(page, 'display');
+  await page.locator('#tacShowSpawns').check();
+  await page.locator('#tacSpawnDuo').check();
+  const allSurvivors = page.locator('#tacSpawnDuoAll');
+  const allHunters = page.locator('#tacSpawnDuoHunterAll');
+  const groups = await page.evaluate(async () => {
+    const { MAPS_DATA } = await import('/js/data/maps.js');
+    const { S } = await import('/js/core/state.js');
+    const map = MAPS_DATA[S.currentMapId];
+    const toLocation = pt => pt.location.join(',');
+    const eligible = map.spawnPoints.survivor.filter(pt => pt.flag_duoHunters === true);
+    const combos = map.spawnPointsHunterDuoHunters;
+    const current = combos[S.tacSpawnDuoHunterIndex];
+    const hunters = map.spawnPoints.hunter.filter(pt => current.includes(pt.id));
+    const minDistance = 36 / map.widthM * map.mapSize[0];
+    return {
+      survivor: eligible.map(toLocation).sort(),
+      hunter: map.spawnPoints.hunter.filter(pt => combos.some(group => group.includes(pt.id))).map(toLocation).sort(),
+      currentHunter: hunters.map(toLocation).sort(),
+      candidates: eligible.filter(pt => hunters.every(hunter =>
+        Math.hypot(pt.location[0] - hunter.location[0], pt.location[1] - hunter.location[1]) >= minDistance)).map(toLocation),
+      size: map.mapSize,
+    };
+  });
+  const positions = camp => icons(page).evaluateAll(async (markers, { camp, size }) => {
+    const { COMMON_ICON_URL } = await import('/js/data/items_common.js');
+    return markers.filter(el => el.getAttribute('src') === COMMON_ICON_URL[camp]).map(el =>
+      [el.style.left, el.style.top].map((pct, axis) => Math.round(parseFloat(pct) * size[axis] / 100)).join(',')).sort();
+  }, { camp, size: groups.size });
+
+  await allSurvivors.check();
+  expect(await positions('survivor')).toEqual(groups.survivor);
+  expect(await positions('hunter')).toEqual(groups.currentHunter);
+  await allHunters.check();
+  expect(await positions('hunter')).toEqual(groups.hunter);
+  await allSurvivors.uncheck();
+  await page.locator('#tacSpawnDuoRandom').click();
+  const picked = await positions('survivor');
+  expect(picked).toHaveLength(Math.min(8, groups.candidates.length));
+  expect(groups.candidates).toEqual(expect.arrayContaining(picked));
+  await allHunters.uncheck();
+  expect(await positions('hunter')).toEqual(groups.currentHunter);
+});
+
 test('spawn display: hidden by default, toggle shows one survivor squad and one hunter icon', async ({ page }) => {
   await tool(page, 'display');
   await expect(entry(page)).toBeVisible();
