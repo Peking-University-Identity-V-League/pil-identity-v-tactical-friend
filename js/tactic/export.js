@@ -30,6 +30,7 @@ import {
   tacCipherBoardIds,
   tacCipherPctOf,
   tacDoorPoints,
+  tacDuoSpawnPoints,
   tacFixedSpawnItems,
   tacRotK,
   tacZoomState,
@@ -232,15 +233,10 @@ async function tacExportImage() {
         const [x, y] = PXY(pt[0] / W0, pt[1] / H0);
         uctx.drawImage(icon, x - size / 2, y - size / 2, size, size);
       };
-      if (tacDisplay.spawnDuo && map.spawnPointsHunterDuoHunters) {
-        const survById = new Map(map.spawnPoints.survivor.map((pt) => [pt.id, pt.location]));
-        const huntById = new Map(map.spawnPoints.hunter.map((pt) => [pt.id, pt.location]));
-        const picks = tacDisplay.spawnDuoAll
-          ? map.spawnPoints.survivor.map((pt) => pt.id) : S.spawnDuoPicks;
-        picks.forEach((id) => drawSpawn(survById.get(id), spawnSurvIcon));
-        const combos = map.spawnPointsHunterDuoHunters;
-        combos[S.tacSpawnDuoHunterIndex % combos.length]
-          .forEach((id) => drawSpawn(huntById.get(id), spawnHuntIcon));
+      if (tacDisplay.spawnDuo && map.spawnPointsHunterDuoHunters?.length) {
+        const points = tacDuoSpawnPoints(map);
+        points.survivor.forEach(pt => drawSpawn(pt, spawnSurvIcon));
+        points.hunter.forEach(pt => drawSpawn(pt, spawnHuntIcon));
       } else {
         const groups = spawnPointGroups(map);
         if (!groups.length) return;

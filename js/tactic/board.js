@@ -435,34 +435,56 @@ function tacDoorPoints(map) {
   return map.escapeDoors.map(door => tacDisplay.escapeDoorLock ? door.location_lock ?? door.location : door.location);
 }
 
-// 联合狩猎：从求生者点位池随机抽 8 个（洗牌取前 8）
-// 联合狩猎：与当前监管者双人组合均相距 ≥36m 的求生者候选点
-function spawnDuoSurvivorCandidates(map) {
+function spawnDuoSurvivors(map) {
+  return map.spawnPoints.survivor.filter(pt => pt.flag_duoHunters === true);
+}
+
+// 随机求生者点位须与当前监管者组合中的两个点均相距至少 36m。
+function spawnDuoSurvivorCandidates(map, survivors) {
   const combos = map.spawnPointsHunterDuoHunters;
-  if (!combos || !combos.length) return map.spawnPoints.survivor.map((pt) => pt.id);
-  // 跨图切换时下标可能越界，先收敛
-  S.tacSpawnDuoHunterIndex %= combos.length;
   const [imgW] = map.mapSize;
   const huntById = new Map(map.spawnPoints.hunter.map((pt) => [pt.id, pt.location]));
   const hunters = combos[S.tacSpawnDuoHunterIndex % combos.length]
     .map((id) => huntById.get(id))
     .filter(Boolean);
   const minPx = map.widthM ? (SPAWN_SURVIVOR_HUNTER_DISTANCE_MIN / map.widthM) * imgW : 0;
-  return map.spawnPoints.survivor
+  return survivors
     .filter((pt) => hunters.every((h) => Math.hypot(pt.location[0] - h[0], pt.location[1] - h[1]) >= minPx))
     .map((pt) => pt.id);
 }
 
-function tacSpawnDuoReroll() {
-  const map = MAPS_DATA[S.currentMapId];
-  if (!map.spawnPoints) return;
-  const ids = spawnDuoSurvivorCandidates(map);
+function pickDuoSurvivors(ids) {
   for (let i = ids.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [ids[i], ids[j]] = [ids[j], ids[i]];
   }
   S.spawnDuoPicks = ids.slice(0, 8);
+}
+
+function tacSpawnDuoReroll() {
+  const map = MAPS_DATA[S.currentMapId];
+  if (!map.spawnPointsHunterDuoHunters?.length) return;
+  pickDuoSurvivors(spawnDuoSurvivorCandidates(map, spawnDuoSurvivors(map)));
   renderTacSpawns();
+}
+
+export function tacDuoSpawnPoints(map) {
+  let survivors = spawnDuoSurvivors(map);
+  if (!tacDisplay.spawnDuoAll) {
+    const candidates = spawnDuoSurvivorCandidates(map, survivors);
+    if (S.spawnDuoPicks.length !== Math.min(candidates.length, 8)
+        || S.spawnDuoPicks.some(id => !candidates.includes(id))) {
+      pickDuoSurvivors(candidates);
+    }
+    survivors = survivors.filter(pt => S.spawnDuoPicks.includes(pt.id));
+  }
+  const combos = map.spawnPointsHunterDuoHunters;
+  const hunterIds = new Set(tacDisplay.spawnDuoHunterAll
+    ? combos.flat() : combos[S.tacSpawnDuoHunterIndex % combos.length]);
+  return {
+    survivor: survivors.map(pt => pt.location),
+    hunter: map.spawnPoints.hunter.filter(pt => hunterIds.has(pt.id)).map(pt => pt.location),
+  };
 }
 
 function renderTacSpawns() {
@@ -486,21 +508,10 @@ function renderTacSpawns() {
     tacLayer().appendChild(el);
   };
   const altText = translate("common.spawnPoint");
-  // 联合狩猎模式：8 求生者（随机或全部）+ 固定组合的 2 监管者
-  if (tacDisplay.spawnDuo && map.spawnPointsHunterDuoHunters) {
-    const survById = new Map(map.spawnPoints.survivor.map((pt) => [pt.id, pt.location]));
-    const huntById = new Map(map.spawnPoints.hunter.map((pt) => [pt.id, pt.location]));
-    let picks;
-    if (tacDisplay.spawnDuoAll) {
-      picks = map.spawnPoints.survivor.map((pt) => pt.id);
-    } else {
-      if (!S.spawnDuoPicks.length) tacSpawnDuoReroll();
-      picks = S.spawnDuoPicks;
-    }
-    picks.forEach((id) => place(survById.get(id), COMMON_ICON_URL.survivor, altText));
-    const combos = map.spawnPointsHunterDuoHunters;
-    combos[S.tacSpawnDuoHunterIndex % combos.length]
-      .forEach((id) => place(huntById.get(id), COMMON_ICON_URL.hunter, altText));
+  if (tacDisplay.spawnDuo && map.spawnPointsHunterDuoHunters?.length) {
+    const points = tacDuoSpawnPoints(map);
+    points.survivor.forEach(pt => place(pt, COMMON_ICON_URL.survivor, altText));
+    points.hunter.forEach(pt => place(pt, COMMON_ICON_URL.hunter, altText));
     return;
   }
   const groups = spawnPointGroups(map);
@@ -515,7 +526,7 @@ function syncTacSpawnText() {
   const n = (map.spawnPointCombinations || []).length;
   tacSpawnText.textContent = translate("ui.tac.display.spawnPoint.layout", { index: S.tacSpawnIndex + 1, count: n });
   // 「联合狩猎」仅在有监管者组合数据的地图出现；开启后普通组切换失效，展开子行
-  const hasDuo = !!map.spawnPointsHunterDuoHunters;
+  const hasDuo = !!map.spawnPointsHunterDuoHunters?.length;
   const duo = tacDisplay.spawnDuo && hasDuo;
   tacSpawnDuoWrapEl.style.display = hasDuo ? '' : 'none';
   tacSpawnDuoEl.checked = duo;
@@ -533,7 +544,7 @@ function syncTacSpawnText() {
 
 function switchTacSpawn(step) {
   const map = MAPS_DATA[S.currentMapId];
-  if (tacDisplay.spawnDuo && map.spawnPointsHunterDuoHunters) return;
+  if (tacDisplay.spawnDuo && map.spawnPointsHunterDuoHunters?.length) return;
   const n = (map.spawnPointCombinations || []).length;
   if (!n) return;
   S.tacSpawnIndex = (S.tacSpawnIndex + step + n) % n;
@@ -1269,13 +1280,8 @@ let tacResizeTimer = null;
 
 function switchTacSpawnDuoHunter(step) {
   const combos = MAPS_DATA[S.currentMapId].spawnPointsHunterDuoHunters;
-  if (!combos) return;
+  if (!combos?.length) return;
   S.tacSpawnDuoHunterIndex = (S.tacSpawnDuoHunterIndex + step + combos.length) % combos.length;
-  // 监管者组变化后，若有求生者落入 36m 禁区则重新随机
-  if (!tacDisplay.spawnDuoAll && S.spawnDuoPicks.length) {
-    const valid = new Set(spawnDuoSurvivorCandidates(MAPS_DATA[S.currentMapId]));
-    if (S.spawnDuoPicks.some((id) => !valid.has(id))) S.spawnDuoPicks = [];
-  }
   syncTacSpawnText();
   renderTacSpawns();
   saveRegionSel();

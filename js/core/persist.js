@@ -203,7 +203,7 @@ export const tacDisplay = {
   mapToolbar: true,
   mapPalette: 'original',
   zones: false,
-  spawns: false, spawnSize: TAC_DISPLAY_DEFAULT.spawnSize, spawnDuo: false, spawnDuoAll: false,
+  spawns: false, spawnSize: TAC_DISPLAY_DEFAULT.spawnSize, spawnDuo: false, spawnDuoAll: false, spawnDuoHunterAll: false,
   escapeDoors: true, escapeDoorSize: TAC_DISPLAY_DEFAULT.escapeDoorSize,
   escapeDoorLock: false,
   ciphers: true, cipherSize: TAC_DISPLAY_DEFAULT.cipherSize, cipherAll: false, cipherDuo: false,

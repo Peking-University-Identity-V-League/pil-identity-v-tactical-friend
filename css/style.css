@@ -4201,9 +4201,9 @@ tr.tac-base-row:hover td { background: rgba(255, 255, 255, 0.05); }
 #tacSpawnDuoEntry { align-items: stretch; }
 /* 子行组切换圆钮与主行同尺寸（22px，与 .tac-display-mid 内一致），保证行高一致 */
 #tacSpawnDuoRow .switch-btn { width: 22px; height: 22px; font-size: 13px; }
-/* 出生点行与子行内容不换行，避免框高度跳动、左缘错位（越南语等长文案） */
-#tacSpawnEntry > .tac-display-row,
-#tacSpawnDuoRow { flex-wrap: nowrap; }
+#tacSpawnEntry > .tac-display-row { flex-wrap: nowrap; }
+#tacSpawnDuoRow { min-width: 0; }
+.tac-spawn-duo-controls { display: inline-flex; align-items: center; gap: 6px; }
 /* 框外名称允许换行，避免长文案（如越南语）溢出压到右边的框 */
 .tac-manage-head .tac-head-toggle span {
   white-space: normal;
