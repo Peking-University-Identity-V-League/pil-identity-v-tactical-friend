@@ -527,6 +527,30 @@ function buildMatchProgressRows(replay, roles) {
   const chairList = $('ChairRows'), doorList = $('DoorRows');
   chairList.replaceChildren();
   doorList.replaceChildren();
+  const map = MAPS_DATA[replay.mapId];
+  const [width, height] = map.mapSize;
+  const chairNames = new Map();
+  const defaultChairName = translate('common.rocketChair');
+  for (const point of replay.staticPoints) {
+    if (point.type !== 'chair') continue;
+    if (point.basement) {
+      chairNames.set(point.uid, translate('common.basement'));
+      continue;
+    }
+    if (!point.xy || !usable(point.xy)) continue;
+    const [x, y] = point.xy;
+    // Use the same pixel tolerance as replay chair layout matching.
+    let nearestDistance = 14;
+    let name = defaultChairName;
+    for (const chair of map.rocketChairs) {
+      const [chairX, chairY] = chair.location;
+      const distance = Math.hypot(chairX - x * width, chairY - y * height);
+      if (distance >= nearestDistance) continue;
+      nearestDistance = distance;
+      name = chair.name;
+    }
+    chairNames.set(point.uid, name);
+  }
   const chairs = replay.players.filter(player => player.camp === 'survivor').flatMap(player => {
     const intervals = [];
     let previous;
@@ -534,10 +558,11 @@ function buildMatchProgressRows(replay, roles) {
       if (uid == null) continue;
       const seated = previous?.end === start ? previous.seated : start;
       previous = { start, end, seated };
-      intervals.push({ ...previous, uid });
+      intervals.push({ ...previous, uid, name: chairNames.get(uid) ?? defaultChairName });
     }
     if (!intervals.length) return [];
-    const row = makeRow(chairList, COMMON_ICON_URL.rocketChair, translate('common.rocketChair'), 3);
+    const row = makeRow(chairList, COMMON_ICON_URL.rocketChair, intervals[0].name, 3);
+    row.name.title = intervals[0].name;
     const [percent, occupant, duration] = row.extra;
     const track = document.createElement('span');
     track.className = 'tac-replay-chair-track';
@@ -573,11 +598,16 @@ function renderMatchProgress(at, chairProgress) {
   const { chairs, doors, ready, roles } = matchProgressRows;
   let chairVisible = false;
   for (const row of chairs) {
-    const { el, player, intervals, samples, track, bar, percent, duration } = row;
+    const { el, player, intervals, name, samples, track, bar, percent, duration } = row;
     const interval = intervals[floorIndex(intervals, at, item => item.start)];
     el.hidden = at < interval.start || at >= interval.end || (player.end != null && at >= player.end);
     if (el.hidden) continue;
     chairVisible = true;
+    if (name.textContent !== interval.name) {
+      name.textContent = interval.name;
+      name.title = interval.name;
+      bar.setAttribute('aria-label', `${interval.name} · ${roles.get(player.uid)}`);
+    }
     const start = samples.find(sample => sample[0] >= interval.seated && sample[0] <= at && sample[2] > 0);
     const index = floorIndex(samples, at);
     const sample = samples[index];

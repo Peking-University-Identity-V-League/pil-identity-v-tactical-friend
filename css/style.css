@@ -3767,6 +3767,7 @@ body.tac-timeline-visible .footer { display: none; }
 
 .tac-detail-tbl { table-layout: fixed; width: 100%; }
 .tac-detail-tbl th, .tac-detail-tbl td { overflow: hidden; text-overflow: ellipsis; }
+#tacCarryDetailBody :is(th, td:first-child) { white-space: normal; overflow-wrap: anywhere; }
 .tac-col-speed { width: 184px; } 
 .tac-col-speed2 { width: 92px; } 
 .tac-col-pt { width: 80px; }
@@ -6421,7 +6422,7 @@ text.tac-map-label {
   gap: 8px;
   padding: 5px 0;
 }
-.tac-replay-ciphers li + li { border-top: 1px solid rgba(148, 163, 184, 0.15); }
+.tac-replay-ciphers li:not([hidden]) ~ li:not([hidden]) { border-top: 1px solid rgba(148, 163, 184, 0.15); }
 .tac-replay-cipher-slider { pointer-events: none; accent-color: var(--accent-ui); }
 .tac-replay-cipher-fixers { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); }
 .tac-replay-cipher-time {

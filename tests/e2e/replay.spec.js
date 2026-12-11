@@ -1242,7 +1242,8 @@ test('match progress shows occupied chairs and unlocked doors at the current rep
   const occupied = chair.locator('li:visible');
   await expect(occupied).toHaveCount(1);
   await expect(occupied).toContainText('玩具商');
-  await expect(occupied.locator('.tac-cipher-row-name')).toHaveText('狂欢之椅');
+  await expect(occupied.locator('.tac-cipher-row-name')).toHaveText('伐木林');
+  await expect(occupied).toHaveCSS('border-top-width', '0px');
   await expect(occupied).toContainText('10/60s');
   const chairSlider = occupied.locator('input[type="range"]');
   await expect(chairSlider).toBeVisible();
