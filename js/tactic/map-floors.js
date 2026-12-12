@@ -4,7 +4,7 @@ import { translate } from '../core/i18n.js';
 import { tacDisplay, tacSave } from '../core/persist.js';
 import { S } from '../core/state.js';
 import { hospitalPolygons } from '../data/hospital-navigation.js';
-import { MAP_FLOORS } from '../data/map-floors.js';
+import { MAP_FLOOR_HEIGHTS, MAP_FLOORS } from '../data/map-floors.js';
 import { MAPS_DATA } from '../data/maps.js';
 
 const selectedFloors = new Map();
@@ -12,7 +12,14 @@ let lastRendered = '';
 
 export const mapFloorView = () => selectedFloors.get(S.currentMapId) ?? 'all';
 export const activeMapFloor = () => mapFloorView() === 'all' ? GROUND_FLOOR : mapFloorView();
-export const showsMapFloor = floor => mapFloorView() === 'all' || hospitalFloorMatches(mapFloorView(), floor);
+export const showsMapFloor = floor => mapFloorView() === 'all' || (floor != null && hospitalFloorMatches(mapFloorView(), floor));
+export function mapFloorForHeight(height, mapId = S.currentMapId) {
+  const limits = MAP_FLOOR_HEIGHTS[mapId];
+  if (!limits || !Number.isFinite(height)) return null;
+  const [groundMin, groundMax] = limits;
+  if (height < groundMin) return 'basement';
+  return groundMax != null && height > groundMax ? 'upper' : GROUND_FLOOR;
+}
 export const hospitalFloorName = floor => translate(floor === 'basement' ? 'common.basement' : 'ui.tac.floor.' + floor);
 export function hospitalPointFloor(x, z) {
   const floor = activeMapFloor();
@@ -31,6 +38,7 @@ export function bindMapFloors(refresh) {
     if (floor === 'all') resetMapFloor();
     else selectedFloors.set(S.currentMapId, floor.startsWith('basement') ? 'basement' : floor);
     refresh();
+    $('tacMapWrap').dispatchEvent(new Event('map-floor-change'));
   };
   $('tacHospitalFloors').addEventListener('change', event => select(event.target.value));
   $('tacHospitalShowStairs').addEventListener('change', event => {

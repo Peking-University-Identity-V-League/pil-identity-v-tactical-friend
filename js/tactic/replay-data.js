@@ -1299,7 +1299,7 @@ export async function parseReplay(files, maps, {
     ({ game_id, name, xy: relative(location), lockXY: relative(location_lock ?? location) }));
   const staticPoints = entities.filter(e => [4, 5, 6].includes(e.unit_type))
     .map(e => ({ uid: e.uid, type: e.unit_type === 4 ? 'chair' : e.unit_type === 5 ? 'box' : 'gate',
-      xy: toMap(e.pos), basement: e.pos[1] < -20 }));
+      xy: toMap(e.pos), height: e.pos[1], basement: e.pos[1] < -20 }));
   for (const event of events) {
     if (event.type !== 'gate') continue;
     const doorId = doorIdByUid.get(event.target);
@@ -1329,7 +1329,7 @@ export async function parseReplay(files, maps, {
     matchType: Number.isSafeInteger(meta.match_type) ? meta.match_type : null,
     players: roster, rescues: matchStats.rescueRows(),
     ciphers: ciphers.map((c, i) => ({ uid: c.uid, id: targets[i].id, name: targets[i].name,
-      xy: targets[i].location.map((coord, axis) => coord / map.size[axis]), ...cipherTracks.get(c.uid) })),
+      xy: targets[i].location.map((coord, axis) => coord / map.size[axis]), height: c.pos[1], ...cipherTracks.get(c.uid) })),
     staticPoints, doors, events, hasZoneSelection, roleObjects: roleObjects.toMap(toMap, map),
     matchProgress: progressRecorder.finish(events, decodingCutoff),
     cueTracks: roleObjects.cueTracks(),

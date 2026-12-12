@@ -1,4 +1,5 @@
 import { join } from 'node:path';
+import { readFile } from 'node:fs/promises';
 import { clickPoint, expect, pickRole, read, switchMap, tab, test, tool } from './helpers.js';
 import { files, writeReplayFolder } from '../fixtures/replay.js';
 
@@ -13,6 +14,55 @@ for (const survivorCount of [1, 2, 3]) {
     await expect(page.locator('#tacReplayPlayers tr')).toHaveCount(1 + survivorCount);
   });
 }
+
+test('replay filters players, moving objects and their ranges by floor while seeking', async ({ page }) => {
+  const replay = JSON.parse(await readFile(new URL('../../replay_reference/replay_06.json', import.meta.url), 'utf8'));
+  const start = replay.playbackStart + 120;
+  replay.roleObjects.push(
+    { type: 'airbag', uid: -1, xy: [0.4, 0.6], start, end: null, height: -65 },
+    {
+      type: 'cat', uid: -2, xy: [0.4, 0.6], start, end: null, height: 0,
+      catMotion: [[start, 0.4, 0.6, 0, 0, null, 0], [start + 3, 0.42, 0.6, 0, 0, null, 65]],
+      catFields: { paralysis: [[start, 3, 0, start + 30]] },
+    },
+  );
+  await page.route('**/replay_reference/replay_06.json', route => route.fulfill({ json: replay }));
+  await tool(page, 'replay');
+  await page.locator('#tacReplayTryDemo').click();
+  await page.getByRole('button', { name: '示例06', exact: true }).click();
+  await expect(page.locator('#tacReplayTimeline')).toBeVisible();
+  const seek = value => page.locator('#tacReplayScrub').evaluate((input, time) => {
+    input.value = time;
+    input.dispatchEvent(new Event('input'));
+  }, value);
+  const floor = page.locator('#tacHospitalFloors');
+  const antiquarian = page.locator('.tac-replay-player[title^="古董商"]');
+  const airbag = page.locator('.tac-replay-airbag');
+  const cat = page.locator('.tac-replay-cat');
+  const range = page.locator('.tac-replay-cat-paralysis-range');
+
+  await seek('122');
+  await expect(antiquarian).toBeVisible();
+  await expect(airbag).toBeVisible();
+  await expect(cat).toBeVisible();
+  await floor.selectOption('upper');
+  await expect(antiquarian).toBeVisible();
+  await expect(airbag).toBeHidden();
+  await expect(cat).toBeHidden();
+  await expect(range).toBeHidden();
+  await seek('124');
+  await expect(cat).toBeVisible();
+  await expect(range).toBeVisible();
+  await seek('138');
+  await expect(antiquarian).toBeHidden();
+  await floor.selectOption('ground');
+  await expect(antiquarian).toBeVisible();
+  await expect(cat).toBeHidden();
+  await floor.selectOption('basement');
+  await expect(antiquarian).toBeHidden();
+  await expect(airbag).toBeVisible();
+  await expect(cat).toBeHidden();
+});
 
 test('replay import clears tactical fixed spawns and shows only recorded Smiley Face parts', async ({ page }, testInfo) => {
   await switchMap(page, 8);

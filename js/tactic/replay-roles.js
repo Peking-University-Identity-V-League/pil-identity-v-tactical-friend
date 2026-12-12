@@ -1659,13 +1659,14 @@ export function createRoleObjectRecorder(isUid, isPosition, itemProfiles = {}) {
         pos, moves, directions, duration, motion, catFields, moving, rider, direction, speed, missRangeM, ...object
       }) => {
         const xy = project(pos);
+        const height = pos[1];
         if ((object.type === 'revision' || object.type === 'revisionZone') && object.end === null) {
           object.end = object.start + duration;
         }
         if (object.type === 'revisionZone') {
           const outlines = (revisionCorners.get(object.uid)?.shapes ?? []).sort((a, b) => a[0] - b[0])
             .map(([time, corners]) => [time, corners.map(project)]);
-          return { ...object, xy, outlines };
+          return { ...object, xy, height, outlines };
         }
         if (object.end === null && Number.isFinite(duration) && duration > 0
             && (directions || ['wand', 'timeBomb', 'remoteControlledBomb'].includes(object.type))) {
@@ -1678,22 +1679,22 @@ export function createRoleObjectRecorder(isUid, isPosition, itemProfiles = {}) {
           const origin = project([0, 0, 0]);
           object.catMotion = motion.map(({ time, pos, velocity, rider }) => {
             const [dx, dy] = project(velocity);
-            return [time, ...project(pos), dx - origin[0], dy - origin[1], rider];
+            return [time, ...project(pos), dx - origin[0], dy - origin[1], rider, pos[1]];
           });
           object.catFields = Object.fromEntries(Object.entries(catFields).map(([kind, field]) =>
             [kind, field.map(([time, radius, growth, until]) =>
               [time, radius / worldUnitsPerMeter, growth / worldUnitsPerMeter, until])]));
         }
-        if (!moves?.length) return { ...object, xy };
-        const positions = [[object.start, ...xy], ...moves.sort((a, b) => a.time - b.time)
-          .map(({ time, pos }) => [time, ...project(pos)])];
+        if (!moves?.length) return { ...object, xy, height };
+        const positions = [[object.start, ...xy, height], ...moves.sort((a, b) => a.time - b.time)
+          .map(({ time, pos }) => [time, ...project(pos), pos[1]])];
         if (missRangeM > 0 && map?.widthM > 0) {
-          const [time, x, y] = positions.at(-1);
+          const [time, x, y, height] = positions.at(-1);
           const dx = x - xy[0], dy = y - xy[1];
           const range = Math.hypot(dx, dy * map.size[1] / map.size[0]) * map.widthM;
-          if (range > 0) positions[positions.length - 1] = [time, xy[0] + dx * missRangeM / range, xy[1] + dy * missRangeM / range];
+          if (range > 0) positions[positions.length - 1] = [time, xy[0] + dx * missRangeM / range, xy[1] + dy * missRangeM / range, height];
         }
-        return { ...object, xy, positions };
+        return { ...object, xy, height, positions };
       });
     },
   };

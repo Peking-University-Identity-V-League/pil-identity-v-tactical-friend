@@ -3225,7 +3225,7 @@ button.site-card-url { background: none; border: 0; padding: 0; }
   font-weight: 700;
   cursor: pointer;
 }
-.tac-hospital-other-floor > :not(.map-image, .tac-hospital-footprint, .tac-hospital-stairs, .tac-arrow-svg, .tac-path-point, .tac-path-label, .tac-path-canvas[data-hospital-route], .tac-cipher, .tac-cipher-pct:not(.tac-replay-progress-pct, .tac-door-pct), .tac-chair, .tac-locker, .tac-box),
+.tac-hospital-other-floor > :not(.map-image, .tac-hospital-footprint, .tac-hospital-stairs, .tac-arrow-svg, .tac-path-point, .tac-path-label, .tac-path-canvas[data-hospital-route], .tac-cipher, .tac-cipher-pct:not(.tac-replay-progress-pct, .tac-door-pct), .tac-chair, .tac-locker, .tac-box, .tac-replay-layer),
 .tac-hospital-other-floor .tac-arrow-svg > :not([data-hospital-route]) { display: none; }
 
 .tac-panning .tac-map-wrap { cursor: grab !important; }
