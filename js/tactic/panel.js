@@ -34,6 +34,7 @@ import { setTacAnimArmed, tacAnimStop, tacTimelineStop } from './animation.js';
 import {
   renderTacArrows,
   renderTacBoard,
+  renderTacFloorMarkers,
   syncTacImage,
   tacSetPanMode,
   tacUpdateTouchAction,
@@ -180,7 +181,9 @@ function setTacTool(tool) {
   tacTimelineStop(true);
   setTacAnimArmed(tool === 'anim');
   tacTool = tool;
-  if (!['select', 'measure', 'deduce', 'delete', 'display'].includes(tool)) resetHospitalFloor();
+  if (!['select', 'measure', 'deduce', 'delete', 'display'].includes(tool) && resetHospitalFloor()) {
+    renderTacFloorMarkers();
+  }
   tacUpdateTouchAction();
   setTacPlaceRole(null);
   setTacPlaceItem(null);

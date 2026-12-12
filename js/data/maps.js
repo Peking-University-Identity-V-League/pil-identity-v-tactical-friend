@@ -288,7 +288,7 @@ export const MAPS_DATA = [
     const law_urls = ['https://www.bilibili.com/video/BV117tB6pE5R', 'https://v.douyin.com/WLJ-VhInJbE'];
 
     const ciphers = [
-      { id: 'A_1', pos_id: 82010, name: translate("maps.sacredHeartHospital.cipher.a1.name"), location: [355.8, 296.8], feature: translate("maps.sacredHeartHospital.cipher.a1.feature") },
+      { id: 'A_1', pos_id: 82010, name: translate("maps.sacredHeartHospital.cipher.a1.name"), location: [355.8, 296.8], floor: 'upper', feature: translate("maps.sacredHeartHospital.cipher.a1.feature") },
       { id: 'A_2', pos_id: 82004, name: translate("maps.sacredHeartHospital.cipher.a2.name"), location: [324.2, 396.3], feature: translate("maps.sacredHeartHospital.cipher.a2.feature") },
       { id: 'B_1', pos_id: 82006, name: translate("maps.sacredHeartHospital.cipher.b1.name"), location: [510.4, 145.9], feature: translate("maps.sacredHeartHospital.cipher.b1.feature") },
       { id: 'B_2', pos_id: 82005, name: translate("maps.sacredHeartHospital.cipher.b2.name"), location: [377.6, 75.8], feature: translate("maps.sacredHeartHospital.cipher.b2.feature") },

@@ -122,6 +122,7 @@ try {
           </div>
           <div class="tac-zoom" id="tacZoom">
             <select class="tac-hospital-floor-select" id="tacHospitalFloors" hidden data-i18n-attributes='{"aria-label":"ui.tac.floor.title"}'>
+              <option value="all" data-i18n="ui.tac.floor.all"></option>
               <option value="ground" data-i18n="ui.tac.floor.ground"></option>
               <option value="upper" data-i18n="ui.tac.floor.upper"></option>
               <option value="basement" data-i18n="common.basement"></option>
@@ -987,7 +988,7 @@ try {
                 <span data-i18n="ui.tac.display.mapToolbar.show"></span>
               </label>
               <label class="tac-display-toggle tac-head-toggle">
-                <input type="checkbox" id="tacHospitalShowStairs" aria-controls="tacHospitalStairs" autocomplete="off">
+                <input type="checkbox" id="tacHospitalShowStairs" aria-controls="tacHospitalStairs" autocomplete="off" checked>
                 <span data-i18n="ui.tac.floor.showEntrances"></span>
               </label>
               <div class="side-toggle" id="tacMapPalette" role="group" data-i18n-attributes='{"aria-label":"ui.tac.display.mapSettings.palette"}'>

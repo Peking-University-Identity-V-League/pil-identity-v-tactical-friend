@@ -201,7 +201,7 @@ export const tacMeasureStyle = {
 // 战术面板的显示开关与尺寸
 export const tacDisplay = {
   mapToolbar: true,
-  floorEntrances: false,
+  floorEntrances: true,
   mapPalette: 'original',
   zones: false,
   spawns: false, spawnSize: TAC_DISPLAY_DEFAULT.spawnSize, spawnDuo: false, spawnDuoAll: false, spawnDuoHunterAll: false,

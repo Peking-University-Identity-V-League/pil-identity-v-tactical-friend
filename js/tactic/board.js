@@ -79,7 +79,7 @@ import {
   tacDedOnMapSwitch,
 } from './analysis-carry.js';
 import { renderTacPathPoints, repaintHospitalPath } from './analysis-path.js';
-import { bindHospitalFloors, renderHospitalFloors, showsHospitalFloor } from './hospital-floors.js';
+import { bindHospitalFloors, hospitalFloorView, renderHospitalFloors, showsHospitalFloor } from './hospital-floors.js';
 import { GROUND_FLOOR } from '../core/hospital-route.js';
 import { renderTacAnimDots, renderTacTimeline, tacAdoptLegacyMirrorAnimations, tacAnimOf, tacAnimVisibleTargets } from './animation.js';
 import {
@@ -279,7 +279,7 @@ function renderTacCiphers() {
   const [imgW, imgH] = map.mapSize;
   tacCipherBoardIds(map).forEach((cid) => {
     const c = cipherOf(S.currentMapId, cid);
-    if (!c) return;
+    if (!c || !showsHospitalFloor(c.floor ?? GROUND_FLOOR)) return;
     const pct = tacCipherPctOf(S.currentMapId, cid);
     const el = document.createElement('img');
     el.className = 'tac-cipher';
@@ -829,6 +829,12 @@ function tacBasementList() {
   return Object.values((MAPS_DATA[S.currentMapId] || {}).basements || {});
 }
 
+function visibleTacBasements(basements) {
+  if (!showsHospitalFloor('basement')) return [];
+  if (hospitalFloorView() === 'basement') return basements;
+  return basements.length ? [basements[S.tacChairBasementIndex % basements.length]] : [];
+}
+
 function renderTacChairs() {
   if (!tacMapWrap) return;
   tacMapWrap.querySelectorAll('.tac-chair, .tac-carry-point, .tac-carry-time-start, .tac-path-point, .tac-path-label').forEach((el) => el.remove());
@@ -867,7 +873,7 @@ function renderTacChairs() {
       tacLayer().appendChild(ring);
     }
   };
-  if (tacDisplay.rocketChairs) {
+  if (tacDisplay.rocketChairs && showsHospitalFloor(GROUND_FLOOR)) {
     if (tacDisplay.chairAll) {
       map.rocketChairs.forEach((rc, i) => draw(rc.location, 'all', i));
     } else {
@@ -879,9 +885,11 @@ function renderTacChairs() {
     }
   }
   const bs = tacBasementList();
-  if (tacDisplay.rocketChairsBasement && bs.length) {
-    const bIdx = S.tacChairBasementIndex % bs.length;
-    bs[bIdx].rocketChairs.forEach((pt, i) => draw(pt, 'basement', i));
+  if (tacDisplay.rocketChairsBasement) {
+    const selected = bs[S.tacChairBasementIndex % bs.length];
+    for (const basement of visibleTacBasements(bs)) {
+      basement.rocketChairs.forEach((pt, i) => draw(pt, basement === selected ? 'basement' : null, i));
+    }
   }
   // 选点看挂椅/可达椅的起点标记（红色圆点 + 起点文字，随选中立即显示）
   if (tacCarryState.chair?.kind === 'point') {
@@ -956,11 +964,11 @@ function switchTacBasement(step) {
 
 export function tacLockerPoints() {
   const map = MAPS_DATA[S.currentMapId];
-  const points = tacDisplay.lockers ? (map?.lockers ?? []).map(({ location }) => location) : [];
-  const basements = tacBasementList();
-  if (tacDisplay.lockersBasement && basements.length) {
-    for (const [x, , z] of basements[S.tacChairBasementIndex % basements.length].lockers ?? []) {
-      points.push([x, z]);
+  const points = tacDisplay.lockers && showsHospitalFloor(GROUND_FLOOR)
+    ? (map?.lockers ?? []).map(({ location }) => location) : [];
+  if (tacDisplay.lockersBasement) {
+    for (const basement of visibleTacBasements(tacBasementList())) {
+      for (const [x, , z] of basement.lockers ?? []) points.push([x, z]);
     }
   }
   return points;
@@ -1065,14 +1073,19 @@ function renderTacBoxes() {
     el.style.transform = `translate(-50%, -50%) rotate(${tacUpRot()}deg)`;
     tacLayer().appendChild(el);
   };
-  if (tacDisplay.boxes) {
+  if (tacDisplay.boxes && showsHospitalFloor(GROUND_FLOOR)) {
     bx.forEach((pt) => draw(pt));
   }
-  const bs = tacBasementList();
-  if (tacDisplay.boxesBasement && bs.length) {
-    const bIdx = S.tacChairBasementIndex % bs.length;
-    bs[bIdx].chests.forEach((pt) => draw(pt));
+  if (tacDisplay.boxesBasement) {
+    for (const basement of visibleTacBasements(tacBasementList())) basement.chests.forEach(draw);
   }
+}
+
+export function renderTacFloorMarkers() {
+  renderTacCiphers();
+  renderTacChairs();
+  renderTacLockers();
+  renderTacBoxes();
 }
 
 const tacZoomState = { scale: 1, tx: 0, ty: 0, pan: false, locked: true };
@@ -1868,8 +1881,8 @@ export function bindMapResize() {
 
 export function bindMapMarkers() {
   bindHospitalFloors(() => {
+    renderTacFloorMarkers();
     renderTacArrows();
-    renderTacPathPoints();
     repaintHospitalPath();
   });
   $('tacSpawnDuoHunterPrev').addEventListener('click', () => switchTacSpawnDuoHunter(-1));
