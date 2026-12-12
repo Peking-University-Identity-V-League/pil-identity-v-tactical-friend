@@ -61,7 +61,7 @@ import { S } from '../core/state.js';
 import { createTideProfile } from '../core/tide-model.js';
 import { MAPS_DATA } from '../data/maps.js';
 import { GROUND_FLOOR, HOSPITAL_MAP_ID, hospitalRoute } from '../core/hospital-route.js';
-import { hospitalFloorName, hospitalPointFloor, showsHospitalFloor } from './hospital-floors.js';
+import { hospitalFloorName, hospitalPointFloor, showsMapFloor } from './map-floors.js';
 import { TAC_ROLES } from '../data/roles.js';
 import { TAC_MOVEMENT_BUFFS, TAC_MOVEMENT_SURVIVOR } from '../data/tactic-data.js';
 import { tacCarryDisarm } from './analysis-carry.js';
@@ -152,7 +152,7 @@ function renderTacPathPoints() {
   for (const which of ['a', 'via', 'b']) {
     const A = which === 'a';
     const pt = tacPathState.points[which];
-    if (!pt || !showsHospitalFloor(pt.floor ?? GROUND_FLOOR)) continue;
+    if (!pt || !showsMapFloor(pt.floor ?? GROUND_FLOOR)) continue;
     const dot = document.createElement('div');
     dot.className = `tac-path-point ${which}`;
     dot.style.left = `${(pt.x / imgW) * 100}%`;
@@ -173,7 +173,7 @@ function renderTacPathPoints() {
   const fixedInfo = tacPathState.resultMapId === S.currentMapId ? tacPathState.cache?.fixed : null;
   for (const which of ['a', 'b']) {
     const fx = fixedInfo?.[which];
-    if (!fx || !showsHospitalFloor(tacPathState.points[which]?.floor ?? GROUND_FLOOR)) continue;
+    if (!fx || !showsMapFloor(tacPathState.points[which]?.floor ?? GROUND_FLOOR)) continue;
     const A = which === 'a';
     const ring = document.createElement('div');
     ring.className = `tac-path-fix ${which}`;
@@ -422,7 +422,7 @@ function renderTacPathOverlay(g, result, sA, sB) {
   let sequences;
   if (result.sections) {
     canvas.dataset.hospitalRoute = '';
-    sequences = result.sections.filter(section => showsHospitalFloor(section.floor))
+    sequences = result.sections.filter(section => showsMapFloor(section.floor))
       .map(section => section.points.map(({ x, z }) => [x, z]));
   } else {
     const seq = result.pathPx

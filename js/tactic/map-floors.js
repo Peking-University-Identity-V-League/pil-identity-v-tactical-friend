@@ -4,27 +4,32 @@ import { translate } from '../core/i18n.js';
 import { tacDisplay, tacSave } from '../core/persist.js';
 import { S } from '../core/state.js';
 import { hospitalPolygons } from '../data/hospital-navigation.js';
+import { MAP_FLOORS } from '../data/map-floors.js';
+import { MAPS_DATA } from '../data/maps.js';
 
-let selectedFloor = 'all';
+const selectedFloors = new Map();
 let lastRendered = '';
 
-export const hospitalFloorView = () => S.currentMapId === HOSPITAL_MAP_ID ? selectedFloor : 'all';
-export const activeHospitalFloor = () => hospitalFloorView() === 'all' ? GROUND_FLOOR : selectedFloor;
-export const showsHospitalFloor = floor => hospitalFloorView() === 'all' || hospitalFloorMatches(selectedFloor, floor);
+export const mapFloorView = () => selectedFloors.get(S.currentMapId) ?? 'all';
+export const activeMapFloor = () => mapFloorView() === 'all' ? GROUND_FLOOR : mapFloorView();
+export const showsMapFloor = floor => mapFloorView() === 'all' || hospitalFloorMatches(mapFloorView(), floor);
 export const hospitalFloorName = floor => translate(floor === 'basement' ? 'common.basement' : 'ui.tac.floor.' + floor);
 export function hospitalPointFloor(x, z) {
-  const floor = activeHospitalFloor();
+  const floor = activeMapFloor();
   return floor === 'basement' ? hospitalSurface({ x, z, floor })?.polygon.floor ?? floor : floor;
 }
-export function resetHospitalFloor() {
-  const changed = hospitalFloorView() !== 'all';
-  selectedFloor = 'all';
-  return changed;
+export function resetMapFloor() {
+  return selectedFloors.delete(S.currentMapId);
 }
 
-export function bindHospitalFloors(refresh) {
+function mapStairs(floor) {
+  return S.currentMapId === HOSPITAL_MAP_ID ? hospitalStairs(floor) : MAP_FLOORS[S.currentMapId]?.stairs[floor] ?? [];
+}
+
+export function bindMapFloors(refresh) {
   const select = floor => {
-    selectedFloor = floor.startsWith('basement') ? 'basement' : floor;
+    if (floor === 'all') resetMapFloor();
+    else selectedFloors.set(S.currentMapId, floor.startsWith('basement') ? 'basement' : floor);
     refresh();
   };
   $('tacHospitalFloors').addEventListener('change', event => select(event.target.value));
@@ -38,40 +43,58 @@ export function bindHospitalFloors(refresh) {
   stairs.addEventListener('click', event => {
     const button = event.target.closest('[data-stair]');
     if (!button) return;
-    const stair = hospitalStairs(activeHospitalFloor())[Number(button.dataset.stair)];
+    const stair = mapStairs(activeMapFloor())[Number(button.dataset.stair)];
     if (!stair) return;
-    $('tacMapWrap').dispatchEvent(new CustomEvent('hospital-stair', { detail: stair }));
+    if (S.currentMapId === HOSPITAL_MAP_ID) {
+      $('tacMapWrap').dispatchEvent(new CustomEvent('hospital-stair', { detail: stair }));
+    }
     select(stair.target);
   });
 }
 
-export function renderHospitalFloors(rotation) {
+export function renderMapFloors(rotation) {
   const controls = $('tacHospitalFloors');
-  const visible = S.currentMapId === HOSPITAL_MAP_ID;
-  const view = hospitalFloorView();
-  const floor = activeHospitalFloor();
-  const upperView = view === 'upper' || view === 'basement';
+  const mapId = S.currentMapId;
+  const hospital = mapId === HOSPITAL_MAP_ID;
+  const data = MAP_FLOORS[mapId];
+  const view = mapFloorView();
+  const floor = activeMapFloor();
+  const hasOverlay = view === 'upper' || view === 'basement';
   const canvas = $('tacHospitalFootprint');
   const layer = $('tacHospitalStairs');
-  controls.hidden = !visible;
-  canvas.hidden = !upperView;
-  $('tacRot').classList.toggle('tac-hospital-other-floor', upperView);
+  controls.hidden = !hospital && !data;
+  canvas.hidden = !hasOverlay;
+  $('tacRot').classList.toggle('tac-hospital-other-floor', hasOverlay);
   const showStairs = view !== 'all' && tacDisplay.floorEntrances;
-  const key = [visible, view, showStairs, rotation, document.documentElement.lang].join('/');
+  const key = [mapId, view, showStairs, rotation, document.documentElement.lang].join('/');
   if (lastRendered === key) return;
   lastRendered = key;
   layer.replaceChildren();
-  if (!visible) return;
-  controls.value = selectedFloor;
-  if (upperView) {
+  if (controls.hidden) return;
+  const upperOption = controls.querySelector('[value="upper"]');
+  if (hospital || data.outlines.upper) {
+    if (!upperOption) {
+      const option = new Option(translate('ui.tac.floor.upper'), 'upper');
+      option.dataset.i18n = 'ui.tac.floor.upper';
+      controls.insertBefore(option, controls.querySelector('[value="basement"]'));
+    }
+  } else {
+    upperOption?.remove();
+  }
+  controls.value = view;
+  const [width, height] = MAPS_DATA[mapId].mapSize;
+  if (hasOverlay) {
+    canvas.width = width;
+    canvas.height = height;
     const ctx = canvas.getContext('2d');
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.fillStyle = floor === 'upper' ? '#174454' : '#4d3924';
     ctx.strokeStyle = floor === 'upper' ? '#74c7d0' : '#e5ba72';
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2 * width / 644;
+    const polygons = hospital
+      ? hospitalPolygons.filter(([, level]) => hospitalFloorMatches(floor, level)).map(([, , vertices]) => vertices)
+      : data.outlines[floor];
     const edges = new Map();
-    for (const [, layer, vertices] of hospitalPolygons) {
-      if (!hospitalFloorMatches(floor, layer)) continue;
+    for (const vertices of polygons) {
       ctx.beginPath();
       vertices.forEach(([x, z], i) => i ? ctx.lineTo(x, z) : ctx.moveTo(x, z));
       ctx.closePath();
@@ -91,15 +114,15 @@ export function renderHospitalFloors(rotation) {
     ctx.stroke();
   }
   if (!showStairs) return;
-  hospitalStairs(floor).forEach(({ from, target }, i) => {
+  mapStairs(floor).forEach(({ from, target }, i) => {
     const button = document.createElement('button');
     const direction = target === 'upper' || floor.startsWith('basement') ? '↑' : '↓';
     button.type = 'button';
     button.dataset.stair = i;
     button.textContent = direction;
     button.setAttribute('aria-label', translate('ui.tac.floor.stairs', { floor: hospitalFloorName(target) }));
-    button.style.left = from[0] / canvas.width * 100 + '%';
-    button.style.top = from[1] / canvas.height * 100 + '%';
+    button.style.left = from[0] / width * 100 + '%';
+    button.style.top = from[1] / height * 100 + '%';
     button.style.transform = `translate(-50%, -50%) rotate(${rotation}deg)`;
     layer.append(button);
   });

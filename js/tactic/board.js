@@ -79,7 +79,7 @@ import {
   tacDedOnMapSwitch,
 } from './analysis-carry.js';
 import { renderTacPathPoints, repaintHospitalPath } from './analysis-path.js';
-import { bindHospitalFloors, hospitalFloorView, renderHospitalFloors, showsHospitalFloor } from './hospital-floors.js';
+import { bindMapFloors, mapFloorView, renderMapFloors, showsMapFloor } from './map-floors.js';
 import { GROUND_FLOOR } from '../core/hospital-route.js';
 import { renderTacAnimDots, renderTacTimeline, tacAdoptLegacyMirrorAnimations, tacAnimOf, tacAnimVisibleTargets } from './animation.js';
 import {
@@ -279,7 +279,7 @@ function renderTacCiphers() {
   const [imgW, imgH] = map.mapSize;
   tacCipherBoardIds(map).forEach((cid) => {
     const c = cipherOf(S.currentMapId, cid);
-    if (!c || !showsHospitalFloor(c.floor ?? GROUND_FLOOR)) return;
+    if (!c || !showsMapFloor(c.floor ?? GROUND_FLOOR)) return;
     const pct = tacCipherPctOf(S.currentMapId, cid);
     const el = document.createElement('img');
     el.className = 'tac-cipher';
@@ -830,8 +830,8 @@ function tacBasementList() {
 }
 
 function visibleTacBasements(basements) {
-  if (!showsHospitalFloor('basement')) return [];
-  if (hospitalFloorView() === 'basement') return basements;
+  if (!showsMapFloor('basement')) return [];
+  if (mapFloorView() === 'basement') return basements;
   return basements.length ? [basements[S.tacChairBasementIndex % basements.length]] : [];
 }
 
@@ -873,7 +873,7 @@ function renderTacChairs() {
       tacLayer().appendChild(ring);
     }
   };
-  if (tacDisplay.rocketChairs && showsHospitalFloor(GROUND_FLOOR)) {
+  if (tacDisplay.rocketChairs && showsMapFloor(GROUND_FLOOR)) {
     if (tacDisplay.chairAll) {
       map.rocketChairs.forEach((rc, i) => draw(rc.location, 'all', i));
     } else {
@@ -964,7 +964,7 @@ function switchTacBasement(step) {
 
 export function tacLockerPoints() {
   const map = MAPS_DATA[S.currentMapId];
-  const points = tacDisplay.lockers && showsHospitalFloor(GROUND_FLOOR)
+  const points = tacDisplay.lockers && showsMapFloor(GROUND_FLOOR)
     ? (map?.lockers ?? []).map(({ location }) => location) : [];
   if (tacDisplay.lockersBasement) {
     for (const basement of visibleTacBasements(tacBasementList())) {
@@ -1073,7 +1073,7 @@ function renderTacBoxes() {
     el.style.transform = `translate(-50%, -50%) rotate(${tacUpRot()}deg)`;
     tacLayer().appendChild(el);
   };
-  if (tacDisplay.boxes && showsHospitalFloor(GROUND_FLOOR)) {
+  if (tacDisplay.boxes && showsMapFloor(GROUND_FLOOR)) {
     bx.forEach((pt) => draw(pt));
   }
   if (tacDisplay.boxesBasement) {
@@ -1331,7 +1331,7 @@ export function updateTacMirrorLines() {
 const tacPortrait = window.matchMedia?.('(orientation: portrait) and (max-width: 768px)');
 
 function renderHospitalMeasure(measure, index, W, H, selected) {
-  const sections = measure.hospitalRoute.sections.filter(section => showsHospitalFloor(section.floor) && section.points.length > 1);
+  const sections = measure.hospitalRoute.sections.filter(section => showsMapFloor(section.floor) && section.points.length > 1);
   if (!sections.length) return;
   const [imgW, imgH] = MAPS_DATA[S.currentMapId].mapSize;
   const group = document.createElementNS(TAC_SVG_NS, 'g');
@@ -1359,7 +1359,7 @@ function renderHospitalMeasure(measure, index, W, H, selected) {
 }
 
 function renderTacArrows() {
-  renderHospitalFloors(tacUpRot());
+  renderMapFloors(tacUpRot());
   const W = tacRot.clientWidth || tacMapWrap.clientWidth;
   const H = tacRot.clientHeight || tacMapWrap.clientHeight;
   if (!W || !H) return;
@@ -1568,7 +1568,7 @@ function renderTacArrows() {
     });
   }
 
-  if (tacMeasurePending && showsHospitalFloor(tacMeasurePending.floor ?? GROUND_FLOOR)) {
+  if (tacMeasurePending && showsMapFloor(tacMeasurePending.floor ?? GROUND_FLOOR)) {
     const st = tacMeasureStyle[tacMeasureMode];
     const cx = tacMeasurePending.x * W, cy = tacMeasurePending.y * H;
     const ring = document.createElementNS(TAC_SVG_NS, 'circle');
@@ -1880,7 +1880,7 @@ export function bindMapResize() {
 }
 
 export function bindMapMarkers() {
-  bindHospitalFloors(() => {
+  bindMapFloors(() => {
     renderTacFloorMarkers();
     renderTacArrows();
     repaintHospitalPath();

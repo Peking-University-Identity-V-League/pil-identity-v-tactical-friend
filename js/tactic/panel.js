@@ -48,7 +48,7 @@ import {
   updateTacTextUi,
 } from './drawing.js';
 import { renderTacManage } from './manage.js';
-import { resetHospitalFloor } from './hospital-floors.js';
+import { resetMapFloor } from './map-floors.js';
 import {
   setTacChainRoute,
   setTacMeasureHover,
@@ -181,7 +181,7 @@ function setTacTool(tool) {
   tacTimelineStop(true);
   setTacAnimArmed(tool === 'anim');
   tacTool = tool;
-  if (!['select', 'measure', 'deduce', 'delete', 'display'].includes(tool) && resetHospitalFloor()) {
+  if (!['select', 'measure', 'deduce', 'delete', 'display'].includes(tool) && resetMapFloor()) {
     renderTacFloorMarkers();
   }
   tacUpdateTouchAction();

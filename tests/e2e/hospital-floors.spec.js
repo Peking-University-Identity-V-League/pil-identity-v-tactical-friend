@@ -9,8 +9,33 @@ const pick = async (page, name, x, z) => {
   await clickMap(page, x, z);
 };
 
+test('all tactical maps offer basements and only supported maps offer a second floor', async ({ page }) => {
+  const secondFloorMaps = new Set([1, 3, 4, 5, 6, 7, 8]);
+  const footprint = page.locator('#tacHospitalFootprint');
+  for (let map = 0; map <= 8; map++) {
+    if (map !== 0) await switchMap(page, map);
+    const levels = secondFloorMaps.has(map) ? ['全楼层', '一楼', '二楼', '地下室'] : ['全楼层', '一楼', '地下室'];
+    await expect(floor(page)).toBeVisible();
+    await expect(floor(page)).toHaveValue('all');
+    await expect(floor(page).locator('option')).toHaveText(levels);
+    if (secondFloorMaps.has(map)) {
+      await floor(page).selectOption('upper');
+      await expect(footprint).toBeVisible();
+      await expect(stairs(page).first()).toBeVisible();
+    }
+    await floor(page).selectOption('basement');
+    await expect(footprint).toBeVisible();
+    expect(await footprint.evaluate(canvas => canvas.getContext('2d')
+      .getImageData(0, 0, canvas.width, canvas.height).data
+      .some((value, index) => index % 4 === 3 && value > 0))).toBe(true);
+    await expect(stairs(page).first()).toHaveText('↑');
+    await stairs(page).first().click();
+    await expect(floor(page)).toHaveValue('ground');
+  }
+});
+
 test('hospital selects overlapping points on different floors and routes via stairs', async ({ page }) => {
-  await expect(page.locator('#tacHospitalFloors')).toBeHidden();
+  await expect(floor(page).locator('option')).toHaveText(['全楼层', '一楼', '地下室']);
   await switchMap(page, 1);
   await tool(page, 'display');
   await expect(floor(page)).toBeVisible();

@@ -26,7 +26,7 @@ import {
 } from './analysis-carry.js';
 import { tacPathSelectPoint, tacPathState } from './analysis-path.js';
 import { GROUND_FLOOR, HOSPITAL_MAP_ID, hospitalRoute } from '../core/hospital-route.js';
-import { activeHospitalFloor, hospitalPointFloor } from './hospital-floors.js';
+import { activeMapFloor, hospitalPointFloor } from './map-floors.js';
 import {
   renderTacAnimDots,
   setTacAnimArmed,
@@ -475,6 +475,9 @@ export function bindMapSelection() {
     if (tacAnimPlay) tacAnimStop(true);
     if (tacTimeline.playing) tacTimelineStop(true);
 
+    const onOtherFloor = activeMapFloor() !== GROUND_FLOOR;
+    if (onOtherFloor && S.currentMapId !== HOSPITAL_MAP_ID) return;
+
     // 推算选择模式：选椅=点击椅子选中；选点=点击任意位置选起点
     // （椅子图标 pointer-events:none，按地图坐标找最近椅子）
     if (tacCarryState.armed) {
@@ -500,7 +503,7 @@ export function bindMapSelection() {
       return;
     }
 
-    if (activeHospitalFloor() !== GROUND_FLOOR && tacTool !== 'delete'
+    if (onOtherFloor && tacTool !== 'delete'
         && (tacTool !== 'measure' || tacMeasureMode !== 'route')) return;
 
 
@@ -671,7 +674,7 @@ export function bindMapSelection() {
         }
       }
       const floorRoute = S.currentMapId === HOSPITAL_MAP_ID && tacMeasureMode === 'route';
-      const pick = floorRoute && activeHospitalFloor() !== GROUND_FLOOR ? p : tacSnapLandmark(p);
+      const pick = floorRoute && activeMapFloor() !== GROUND_FLOOR ? p : tacSnapLandmark(p);
       const [width, height] = MAPS_DATA[S.currentMapId].mapSize;
       const floor = floorRoute ? hospitalPointFloor(pick.x * width, pick.y * height) : GROUND_FLOOR;
       if (!tacMeasurePending) {

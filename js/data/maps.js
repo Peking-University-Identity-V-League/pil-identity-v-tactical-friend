@@ -752,7 +752,7 @@ export const MAPS_DATA = [
     const law_urls = ['https://www.bilibili.com/video/BV1HvbD6pE9k', 'https://v.douyin.com/JM1zFSML9hw'];
 
     const ciphers = [
-      { id: 'E_1', pos_id: 19010, name: translate("maps.lakesideVillage.cipher.e1.name"), location: [1134.3, 682.6], feature: translate("maps.lakesideVillage.cipher.e1.feature"), locked: true },
+      { id: 'E_1', pos_id: 19010, name: translate("maps.lakesideVillage.cipher.e1.name"), location: [1134.3, 682.6], floor: 'upper', feature: translate("maps.lakesideVillage.cipher.e1.feature"), locked: true },
       { id: 'E_2', pos_id: 19007, name: translate("maps.lakesideVillage.cipher.e2.name"), location: [998.4, 362.9], feature: translate("maps.lakesideVillage.cipher.e2.feature") },
       { id: 'E_3', pos_id: 19008, name: translate("maps.lakesideVillage.cipher.e3.name"), location: [975.6, 854.3], feature: translate("maps.lakesideVillage.cipher.e3.feature") },
       { id: 'M_1', pos_id: 19006, name: translate("maps.lakesideVillage.cipher.m1.name"), location: [706.6, 326.9], feature: translate("maps.lakesideVillage.cipher.m1.feature") },
@@ -1600,7 +1600,7 @@ export const MAPS_DATA = [
       { id: 'E_8', pos_id: null, name: translate("maps.eversleepingTown.cipher.e8.name"), location: [722, 328], feature: translate("maps.default.cipher.duoHunters.feature"), flag_duoHunters: true },
       { id: 'M_1', pos_id: 20002, name: translate("maps.eversleepingTown.cipher.m1.name"), location: [455.6, 143.5], feature: translate("maps.eversleepingTown.cipher.m1.feature") },
       { id: 'M_2', pos_id: 20010, name: translate("maps.eversleepingTown.cipher.m2.name"), location: [388.2, 359.9], feature: translate("maps.eversleepingTown.cipher.m2.feature") },
-      { id: 'M_3', pos_id: 20007, name: translate("maps.eversleepingTown.cipher.m3.name"), location: [373.5, 501.1], feature: translate("maps.eversleepingTown.cipher.m3.feature") },
+      { id: 'M_3', pos_id: 20007, name: translate("maps.eversleepingTown.cipher.m3.name"), location: [373.5, 501.1], floor: 'upper', feature: translate("maps.eversleepingTown.cipher.m3.feature") },
       { id: 'M_4', pos_id: 20009, name: translate("maps.eversleepingTown.cipher.m4.name"), location: [317.9, 557.4], feature: translate("maps.eversleepingTown.cipher.m4.feature") },
       { id: 'M_5', pos_id: null, name: translate("maps.eversleepingTown.cipher.m5.name"), location: [256, 360], feature: translate("maps.default.cipher.duoHunters.feature"), flag_duoHunters: true },
     ];
@@ -2103,7 +2103,7 @@ export const MAPS_DATA = [
       { id: 'E_3', pos_id: 93021, name: translate("maps.darkwoods.cipher.e3.name"), location: [1059.6, 549.4], feature: translate("maps.darkwoods.cipher.e3.feature") },
       { id: 'M_3', pos_id: 93026, name: translate("maps.darkwoods.cipher.m3.name"), location: [786.1, 651.9], feature: translate("maps.darkwoods.cipher.m3.feature") },
       { id: 'E_1', pos_id: 93027, name: translate("maps.darkwoods.cipher.e1.name"), location: [1096.9, 212.4], feature: translate("maps.darkwoods.cipher.e1.feature") },
-      { id: 'E_2', pos_id: 93029, name: translate("maps.darkwoods.cipher.e2.name"), location: [895.4, 398.3], feature: translate("maps.darkwoods.cipher.e2.feature") },
+      { id: 'E_2', pos_id: 93029, name: translate("maps.darkwoods.cipher.e2.name"), location: [895.4, 398.3], floor: 'upper', feature: translate("maps.darkwoods.cipher.e2.feature") },
       { id: 'E_4', pos_id: null, name: translate("maps.darkwoods.cipher.e4.name"), location: [881, 915], feature: translate("maps.darkwoods.cipher.e4.feature") },
       { id: 'E_5', pos_id: 93031, name: translate("maps.darkwoods.cipher.e5.name"), location: [1073.0, 880.6], feature: translate("maps.darkwoods.cipher.e5.feature") },
       { id: 'M_4', pos_id: 93034, name: translate("maps.darkwoods.cipher.m4.name"), location: [673, 733], feature: translate("maps.darkwoods.cipher.m4.feature") },
