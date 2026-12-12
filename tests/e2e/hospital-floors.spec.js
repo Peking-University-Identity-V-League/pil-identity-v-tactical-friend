@@ -1,0 +1,92 @@
+import { test, expect, clickPoint, read, switchMap, tool } from './helpers.js';
+
+const clickMap = (page, x, z) => clickPoint(page, x / 644, z / 604);
+const floor = page => page.locator('#tacHospitalFloors');
+const stairs = page => page.locator('#tacHospitalStairs button');
+const showEntrances = page => page.getByRole('checkbox', { name: '显示楼层入口' });
+const pick = async (page, name, x, z) => {
+  await page.locator('#tacPathPick' + name).click();
+  await clickMap(page, x, z);
+};
+
+test('hospital selects overlapping points on different floors and routes via stairs', async ({ page }) => {
+  await expect(page.locator('#tacHospitalFloors')).toBeHidden();
+  await switchMap(page, 1);
+  await tool(page, 'display');
+  await expect(floor(page)).toBeVisible();
+  await expect(page.locator('#tacDisplayCard label:has(#tacShowMapToolbar) + label #tacHospitalShowStairs')).toBeVisible();
+  await expect(showEntrances(page)).not.toBeChecked();
+  await floor(page).selectOption('upper');
+  await expect(page.locator('#tacHospitalFootprint')).toBeVisible();
+  await showEntrances(page).check();
+  await expect(stairs(page)).toHaveText(['↓', '↓']);
+  await showEntrances(page).uncheck();
+  await expect(stairs(page)).toHaveCount(0);
+  await floor(page).selectOption('ground');
+  await tool(page, 'deduce');
+  await expect(floor(page)).toHaveValue('ground');
+  await expect(page.locator('#tacZoom > select + #tacZoomLock')).toHaveCount(1);
+  await expect(stairs(page)).toHaveCount(0);
+  const initial = await page.locator('#tacMapWrap').boundingBox();
+  await pick(page, 'A', 315, 290);
+  await floor(page).selectOption('upper');
+  await expect(page.locator('#tacHospitalFootprint')).toBeVisible();
+  const upper = await page.locator('#tacMapWrap').boundingBox();
+  expect(upper.width).toBe(initial.width);
+  expect(upper.height).toBe(initial.height);
+  await pick(page, 'B', 315, 290);
+  await expect(page.locator('#tacPathStatusA')).toContainText('一楼');
+  await expect(page.locator('#tacPathStatusB')).toContainText('二楼');
+  await expect(page.locator('.tac-path-point.a')).toHaveCount(0);
+  await page.locator('#tacPathRun').click();
+  const summary = page.locator('#tacPathSummary');
+  await expect(summary).toContainText(/总距离 [\d.]+ m/);
+  expect(Number((await summary.textContent()).match(/[\d.]+/)[0])).toBeGreaterThan(1);
+  await expect(page.locator('#tacPathFixNote')).toHaveText('一楼 → 二楼');
+  await expect(page.locator('.tac-path-canvas[data-hospital-route]')).toBeVisible();
+  await floor(page).selectOption('ground');
+  await expect(page.locator('.tac-path-point.a')).toBeVisible();
+  await expect(page.locator('.tac-path-point.b')).toHaveCount(0);
+});
+
+test('hospital routes via the second floor and into the chosen basement', async ({ page }) => {
+  await switchMap(page, 1);
+  await tool(page, 'display');
+  await showEntrances(page).check();
+  await tool(page, 'deduce');
+  await pick(page, 'A', 290, 405);
+  await pick(page, 'B', 295, 405);
+  await floor(page).selectOption('upper');
+  await pick(page, 'Via', 315, 290);
+  await page.locator('#tacPathRun').click();
+  await expect(page.locator('#tacPathFixNote')).toHaveText('一楼 → 二楼 → 一楼');
+  await page.locator('#tacPathClearVia').click();
+  await floor(page).selectOption('basement');
+  await pick(page, 'B', 295, 295);
+  await page.locator('#tacPathRun').click();
+  await expect(page.locator('#tacPathFixNote')).toHaveText('一楼 → 地下室 1');
+  await expect(page.locator('.tac-hospital-basement-chair')).toHaveCount(8);
+  await expect(stairs(page)).toHaveText(['↑', '↑']);
+  await pick(page, 'B', 491, 155);
+  await page.locator('#tacPathRun').click();
+  await expect(page.locator('#tacPathFixNote')).toHaveText('一楼 → 地下室 2');
+});
+
+test('hospital route line continues through a clicked stairway', async ({ page }) => {
+  await switchMap(page, 1);
+  await tool(page, 'display');
+  await showEntrances(page).check();
+  await tool(page, 'measure');
+  await page.locator('[data-mmode="route"]').click();
+  await expect(stairs(page)).toHaveText(['↓', '↑', '↑', '↓']);
+  await clickMap(page, 290, 405);
+  await page.getByRole('button', { name: '楼梯：去二楼', exact: true }).first().click();
+  await expect(floor(page)).toHaveValue('upper');
+  await clickMap(page, 315, 290);
+  await expect(page.locator('g[data-hospital-route]')).toHaveCount(1);
+  const [{ hospitalRoute }] = (await read(page)).board.measures;
+  expect(hospitalRoute.sections.map(s => s.floor)).toEqual(expect.arrayContaining(['ground', 'upper']));
+  expect(hospitalRoute.distance).toBeGreaterThan(1);
+  await floor(page).selectOption('ground');
+  await expect(page.locator('g[data-hospital-route]')).toHaveCount(1);
+});

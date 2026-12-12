@@ -1,4 +1,5 @@
 import {
+  showToast,
   tacArrowSvg,
   tacClearBtn,
   tacCoordsTip,
@@ -24,6 +25,8 @@ import {
   tacCarryState,
 } from './analysis-carry.js';
 import { tacPathSelectPoint, tacPathState } from './analysis-path.js';
+import { GROUND_FLOOR, HOSPITAL_MAP_ID, hospitalRoute } from '../core/hospital-route.js';
+import { activeHospitalFloor, hospitalPointFloor } from './hospital-floors.js';
 import {
   renderTacAnimDots,
   setTacAnimArmed,
@@ -441,6 +444,15 @@ export function setTacSelectedItem(value) {
 }
 
 export function bindMapSelection() {
+  tacMapWrap.addEventListener('hospital-stair', ({ detail }) => {
+    if (tacTool !== 'measure' || tacMeasureMode !== 'route' || !tacMeasurePending) return;
+    const { from, to, floor, target } = detail;
+    setTacMeasurePending({
+      ...tacMeasurePending,
+      via: [...(tacMeasurePending.via ?? []), { x: from[0], z: from[1], floor }, { x: to[0], z: to[1], floor: target }],
+    });
+    setTacMeasureHover(null);
+  });
   tacMapWrap.addEventListener('pointerdown', (e) => {
     if (e.button !== 0) return;
 
@@ -487,6 +499,9 @@ export function bindMapSelection() {
       tacPathSelectPoint(tacPathState.armed, p.x * W0, p.y * H0);
       return;
     }
+
+    if (activeHospitalFloor() !== GROUND_FLOOR && tacTool !== 'delete'
+        && (tacTool !== 'measure' || tacMeasureMode !== 'route')) return;
 
 
     if (tacTextPlacing) {
@@ -655,19 +670,33 @@ export function bindMapSelection() {
           return;
         }
       }
+      const floorRoute = S.currentMapId === HOSPITAL_MAP_ID && tacMeasureMode === 'route';
+      const pick = floorRoute && activeHospitalFloor() !== GROUND_FLOOR ? p : tacSnapLandmark(p);
+      const [width, height] = MAPS_DATA[S.currentMapId].mapSize;
+      const floor = floorRoute ? hospitalPointFloor(pick.x * width, pick.y * height) : GROUND_FLOOR;
       if (!tacMeasurePending) {
-        const sp = tacSnapLandmark(p);
-        setTacMeasurePending({ x: sp.x, y: sp.y });
+        setTacMeasurePending({ x: pick.x, y: pick.y, ...(floorRoute && { floor }) });
         setTacMeasureHover(null);
         setTacSelMeasure(null);
 
         if (tacMeasureIsChain()) setTacChainRoute(setTacRouteSeq(tacRouteSeq + 1));
       } else {
-        const sp = tacSnapLandmark(p);
+        const sp = pick;
 
         const d = Math.hypot((sp.x - tacMeasurePending.x) * p.W,
           (sp.y - tacMeasurePending.y) * p.H);
-        if (d >= 10) {
+        if (d >= 10 || (floorRoute && ((tacMeasurePending.floor ?? GROUND_FLOOR) !== floor || tacMeasurePending.via?.length))) {
+          let hospitalSegment;
+          if (floorRoute && (floor !== GROUND_FLOOR || (tacMeasurePending.floor ?? GROUND_FLOOR) !== GROUND_FLOOR
+              || tacMeasurePending.via?.length)) {
+            const toBoard = point => ({ x: point.x * width, z: point.y * height, floor: point.floor ?? GROUND_FLOOR });
+            const asPoints = [toBoard(tacMeasurePending), ...(tacMeasurePending.via ?? []), toBoard({ ...sp, floor })];
+            hospitalSegment = hospitalRoute(asPoints);
+            if (!hospitalSegment.sections) {
+              showToast(translate(hospitalSegment.invalid == null ? 'ui.tac.path.unreachable' : 'ui.tac.floor.noSurface'));
+              return;
+            }
+          }
           const st = tacMeasureStyle[tacMeasureMode];
           const board = tacBoard();
           const chain = tacMeasureIsChain() ? tacChainRoute : null;
@@ -689,12 +718,13 @@ export function bindMapSelection() {
             chain,
             color: st.color, width: st.width,
             lc,
+            ...(hospitalSegment && { hospitalRoute: hospitalSegment }),
           };
           board.measures.push(seg);
           tacUndoStack.push({ type: 'addMeasure' });
 
           // 路径线：异步把该段替换为最优路径（允许翻窗受绘制设置控制）；先显示直线，算好后变弯
-          if (tacMeasureMode === 'route') {
+          if (tacMeasureMode === 'route' && !hospitalSegment) {
             const from = { x: seg.x1, y: seg.y1 };
             const to = { x: seg.x2, y: seg.y2 };
             tacRouteBetween(from, to, tacDrawSettings.measureVault).then((pts) => {
@@ -709,7 +739,7 @@ export function bindMapSelection() {
             });
           }
 
-          setTacMeasurePending(tacMeasureIsChain() ? { x: sp.x, y: sp.y } : null);
+          setTacMeasurePending(tacMeasureIsChain() ? { x: sp.x, y: sp.y, ...(floorRoute && { floor }) } : null);
           setTacMeasureHover(null);
           renderTacBoard();
           return;

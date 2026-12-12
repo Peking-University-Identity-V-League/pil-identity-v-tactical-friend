@@ -122,6 +122,7 @@ function syncTacDisplayUI() {
   for (const toggle of basementLockerToggles) toggle.checked = tacDisplay.lockersBasement;
   tacShowMapToolbar.checked = tacDisplay.mapToolbar;
   tacMapToolbar.hidden = !tacShowMapToolbar.checked;
+  $('tacHospitalShowStairs').checked = tacDisplay.floorEntrances;
   tacShowZonesEl.checked = tacDisplay.zones;
   tacShowCiphersEl.checked = tacDisplay.ciphers;
   tacCipherAllEl.checked = !!tacDisplay.cipherAll;

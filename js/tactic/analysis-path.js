@@ -60,6 +60,8 @@ import {
 import { S } from '../core/state.js';
 import { createTideProfile } from '../core/tide-model.js';
 import { MAPS_DATA } from '../data/maps.js';
+import { GROUND_FLOOR, HOSPITAL_MAP_ID, hospitalRoute } from '../core/hospital-route.js';
+import { hospitalFloorName, hospitalPointFloor, showsHospitalFloor } from './hospital-floors.js';
 import { TAC_ROLES } from '../data/roles.js';
 import { TAC_MOVEMENT_BUFFS, TAC_MOVEMENT_SURVIVOR } from '../data/tactic-data.js';
 import { tacCarryDisarm } from './analysis-carry.js';
@@ -101,10 +103,23 @@ function syncTacPathPickUI() {
     btn.classList.toggle('active', armed);
     const pt = tacPathState.points[which];
     if (armed) st.textContent = translate(A ? 'ui.tac.path.pick.status.picking.A' : 'ui.tac.path.pick.status.picking.B');
-    else if (pt) st.textContent = translate(A ? 'ui.tac.path.pick.status.selected.A' : 'ui.tac.path.pick.status.selected.B',
-      { x: Math.round(pt.x), y: Math.round(pt.z) });
+    else if (pt) st.textContent = pt.floor
+      ? translate('ui.tac.floor.point', { floor: hospitalFloorName(pt.floor), x: Math.round(pt.x), z: Math.round(pt.z) })
+      : translate(A ? 'ui.tac.path.pick.status.selected.A' : 'ui.tac.path.pick.status.selected.B',
+        { x: Math.round(pt.x), y: Math.round(pt.z) });
     else st.textContent = translate(A ? 'ui.tac.path.pick.status.no.A' : 'ui.tac.path.pick.status.no.B');
   }
+  const via = tacPathState.points.via;
+  document.getElementById('tacPathViaRow').hidden = S.currentMapId !== HOSPITAL_MAP_ID;
+  const pick = document.getElementById('tacPathPickVia');
+  const choosing = tacPathState.armed === 'via';
+  const key = choosing ? 'ui.tac.path.pick.cancel' : 'ui.tac.floor.pickVia';
+  pick.textContent = translate(key);
+  pick.dataset.i18n = key;
+  pick.classList.toggle('active', choosing);
+  document.getElementById('tacPathStatusVia').textContent = choosing ? translate('ui.tac.floor.chooseVia')
+    : via ? translate('ui.tac.floor.point', { floor: hospitalFloorName(via.floor), x: Math.round(via.x), z: Math.round(via.z) }) : '';
+  document.getElementById('tacPathClearVia').hidden = !via;
 }
 
 function tacPathDisarm() {
@@ -122,7 +137,8 @@ function tacPathArm(which) {
 
 // 点击地图选中起点/终点（底图像素坐标）
 function tacPathSelectPoint(which, x, z) {
-  tacPathState.points[which] = { x, z };
+  if (S.currentMapId === HOSPITAL_MAP_ID) tacPathClearResult();
+  tacPathState.points[which] = S.currentMapId === HOSPITAL_MAP_ID ? { x, z, floor: hospitalPointFloor(x, z) } : { x, z };
   tacPathState.armed = null;
   syncTacPathPickUI();
   renderTacChairs();
@@ -133,10 +149,10 @@ function renderTacPathPoints() {
   if (!tacMapWrap) return;
   tacMapWrap.querySelectorAll('.tac-path-point, .tac-path-label').forEach((el) => el.remove());
   const [imgW, imgH] = MAPS_DATA[S.currentMapId].mapSize;
-  for (const which of ['a', 'b']) {
+  for (const which of ['a', 'via', 'b']) {
     const A = which === 'a';
     const pt = tacPathState.points[which];
-    if (!pt) continue;
+    if (!pt || !showsHospitalFloor(pt.floor ?? GROUND_FLOOR)) continue;
     const dot = document.createElement('div');
     dot.className = `tac-path-point ${which}`;
     dot.style.left = `${(pt.x / imgW) * 100}%`;
@@ -144,7 +160,7 @@ function renderTacPathPoints() {
     tacLayer().appendChild(dot);
     const label = document.createElement('span');
     label.className = 'tac-carry-time tac-map-label tac-path-label';
-    label.textContent = translate(A ? 'ui.tac.path.map.point.A' : 'ui.tac.path.map.piont.B');
+    label.textContent = translate(which === 'via' ? 'ui.tac.floor.via' : A ? 'ui.tac.path.map.point.A' : 'ui.tac.path.map.piont.B');
     label.style.left = dot.style.left;
     label.style.top = dot.style.top;
     label.style.color = A ? '#ff5252' : '#328bff';
@@ -157,7 +173,7 @@ function renderTacPathPoints() {
   const fixedInfo = tacPathState.resultMapId === S.currentMapId ? tacPathState.cache?.fixed : null;
   for (const which of ['a', 'b']) {
     const fx = fixedInfo?.[which];
-    if (!fx) continue;
+    if (!fx || !showsHospitalFloor(tacPathState.points[which]?.floor ?? GROUND_FLOOR)) continue;
     const A = which === 'a';
     const ring = document.createElement('div');
     ring.className = `tac-path-fix ${which}`;
@@ -229,6 +245,30 @@ async function tacPathRun() {
   const { a, b } = tacPathState.points;
   if (!a) { showToast(translate('ui.tac.path.pick.status.picking.A')); return; }
   if (!b) { showToast(translate('ui.tac.path.pick.status.picking.B')); return; }
+  const via = tacPathState.points.via;
+  if (S.currentMapId === HOSPITAL_MAP_ID && (via || [a, b].some(pt => pt.floor && pt.floor !== GROUND_FLOOR))) {
+    tacPathClearResult();
+    const points = [a, via, b].filter(Boolean).map(pt => ({ floor: GROUND_FLOOR, ...pt }));
+    const result = hospitalRoute(points);
+    if (!result.sections) {
+      tacPathSummary.textContent = translate(result.invalid == null ? 'ui.tac.path.unreachable' : 'ui.tac.floor.noSurface');
+    } else {
+      const totalMeters = result.distance;
+      const totalSeconds = readTacPathProfile().secondsForDistance(totalMeters);
+      tacPathState.cache = { result, totalMeters, totalSeconds };
+      tacPathState.resultMapId = S.currentMapId;
+      renderTacPathOverlay(null, result);
+      tacPathSummary.textContent = translate('ui.tac.path.result.summary', { dist: totalMeters.toFixed(1), seconds: totalSeconds.toFixed(1) });
+      const floors = result.sections.map(s => s.floor).filter((floor, i, all) => floor !== all[i - 1]);
+      tacPathFixNote.textContent = floors.map(hospitalFloorName).join(' → ');
+      tacPathFixNote.style.display = '';
+      tacPathNote.textContent = translate('ui.tac.floor.routeNote');
+      tacPathNote.style.display = '';
+    }
+    syncTacPathResultBox();
+    tacPathResultBoxEl.style.display = '';
+    return;
+  }
   if (!navGridAvailable(S.currentMapId)) {
     tacPathSummary.textContent = translate('ui.tac.path.noGrid');
     syncTacPathResultBox();
@@ -379,13 +419,20 @@ function renderTacPathOverlay(g, result, sA, sB) {
   canvas.height = H0;
   canvas.className = 'tac-carry-canvas tac-path-canvas';
   const ctx = canvas.getContext('2d');
-  const seq = result.pathPx
-    ? result.pathPx.map((p) => [p[0], p[1]])
-    : tacPathSimplify(result.path).map((c) => [(c.x + 0.5) * g.cellPx, (c.y + 0.5) * g.cellPx]);
-  const a = tacPathState.points.a, b = tacPathState.points.b;
-  // 地下室近似段：端点与楼梯出口之间补直线段
-  if (sA.extraMeters && a) seq.unshift([a.x, a.z]);
-  if (sB.extraMeters && b) seq.push([b.x, b.z]);
+  let sequences;
+  if (result.sections) {
+    canvas.dataset.hospitalRoute = '';
+    sequences = result.sections.filter(section => showsHospitalFloor(section.floor))
+      .map(section => section.points.map(({ x, z }) => [x, z]));
+  } else {
+    const seq = result.pathPx
+      ? result.pathPx.map((p) => [p[0], p[1]])
+      : tacPathSimplify(result.path).map((c) => [(c.x + 0.5) * g.cellPx, (c.y + 0.5) * g.cellPx]);
+    const a = tacPathState.points.a, b = tacPathState.points.b;
+    if (sA.extraMeters && a) seq.unshift([a.x, a.z]);
+    if (sB.extraMeters && b) seq.push([b.x, b.z]);
+    sequences = [seq];
+  }
   ctx.strokeStyle = '#22c55e';
   ctx.fillStyle = '#22c55e';
   ctx.lineWidth = Math.max(2, W0 * 0.0025);
@@ -393,18 +440,26 @@ function renderTacPathOverlay(g, result, sA, sB) {
   ctx.lineCap = 'round';
   ctx.shadowColor = 'rgba(34, 197, 94, 0.7)';
   ctx.shadowBlur = Math.max(3, W0 * 0.003);
-  if (seq.length === 1) {
+  for (const seq of sequences) {
+    if (!seq.length) continue;
     ctx.beginPath();
-    ctx.arc(seq[0][0], seq[0][1], ctx.lineWidth, 0, Math.PI * 2);
-    ctx.fill();
-  } else if (seq.length > 1) {
-    ctx.beginPath();
-    ctx.moveTo(seq[0][0], seq[0][1]);
-    for (let i = 1; i < seq.length; i++) ctx.lineTo(seq[i][0], seq[i][1]);
-    ctx.stroke();
+    if (seq.length === 1) {
+      ctx.arc(seq[0][0], seq[0][1], ctx.lineWidth, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.moveTo(seq[0][0], seq[0][1]);
+      for (let i = 1; i < seq.length; i++) ctx.lineTo(seq[i][0], seq[i][1]);
+      ctx.stroke();
+    }
   }
   tacLayer().appendChild(canvas);
   tacPathCanvas = canvas;
+}
+
+export function repaintHospitalPath() {
+  const result = tacPathState.cache?.result;
+  if (S.currentMapId !== HOSPITAL_MAP_ID || !result?.sections) return;
+  renderTacPathOverlay(null, result);
 }
 
 // 计算结果区 / 设置区：整体可收起（结果区默认展开，设置区默认收起）
@@ -711,6 +766,14 @@ function bindTacPathModal(btn, modal, close) {
 
 // 两点最优路径规划卡片绑定（由初始化统一调用，须在全部 let 声明之后）
 function buildTacPathCard() {
+  document.getElementById('tacPathPickVia').addEventListener('click', () => tacPathArm('via'));
+  document.getElementById('tacPathClearVia').addEventListener('click', () => {
+    delete tacPathState.points.via;
+    tacPathClearResult();
+    tacPathDisarm();
+    syncTacPathPickUI();
+    renderTacPathPoints();
+  });
   if (!tacPathCard) return;
   tacPathPickA.addEventListener('click', () => tacPathArm('a'));
   tacPathPickB.addEventListener('click', () => tacPathArm('b'));

@@ -3200,6 +3200,40 @@ button.site-card-url { background: none; border: 0; padding: 0; }
   will-change: transform;
 }
 
+#tacPathViaRow[hidden], #tacPathClearVia[hidden] { display: none; }
+.tac-hospital-footprint, .tac-hospital-stairs {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.tac-hospital-footprint { z-index: 1; }
+.tac-hospital-stairs { z-index: 310; }
+.tac-hospital-basement-chair {
+  position: absolute;
+  width: 2.75%;
+  pointer-events: none;
+}
+.tac-hospital-stairs button {
+  position: absolute;
+  pointer-events: auto;
+  white-space: nowrap;
+  padding: 0;
+  width: 24px;
+  height: 24px;
+  border: 1px solid #a5f3fc;
+  border-radius: 6px;
+  background: #142b36;
+  color: #ecfeff;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.tac-hospital-other-floor > .map-image { opacity: .22; }
+.tac-hospital-other-floor > :not(.map-image, .tac-hospital-footprint, .tac-hospital-stairs, .tac-arrow-svg, .tac-path-point, .tac-path-label, .tac-path-canvas[data-hospital-route]),
+.tac-hospital-other-floor .tac-arrow-svg > :not([data-hospital-route]) { display: none; }
+
 .tac-panning .tac-map-wrap { cursor: grab !important; }
 .tac-panning .tac-map-wrap.grabbing { cursor: grabbing !important; }
 
@@ -3210,18 +3244,21 @@ button.site-card-url { background: none; border: 0; padding: 0; }
   gap: 6px;
   justify-self: center;
 }
-.tac-zoom-btn {
-  width: 30px;
+.tac-zoom-btn,
+.tac-hospital-floor-select {
   height: 30px;
   border-radius: 9px;
   border: 1px solid var(--border);
-  background: var(--btn-bg);
+  background-color: var(--btn-bg);
   color: var(--text);
-  font-size: 15px;
   font-weight: 800;
-  line-height: 1;
   cursor: pointer;
   transition: all 0.2s;
+}
+.tac-zoom-btn {
+  width: 30px;
+  font-size: 15px;
+  line-height: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -3229,6 +3266,20 @@ button.site-card-url { background: none; border: 0; padding: 0; }
 .tac-zoom-btn:hover:not(:disabled) { background: var(--bg-hover); }
 .tac-zoom-btn:disabled { opacity: 0.32; cursor: default; }
 .tac-zoom-btn svg { display: block; }
+
+.tac-hospital-floor-select {
+  appearance: none;
+  padding-inline: 8px 21px;
+  font-size: 12px;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%),
+                    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: right 12px center, right 8px center;
+  background-size: 4px 4px;
+  background-repeat: no-repeat;
+}
+.tac-hospital-floor-select:hover { background-color: var(--bg-hover); }
+.tac-hospital-floor-select:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.tac-hospital-floor-select option { background-color: var(--bg-card); color: var(--text); }
 
 .tac-zoom-lock.active {
   background: linear-gradient(135deg, #fbbf24, #f59e0b);
@@ -4306,6 +4357,7 @@ tr.tac-base-row:hover td { background: rgba(255, 255, 255, 0.05); }
 .tac-map-settings-row {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   white-space: nowrap;
 }
@@ -5547,6 +5599,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
   .map-title:not(:where(.tac-scaled *, .mobile-landscape-scaled .landscape-scalable *)) { font-size: 14px; }
   .map-title-en:not(:where(.tac-scaled *, .mobile-landscape-scaled .landscape-scalable *)) { display: none; }
   .tac-zoom-btn:not(:where(.tac-scaled *)) { width: 26px; height: 26px; font-size: 13px; }
+  .tac-hospital-floor-select:not(:where(.tac-scaled *)) { height: 26px; }
   .tac-zoom-val:not(:where(.tac-scaled *)) { min-width: 38px; font-size: 10px; }
   :is(.reset-btn, .side-btn):not(:where(.tac-scaled *, .mobile-landscape-scaled .landscape-scalable *)) { padding: 6px 10px; font-size: 10px; }
   .map-viewer:not(:where(.tac-scaled *, .mobile-landscape-scaled .landscape-scalable *)) { --map-card-padding: 6px; }
@@ -5689,6 +5742,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
   :is(.tactic-view, :where(#zonesAndCiphersView)) .map-title-en { font-size: 10px; }
   .tactic-view .tac-zoom { gap: 3px; justify-self: start; }
   .tactic-view .tac-zoom-btn { width: 27px; height: 30px; font-size: 13px; }
+  .tactic-view .tac-hospital-floor-select { height: 30px; font-size: 11px; }
   .tactic-view .tac-zoom-val { min-width: 32px; font-size: 11px; }
   .tactic-view .map-view-actions { flex-direction: row; flex-wrap: nowrap; justify-self: stretch; gap: 4px; }
   .tactic-view .map-view-actions .reset-btn { padding: 4px 7px; font-size: 11px; }

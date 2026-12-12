@@ -29,7 +29,7 @@ import { S } from '../core/state.js';
 import { MAPS_DATA } from '../data/maps.js';
 import { TAC_ROLES } from '../data/roles.js';
 import { buildTacCarryCard, syncTacCarryChairRow, tacCarryDisarm } from './analysis-carry.js';
-import { buildTacPathCard, tacPathDisarm } from './analysis-path.js';
+import { buildTacPathCard, renderTacPathPoints, repaintHospitalPath, tacPathDisarm } from './analysis-path.js';
 import { setTacAnimArmed, tacAnimStop, tacTimelineStop } from './animation.js';
 import {
   renderTacArrows,
@@ -47,6 +47,7 @@ import {
   updateTacTextUi,
 } from './drawing.js';
 import { renderTacManage } from './manage.js';
+import { resetHospitalFloor } from './hospital-floors.js';
 import {
   setTacChainRoute,
   setTacMeasureHover,
@@ -179,6 +180,7 @@ function setTacTool(tool) {
   tacTimelineStop(true);
   setTacAnimArmed(tool === 'anim');
   tacTool = tool;
+  if (!['select', 'measure', 'deduce', 'delete', 'display'].includes(tool)) resetHospitalFloor();
   tacUpdateTouchAction();
   setTacPlaceRole(null);
   setTacPlaceItem(null);
@@ -199,6 +201,8 @@ function setTacTool(tool) {
   if (tacZoomState.pan) tacSetPanMode(false);
   syncTacSubCards();
   renderTacArrows();
+  renderTacPathPoints();
+  repaintHospitalPath();
   updateTacPanel();
 }
 

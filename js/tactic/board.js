@@ -78,7 +78,9 @@ import {
   tacCarryState,
   tacDedOnMapSwitch,
 } from './analysis-carry.js';
-import { renderTacPathPoints } from './analysis-path.js';
+import { renderTacPathPoints, repaintHospitalPath } from './analysis-path.js';
+import { bindHospitalFloors, renderHospitalFloors, showsHospitalFloor } from './hospital-floors.js';
+import { GROUND_FLOOR } from '../core/hospital-route.js';
 import { renderTacAnimDots, renderTacTimeline, tacAdoptLegacyMirrorAnimations, tacAnimOf, tacAnimVisibleTargets } from './animation.js';
 import {
   setTacSelectedText,
@@ -947,6 +949,8 @@ function switchTacBasement(step) {
   renderTacChairs();
   renderTacLockers();
   renderTacBoxes();
+  renderTacArrows();
+  repaintHospitalPath();
   saveRegionSel();
 }
 
@@ -1313,7 +1317,36 @@ export function updateTacMirrorLines() {
 
 const tacPortrait = window.matchMedia?.('(orientation: portrait) and (max-width: 768px)');
 
+function renderHospitalMeasure(measure, index, W, H, selected) {
+  const sections = measure.hospitalRoute.sections.filter(section => showsHospitalFloor(section.floor) && section.points.length > 1);
+  if (!sections.length) return;
+  const [imgW, imgH] = MAPS_DATA[S.currentMapId].mapSize;
+  const group = document.createElementNS(TAC_SVG_NS, 'g');
+  group.dataset.midx = index;
+  group.dataset.hospitalRoute = '';
+  const width = measure.width || 3;
+  group.style.setProperty('--tac-measure-width', width + 'px');
+  for (const section of sections) {
+    const points = section.points.map(({ x, z }) => `${x * W / imgW},${z * H / imgH}`).join(' ');
+    const stroke = document.createElementNS(TAC_SVG_NS, 'polyline');
+    stroke.setAttribute('points', points);
+    stroke.setAttribute('fill', 'none');
+    stroke.setAttribute('stroke', tacMeasureSegColor(measure));
+    stroke.setAttribute('stroke-linejoin', 'round');
+    stroke.setAttribute('stroke-linecap', 'round');
+    stroke.setAttribute('opacity', selected ? '1' : '0.8');
+    stroke.classList.add('tac-measure-stroke');
+    const hit = stroke.cloneNode(false);
+    hit.removeAttribute('class');
+    hit.setAttribute('stroke', 'transparent');
+    hit.setAttribute('stroke-width', Math.max(16, width * 4));
+    group.append(hit, stroke);
+  }
+  tacArrowSvg.append(group);
+}
+
 function renderTacArrows() {
+  renderHospitalFloors(tacUpRot());
   const W = tacRot.clientWidth || tacMapWrap.clientWidth;
   const H = tacRot.clientHeight || tacMapWrap.clientHeight;
   if (!W || !H) return;
@@ -1501,10 +1534,12 @@ function renderTacArrows() {
   const selLineNow = tacSelLine();
   const selSet = selLineNow ? new Set(selLineNow.segs) : null;
   const isSel = (m) => !!(selSet && selSet.has(m));
-  tacBoard().measures.forEach((m, i) =>
-    tacArrowSvg.appendChild(measureNode(m, W, H, i, m.chain != null, isSel(m))));
+  tacBoard().measures.forEach((m, i) => {
+    if (m.hospitalRoute) renderHospitalMeasure(m, i, W, H, isSel(m));
+    else tacArrowSvg.appendChild(measureNode(m, W, H, i, m.chain != null, isSel(m)));
+  });
   Object.entries(chainGroups).forEach(([id, idxs]) => {
-
+    if (idxs.some(i => tacBoard().measures[i].hospitalRoute)) return;
     const chainSel = !!(selLineNow && selLineNow.chain === +id);
     tacArrowSvg.appendChild(chainTotalNode(
       idxs.map((i) => tacBoard().measures[i]), W, H, chainSel));
@@ -1512,6 +1547,7 @@ function renderTacArrows() {
 
   if (selLineNow) {
     selLineNow.segs.forEach((m, k) => {
+      if (m.hospitalRoute) return;
       if (k === 0) tacArrowSvg.appendChild(
         tacLetterNode(m.x1 * W, m.y1 * H, tacLetter(0)));
       tacArrowSvg.appendChild(
@@ -1519,7 +1555,7 @@ function renderTacArrows() {
     });
   }
 
-  if (tacMeasurePending) {
+  if (tacMeasurePending && showsHospitalFloor(tacMeasurePending.floor ?? GROUND_FLOOR)) {
     const st = tacMeasureStyle[tacMeasureMode];
     const cx = tacMeasurePending.x * W, cy = tacMeasurePending.y * H;
     const ring = document.createElementNS(TAC_SVG_NS, 'circle');
@@ -1529,6 +1565,10 @@ function renderTacArrows() {
     const core = document.createElementNS(TAC_SVG_NS, 'circle');
     core.setAttribute('cx', cx); core.setAttribute('cy', cy);
     core.setAttribute('r', compact ? 1 : 2.5); core.setAttribute('fill', st.color);
+    if (tacMeasurePending.floor) {
+      ring.dataset.hospitalRoute = '';
+      core.dataset.hospitalRoute = '';
+    }
     tacArrowSvg.append(ring, core);
     if (tacMeasureHover) {
       tacArrowSvg.appendChild(measureNode(
@@ -1733,6 +1773,7 @@ function renderTacBoard() {
     chainLast[m.chain] = i;
   });
   board.measures.forEach((m, idx) => {
+    if (m.hospitalRoute) return;
     const isChain = m.chain != null;
     const isChainStart = isChain && chainFirst[m.chain] === idx;
     const isChainEnd = isChain && chainLast[m.chain] === idx;
@@ -1826,6 +1867,11 @@ export function bindMapResize() {
 }
 
 export function bindMapMarkers() {
+  bindHospitalFloors(() => {
+    renderTacArrows();
+    renderTacPathPoints();
+    repaintHospitalPath();
+  });
   $('tacSpawnDuoHunterPrev').addEventListener('click', () => switchTacSpawnDuoHunter(-1));
 
   $('tacSpawnDuoHunterNext').addEventListener('click', () => switchTacSpawnDuoHunter(1));
