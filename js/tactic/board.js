@@ -78,7 +78,9 @@ import {
   tacCarryState,
   tacDedOnMapSwitch,
 } from './analysis-carry.js';
-import { renderTacPathPoints } from './analysis-path.js';
+import { renderTacPathPoints, repaintHospitalPath } from './analysis-path.js';
+import { bindMapFloors, mapFloorView, renderMapFloors, showsMapFloor } from './map-floors.js';
+import { GROUND_FLOOR } from '../core/hospital-route.js';
 import { renderTacAnimDots, renderTacTimeline, tacAdoptLegacyMirrorAnimations, tacAnimOf, tacAnimVisibleTargets } from './animation.js';
 import {
   setTacSelectedText,
@@ -277,7 +279,7 @@ function renderTacCiphers() {
   const [imgW, imgH] = map.mapSize;
   tacCipherBoardIds(map).forEach((cid) => {
     const c = cipherOf(S.currentMapId, cid);
-    if (!c) return;
+    if (!c || !showsMapFloor(c.floor ?? GROUND_FLOOR)) return;
     const pct = tacCipherPctOf(S.currentMapId, cid);
     const el = document.createElement('img');
     el.className = 'tac-cipher';
@@ -827,6 +829,12 @@ function tacBasementList() {
   return Object.values((MAPS_DATA[S.currentMapId] || {}).basements || {});
 }
 
+function visibleTacBasements(basements) {
+  if (!showsMapFloor('basement')) return [];
+  if (mapFloorView() === 'basement') return basements;
+  return basements.length ? [basements[S.tacChairBasementIndex % basements.length]] : [];
+}
+
 function renderTacChairs() {
   if (!tacMapWrap) return;
   tacMapWrap.querySelectorAll('.tac-chair, .tac-carry-point, .tac-carry-time-start, .tac-path-point, .tac-path-label').forEach((el) => el.remove());
@@ -865,7 +873,7 @@ function renderTacChairs() {
       tacLayer().appendChild(ring);
     }
   };
-  if (tacDisplay.rocketChairs) {
+  if (tacDisplay.rocketChairs && showsMapFloor(GROUND_FLOOR)) {
     if (tacDisplay.chairAll) {
       map.rocketChairs.forEach((rc, i) => draw(rc.location, 'all', i));
     } else {
@@ -877,9 +885,11 @@ function renderTacChairs() {
     }
   }
   const bs = tacBasementList();
-  if (tacDisplay.rocketChairsBasement && bs.length) {
-    const bIdx = S.tacChairBasementIndex % bs.length;
-    bs[bIdx].rocketChairs.forEach((pt, i) => draw(pt, 'basement', i));
+  if (tacDisplay.rocketChairsBasement) {
+    const selected = bs[S.tacChairBasementIndex % bs.length];
+    for (const basement of visibleTacBasements(bs)) {
+      basement.rocketChairs.forEach((pt, i) => draw(pt, basement === selected ? 'basement' : null, i));
+    }
   }
   // 选点看挂椅/可达椅的起点标记（红色圆点 + 起点文字，随选中立即显示）
   if (tacCarryState.chair?.kind === 'point') {
@@ -947,16 +957,18 @@ function switchTacBasement(step) {
   renderTacChairs();
   renderTacLockers();
   renderTacBoxes();
+  renderTacArrows();
+  repaintHospitalPath();
   saveRegionSel();
 }
 
 export function tacLockerPoints() {
   const map = MAPS_DATA[S.currentMapId];
-  const points = tacDisplay.lockers ? (map?.lockers ?? []).map(({ location }) => location) : [];
-  const basements = tacBasementList();
-  if (tacDisplay.lockersBasement && basements.length) {
-    for (const [x, , z] of basements[S.tacChairBasementIndex % basements.length].lockers ?? []) {
-      points.push([x, z]);
+  const points = tacDisplay.lockers && showsMapFloor(GROUND_FLOOR)
+    ? (map?.lockers ?? []).map(({ location }) => location) : [];
+  if (tacDisplay.lockersBasement) {
+    for (const basement of visibleTacBasements(tacBasementList())) {
+      for (const [x, , z] of basement.lockers ?? []) points.push([x, z]);
     }
   }
   return points;
@@ -1061,14 +1073,19 @@ function renderTacBoxes() {
     el.style.transform = `translate(-50%, -50%) rotate(${tacUpRot()}deg)`;
     tacLayer().appendChild(el);
   };
-  if (tacDisplay.boxes) {
+  if (tacDisplay.boxes && showsMapFloor(GROUND_FLOOR)) {
     bx.forEach((pt) => draw(pt));
   }
-  const bs = tacBasementList();
-  if (tacDisplay.boxesBasement && bs.length) {
-    const bIdx = S.tacChairBasementIndex % bs.length;
-    bs[bIdx].chests.forEach((pt) => draw(pt));
+  if (tacDisplay.boxesBasement) {
+    for (const basement of visibleTacBasements(tacBasementList())) basement.chests.forEach(draw);
   }
+}
+
+export function renderTacFloorMarkers() {
+  renderTacCiphers();
+  renderTacChairs();
+  renderTacLockers();
+  renderTacBoxes();
 }
 
 const tacZoomState = { scale: 1, tx: 0, ty: 0, pan: false, locked: true };
@@ -1313,7 +1330,36 @@ export function updateTacMirrorLines() {
 
 const tacPortrait = window.matchMedia?.('(orientation: portrait) and (max-width: 768px)');
 
+function renderHospitalMeasure(measure, index, W, H, selected) {
+  const sections = measure.hospitalRoute.sections.filter(section => showsMapFloor(section.floor) && section.points.length > 1);
+  if (!sections.length) return;
+  const [imgW, imgH] = MAPS_DATA[S.currentMapId].mapSize;
+  const group = document.createElementNS(TAC_SVG_NS, 'g');
+  group.dataset.midx = index;
+  group.dataset.hospitalRoute = '';
+  const width = measure.width || 3;
+  group.style.setProperty('--tac-measure-width', width + 'px');
+  for (const section of sections) {
+    const points = section.points.map(({ x, z }) => `${x * W / imgW},${z * H / imgH}`).join(' ');
+    const stroke = document.createElementNS(TAC_SVG_NS, 'polyline');
+    stroke.setAttribute('points', points);
+    stroke.setAttribute('fill', 'none');
+    stroke.setAttribute('stroke', tacMeasureSegColor(measure));
+    stroke.setAttribute('stroke-linejoin', 'round');
+    stroke.setAttribute('stroke-linecap', 'round');
+    stroke.setAttribute('opacity', selected ? '1' : '0.8');
+    stroke.classList.add('tac-measure-stroke');
+    const hit = stroke.cloneNode(false);
+    hit.removeAttribute('class');
+    hit.setAttribute('stroke', 'transparent');
+    hit.setAttribute('stroke-width', Math.max(16, width * 4));
+    group.append(hit, stroke);
+  }
+  tacArrowSvg.append(group);
+}
+
 function renderTacArrows() {
+  renderMapFloors(tacUpRot());
   const W = tacRot.clientWidth || tacMapWrap.clientWidth;
   const H = tacRot.clientHeight || tacMapWrap.clientHeight;
   if (!W || !H) return;
@@ -1501,10 +1547,12 @@ function renderTacArrows() {
   const selLineNow = tacSelLine();
   const selSet = selLineNow ? new Set(selLineNow.segs) : null;
   const isSel = (m) => !!(selSet && selSet.has(m));
-  tacBoard().measures.forEach((m, i) =>
-    tacArrowSvg.appendChild(measureNode(m, W, H, i, m.chain != null, isSel(m))));
+  tacBoard().measures.forEach((m, i) => {
+    if (m.hospitalRoute) renderHospitalMeasure(m, i, W, H, isSel(m));
+    else tacArrowSvg.appendChild(measureNode(m, W, H, i, m.chain != null, isSel(m)));
+  });
   Object.entries(chainGroups).forEach(([id, idxs]) => {
-
+    if (idxs.some(i => tacBoard().measures[i].hospitalRoute)) return;
     const chainSel = !!(selLineNow && selLineNow.chain === +id);
     tacArrowSvg.appendChild(chainTotalNode(
       idxs.map((i) => tacBoard().measures[i]), W, H, chainSel));
@@ -1512,6 +1560,7 @@ function renderTacArrows() {
 
   if (selLineNow) {
     selLineNow.segs.forEach((m, k) => {
+      if (m.hospitalRoute) return;
       if (k === 0) tacArrowSvg.appendChild(
         tacLetterNode(m.x1 * W, m.y1 * H, tacLetter(0)));
       tacArrowSvg.appendChild(
@@ -1519,7 +1568,7 @@ function renderTacArrows() {
     });
   }
 
-  if (tacMeasurePending) {
+  if (tacMeasurePending && showsMapFloor(tacMeasurePending.floor ?? GROUND_FLOOR)) {
     const st = tacMeasureStyle[tacMeasureMode];
     const cx = tacMeasurePending.x * W, cy = tacMeasurePending.y * H;
     const ring = document.createElementNS(TAC_SVG_NS, 'circle');
@@ -1529,6 +1578,10 @@ function renderTacArrows() {
     const core = document.createElementNS(TAC_SVG_NS, 'circle');
     core.setAttribute('cx', cx); core.setAttribute('cy', cy);
     core.setAttribute('r', compact ? 1 : 2.5); core.setAttribute('fill', st.color);
+    if (tacMeasurePending.floor) {
+      ring.dataset.hospitalRoute = '';
+      core.dataset.hospitalRoute = '';
+    }
     tacArrowSvg.append(ring, core);
     if (tacMeasureHover) {
       tacArrowSvg.appendChild(measureNode(
@@ -1733,6 +1786,7 @@ function renderTacBoard() {
     chainLast[m.chain] = i;
   });
   board.measures.forEach((m, idx) => {
+    if (m.hospitalRoute) return;
     const isChain = m.chain != null;
     const isChainStart = isChain && chainFirst[m.chain] === idx;
     const isChainEnd = isChain && chainLast[m.chain] === idx;
@@ -1826,6 +1880,11 @@ export function bindMapResize() {
 }
 
 export function bindMapMarkers() {
+  bindMapFloors(() => {
+    renderTacFloorMarkers();
+    renderTacArrows();
+    repaintHospitalPath();
+  });
   $('tacSpawnDuoHunterPrev').addEventListener('click', () => switchTacSpawnDuoHunter(-1));
 
   $('tacSpawnDuoHunterNext').addEventListener('click', () => switchTacSpawnDuoHunter(1));

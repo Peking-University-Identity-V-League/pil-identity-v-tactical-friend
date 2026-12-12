@@ -160,6 +160,7 @@ let tacGreenSegs = new Map();
 
 function tacMeasureLen(m) {
   const [dw, dh] = MAPS_DATA[S.currentMapId].mapSize;
+  if (m.hospitalRoute) return { units: m.hospitalRoute.distance * dw / MAPS_DATA[S.currentMapId].widthM, dw };
   // 路径线：长度按最优路径折线的弧长计算
   if (Array.isArray(m.path) && m.path.length >= 2) {
     let units = 0;

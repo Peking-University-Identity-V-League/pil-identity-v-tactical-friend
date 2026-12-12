@@ -121,6 +121,12 @@ try {
             <div class="map-title-en" id="tacMapTitleEn">The Red Church</div>
           </div>
           <div class="tac-zoom" id="tacZoom">
+            <select class="tac-hospital-floor-select" id="tacHospitalFloors" hidden data-i18n-attributes='{"aria-label":"ui.tac.floor.title"}'>
+              <option value="all" data-i18n="ui.tac.floor.all"></option>
+              <option value="ground" data-i18n="ui.tac.floor.ground"></option>
+              <option value="upper" data-i18n="ui.tac.floor.upper"></option>
+              <option value="basement" data-i18n="common.basement"></option>
+            </select>
             <button class="tac-zoom-btn tac-zoom-lock" id="tacZoomLock" type="button"
               title="" data-i18n-attributes="{&quot;title&quot;:&quot;ui.tac.map.zoomLock.message2&quot;}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></svg></button>
             <button class="tac-zoom-btn" id="tacZoomOut" type="button" title="" disabled data-i18n-attributes="{&quot;title&quot;:&quot;ui.tac.map.zoomOut.message&quot;}">−</button>
@@ -133,8 +139,8 @@ try {
           </div>
           <div class="map-view-actions">
             <button type="button" class="reset-btn map-3d-button" data-map-3d
-              data-i18n-attributes="{&quot;aria-label&quot;:&quot;ui.map3d.open&quot;}" title="切换当前地图；同步选中或最近测距线的起终点">
-              <span class="map-action-full" data-i18n="ui.map3d.open">切换三维</span><span class="map-action-short" data-i18n="ui.map3d.openShort">三维</span>
+              title="切换当前地图；同步选中或最近测距线的起终点">
+              <span data-i18n="ui.map3d.openShort">三维</span>
             </button>
             <button type="button" class="reset-btn" id="tacClearBtn"
               data-i18n-attributes="{&quot;aria-label&quot;:&quot;ui.tac.nav.clear.button&quot;,&quot;title&quot;:&quot;ui.tac.nav.clear.button&quot;}">
@@ -146,6 +152,8 @@ try {
           <div class="ded-map-wrap tac-map-wrap" id="tacMapWrap">
             <div class="tac-rot" id="tacRot">
               <img id="tacMapImage" class="map-image" alt="" draggable="false"  data-i18n-attributes="{&quot;alt&quot;:&quot;common.map&quot;}"/>
+              <canvas class="tac-hospital-footprint" id="tacHospitalFootprint" width="644" height="604" aria-hidden="true" hidden></canvas>
+              <div class="tac-hospital-stairs" id="tacHospitalStairs"></div>
               <svg class="tac-arrow-svg" id="tacArrowSvg" aria-hidden="true"></svg>
             </div>
             <div class="tac-snap-ripple" id="tacSnapRipple" aria-hidden="true"></div>
@@ -698,6 +706,11 @@ try {
               <button type="button" class="tac-add-btn" id="tacPathPickB" data-i18n="ui.tac.path.pick.button.B"></button>
               <span class="tac-carry-chair-name" id="tacPathStatusB"></span>
             </div>
+            <div class="tac-carry-pick" id="tacPathViaRow" hidden>
+              <button type="button" class="tac-add-btn" id="tacPathPickVia" data-i18n="ui.tac.floor.pickVia"></button>
+              <span class="tac-carry-chair-name" id="tacPathStatusVia"></span>
+              <button type="button" class="tac-add-btn" id="tacPathClearVia" data-i18n="ui.tac.floor.clearVia" hidden></button>
+            </div>
           </div>
           <div class="tac-carry-sep"></div>
 
@@ -973,6 +986,10 @@ try {
               <label class="tac-display-toggle tac-head-toggle">
                 <input type="checkbox" id="tacShowMapToolbar" aria-controls="tacticMapToolbar" checked>
                 <span data-i18n="ui.tac.display.mapToolbar.show"></span>
+              </label>
+              <label class="tac-display-toggle tac-head-toggle">
+                <input type="checkbox" id="tacHospitalShowStairs" aria-controls="tacHospitalStairs" autocomplete="off" checked>
+                <span data-i18n="ui.tac.floor.showEntrances"></span>
               </label>
               <div class="side-toggle" id="tacMapPalette" role="group" data-i18n-attributes='{"aria-label":"ui.tac.display.mapSettings.palette"}'>
                 <button type="button" class="side-btn active" value="original" aria-pressed="true" data-i18n="ui.tac.display.mapSettings.original"></button>

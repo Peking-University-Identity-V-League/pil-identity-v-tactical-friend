@@ -11,6 +11,7 @@ import { TAC_ROLES } from '../data/roles.js';
 import { TAC_DISPLAY_DEFAULT, TAC_MANAGE_DEFAULT, TAC_SVG_NS } from '../data/tactic-data.js';
 import { switchMap } from '../shell.js';
 import { hideTacFixedSpawns, positionDoorProgressLabels, renderTacCiphers, syncTacCipherCard, tacCipherIconFor, tacCipherPctOf, tacCipherSetProgress, tacLayer } from './board.js';
+import { mapFloorForHeight, mapFloorView, showsMapFloor } from './map-floors.js';
 import { replayItemProfiles as itemProfiles, replayMapProfiles, replayRoleIds as roleIds } from './replay-profiles.js';
 import { bindReplayTalentTree, closeReplayTalentTree, openReplayTalentTree } from './replay-talents.js';
 import { tacCrossSvg, tacItemMetersToPercent } from './roles-items.js';
@@ -362,6 +363,25 @@ function positionAt(player, at) {
   if (!next || next[3] || next[0] <= t) return [x, y];
   const f = Math.max(0, (at - t) / (next[0] - t));
   return [x + (next[1] - x) * f, y + (next[2] - y) * f];
+}
+
+function interpolateHeight(height, next, amount) {
+  return Number.isFinite(height) && Number.isFinite(next)
+    ? height + Math.max(0, Math.min(1, amount)) * (next - height) : height;
+}
+
+function playerHeightAt(player, at) {
+  const index = floorIndex(player.track, at);
+  const [start, , , , height] = player.track[index];
+  const next = player.track[index + 1];
+  return next && !next[3] && next[0] > start
+    ? interpolateHeight(height, next[4], (at - start) / (next[0] - start)) : height;
+}
+
+const showsReplayHeight = height => mapFloorView() === 'all' || showsMapFloor(mapFloorForHeight(height));
+
+function visiblePlayerPosition(player, at) {
+  return showsReplayHeight(playerHeightAt(player, at)) ? positionAt(player, at) : null;
 }
 
 function playerRoleName(player) {
@@ -896,8 +916,8 @@ function mirrorImagePoint(image, at) {
 
 const svgPoint = ([x, y]) => (x * 1000).toFixed(2) + ',' + (y * 1000).toFixed(2);
 
-function renderRevisionZone({ start, end, outlines, outline }, at) {
-  const visible = at >= start && (end == null || at < end);
+function renderRevisionZone({ start, end, height, outlines, outline }, at) {
+  const visible = at >= start && (end == null || at < end) && showsReplayHeight(height);
   const shape = visible && outlines[floorIndex(outlines, at)];
   if (shape && at >= shape[0]) outline.setAttribute('d', 'M' + shape[1].map(svgPoint).join('L') + 'Z');
   else outline.removeAttribute('d');
@@ -923,10 +943,19 @@ function makeCueTrackNodes(tracks, svg) {
 function renderCueTrack({ history, end, pins, line, close }, at) {
   const [start, closed, ids] = history[floorIndex(history, at)];
   const points = at >= start && (end === null || at < end)
-    ? ids.map(id => pins.get(id)).filter(node => node && !node.el.hidden).map(node => node.xy) : [];
-  if (points.length > 1) line.setAttribute('d', 'M' + points.map(svgPoint).join('L'));
+    ? ids.map(id => {
+      const node = pins.get(id);
+      return node && !node.el.hidden ? node.xy : null;
+    }) : [];
+  let path = '';
+  for (let i = 1; i < points.length; i++) {
+    if (!points[i - 1] || !points[i]) continue;
+    if (i === 1 || !points[i - 2]) path += 'M' + svgPoint(points[i - 1]);
+    path += 'L' + svgPoint(points[i]);
+  }
+  if (path) line.setAttribute('d', path);
   else line.removeAttribute('d');
-  if (closed && points.length >= 3 && points.length === ids.length) drawReplayLink(close, points.at(-1), points[0]);
+  if (closed && points.length >= 3 && points.every(Boolean)) drawReplayLink(close, points.at(-1), points[0]);
   else close.removeAttribute('d');
 }
 
@@ -953,27 +982,33 @@ function chainHookPoint(node, tip, at) {
   return ownerPoint ? tip.map((value, axis) => value + (ownerPoint[axis] - value) * amount) : tip;
 }
 
-function renderAbyss({ abyss, owner, xy, start, throwTime, recallTime, abyssUntil = Infinity }, at) {
-  const launch = positionAt(owner, throwTime);
-  if (at < start || at >= abyssUntil || !launch || !usable(launch)) {
+function renderAbyss({ abyss, owner, xy, height, start, throwTime, recallTime, abyssUntil = Infinity }, at) {
+  const launch = visiblePlayerPosition(owner, throwTime);
+  if (at < start || at >= abyssUntil || !launch || !usable(launch) || !showsReplayHeight(height)) {
     abyss.removeAttribute('d');
     return;
   }
   const end = Math.min(at, recallTime ?? Infinity);
   let path = 'M' + svgPoint(xy) + 'L' + svgPoint(launch);
   let previous = launch;
-  let interrupted = false;
+  let interrupted = false, connected = true;
   for (let i = floorIndex(owner.track, throwTime) + 1; i < owner.track.length; i++) {
-    const [t, x, y, gap] = owner.track[i];
+    const [t, x, y, gap, sampleHeight] = owner.track[i];
     if (t > end) break;
+    if (!showsReplayHeight(sampleHeight)) {
+      interrupted = true;
+      connected = false;
+      continue;
+    }
     // A pause in movement can also yield a track gap. Only break the outline at a jump.
     const jump = gap && Math.hypot(x - previous[0], y - previous[1]) > 0.02;
     interrupted ||= jump;
-    path += (jump ? 'M' : 'L') + svgPoint([x, y]);
+    path += (jump || !connected ? 'M' : 'L') + svgPoint([x, y]);
     previous = [x, y];
+    connected = true;
   }
-  const head = positionAt(owner, end);
-  if (head) path += 'L' + svgPoint(head);
+  const head = visiblePlayerPosition(owner, end);
+  if (head && connected) path += 'L' + svgPoint(head);
   const closed = recallTime != null && at >= recallTime && !interrupted;
   abyss.classList.toggle('is-closed', closed);
   abyss.setAttribute('d', closed ? path + 'Z' : path);
@@ -1035,7 +1070,9 @@ function installSession(replay) {
     movePin(pin.el, cipher.xy);
     const pctLabel = makeProgressLabel('cipher', cipher.xy);
     layer.append(pin.el, pctLabel);
-    return { ...pin, type: 'cipher', cipher, pctLabel };
+    const mapCipher = MAPS_DATA[replay.mapId].ciphers.find(entry => entry.id === cipher.id);
+    const floor = mapCipher?.floor ?? mapFloorForHeight(cipher.height, replay.mapId) ?? 'ground';
+    return { ...pin, type: 'cipher', floor, cipher, pctLabel };
   });
   replay.doors.forEach(({ xy, name, game_id }) => {
     const pin = makePin('tac-replay-door', COMMON_ICON_URL.escapeDoor, name);
@@ -1043,7 +1080,7 @@ function installSession(replay) {
     const pctLabel = makeProgressLabel('door', xy);
     pctLabel.classList.add('tac-door-progress-pct');
     layer.append(pin.el, pctLabel);
-    markerNodes.push({ ...pin, type: 'gate', doorId: game_id, pctLabel });
+    markerNodes.push({ ...pin, type: 'gate', floor: 'ground', doorId: game_id, pctLabel });
   });
   for (const point of replay.staticPoints) {
     if (point.type === 'gate' || !usable(point.xy)) continue;
@@ -1052,7 +1089,8 @@ function installSession(replay) {
     layer.append(pin.el);
     const pctLabel = point.type === 'chair' ? makeProgressLabel('chair', point.xy) : null;
     if (pctLabel) layer.append(pctLabel);
-    markerNodes.push({ ...pin, type: point.type, uid: point.uid, basement: point.basement, pctLabel });
+    const floor = mapFloorForHeight(point.height, replay.mapId) ?? (point.basement ? 'basement' : 'ground');
+    markerNodes.push({ ...pin, type: point.type, uid: point.uid, floor, pctLabel });
   }
   const roles = new Map(replay.players.map(p => [p.uid, playerRoleName(p)]));
   cipherRows = buildCipherRows(replay.ciphers, roles);
@@ -1172,51 +1210,66 @@ function render() {
       continue;
     }
     if (node.type === 'revision') {
-      node.range.hidden = time < node.start || (node.end != null && time >= node.end);
+      node.range.hidden = time < node.start || (node.end != null && time >= node.end) || !showsReplayHeight(node.height);
       continue;
     }
     const { el, start, end, positions, xy, range, rangeStart = start, line, owner, mirror } = node;
     const mirrorAlive = mirror && time >= mirror.start && (mirror.end === null || time < mirror.end);
     const present = time >= start && (end === null || time < end) && (node.type !== 'mirrorImage' || mirrorAlive);
     let point = present && mirror ? mirrorImagePoint(node, time) : xy;
+    let height = node.height;
     if (present && node.rider) {
       point = positionAt(node.rider, time);
+      height = playerHeightAt(node.rider, time);
     } else if (present && node.catMotion) {
       const samples = node.catMotion;
       const index = floorIndex(samples, time);
-      const [sampleTime, x, y, vx, vy, rider] = samples[index];
+      const [sampleTime, x, y, vx, vy, rider, sampleHeight] = samples[index];
       const next = samples[index + 1];
       const attached = rider == null ? null : session.players.find(player => player.uid === rider);
       const elapsed = time - sampleTime;
-      if (attached) point = positionAt(attached, time);
-      else if ((vx || vy) && next && next[5] == null && next[0] > sampleTime) {
+      height = sampleHeight ?? height;
+      if (attached) {
+        point = positionAt(attached, time);
+        height = playerHeightAt(attached, time);
+      } else if ((vx || vy) && next && next[5] == null && next[0] > sampleTime) {
         const f = elapsed / (next[0] - sampleTime);
         point = [x + f * (next[1] - x), y + f * (next[2] - y)];
+        height = interpolateHeight(height, next[6], f);
       } else point = [x + elapsed * vx, y + elapsed * vy];
     } else if (present && positions) {
       const index = floorIndex(positions, time);
-      const [sampleTime, x, y] = positions[index];
+      const [sampleTime, x, y, sampleHeight] = positions[index];
       const next = positions[index + 1];
+      height = sampleHeight ?? height;
       const interpolate = interpolatedRoleObjects.has(node.type) || (node.type === 'yithian' && next?.[0] - sampleTime <= 0.25);
       if (interpolate && next && next[0] > sampleTime) {
         const amount = (time - sampleTime) / (next[0] - sampleTime);
         point = [x + amount * (next[1] - x), y + amount * (next[2] - y)];
+        height = interpolateHeight(height, next[3], amount);
       } else point = [x, y];
     }
-    if (present && node.type === 'chainHook') point = chainHookPoint(node, point, time);
-    el.hidden = !present || !point || !usable(point) || (node.smileyPart && !tacDisplay.replaySmileyParts);
+    if (present && node.type === 'chainHook') {
+      point = chainHookPoint(node, point, time);
+      if (node.hookedPlayer && time >= node.hookHitTime) {
+        height = playerHeightAt(node.hookedPlayer, Math.min(time, node.hookRetractTime ?? Infinity)) ?? height;
+      }
+    }
+    el.hidden = !present || !point || !usable(point) || !showsReplayHeight(height)
+      || (node.smileyPart && !tacDisplay.replaySmileyParts);
     if (!el.hidden && (positions || mirror || node.catMotion || node.rider)) movePin(el, point);
     if (line) {
-      const from = mirror?.xy ?? (owner && selected.has(owner.uid) ? positionAt(owner, time) : null);
+      const from = mirror ? (showsReplayHeight(mirror.height) ? mirror.xy : null)
+        : owner && selected.has(owner.uid) ? visiblePlayerPosition(owner, time) : null;
       drawReplayLink(line, from, el.hidden ? null : point);
     }
     if (node.itemLine && node.type === 'chainHook') {
-      const from = !el.hidden && owner && selected.has(owner.uid) ? positionAt(owner, time) : null;
+      const from = !el.hidden && owner && selected.has(owner.uid) ? visiblePlayerPosition(owner, time) : null;
       drawReplayLink(node.itemLine, from, point);
     } else if (node.itemLine) {
       const link = node.noteLink ?? node;
       const peer = node.itemPeer;
-      const visible = !el.hidden && peer && time >= Math.max(link.start, peer.start)
+      const visible = !el.hidden && peer && showsReplayHeight(peer.height) && time >= Math.max(link.start, peer.start)
         && time < Math.min(link.end ?? Infinity, peer.end ?? Infinity);
       drawReplayLink(node.itemLine, visible ? peer.xy : null, point);
     }
@@ -1252,12 +1305,14 @@ function render() {
     if (chair == null) showAllChairs = true;
     else occupiedChairs.add(chair);
   }
-  for (const { el, img, type, uid, basement, cipher, pctLabel, samples, openedAt } of markerNodes) {
-    const [visible, width] = type === 'cipher' ? [tacDisplay.ciphers, tacDisplay.cipherSize]
+  for (const { el, img, type, uid, floor, cipher, pctLabel, samples, openedAt } of markerNodes) {
+    const basement = floor === 'basement';
+    const [enabled, width] = type === 'cipher' ? [tacDisplay.ciphers, tacDisplay.cipherSize]
       : type === 'gate' ? [tacDisplay.escapeDoors, tacDisplay.escapeDoorSize]
         : type === 'chair' ? [showAllChairs || occupiedChairs.has(uid)
           || (basement ? tacDisplay.rocketChairsBasement : tacDisplay.rocketChairs), tacDisplay.rocketChairSize]
           : [basement ? tacDisplay.boxesBasement : tacDisplay.boxes, tacDisplay.boxSize];
+    const visible = enabled && showsMapFloor(floor);
     el.hidden = !visible;
     el.style.width = width + '%';
     if (type === 'cipher') {
@@ -1278,8 +1333,12 @@ function render() {
   }
   for (const { player, el, img, path, bearing, icon } of rosterNodes) {
     const xy = selected.has(player.uid) ? positionAt(player, time) : null;
-    el.hidden = !xy || !usable(xy);
-    if (el.hidden) { path.removeAttribute('d'); continue; }
+    if (!xy || !usable(xy)) {
+      el.hidden = true;
+      path.removeAttribute('d');
+      continue;
+    }
+    el.hidden = !showsReplayHeight(playerHeightAt(player, time));
     movePin(el, xy);
     if (player.appearance?.length) {
       const [start, type] = player.appearance[floorIndex(player.appearance, time)];
@@ -1291,17 +1350,23 @@ function render() {
     if (!bearing.hidden) bearing.style.transform = `rotate(${heading[1]}deg)`;
     if (!tacDisplay.replayTrail) { path.removeAttribute('d'); continue; }
     const start = Math.max(session.playbackStart, time - tacDisplay.replayTrailSeconds);
-    const tail = positionAt(player, start);
-    let d = tail && usable(tail) ? 'M' + svgPoint(tail) : '';
+    const tail = visiblePlayerPosition(player, start);
+    let connected = Boolean(tail && usable(tail));
+    let d = connected ? 'M' + svgPoint(tail) : '';
     for (let i = floorIndex(player.track, start) + 1; i < player.track.length; i++) {
-      const [t, x, y, gap] = player.track[i];
+      const [t, x, y, gap, height] = player.track[i];
       if (t > time) break;
       if (!usable([x, y])) continue;
-      d += (gap || !d ? 'M' : 'L') + svgPoint([x, y]);
+      if (!showsReplayHeight(height)) {
+        connected = false;
+        continue;
+      }
+      d += (gap || !connected ? 'M' : 'L') + svgPoint([x, y]);
+      connected = true;
     }
     if (d) {
       const next = player.track[floorIndex(player.track, time) + 1];
-      if (!next?.[3]) d += 'L' + svgPoint(xy);
+      if (connected && !el.hidden && !next?.[3]) d += 'L' + svgPoint(xy);
     }
     path.setAttribute('d', d);
   }
@@ -1409,6 +1474,7 @@ function bindReplaySettings() {
 }
 
 export function bindReplay(onAdd) {
+  tacMapWrap.addEventListener('map-floor-change', render);
   bindReplayTalentTree();
   bindReplaySettings();
   for (const type of ['Chair', 'Door', 'Cipher']) {
