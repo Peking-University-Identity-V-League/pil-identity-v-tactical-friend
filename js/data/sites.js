@@ -290,6 +290,13 @@ export const MORE_SITE_CATEGORIES = [
     titleKey: 'ui.moreSites.category.match.title',
     sites: [
       {
+        id: 1,
+        recommend: true,
+        url: 'https://website.homeworkkun.top/WIKI/%E5%B0%8F%E5%B7%A5%E5%85%B7/%E8%AE%A4%E7%9F%A5%E5%88%86%E8%AE%A1%E7%AE%97/index.html',
+        source: 'https://www.bilibili.com/video/BV1MuCxzLE71',
+        time: '2026-12-11',
+      },
+      {
         id: 3,
         recommend: true,
         url: 'https://cage-arena.app.workbuddy.host',
@@ -299,7 +306,7 @@ export const MORE_SITE_CATEGORIES = [
       {
         id: 6,
         recommend: true,
-        url: 'https://www.bilibili.com/toy/dwrgqyxz/index.html',
+        url: 'https://www.bilibili.com/toy/dwrgqyxz',
         source: 'https://www.bilibili.com/video/BV1QFW36LEqp',
         time: '2026-11-10',
       },
@@ -311,7 +318,7 @@ export const MORE_SITE_CATEGORIES = [
       },
       {
         id: 9,
-        url: 'https://www.bilibili.com/toy/dwrgsearch/index.html',
+        url: 'https://www.bilibili.com/toy/dwrgsearch',
         source: 'https://www.bilibili.com/video/BV1feCTz5EnC',
         time: '2026-12-06',
       },
@@ -444,8 +451,7 @@ export const MORE_SITE_CATEGORIES = [
       {
         id: 1,
         recommend: true,
-        flag_wechat: { url : true, source : false },
-        url: '冈易这次我能攒到吗',
+        url: 'https://www.bilibili.com/toy/dwrgzy',
         source: 'https://www.bilibili.com/video/BV1sDGEz5E9g',
         time: '2025-07-08',
       },
