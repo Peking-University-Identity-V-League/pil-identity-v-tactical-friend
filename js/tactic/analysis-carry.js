@@ -161,9 +161,10 @@ function tacDedSaveCurrent() {
     hiddenBands: new Set(tacCarryState.hiddenBands),
     detailMark: tacCarryState.detailMark,
   } : null;
-  const path = (tacPathState.points.a || tacPathState.points.b || tacPathState.cache) ? {
+  const path = (tacPathState.points.a || tacPathState.points.via || tacPathState.points.b || tacPathState.cache) ? {
     points: {
       a: tacPathState.points.a && { ...tacPathState.points.a },
+      via: tacPathState.points.via && { ...tacPathState.points.via },
       b: tacPathState.points.b && { ...tacPathState.points.b },
     },
     cache: tacPathState.cache,

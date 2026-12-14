@@ -2197,6 +2197,7 @@
   "ui.tac.path.unreachable": "Không có đường đi giữa hai điểm",
   "ui.tac.path.unsupported.A": "Gần điểm bắt đầu A không có khu đi được",
   "ui.tac.path.unsupported.B": "Gần điểm kết thúc B không có khu đi được",
+  "ui.tac.path.unsupported.via": "Gần điểm đi qua không có khu đi được",
   "ui.tac.pattern.arrow": "➤ Mũi tên",
   "ui.tac.pattern.circle": "◯ Vòng tròn đứt nét",
   "ui.tac.pattern.line": "— Đường thẳng",

@@ -255,6 +255,7 @@ export function bindToolbar() {
   document.querySelectorAll('.tac-tool[data-tool]').forEach((btn) =>
     btn.addEventListener('click', () => setTacTool(btn.dataset.tool)));
   syncTacSubCards();
+  document.getElementById('tacTopTools').inert = false;
 }
 
 export function bindMap3dNavigation() {

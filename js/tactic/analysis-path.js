@@ -109,16 +109,20 @@ function syncTacPathPickUI() {
         { x: Math.round(pt.x), y: Math.round(pt.z) });
     else st.textContent = translate(A ? 'ui.tac.path.pick.status.no.A' : 'ui.tac.path.pick.status.no.B');
   }
-  const via = tacPathState.points.via;
-  document.getElementById('tacPathViaRow').hidden = S.currentMapId !== HOSPITAL_MAP_ID;
+  const supportsVia = S.currentMapId === HOSPITAL_MAP_ID || navGridAvailable(S.currentMapId);
+  const via = supportsVia ? tacPathState.points.via : null;
+  document.getElementById('tacPathViaRow').hidden = !supportsVia;
   const pick = document.getElementById('tacPathPickVia');
+  pick.disabled = !supportsVia;
   const choosing = tacPathState.armed === 'via';
   const key = choosing ? 'ui.tac.path.pick.cancel' : 'ui.tac.floor.pickVia';
   pick.textContent = translate(key);
   pick.dataset.i18n = key;
   pick.classList.toggle('active', choosing);
+  const coordinates = via && { x: Math.round(via.x), z: Math.round(via.z) };
   document.getElementById('tacPathStatusVia').textContent = choosing ? translate('ui.tac.floor.chooseVia')
-    : via ? translate('ui.tac.floor.point', { floor: hospitalFloorName(via.floor), x: Math.round(via.x), z: Math.round(via.z) }) : '';
+    : via?.floor ? translate('ui.tac.floor.point', { ...coordinates, floor: hospitalFloorName(via.floor) })
+      : via ? translate('ui.tac.path.pick.status.selected.A', { x: coordinates.x, y: coordinates.z }) : '';
   document.getElementById('tacPathClearVia').hidden = !via;
 }
 
@@ -129,6 +133,7 @@ function tacPathDisarm() {
 }
 
 function tacPathArm(which) {
+  if (which === 'via' && document.getElementById('tacPathPickVia').disabled) return;
   if (tacPathState.armed === which) { tacPathDisarm(); return; }
   tacCarryDisarm();  // 与狂欢之椅推算的点选互斥
   tacPathState.armed = which;
@@ -137,7 +142,11 @@ function tacPathArm(which) {
 
 // 点击地图选中起点/终点（底图像素坐标）
 function tacPathSelectPoint(which, x, z) {
-  if (S.currentMapId === HOSPITAL_MAP_ID) tacPathClearResult();
+  if (which === 'via' && S.currentMapId !== HOSPITAL_MAP_ID && !navGridAvailable(S.currentMapId)) {
+    tacPathDisarm();
+    return;
+  }
+  if (which === 'via' || tacPathState.points.via || S.currentMapId === HOSPITAL_MAP_ID) tacPathClearResult();
   tacPathState.points[which] = S.currentMapId === HOSPITAL_MAP_ID ? { x, z, floor: hospitalPointFloor(x, z) } : { x, z };
   tacPathState.armed = null;
   syncTacPathPickUI();
@@ -171,7 +180,7 @@ function renderTacPathPoints() {
   // 起终点自动修正标记：修正后位置画空心圆环 + 文字标签（数据随结果 cache 按图保存/恢复）
   tacMapWrap.querySelectorAll('.tac-path-fix, .tac-path-fix-label').forEach((el) => el.remove());
   const fixedInfo = tacPathState.resultMapId === S.currentMapId ? tacPathState.cache?.fixed : null;
-  for (const which of ['a', 'b']) {
+  for (const which of ['a', 'via', 'b']) {
     const fx = fixedInfo?.[which];
     if (!fx || !showsMapFloor(tacPathState.points[which]?.floor ?? GROUND_FLOOR)) continue;
     const A = which === 'a';
@@ -182,7 +191,7 @@ function renderTacPathPoints() {
     tacLayer().appendChild(ring);
     const fl = document.createElement('span');
     fl.className = 'tac-carry-time tac-map-label tac-path-label tac-path-fix-label';
-    fl.textContent = translate(A ? 'ui.tac.path.map.fixedPoint.A' : 'ui.tac.path.map.fixedPoint.B');
+    fl.textContent = translate(which === 'via' ? 'ui.tac.floor.via' : A ? 'ui.tac.path.map.fixedPoint.A' : 'ui.tac.path.map.fixedPoint.B');
     fl.style.left = ring.style.left;
     fl.style.top = ring.style.top;
     fl.style.color = A ? '#ff5252' : '#328bff';
@@ -193,6 +202,7 @@ function renderTacPathPoints() {
 
 function tacPathClearResult() {
   tacPathState.cancel?.();
+  tacPathState.cancel = null;
   tacPathState.running = false;
   tacPathState.resultMapId = null;
   tacPathState.cache = null;
@@ -222,7 +232,7 @@ function readTacPathProfile() {
 function tacPathSnap(g, pt, profile, maxBasementDist = Infinity) {
   const direct = snapToWalkable(g, pt.x, pt.z);
   if (direct) return { cell: direct, extraMeters: 0, extraSeconds: 0 };
-  if (g.basements?.length) {
+  if (maxBasementDist != null && g.basements?.length) {
     let best = null, bestD = Infinity;
     for (const bs of g.basements) {
       const d = Math.hypot(bs.center[0] - pt.x, bs.center[1] - pt.z);
@@ -280,12 +290,16 @@ async function tacPathRun() {
     return;
   }
   tacPathClearResult();
+  let cancelLeg;
+  const cancel = () => cancelLeg?.();
+  tacPathState.cancel = cancel;
   tacPathState.running = true;
   tacPathRunBtn.textContent = translate('ui.tac.path.run.running');
   tacPathProgressBox.style.display = '';
   tacPathProgressBar.style.width = '0%';
   try {
     const g = await loadNavGrid(S.currentMapId);
+    if (tacPathState.cancel !== cancel) return;
     if (!g) {
       tacPathSummary.textContent = translate('ui.tac.path.noGrid');
       syncTacPathResultBox();
@@ -303,11 +317,11 @@ async function tacPathRun() {
       });
       // 起终点修正说明行：修正发生的端点各一行
       const fixLines = [];
-      for (const which of ['a', 'b']) {
+      for (const which of ['a', 'via', 'b']) {
         const fx = fixed?.[which];
         if (!fx) continue;
         fixLines.push(translate('ui.tac.path.result.note.fixed', {
-          name: translate(which === 'a' ? 'ui.tac.path.map.point.A' : 'ui.tac.path.map.piont.B'),
+          name: translate(which === 'via' ? 'ui.tac.floor.via' : which === 'a' ? 'ui.tac.path.map.point.A' : 'ui.tac.path.map.piont.B'),
           fx: Math.round(fx.from.x), fy: Math.round(fx.from.z),
           tx: Math.round(fx.to.x), ty: Math.round(fx.to.z),
         }));
@@ -329,7 +343,7 @@ async function tacPathRun() {
     const snapEndpoint = (which, pt) => {
       if (autoFix) {
         // 直接吸附 → 点附近 40px 内视为点地下室 → 扩大半径自动修正
-        const strict = tacPathSnap(g, pt, profile, 40);
+        const strict = tacPathSnap(g, pt, profile, which === 'via' ? null : 40);
         if (strict) return strict;
         const wide = snapToWalkable(g, pt.x, pt.z, 150);
         if (!wide) return null;
@@ -339,11 +353,18 @@ async function tacPathRun() {
         };
         return { cell: wide, extraMeters: 0, extraSeconds: 0 };
       }
-      return tacPathSnap(g, pt, profile);
+      return tacPathSnap(g, pt, profile, which === 'via' ? null : Infinity);
     };
     const sA = snapEndpoint('a', a);
     if (!sA) {
       tacPathSummary.textContent = translate('ui.tac.path.unsupported.A');
+      syncTacPathResultBox();
+      tacPathResultBoxEl.style.display = '';
+      return;
+    }
+    const waypoint = via && snapEndpoint('via', via);
+    if (via && !waypoint) {
+      tacPathSummary.textContent = translate('ui.tac.path.unsupported.via');
       syncTacPathResultBox();
       tacPathResultBoxEl.style.display = '';
       return;
@@ -356,47 +377,47 @@ async function tacPathRun() {
       return;
     }
     const vault = !!tacPathVaultEl?.checked;
-    const run = computePath(g, sA.cell, sB.cell, profile, {
-      initialSeconds: sA.extraSeconds,
-      vault,
-      onProgress: (p) => { tacPathProgressBar.style.width = `${Math.round(p * 100)}%`; },
-    });
-    tacPathState.cancel = run.cancel;
-    let result = await run.promise;
-    if (result.cancelled) return;
-    if (result.unreachable) {
-      tacPathSummary.textContent = translate('ui.tac.path.unreachable');
-      syncTacPathResultBox();
-      tacPathResultBoxEl.style.display = '';
-      return;
-    }
-    let resultSeconds = result.seconds;
-    let resultMeters = result.distM;
-    // 栅格视线拉直：去掉 8 连通锯齿，按折线实长重算距离与用时
-    if (result.path.length > 2) {
-      const smoothedCells = smoothPathOnGrid(g, result.path, vault);
-      const metersPerPx = g.metersPerCell / g.cellPx;
-      const smoothed = smoothedCells.map((c) => [(c.x + 0.5) * g.cellPx, (c.y + 0.5) * g.cellPx]);
-      if (smoothed.length >= 2) {
-        let d = 0;
-        for (let i = 1; i < smoothed.length; i++) {
-          d += Math.hypot(smoothed[i][0] - smoothed[i - 1][0], smoothed[i][1] - smoothed[i - 1][1]);
-        }
-        resultMeters = d * metersPerPx;
-        resultSeconds = profile.secondsForDistance(resultMeters, sA.extraSeconds);
-        result = { ...result, pathPx: smoothed };
+    const stops = [sA, waypoint, sB].filter(Boolean);
+    const metersPerPx = g.metersPerCell / g.cellPx;
+    let totalSeconds = sA.extraSeconds;
+    let totalMeters = sA.extraMeters;
+    const pathPx = [];
+    // 分段寻路和拉直，保留途经点。每段从上一段到达时刻继续计算加成。
+    for (let i = 1; i < stops.length; i++) {
+      const run = computePath(g, stops[i - 1].cell, stops[i].cell, profile, {
+        initialSeconds: totalSeconds,
+        vault,
+        onProgress: (p) => { tacPathProgressBar.style.width = `${Math.round((i - 1 + p) * 100 / (stops.length - 1))}%`; },
+      });
+      cancelLeg = run.cancel;
+      const result = await run.promise;
+      if (result.cancelled || tacPathState.cancel !== cancel) return;
+      if (result.unreachable) {
+        tacPathSummary.textContent = translate('ui.tac.path.unreachable');
+        syncTacPathResultBox();
+        tacPathResultBoxEl.style.display = '';
+        return;
       }
+      const cells = result.path.length > 2 ? smoothPathOnGrid(g, result.path, vault) : result.path;
+      const points = cells.map(({ x, y }) => [(x + 0.5) * g.cellPx, (y + 0.5) * g.cellPx]);
+      const distance = points.slice(1).reduce((sum, [x, z], j) =>
+        sum + Math.hypot(x - points[j][0], z - points[j][1]) * metersPerPx, 0);
+      pathPx.push(...(i === 1 ? points : points.slice(1)));
+      totalSeconds += profile.secondsForDistance(distance, totalSeconds);
+      totalMeters += distance;
     }
-    const arrivalSeconds = sA.extraSeconds + resultSeconds;
-    const totalSeconds = arrivalSeconds + profile.secondsForDistance(sB.extraMeters, arrivalSeconds);
-    const totalMeters = resultMeters + sA.extraMeters + sB.extraMeters;
-    showResult(result, sA, sB, totalSeconds, totalMeters, fixed);
+    totalSeconds += profile.secondsForDistance(sB.extraMeters, totalSeconds);
+    totalMeters += sB.extraMeters;
+    showResult({ pathPx }, sA, sB, totalSeconds, totalMeters, fixed);
   } finally {
-    tacPathState.running = false;
-    tacPathRunBtn.dataset.i18n = 'ui.tac.path.run';
-    tacPathRunBtn.textContent = translate('ui.tac.path.run');
-    tacPathProgressBar.style.width = '100%';
-    setTimeout(() => { if (!tacPathState.running) tacPathProgressBox.style.display = 'none'; }, 400);
+    if (tacPathState.cancel === cancel) {
+      tacPathState.cancel = null;
+      tacPathState.running = false;
+      tacPathRunBtn.dataset.i18n = 'ui.tac.path.run';
+      tacPathRunBtn.textContent = translate('ui.tac.path.run');
+      tacPathProgressBar.style.width = '100%';
+      setTimeout(() => { if (!tacPathState.running) tacPathProgressBox.style.display = 'none'; }, 400);
+    }
   }
 }
 

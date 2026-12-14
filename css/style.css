@@ -6034,6 +6034,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
   .tac-display-row .switch-btn { flex-shrink: 0; width: 22px; height: 22px; }
   .ded-card .tac-manage-row .tac-manage-slider { min-width: 0; }
   .ded-card .tac-manage-row label input[type="range"] { width: clamp(36px, 12vw, 96px); }
+  #tacCipherCard #tacCipherCardSize { width: clamp(30px, 9vw, 96px); }
   :is(#tacDisplayCard, #regionSettingsCard, .tac-replay-settings) :is(.tac-display-list, .tac-display-group),
   .tac-replay-settings { gap: 6px; }
 
@@ -6123,6 +6124,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
 }
 
 @media (orientation: portrait) and (max-width: 360px) {
+  html:lang(vi) #dedToolbar .side-btn { font-size: 10px; line-height: 1; padding-block: 0; }
   #zonesAndCiphersView #regionMapToolbar .side-actions { gap: 3px; }
   #regionMapToolbar #sideToggle { flex: 0 1 auto; min-width: 0; }
   #regionMapToolbar #sideToggle .side-btn {
@@ -6144,7 +6146,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
 
 /* ---- 选椅看范围（挂人范围近似） ---- */
 #tacCarryCard .tac-carry-pick,
-#tacPathCard .tac-carry-pick {
+#tacPathCard .tac-carry-pick:not([hidden]) {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -6294,7 +6296,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
   z-index: 2;
 }
 .tac-path-fix.a { border-color: #ff5252; box-shadow: 0 0 6px rgba(255, 82, 82, 0.6); }
-.tac-path-fix.b { border-color: #328bff; box-shadow: 0 0 6px rgba(50, 139, 255, 0.6); }
+.tac-path-fix:is(.b, .via) { border-color: #328bff; box-shadow: 0 0 6px rgba(50, 139, 255, 0.6); }
 .tac-path-fix-label { font-style: italic; opacity: 0.9; }
 /* 两点最优路径规划：起点 A / 终点 B 两行电脑端优先同行，窄屏自动换行 */
 #tacPathCard .tac-path-picks {

@@ -2197,6 +2197,7 @@
   "ui.tac.path.unreachable": "No walkable path between the two points",
   "ui.tac.path.unsupported.A": "No walkable area near start A",
   "ui.tac.path.unsupported.B": "No walkable area near end B",
+  "ui.tac.path.unsupported.via": "No walkable area near the waypoint",
   "ui.tac.pattern.arrow": "➤ Arrow",
   "ui.tac.pattern.circle": "◯ Circle",
   "ui.tac.pattern.line": "— Line",
