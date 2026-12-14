@@ -99,7 +99,7 @@ export const NAV_GRID_MANIFEST = {
       [1052.2, 621.8],
       [1093.8, 642.8],
     ],
-    "basements": [{"exit":[543.9,334.3],"slopeExtraM":2,"center":[600.2,307.8]},{"exit":[1123.3,667.6],"slopeExtraM":1.42,"center":[1059.5,699.8]}]
+    "basements": [{"exit":[543.777,308.647],"slopeExtraM":2,"center":[600.2,307.8]},{"exit":[1120.391,680.263],"slopeExtraM":1.42,"center":[1059.5,699.8]}]
   },
   "4": {
     "scene": "h55_playground",

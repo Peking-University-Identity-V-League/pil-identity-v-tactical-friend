@@ -475,8 +475,11 @@ export function bindMapSelection() {
     if (tacAnimPlay) tacAnimStop(true);
     if (tacTimeline.playing) tacTimelineStop(true);
 
-    const onOtherFloor = activeMapFloor() !== GROUND_FLOOR;
-    if (onOtherFloor && S.currentMapId !== HOSPITAL_MAP_ID) return;
+    const floor = activeMapFloor();
+    const onOtherFloor = floor !== GROUND_FLOOR;
+    const pickingBasementChair = floor === 'basement' && tacCarryState.armed
+      && tacCarryState.mode === 'chair' && tacCarryState.scenario === 'carry';
+    if (onOtherFloor && S.currentMapId !== HOSPITAL_MAP_ID && !pickingBasementChair) return;
 
     // 推算选择模式：选椅=点击椅子选中；选点=点击任意位置选起点
     // （椅子图标 pointer-events:none，按地图坐标找最近椅子）
@@ -488,11 +491,11 @@ export function bindMapSelection() {
         return;
       }
       let best = null, bestD = Infinity;
-      for (const c of tacCarryGroundChairs()) {
+      for (const c of tacCarryGroundChairs(true)) {
         const d = Math.hypot(c.x - mx, c.z - my);
         if (d < bestD) { bestD = d; best = c; }
       }
-      if (best && bestD <= W0 * 0.04) tacCarrySelect(best.kind, best.index);
+      if (best && bestD <= W0 * 0.04) tacCarrySelect(best);
       return;
     }
 
@@ -859,11 +862,11 @@ export function bindMapSelection() {
     const p = tacPos(e);
 
     // 选椅模式：悬停地面椅子时显示红色波纹
-    if (tacCarryState.armed) {
+    if (tacCarryState.armed && tacCarryState.mode === 'chair') {
       const [W0, H0] = MAPS_DATA[S.currentMapId].mapSize;
       const mx = p.x * W0, my = p.y * H0;
       let best = null, bestD = Infinity;
-      for (const c of tacCarryGroundChairs()) {
+      for (const c of tacCarryGroundChairs(true)) {
         const d = Math.hypot(c.x - mx, c.z - my);
         if (d < bestD) { bestD = d; best = c; }
       }

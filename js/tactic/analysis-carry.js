@@ -82,6 +82,7 @@ import {
   tacSnapRipple,
 } from '../core/dom.js';
 import { translate } from '../core/i18n.js';
+import { GROUND_FLOOR } from '../core/hospital-route.js';
 import { syncBuffDeleteColumn } from './buff-delete.js';
 import { computeCarryField, loadNavGrid, navGridAvailable, snapToWalkable } from '../core/nav-grid.js';
 import { tacDisplay, tacSave } from '../core/persist.js';
@@ -107,13 +108,16 @@ import {
 import {
   renderTacBoxes,
   renderTacChairs,
+  showTacAllFloors,
   switchTacBasement,
   switchTacChair,
   syncTacBasementText,
   tacBasementList,
   tacLayer,
   tacUpRot,
+  visibleTacBasements,
 } from './board.js';
+import { showsMapFloor } from './map-floors.js';
 import { tacSpeedForms } from './measure.js';
 import { bindTacDisplayRow, syncTacDisplayUI } from './settings.js';
 
@@ -253,9 +257,8 @@ function tacDedOnMapSwitch() {
   if (tacPathCard) syncTacPathPickUI();
 }
 
-// 当前地图上显示的可选椅子（与显示设置共享刷点组与开关；
-// 地下室椅子仅在「地下室」显示开启时纳入，x/z 投影到地面层做二维近似）
-function tacCarryGroundChairs() {
+// 点选只匹配当前可见的椅子。计算结果仍按当前地下室刷点组标注。
+function tacCarryGroundChairs(visibleOnly = false) {
   const map = MAPS_DATA[S.currentMapId];
   const ch = rocketChairGroups(map);
   if (!ch) return [];
@@ -263,8 +266,9 @@ function tacCarryGroundChairs() {
   const names = new Map(map.rocketChairs.map(chair => [chair.location, chair.name]));
   const xz = (pt) => (pt.length > 2 ? [pt[0], pt[2]] : pt);
   const ground = (pt) => (pt.length > 2 ? pt[1] > -5 : true);
+  const includeGround = !visibleOnly || (tacDisplay.rocketChairs && showsMapFloor(GROUND_FLOOR));
   const addGround = (pt, kind, index) => {
-    if (!ground(pt)) return;
+    if (!includeGround || !ground(pt)) return;
     const [x, z] = xz(pt);
     out.push({ kind, index, x, z, name: names.get(pt) });
   };
@@ -279,11 +283,13 @@ function tacCarryGroundChairs() {
   }
   if (tacDisplay.rocketChairsBasement) {
     const bs = tacBasementList();
-    if (bs.length) {
-      const bIdx = S.tacChairBasementIndex % bs.length;
-      bs[bIdx].rocketChairs.forEach((pt, i) => {
+    const current = bs[S.tacChairBasementIndex % bs.length];
+    const basements = visibleOnly ? visibleTacBasements(bs) : current ? [current] : [];
+    for (const basement of basements) {
+      const basementIndex = bs.indexOf(basement);
+      basement.rocketChairs.forEach((pt, i) => {
         const [px, pz] = xz(pt);
-        out.push({ kind: 'basement', index: i, x: px, z: pz, name: translate('common.basement') });
+        out.push({ kind: 'basement', index: i, basementIndex, x: px, z: pz, name: translate('common.basement') });
       });
     }
   }
@@ -385,10 +391,11 @@ function tacCarryDisarm() {
   syncTacCarryChairName();
 }
 
-function tacCarrySelect(kind, index) {
-  const found = tacCarryGroundChairs().find((c) => c.kind === kind && c.index === index);
-  if (!found) return;
-  tacCarryState.chair = found;
+function tacCarrySelect(chair) {
+  if (chair.kind === 'basement' && chair.basementIndex !== S.tacChairBasementIndex) {
+    switchTacBasement(chair.basementIndex - S.tacChairBasementIndex);
+  }
+  tacCarryState.chair = chair;
   tacCarryDisarm();
   syncTacCarryChairName();
   renderTacChairs();
@@ -438,6 +445,24 @@ function readTacCarryParams() {
   };
 }
 
+function carryBasementExit(g, chair) {
+  let closest = null;
+  let closestDistance = Infinity;
+  for (const basement of g.basements ?? []) {
+    const distance = Math.hypot(basement.center[0] - chair.x, basement.center[1] - chair.z);
+    if (distance < closestDistance) {
+      closest = basement;
+      closestDistance = distance;
+    }
+  }
+  if (!closest) return null;
+  const cell = snapToWalkable(g, ...closest.exit);
+  if (!cell) return null;
+  const distanceM = Math.hypot(closest.exit[0] - chair.x, closest.exit[1] - chair.z)
+    * (g.metersPerCell / g.cellPx) + closest.slopeExtraM;
+  return { cell, distanceM };
+}
+
 async function tacCarryRun() {
   if (tacCarryState.running) return;
   const sel = tacCarryState.chair;
@@ -446,6 +471,7 @@ async function tacCarryRun() {
     return;
   }
   tacCarryClearResult();
+  if (sel.kind === 'basement') showTacAllFloors();
   tacCarryState.running = true;
   tacCarryRunBtn.textContent = translate('ui.tac.rocketChair.balloon.running');
   tacCarryProgressBox.style.display = '';
@@ -455,23 +481,9 @@ async function tacCarryRun() {
     if (!g) { tacCarrySummary.textContent = translate('ui.tac.rocketChair.noGrid'); return; }
     const profile = createCarryProfile(readTacCarryParams());
     // 地下室椅子：从楼梯出口格起搜，椅子→出口（水平 + 坡道斜面附加）折算为已耗时
-    let start = snapToWalkable(g, sel.x, sel.z);
-    let initialSeconds = 0;
-    if (sel.kind === 'basement' && g.basements?.length) {
-      let best = null, bestD = Infinity;
-      for (const b of g.basements) {
-        const d = Math.hypot(b.center[0] - sel.x, b.center[1] - sel.z);
-        if (d < bestD) { bestD = d; best = b; }
-      }
-      const exitStart = best && snapToWalkable(g, best.exit[0], best.exit[1]);
-      if (exitStart) {
-        const metersPerPx = g.metersPerCell / g.cellPx;
-        const distM = Math.hypot(best.exit[0] - sel.x, best.exit[1] - sel.z) * metersPerPx
-          + best.slopeExtraM;
-        initialSeconds = distM / profile.speedAt(0);
-        start = exitStart;
-      }
-    }
+    const exit = sel.kind === 'basement' ? carryBasementExit(g, sel) : null;
+    const start = sel.kind === 'basement' ? exit?.cell : snapToWalkable(g, sel.x, sel.z);
+    const initialSeconds = exit ? exit.distanceM / profile.speedAt(0) : 0;
     if (!start) {
       tacCarrySummary.textContent = translate(sel.kind === 'point'
         ? 'ui.tac.rocketChair.error.unsupportedPoint' : 'ui.tac.rocketChair.error.unsupportedChair');
@@ -582,19 +594,11 @@ function renderTacCarryChairTimes(g, field, resolveBand) {
   const rows = [];
   for (const c of tacCarryGroundChairs()) {
     let t = Infinity;
-    if (c.kind === 'basement' && g.basements?.length) {
-      // 地下室椅：出口格时间 + 出口→椅子（水平 + 坡道附加）折算
-      let best = null, bestD = Infinity;
-      for (const b of g.basements) {
-        const d = Math.hypot(b.center[0] - c.x, b.center[1] - c.z);
-        if (d < bestD) { bestD = d; best = b; }
-      }
-      const ei = best && cellIndex(best.exit[0], best.exit[1]);
-      const tExit = ei >= 0 ? field.time[ei] : Infinity;
-      if (Number.isFinite(tExit)) {
-        const distM = Math.hypot(best.exit[0] - c.x, best.exit[1] - c.z)
-          * (g.metersPerCell / g.cellPx) + best.slopeExtraM;
-        t = tExit + distM / profile.speedAt(tExit);
+    if (c.kind === 'basement') {
+      const exit = carryBasementExit(g, c);
+      if (exit) {
+        const tExit = field.time[exit.cell.y * g.gridW + exit.cell.x];
+        if (Number.isFinite(tExit)) t = tExit + exit.distanceM / profile.speedAt(tExit);
       }
     } else {
       const i = cellIndex(c.x, c.z);

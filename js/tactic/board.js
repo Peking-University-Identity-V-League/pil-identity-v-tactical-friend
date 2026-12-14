@@ -79,7 +79,7 @@ import {
   tacDedOnMapSwitch,
 } from './analysis-carry.js';
 import { renderTacPathPoints, repaintHospitalPath } from './analysis-path.js';
-import { bindMapFloors, mapFloorView, renderMapFloors, showsMapFloor } from './map-floors.js';
+import { bindMapFloors, mapFloorView, renderMapFloors, resetMapFloor, showsMapFloor } from './map-floors.js';
 import { GROUND_FLOOR } from '../core/hospital-route.js';
 import { renderTacAnimDots, renderTacTimeline, tacAdoptLegacyMirrorAnimations, tacAnimOf, tacAnimVisibleTargets } from './animation.js';
 import {
@@ -830,7 +830,7 @@ function tacBasementList() {
   return Object.values((MAPS_DATA[S.currentMapId] || {}).basements || {});
 }
 
-function visibleTacBasements(basements) {
+export function visibleTacBasements(basements) {
   if (!showsMapFloor('basement')) return [];
   if (mapFloorView() === 'basement') return basements;
   return basements.length ? [basements[S.tacChairBasementIndex % basements.length]] : [];
@@ -845,14 +845,16 @@ function renderTacChairs() {
   const [imgW, imgH] = map.mapSize;
   // 椅子点格式：[x, z]（地面）或 [x, y, z]（地下室，y 为高度）
   const xz = (pt) => (pt.length > 2 ? [pt[0], pt[2]] : pt);
-  const draw = (pt, kind, index) => {
+  const draw = (pt, kind, index, basementIndex) => {
     const [px, pz] = xz(pt);
     const el = document.createElement('img');
     el.className = 'tac-chair';
     if (kind) {
       el.dataset.chairKind = kind;
       el.dataset.chairIndex = index;
-      if (tacCarryState.chair?.kind === kind && tacCarryState.chair?.index === index) {
+      if (basementIndex != null) el.dataset.basementIndex = basementIndex;
+      if (tacCarryState.chair?.kind === kind && tacCarryState.chair.index === index
+        && tacCarryState.chair.basementIndex === basementIndex) {
         el.classList.add('tac-carry-selected');
       }
     }
@@ -887,9 +889,9 @@ function renderTacChairs() {
   }
   const bs = tacBasementList();
   if (tacDisplay.rocketChairsBasement) {
-    const selected = bs[S.tacChairBasementIndex % bs.length];
     for (const basement of visibleTacBasements(bs)) {
-      basement.rocketChairs.forEach((pt, i) => draw(pt, basement === selected ? 'basement' : null, i));
+      const basementIndex = bs.indexOf(basement);
+      basement.rocketChairs.forEach((pt, i) => draw(pt, 'basement', i, basementIndex));
     }
   }
   // 选点看挂椅/可达椅的起点标记（红色圆点 + 起点文字，随选中立即显示）
@@ -1880,12 +1882,20 @@ export function bindMapResize() {
   });
 }
 
+function refreshTacMapFloor() {
+  renderTacFloorMarkers();
+  renderTacArrows();
+  repaintHospitalPath();
+}
+
+export function showTacAllFloors() {
+  if (!resetMapFloor()) return;
+  refreshTacMapFloor();
+  tacMapWrap.dispatchEvent(new Event('map-floor-change'));
+}
+
 export function bindMapMarkers() {
-  bindMapFloors(() => {
-    renderTacFloorMarkers();
-    renderTacArrows();
-    repaintHospitalPath();
-  });
+  bindMapFloors(refreshTacMapFloor);
   $('tacSpawnDuoHunterPrev').addEventListener('click', () => switchTacSpawnDuoHunter(-1));
 
   $('tacSpawnDuoHunterNext').addEventListener('click', () => switchTacSpawnDuoHunter(1));

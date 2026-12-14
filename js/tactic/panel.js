@@ -134,7 +134,7 @@ function enterTactic(requestedTool) {
   tacMapTitle.textContent = MAPS_DATA[S.currentMapId].mapName;
   tacMapTitleEn.textContent = MAPS_DATA[S.currentMapId].mapNameEn;
   for (const button of document.querySelectorAll('[data-map-3d]')) {
-    button.hidden = !MAP_SCENES[S.currentMapId];
+    button.disabled = button.hidden = !MAP_SCENES[S.currentMapId];
   }
   tacAnimStop(true);
   tacTimelineStop(true);
