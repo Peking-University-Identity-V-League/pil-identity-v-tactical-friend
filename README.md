@@ -2,7 +2,7 @@
 
 PIL (Peking University Identity V League) Identity V Tactical Friend
 
-官网入口：[二维战术演练](https://pkuidv.com/tactical-friend/) · [三维地图](https://pkuidv.com/tactical-friend/3d/) · [二维备用入口](https://pkuidv.com/zhanshuyanlian/)
+[官网二维战术演练](https://pkuidv.com/tactical-friend/) · [三维地图](https://pkuidv.com/tactical-friend/3d/) · [二维备用入口](https://pkuidv.com/zhanshuyanlian/) · [哔哩哔哩玩具](https://www.bilibili.com/toy/pil-tactical-friend)
 
 本公有库统一维护和发布二维应用与已公开的三维运行文件。三维说明见 [maps-3d/README.md](maps-3d/README.md)；资源解析、重建及内部研究工具留在私有工具库。
 
@@ -43,28 +43,30 @@ PIL (Peking University Identity V League) Identity V Tactical Friend
 ---
 
 
-url:
-https://www.bilibili.com/toy/pil-tactical-friend
+## 功能与地图支持
 
-url ( old ):
-https://pil-tactical-friend.ok.kimi.link
+- **战术面板**支持角色和道具摆放、图形与文字标注、测距和移速测算、两点最短路径规划、狂欢之椅推算、造物动画、对局回放和 PNG 导出。
+- **区选与电机**包含「区域选择」「密码机推演」「联合狩猎密码机」。区域选择提供出生点推算、封禁密码机和距离分析。密码机推演按标记和规则筛选布局。联合狩猎使用专属密码机点位和布局，保留标记、筛选与预览，侧栏只显示「全部布局」。
+- **更多网站**按类别展示社区工具和资料，支持类别筛选以及哔哩哔哩玩具内的链接跳转。
 
-这是一份面向初学者的项目说明。你不需要先掌握框架，也不需要把整个项目的代码都读完，只要先知道：**想改的内容属于文字、样式、数据还是交互，然后去对应文件修改。**
+| 能力 | 地图支持 |
+| --- | --- |
+| 二维地图、普通密码机推演 | 10 张地图。克雷伯格赛马场只在首页两列布局中显示，切图菜单始终可进入 |
+| 区域选择、三维入口、栅格寻路和狂欢之椅范围推算 | 除克雷伯格赛马场外的 9 张。赛马场仍支持二维标记、测距和回放 |
+| 联合狩猎密码机 | 湖景村、月亮河公园、里奥的回忆、永眠镇、克雷伯格赛马场 |
+| 二维楼层叠层 | 具备楼层数据的 9 张地图可查看地下室。圣心医院及湖景村、月亮河公园、里奥的回忆、永眠镇、唐人街、不归林另有二楼 |
+| 二维跨楼层路径规划 | 圣心医院 |
 
-选定地图后，顶部有两个工作界面。
+在不支持区域选择或联合狩猎密码机的地图上点击相应入口，会自动切到支持该功能的地图。楼层下拉框默认选中「全楼层」。二楼和地下室以半透明轮廓覆盖在底图上。「设置 → 地图设置 → 显示楼层入口」默认勾选，↑ / ↓ 仅在单层视图显示，可点击切换楼层。
 
-1. **战术面板**：放置角色和道具、绘制图形与文字、测距、计算移动时间、制作造物移动动画（含全局时间轴协同播放）、导出图片。
-2. **区选与电机**包含两个工具。
-   - **区域选择**：选择求生者和监管者区域、推算出生点、查看封禁密码机和距离分析。
-   - **密码机推演**：手动标记点位有无密码机，根据地图规则推断剩余点位和可能的密码机布局。
-
-项目使用原生 **HTML + CSS + JavaScript ES Modules**，没有 Vue、React、TypeScript 或第三方运行时依赖。地图、角色头像等图片主要来自外部 URL，因此部分资源需要联网加载。
+二维应用使用原生 HTML、CSS 和 JavaScript ES Modules。本地预览无需安装 npm 依赖。二维地图 WebP 随仓库提供，部分角色和道具图标使用外链。RAR 导入使用仓库内的 libarchive 运行文件，三维依赖及授权见[第三方说明](maps-3d/THIRD_PARTY_NOTICES.md)。
 
 ---
 
 ## 目录
 
 - [使用与免责声明](#使用与免责声明)
+- [功能与地图支持](#功能与地图支持)
 - [1. 先运行项目](#1-先运行项目)
 - [2. 完整目录结构](#2-完整目录结构)
 - [3. 最常用的“我要改哪里”速查表](#3-最常用的我要改哪里速查表)
@@ -82,6 +84,7 @@ https://pil-tactical-friend.ok.kimi.link
 - [15. 常见问题排查](#15-常见问题排查)
 - [16. 修改后的检查清单](#16-修改后的检查清单)
 - [17. 推荐阅读顺序](#17-推荐阅读顺序)
+- [二维与三维地图切换](#二维与三维地图切换)
 
 ---
 
@@ -89,8 +92,8 @@ https://pil-tactical-friend.ok.kimi.link
 
 ### 1.1 环境要求
 
-- 安装较新的 Node.js，推荐 Node.js 20.11 或更高版本。
-- 项目没有第三方 npm 运行依赖，通常不需要执行 `npm install`。
+- Node.js 20.11 或更高版本。发布验证建议使用与 GitHub Actions 一致的 Node.js 24。
+- 本地静态预览可直接运行 `npm run dev`。运行浏览器测试前安装锁定的开发依赖。
 
 ### 1.2 启动
 
@@ -138,15 +141,15 @@ npx playwright install chromium
 npm run verify
 ```
 
-`npm test` 运行测算、旧存档恢复、书页范围的单元测试，以及开发服务器的 HTTP 集成测试；`npm run test:e2e` 运行浏览器回归测试，并自动启动本地服务器。Linux 首次安装浏览器时如缺少系统库，可使用 `npx playwright install --with-deps chromium`。
+`npm test` 运行测算、导航栅格、地图数据、语言包引用和开发服务器等测试。`npm run test:e2e` 运行浏览器回归测试，并自动启动本地服务器。Linux 首次安装浏览器时如缺少系统库，可使用 `npx playwright install --with-deps chromium`。
 
-浏览器测试覆盖绘图、拖动、刷新、快速切页与切图、推演重置、折线编辑、固定速度、零长度测距、撤销，以及书页范围刷新和 PNG 导出。导出测试检查实际下载图片中的普通圈、排除圈及缩放平移后的裁剪位置。外部图片使用测试资源替代，不验证图片服务可用性或最新游戏数值。GitHub Actions 会在推送和 PR 时运行同一套检查。
+浏览器测试覆盖战术板编辑和存档、地图和楼层切换、密码机推演、回放导入、移动端布局和 PNG 导出。测试以模拟资源隔离外部图片请求。发布流程还会验证打包产物、资源指纹和压缩副本。运行 `npm run verify:release` 执行完整本地发布检查，环境和预览说明见 [deploy/README.md](deploy/README.md)。[GitHub Actions 工作流](.github/workflows/deploy.yml) 在推送或提交 PR 到 `main` 时执行验证，生产发布仅由公有仓库的 `main` 分支触发。
 
 ---
 
 ## 2. 完整目录结构
 
-下面的 `app/` 表示项目根目录；实际使用时，`index.html`、`package.json` 等文件直接位于项目根目录。
+以下列出主要目录和入口。树中的 `app/` 表示项目根目录。
 
 ```text
 app/
@@ -154,12 +157,16 @@ app/
 ├── package.json               ← 项目信息、npm 启动与测试命令
 ├── package-lock.json          ← 测试依赖版本锁定
 ├── playwright.config.js       ← 浏览器回归测试配置
+├── playwright.packaged.config.js ← 发布包浏览器测试配置
 ├── .gitignore                 ← 忽略依赖、测试产物和 *.local.md 文档
 ├── README.md                  ← 项目说明文档
 │
-├── .github/workflows/test.yml ← 推送与 PR 的自动化测试
-├── assets/maps/               ← 九张校准后的二维 WebP 底图
-├── grid-data/               ← 导航栅格源数据（各图栅格 PNG）
+├── .github/workflows/deploy.yml ← 测试、打包与部署
+├── deploy/                    ← 资源策略、打包、接收器与验证
+├── maps-3d/                   ← 三维地图入口、运行文件与校准数据
+├── assets/                    ← 普通与明亮底图、首页缩略图、站点预览图
+├── grid-data/                 ← 导航栅格 PNG
+├── replay_reference/          ← 内置回放 JSON
 ├── tests/
 │   ├── unit/                  ← 测算与存档恢复的单元测试
 │   ├── server/                ← 开发服务器的 HTTP 集成测试
@@ -177,6 +184,9 @@ app/
 │   ├── dev-server.js          ← 零依赖本地静态服务器
 │   ├── build_nav_grid_exact.mjs ← 生成导航栅格源数据（写入 grid-data/）
 │   ├── build_board_images.py   ← 根据 BWiki 原图重建二维底图
+│   ├── build-hospital-floors.mjs ← 生成圣心医院跨楼层导航数据
+│   ├── build-map-floors.mjs    ← 生成其它地图的二维楼层轮廓和入口
+│   ├── build-replay-demo.mjs   ← 从原始回放生成内置示例
 │   ├── board-image-calibration.json ← 底图来源、校验值和校准参数
 │   └── rename-locale-keys.cjs ← 批量重命名语言包键名的工具脚本
 │
@@ -184,7 +194,10 @@ app/
     ├── bootstrap.js           ← 真正的启动入口：先加载语言，再启动应用
     ├── main.js                ← 首页初始化：粒子背景、地图卡片
     ├── shell.js               ← 页签切换、标题切换、地图切换菜单
-    ├── tactic.js              ← 战术面板完整交互与渲染，最大的业务文件
+    ├── tactic.js              ← 战术面板模块入口
+    ├── tactic/                ← 战术板、测算、楼层、回放、设置与导出
+    ├── more-sites.js          ← 更多网站页面
+    ├── vendor/libarchive/     ← RAR 导入运行文件
     ├── zones-and-ciphers/
     │   ├── index.js           ← 区选与电机工具栏与子面板切换
     │   ├── deduce.js          ← 密码机推演引擎与推演界面
@@ -207,7 +220,12 @@ app/
     │   └── i18n.js            ← 多语言加载、翻译、插值、语言切换与缺键回退
     │
     └── data/
-        ├── maps.js            ← 九图数据（各图推演规则仍写在各图 deduction 字段）
+        ├── maps.js            ← 十张二维地图的点位与推演规则
+        ├── sites.js           ← 更多网站分组及链接
+        ├── spawn-samples.js   ← 区域选择回放样本与出生距离统计
+        ├── replay-calibration.js ← 回放世界坐标到底图的投影
+        ├── map-floors.js      ← 地图楼层轮廓、入口和高度边界
+        ├── hospital-navigation.js ← 圣心医院跨层通行数据
         ├── deduction.js       ← 推演规则辅助（DED_EMPTY_HINT、dedHelpers、dedRuleBook、makeDeduction）
         ├── tactic-data.js     ← 姿态速度、其它加成和默认常量（特质与角色移速由角色数据派生）
         ├── survivor.js        ← 求生者角色数据（TAC_SURVIVOR_ROLES：特殊移速、特质、恐惧半径）
@@ -243,7 +261,7 @@ app/
 
 | 我想修改…… | 首先打开 | 搜索内容或位置 |
 |---|---|---|
-| 网站标题 | `locales/zh-CN.json` | `ui.application.title` |
+| 网站标题 | `locales/zh-CN.json` | `ui.title` |
 | 某个按钮的中文 | `locales/zh-CN.json` | 直接搜索这段中文 |
 | 地图中文名、点位名、提示文字 | `locales/zh-CN.json` | 直接搜索中文；键通常以 `maps.` 开头 |
 | 角色或道具显示名 | `locales/zh-CN.json` | 搜索中文；键通常以 `characters.` 或 `items.` 开头 |
@@ -257,10 +275,17 @@ app/
 | 首页粒子背景数量和颜色 | `js/main.js` | `initParticles` |
 | 页签标题和切换行为 | `js/shell.js` | `TAB_TITLES`、`switchTab` |
 | 点击地图名后的换图菜单 | `js/shell.js` | `toggleMapSwitch`、`switchMap` |
-| 换地图、换底图、改地图英文名 | `js/data/maps.js` | `MAPS_DATA`、目标地图的 `mapNameEn`、`mapImage` |
+| 改地图名称 | `locales/` | 对应的 `maps.<mapKey>.mapName` |
+| 换底图 | `assets/maps/`、`assets/maps_bright/`、`js/data/maps.js` | `<mapId>.webp`、`mapSize`、原图来源 `mapImage` |
 | 改区域名称或区域网格 | `js/data/maps.js` | `zones`、`zonesInfo` |
 | 改密码机名称或坐标 | `js/data/maps.js` | 目标地图的 `ciphers` |
 | 改七台密码机组合 | `js/data/maps.js` | `cipherCombinations` |
+| 改联合狩猎密码机组 | `js/data/maps.js` | `cipherCombinationsDuoHunters`、`cipherAllDuoHunters` |
+| 改回放导入、解析或地图投影 | `js/tactic/replay.js`、`js/tactic/replay-data.js`、`js/data/replay-calibration.js` | 导入界面、实体解析、世界坐标投影 |
+| 改角色造物的回放表现 | `js/tactic/replay-roles.js`、`js/tactic/replay.js` | 造物记录、图标、范围和播放位置 |
+| 补充选区回放样本 | `js/data/spawn-samples.js` | `SPAWN_REPLAYS`、`SPAWN_DISTANCE_BY_MAP` |
+| 改地图楼层 | `js/tactic/map-floors.js`、`scripts/build-map-floors.mjs` | 楼层切换、半透明轮廓和入口 |
+| 新增更多网站卡片 | `js/data/sites.js`、`assets/sites/`、`locales/` | 站点类别、链接、预览图、`ui.moreSites.*` |
 | 改地窖或逃生门位置 | `js/data/maps.js` | `dungeons`、`escapeDoors` |
 | 改地图实际宽度，用于米数换算 | `js/data/maps.js` | `widthM` |
 | 改固定角色点位，如摄像机、鳞片 | `js/data/maps.js` | `fixedSpawns` |
@@ -275,13 +300,12 @@ app/
 | 改角色基础速度或形态速度 | `js/data/tactic-data.js`、`js/data/survivor.js`、`js/data/hunter.js` | 姿态速度 `TAC_MOVEMENT_SURVIVOR.states`；求生者特殊移速 `speeds`；监管者形态速度 `speed` |
 | 改天赋加成 | `js/data/talents.js` | 对应天赋的 `buff.speedBuff` / `buff.pickupBuff` / `buff.struggleBuff` / `buff.dropBuff` |
 | 改特质、其它加成 | `js/data/survivor.js` / `js/data/hunter.js`、`js/data/tactic-data.js` | 特质在角色条目的 `traits`；其它加成在 `TAC_MOVEMENT_BUFFS.other` |
-| 改战术面板放置、拖动、删除 | `js/tactic.js` | `tacMapWrap.addEventListener('pointerdown'` 及后续事件 |
-| 改范围圈、箭头、测距线外观逻辑 | `js/tactic.js` | `shapeNode`、`measureNode`、`renderTacArrows` |
-| 改移动时间计算 | `js/core/measurements.js`、`js/tactic.js` | `simulateMovement`、`tacSimLine`、`updateTacMeasureInfo` |
-| 改测算路径线（连续点位间按最优路径连接） | `js/tactic.js`、`js/core/persist.js` | `tacRouteBetween`、`tacMeasureMode === 'route'`、`tacDrawSettings.measureVault` |
-| 改造物动画（播放、路径点、时间轴、最优路线） | `js/tactic.js`、`js/core/anim.js` | `buildTacAnimBox`、`tacAnimRouteSegment`、`animSegments`、`tacTimeline` |
-| 改导出图片 | `js/tactic.js` | `tacExportImage` |
-| 改快捷键 | `js/tactic.js` | `window.addEventListener('keydown'` |
+| 改战术面板放置、拖动、删除和快捷键 | `js/tactic/selection.js` | 地图指针事件和 `keydown` |
+| 改范围圈、箭头、测距线外观逻辑 | `js/tactic/board.js` | `renderTacArrows` 及相关地图渲染 |
+| 改移动时间计算 | `js/core/measurements.js`、`js/tactic/measure.js` | `simulateMovement`、`tacSimLine`、`updateTacMeasureInfo` |
+| 改测算路径线 | `js/tactic/measure.js`、`js/tactic/selection.js` | `tacRouteBetween`、`tacMeasureMode === 'route'` |
+| 改造物动画 | `js/tactic/animation.js`、`js/core/anim.js` | 播放、路径点、时间轴及段时长 |
+| 改导出图片 | `js/tactic/export.js` | `tacExportImage` |
 | 改默认图标大小、缩放范围 | `js/data/tactic-data.js` | `TAC_DISPLAY_DEFAULT`、`TAC_MANAGE_DEFAULT`、`TAC_ZOOM_MIN/MAX` |
 | 改区域选择页默认图标大小 | `js/zones-and-ciphers/region-settings.js` | `SEL_DISPLAY_DEFAULT` |
 | 改本地存档内容 | `js/core/persist.js` | `tacSave`、`saveRegionSel`、`restoreRegionSel` |
@@ -312,7 +336,7 @@ initializeI18n()
         │
         ▼
 main.js 执行
-初始化粒子背景 → 绑定区域显示设置 → 生成九张首页地图卡片
+初始化粒子背景 → 绑定区域显示设置 → 生成首页地图卡片
         │
         ▼
 用户点击地图
@@ -372,7 +396,7 @@ node scripts/dev-server.js
 
 ### 5.4 恢复校准后的二维底图
 
-在项目根目录运行以下命令，从 BWiki 下载原图并重建 `assets/maps/0.webp` 到 `8.webp`。下面是已验证的依赖版本。
+在项目根目录运行以下命令，从 BWiki 下载原图并重建已有栅格校准的 `assets/maps/0.webp` 到 `8.webp`。克雷伯格赛马场使用另行提供的 `9.webp`。下面是已验证的依赖版本。
 
 ```shell
 python -m pip install Pillow==12.0.0 numpy==2.3.5 scipy==1.16.3
@@ -398,7 +422,7 @@ python scripts/build_board_images.py
 | 页头 | `appHeader` | 冻结顶栏：返回键、页签、战术工具按钮组（`tacTopTools`）和深浅主题切换（`themeToggle`）；子页面隐藏居中大标题 |
 | 首页 | `homeView` | 放置由 `main.js` 生成的地图卡片 |
 | 战术面板 | `tacticView` | 地图、角色、绘制、测算、设置等卡片；动画工具下底部显示冻结时间轴（`tacTimeline`） |
-| 区选与电机 | `zonesAndCiphersView` | 工具栏切换区域选择（`selectView`）和密码机推演（`deduceView`） |
+| 区选与电机 | `zonesAndCiphersView` | 区域选择使用 `selectView`，普通和联合狩猎密码机共用 `deduceView` |
 | 页脚 | `footer` | 左侧放置语言切换和更新公告，另有赛事链接、英文名称、版本和联系方式 |
 | 轻提示 | `toastMessage` | 由 `showToast()` 显示短暂消息 |
 | 各类弹窗 | `tacTalentModal` 等 | 天赋、特质、其它加成、自定义加成和帮助 |
@@ -475,13 +499,12 @@ python scripts/build_board_images.py
 
 新卡片或改造旧卡片时遵循以下既有约定，不要另起风格：
 
-- **大按钮**：主要操作按钮（如「计算挂椅范围」「开始导入」「清空回放」）使用 `.tac-carry-big`（参考「牵气球/上椅」按钮），占满卡片宽度、字号与圆角统一。
+- **大按钮**使用 `.tac-carry-big`，例如「开始解析」「清空回放」和推算的开始计算按钮。
 - **折叠区**：「对局事件 / 角色事件 / 场景信息」等可折叠区域使用 `.tac-section` + `<summary>` 结构，样式与「绘制设置区 / 速度设置区」一致（13px、`--text`、2px 圆角指示条）。
-- **密码机进度行**：回放密码机卡片与「选择的密码机」卡片共用五列结构——图标 + 名称 + 蓝色滑动条 + 进度百分比 + 破译角色，按列对齐；无数据时显示「未知 —」并与百分比列、角色列对齐，不写「约等于」。
+- **地图进度**中，密码机使用蓝色，逃生门使用橙色。回放进度卡片按列对齐，暂无数据时显示「无进度」。
 - **字号约定**：弹窗正文 13px / 行高 1.7（参考更新公告弹窗）；卡片正文 13px；场景信息等键值文字写在一行内，不放大。
 - **文件树/代码**：导入须知中的目录树用等宽字体（`.tac-replay-guide-files`，`white-space: pre-line`），换行在语言包值里用 `\n` 转义。
 - **表格/列表**：事件列表首列（跳转按钮列）宽 48px，按钮用 `.tac-add-btn`。
-- **路径输入行**：`.tac-replay-folder-row` 中按钮与输入框用 `align-items: stretch` 等高，按钮 `inline-flex` 居中。
 
 ---
 
@@ -630,15 +653,15 @@ deduce(map, marks)
 | `markKind()` | 决定必刷、手动、推断、未知等标记类型 |
 | `updateLawBtn()` | 更新教学链接按钮状态 |
 
-## 8.3 `js/tactic.js`：战术面板
+## 8.3 `js/tactic/`：战术面板
 
-这是项目中最大、功能最多的文件。不要从头逐行硬读，按功能搜索函数名更有效。
+`js/tactic.js` 重新导出 `js/tactic/index.js` 的公共接口。`panel.js` 管理工具切换，`board.js` 绘制地图，`selection.js` 处理指针与快捷键，`settings.js` 同步显示设置。回放、动画、测算及导出由各自模块负责。
 
 ### A. 地图、地标与设置
 
 | 函数 | 用途 |
 |---|---|
-| `syncTacDisplayUI()` | 同步显示设置控件（行格式：框外名称亮灭按钮 `.tac-onoff`（隐藏 checkbox，label 点击原生切换）+ 框内组切换/全部/图标大小/默认；密码机/地窖/狂欢之椅另有「全部」开关 `cipherAll`/`dungeonAll`/`chairAll`，勾选后按 `cipherAll`、`dungeons`、`rocketChairs` 全量渲染，渲染、吸附、导出画布与牵气球可选椅子共用同一判断；密码机卡片与狂欢之椅推算卡片的对应行复用同一格式，`tacSetCipherAll()`/`tacSetChairAll()` 双向同步两处「全部」勾选；有 `spawnPointsHunterDuoHunters` 的地图出生点行出现「联合狩猎」勾选，勾选后主组切换变灰失效、下方展开「求生者 随机8点/全部 监管者 ‹第 N / M 组›」子行，「随机8点」每次点击从求生者池洗牌取 8 个，`tacSpawnDuoReroll()`） |
+| `syncTacDisplayUI()` | 同步地图外观、地标显隐和尺寸等显示设置。联合狩猎出生点提供求生者「随机换一组 / 全部」及监管者组切换和「全部」 |
 | `syncTacImage()` | 同步当前地图底图 |
 | `renderTacCiphers()` | 绘制密码机 |
 | `renderTacZones()` | 绘制区域划分 |
@@ -741,7 +764,11 @@ deduce(map, marks)
 
 ### H. 对局回放
 
-回放代码在 `js/tactic/replay.js`。导入走「选择文件夹」（`webkitdirectory`，只读本地解析，不上传）。路径框（`tacReplayPath`）的回显规则：浏览器的目录选择器只暴露 `webkitRelativePath`，拿不到绝对路径——未输入路径时回显所选文件夹名；事先粘贴过绝对路径且末段与所选文件夹同名时保留完整路径；已输入的路径与所选文件夹不匹配时清空，避免显示过期路径。文件夹必须直接包含 `game_info.txt`、`total_info.txt`、`battle_frames_snapshot_**.txt`（见导入须知弹窗）。
+在「战术面板 → 回放 → 导入」中，可按文件夹、文件、ZIP 或 RAR 添加回放。回放需要 `game_info.txt`、`total_info.txt` 和同一对局的 `battle_frames_snapshot_*.txt`。压缩包模式会列出识别到的回放文件。文件齐全后点击「开始解析」，成功后在「对局」播放或拖动时间轴。回放在浏览器本地解析，支持一名监管者对一名或多名求生者。
+
+回放地图可按楼层筛选角色、轨迹及有高度数据的造物。在有楼层数据的地图上，缺少高度的造物仍可从「全楼层」查看。进度卡片可分别显示或隐藏地图上的狂欢之椅、逃生门和密码机进度。逃生门、密码机默认显示，狂欢之椅默认关闭。逃生门可开启后，地图隐藏密码机破译进度。
+
+开发时，`js/tactic/replay.js` 管理导入和渲染，`replay-data.js` 负责解析，`replay-roles.js` 处理角色造物，`replay-archive-worker.js` 处理压缩包，`js/data/replay-calibration.js` 提供世界坐标投影。新地图的回放支持还需要地图 `game_id` 和能与底图对应的密码机数据。
 
 「点我体验」只下载选中的示例 JSON。发布包包含单文件的 gzip 和 Brotli 版本。更换原始回放或更新解析规则后，运行 `node scripts/build-replay-demo.mjs <原始回放目录> <示例编号>` 重新生成对应示例。卡片与弹窗的样式约定见 6.2 节「卡片格式规范」。
 
@@ -843,7 +870,7 @@ export const dedSteps = $('dedSteps');
 
 ## 10. data：地图、角色与坐标数据
 
-## 10.1 `js/data/maps.js`：九图数据
+## 10.1 `js/data/maps.js`：十张二维地图的数据
 
 最重要的导出是：
 
@@ -864,6 +891,7 @@ MAPS_DATA
 | 6 | 永眠镇 |
 | 7 | 唐人街 |
 | 8 | 不归林 |
+| 9 | 克雷伯格赛马场 |
 
 ### 每张地图的主要字段
 
@@ -872,15 +900,17 @@ MAPS_DATA
 | `mapId` | 地图数字下标，应与数组位置一致 |
 | `mapName` | 当前语言地图名 |
 | `mapNameEn` | 地图英文名 |
-| `mapImage` | 底图 URL |
+| `mapImage` | 底图原始来源 URL。二维界面从 `assets/maps/` 或 `assets/maps_bright/` 读取实际图像 |
+| `game_id` | 回放中的场景 ID，与应用内的 `mapId` 独立 |
+| `showOnHome` | 控制首页卡片显示方式。赛马场使用 `two-columns` |
 | `mapSize` | 底图原始像素尺寸 `[width, height]` |
 | `zonesInfo` | 区域网格定义 |
 | `zones` | 区域列表，顺序与网格换算一致，每项包含回放区域编号 `game_id` 和名称 `name` |
 | `ciphers` | 所有密码机点位 |
 | `cipherCombinations` | 每组实际出现的七个密码机 ID |
-| `cipherAll` | 全部密码机 ID（由 `ciphers` 推导，显示设置「全部」使用） |
-| `cipherCombinationsDuoHunters` | 联合狩猎密码机组（仅有该模式的地图；显示设置「联合狩猎」勾选后取代 `cipherCombinations`） |
-| `cipherAllDuoHunters` | 联合狩猎全部密码机 ID（由 `ciphers` 推导，勾选「联合狩猎」后「全部」改用此列表） |
+| `cipherAll` | 普通模式「全部」使用的密码机 ID 列表 |
+| `cipherCombinationsDuoHunters` | 联合狩猎密码机组，每组 11 台。战术面板和联合狩猎密码机页签共用 |
+| `cipherAllDuoHunters` | 联合狩猎全部密码机 ID |
 | `dungeons` | 地窖候选坐标 |
 | `escapeDoors` | 逃生门与门锁坐标 |
 | `widthM` | 地图横向对应的游戏内米数 |
@@ -888,17 +918,17 @@ MAPS_DATA
 | `law_urls` | B 站和抖音教学链接 |
 | `fixedHint` | 固定提示 |
 | `hints` | 按密码机组或场景使用的提示 |
-| `rocketChairs` | 狂欢之椅全部点位 `[{ id, location }]` |
+| `rocketChairs` | 狂欢之椅全部点位 `[{ id, location, name }]` |
 | `rocketChairCombinations` | 狂欢之椅分组 `{ fixed: [id...], sets: [[id...]...] }`，id 引用 `rocketChairs`；消费端经 `rocketChairGroups(map)` 解析为坐标 |
 | `rocketChairAll` | 全部狂欢之椅 id（由 `rocketChairs` 推导，显示设置「全部」使用） |
 | `chests` | 箱子位置 |
 | `lockers` | 柜子位置 |
 | `phoneBooths` | 电话亭位置（仅有电话亭的地图） |
 | `springBox` | 弹簧箱位置数组（仅月亮河公园；显示设置出现弹簧箱行，「显示范围」默认不勾，勾后显示 `items_common.js` 中 `customSpringBox` 第一个范围的虚线圈） |
-| `spawnPoints` | 出生点点位池 `{ survivor: [{ id, location }...], hunter: [{ id, location }...] }`（id 形如 `s_1`/`h_1`） |
+| `spawnPoints` | 求生者和监管者出生点池。ID 形如 `s_1`、`h_1`。联合狩猎的求生者候选点用 `flag_duoHunters: true` 标记 |
 | `spawnPointCombinations` | 出生点分组 `[{ survivor: [id...], hunter: id }...]`，id 引用 `spawnPoints`；消费端经 `spawnPointGroups(map)` 解析为 `{ survivor:[坐标], hunter:坐标 }` 数组 |
-| `spawnPointsHunterDuoHunters` | 联合狩猎监管者双人组合 `[[id, id]...]`（仅联合狩猎地图；显示设置出生点行出现「联合狩猎」勾选，勾选后求生者显示随机换一组/全部、监管者按此组合切换；随机时保证求生者与任一监管者距离 ≥ `SPAWN_SURVIVOR_HUNTER_DISTANCE_MIN`（36m，定义于 maps.js），切换监管者组后有点过近会自动重随，`tacSpawnDuoReroll()`） |
-| `basements` | 地下室（含其中狂欢之椅与箱子） |
+| `spawnPointsHunterDuoHunters` | 联合狩猎监管者双人组合 `[[id, id]...]`。地图可显示当前组合或全部组合中的监管者点位。随机求生者点位时，与任一监管者的最小距离由 `SPAWN_SURVIVOR_HUNTER_DISTANCE_MIN` 控制 |
+| `basements` | 各套地下室布局，包含 `rocketChairs`、`lockers`、`chests` |
 | `deduction` | 推演规则、布局和规律速查数据 |
 
 ### `zonesInfo` 的格式
@@ -951,10 +981,8 @@ MAPS_DATA
 
 - `label`：设置面板显示名；
 - `icon`：道具类型或图片 URL；
-- `camera`：是否按摄像机类朝向标记处理；
-- `points`：点位数组；
-- 点位的 `p`：位置；
-- 点位的 `d`：朝向向量；
+- `flag_orientation`：点位是否包含朝向；
+- `points`：无朝向时用 `[x, z]`，有朝向时用 `{ p: [x, z], d: [dx, dz] }`；
 - `rangeM`、`rangeScreenM`：特定角色的范围参数。
 
 ### 推演辅助函数
@@ -963,18 +991,18 @@ MAPS_DATA
 
 | 辅助函数 | 用途 |
 |---|---|
-| `fixed(names)` | 固定必刷点 |
-| `region(name, min, max, names)` | 一组点位至少、至多出现多少台 |
-| `exactly(n, names, name)` | 一组点位恰好出现 `n` 台 |
-| `either(names)` | 两者恰好一个有 |
-| `same(names)` | 两点同有同无 |
-| `atLeast1(names)` | 至少一个有 |
-| `atMost1(names, name)` | 至多一个有 |
-| `chain(name, mode, cyclic, names, text)` | 相邻链互斥规则 |
-| `chainRun(name, names, text)` | 长链连续点位规则 |
-| `implies(name, pres, cons, text)` | 单向关联 |
-| `allAbsent(pres, targets, text)` | 前件全无时后件全有 |
-| `link(name, regionNames, marker, positive, text)` | 区域台数与标志点位联动 |
+| `fixed({ cipherNames })` | 固定必刷点 |
+| `region({ cipherNames, min, max })` | 一组点位至少、至多出现多少台 |
+| `exactly({ cipherNames, n })` | 一组点位恰好出现 `n` 台 |
+| `either({ cipherNames })` | 两者恰好一个有 |
+| `same({ cipherNames })` | 两点同有同无 |
+| `atLeast1({ cipherNames })` | 至少一个有 |
+| `atMost1({ cipherNames })` | 至多一个有 |
+| `chain({ cipherNames, mode, cyclic })` | 相邻链互斥规则 |
+| `chainThree({ cipherNames })` | 链上的三点规则 |
+| `implies({ pres, cons })` | 单向关联 |
+| `allAbsent({ pres, targets })` | 前件全无时后件全有 |
+| `link({ region, marker, positive })` | 区域台数与标志点位联动 |
 
 `makeDeduction()` 会把密码机 ID 组合转成推演引擎需要的点位下标，并通过 `dedRuleBook()` 生成规律速查。
 
@@ -1127,19 +1155,19 @@ MAPS_DATA
 无参数：
 
 ```js
-translate('ui.common.settings')
+translate('ui.tac.tool.setting')
 ```
 
 有参数：
 
 ```js
-translate('navigation.switchMap', { name: map.mapName })
+translate('ui.nav.map.note', { name: map.mapName })
 ```
 
 语言包中对应：
 
 ```json
-"navigation.switchMap": "已切换到「{name}」"
+"ui.nav.map.note": "已切换到「{name}」"
 ```
 
 插值参数名要有意义，例如 `mapName`、`count`、`roleName`，不要使用 `value1`、`text2`。
@@ -1176,12 +1204,12 @@ numbers.one
 
 ## 11.5 新增一种语言
 
-以英语为例：
+目前已支持简体中文、英语和越南语。新增语言时：
 
-1. 复制 `locales/zh-CN.json` 为 `locales/en-US.json`；
+1. 从 `locales/zh-CN.json` 创建对应语言代码的 JSON；
 2. 保持所有键不变，只翻译值；
-3. 在 `js/core/i18n.js` 中找到 `SUPPORTED_LOCALES`，加入 `'en-US'`；
-4. 通过 `changeLocale('en-US')` 切换，或使用 `?lang=en-US` 测试；
+3. 在 `js/core/i18n.js` 的 `SUPPORTED_LOCALES` 登记语言，在 `js/bootstrap.js` 添加菜单显示名；
+4. 通过页脚语言菜单切换，或使用 `?lang=<语言代码>` 测试；
 5. 检查所有页面，尤其注意长文本、按钮换行和表格宽度。
 
 不要删除 `zh-CN.json` 里的键。其它语言包允许缺键：缺失时自动回退中文显示，控制台同时出现 `Missing translation` 提示。
@@ -1233,7 +1261,7 @@ pil-theme
 | `draw` | 绘制设置（吸附、显示端点/距离/时间、折线删段、测算允许翻窗） |
 | `mstyle` | 直线、折线和路径线样式 |
 | `regions` | 各地图阵营、选区和密码机组 |
-| `dedMarks` | 各地图推演标记 |
+| `dedMarks` | 按地图保存普通推演标记，联合狩猎用独立的 `duo:<mapId>` 键 |
 | `dungeon` | 各地图地窖组 |
 | `selDisplay` | 区域选择页显示设置 |
 
@@ -1271,11 +1299,9 @@ location.reload();
 
 ## 13.2 修改地图名称或底图
 
-1. 中文地图名：在 `locales/zh-CN.json` 搜索旧名称；
-2. 英文地图名：在 `maps.js` 找到目标地图的 `mapNameEn`；
-3. 底图：修改同一块数据的 `mapImage`；
-4. 如果换了尺寸不同的图片，同步修改 `mapSize`；
-5. 检查所有点位是否仍与新底图对齐。
+1. 在各语言包中修改 `maps.<mapKey>.mapName`。
+2. 按 `mapId` 更新 `assets/maps/`、`assets/maps_bright/` 和 `assets/home-thumb/` 中的 WebP。原图来源变更时，同步更新 `mapImage`。
+3. 尺寸或取景变化时，同时检查 `mapSize`、点位、回放投影、导航栅格和楼层轮廓。
 
 只换底图而不更新 `mapSize` 和点位，可能导致区域、密码机和道具位置全部偏移。
 
@@ -1354,7 +1380,7 @@ location.reload();
 
 ## 13.9 修改快捷键
 
-打开 `tactic.js`，搜索：
+打开 `js/tactic/selection.js`，搜索：
 
 ```js
 window.addEventListener('keydown'
@@ -1380,6 +1406,14 @@ window.addEventListener('keydown'
 - 处理跨域图片和导出失败提示。
 
 如果底图跨域受限，应先检查图片服务器的 CORS 配置和加载时的 `crossOrigin`，不要只修改文件名。
+
+## 13.11 补充出生点回放样本
+
+在 `js/data/spawn-samples.js` 中按 `mapId` 保存记录。每条包含回放 ID、`matchType`、一名监管者和四名求生者。点位格式为 `[区域 game_id, 底图 X, 底图 Y, 高度（米）]`。用回放 ID 去重，区域编号取游戏记录中的 `game_id`。地图坐标沿用 `js/data/replay-calibration.js` 的投影。更新距离统计时，只用排位样本，并按文件中注明的规则将分地图分位数与全局分位数加权。
+
+## 13.12 新增「更多网站」
+
+在 `js/data/sites.js` 对应分类中增加站点，并将 WebP 预览图保存为 `assets/sites/site_<分类>_<id>.webp`。在三个语言包分别补齐 `ui.moreSites.site_<分类>_<id>.name`。站点地址和来源链接在站点配置中填写。
 
 ---
 
@@ -1443,7 +1477,7 @@ window.addEventListener('keydown'
 
 ### 15.3 地图或头像不显示
 
-这些资源大量使用外部 URL。检查网络、图片地址是否失效，以及浏览器控制台中的跨域或资源加载错误。底图加载逻辑会自动重试，但外部服务器不可用时代码无法单独修复。
+二维底图先检查 `assets/maps/`、`assets/maps_bright/` 下对应地图的 WebP 和请求路径。外链头像或道具图标再检查网络、图片地址和浏览器控制台的资源加载错误。
 
 ### 15.4 修改坐标后所有点都偏了
 
@@ -1481,6 +1515,10 @@ window.addEventListener('keydown'
 - `cipherCombinations` 是否引用了正确 ID；
 - 是单条规则问题还是布局联立结果；
 - 是否出现矛盾状态导致后续推演停止。
+
+### 15.8 回放文件已选中，但进不了「对局」
+
+先看导入卡片的文件检查提示。缺件时会列出缺少的文件，文件齐全后点击「开始解析」。如果仍然失败，检查文件是否出自同一场对局、快照编号是否完整，并查看提示是否涉及地图识别或坐标校准。手机端若文件选择器无法稳定多选，可以用 ZIP 或 RAR 导入同一场对局的全部文件。
 
 ---
 
@@ -1524,16 +1562,16 @@ window.addEventListener('keydown'
 
 ## 17. 推荐阅读顺序
 
-如果你是第一次接触这个项目，建议按下面顺序阅读，不要直接从四千多行的 `tactic.js` 开始：
+第一次接触项目时，可按下面顺序阅读：
 
 1. **本 README 的目录结构和速查表**：先建立整体地图。
 2. **`index.html`**：知道页面有哪些视图和控件。
 3. **`bootstrap.js` → `main.js` → `shell.js`**：理解启动、首页和导航。
 4. **`core/state.js` 和 `core/dom.js`**：理解共享状态和元素引用。
-5. **`data/maps.js` 中一张地图**：先只看军工厂，不必一次读完九张图。
+5. **`data/maps.js` 中一张地图**：可以从军工厂的点位和布局开始。
 6. **`region.js`**：学习一个相对集中的业务页面。
 7. **`data/tactic-data.js`**、**`data/roles.js`**、**`data/items.js`** 和 **`data/talents.js`**：了解角色、道具、人格和速度配置。
-8. **`tactic.js` 中与你任务相关的函数**：按功能阅读，不必通读。
+8. **`js/tactic/` 中与你任务相关的模块**：按上面的速查表定位。
 9. **`deduce.js`、`data/deduction.js` 和推演辅助函数**：最后再研究规则引擎。
 
 最重要的一句话是：**先判断要改的是文字、样式、数据还是逻辑，再用本文的速查表定位；不要为了改一个数值而通读整个项目。**
@@ -1541,6 +1579,6 @@ window.addEventListener('keydown'
 
 ## 二维与三维地图切换
 
-地图工具栏中的“切换三维”打开同一张三维地图，并同步当前选中测距线的起终点；未选中时取最近一条。折线取首尾，未完成的新起点只同步 A。跳转前保存二维战术板，三维页面可返回原地图。
+有三维场景的地图会显示「三维」按钮。点击后打开对应场景，并同步当前测距的起终点。未选中测距线时取最近一条，折线取首尾，未完成的测距只同步 A。跳转前保存二维战术板，三维页面可返回原地图。
 
-三维端按自己的场景与参数重新计算；重叠楼层需要确认，无法对应通行面时给出提示。只同步测距端点。二维与 `/tactical-friend/3d/` 三维运行资源由本仓库统一发布，本地 `npm run dev` 也可打开这两个路径。旧 `/maps-3d/` 路径已退役，不提供兼容跳转。
+三维端按自己的场景与参数重新计算。重叠楼层时需要确认，端点无法对应通行面时会显示提示。生产入口是 `/tactical-friend/3d/` 和 `/zhanshuyanlian/3d/`，本地开发服务器也支持这些路径。生产环境的旧 `/maps-3d/` 路径已退役。

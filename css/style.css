@@ -1,9 +1,37 @@
 /* Application layout and component styles. */
 
-@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap');
+@font-face {
+  font-family: 'Noto Sans SC';
+  src: url('../assets/fonts/noto-sans-sc.woff2') format('woff2');
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'DFPOP1 W5 SC';
+  src: url('../assets/fonts/dfpop1-w5-sc.woff2') format('woff2');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Hanyi Identity V Home';
+  src: url('../assets/fonts/hanyi-identity-v-home.woff2') format('woff2');
+  font-display: swap;
+}
+
+/* 这套字体只有斜体字形，直接作为对应语言的默认正文字形。 */
+@font-face {
+  font-family: 'Essay Text Italic';
+  src: url('../assets/fonts/essay-text-italic.woff2') format('woff2');
+  font-display: swap;
+}
 
 :root {
-  /* 「燕园红」浅色主题（默认）：北大红主色 + 燕园金辅色 + 米白底（参考 pkuidv.com / pku.edu.cn） */
+  --font-heading: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --font-body: 'DFPOP1 W5 SC', var(--font-heading);
+  /* 浅色主题：角色档案页的灰米纸色，搭配北大红和燕园金 */
   --primary: #9e1b32;
   --primary-light: #c0485c;
   --primary-glow: rgba(158, 27, 50, 0.25);
@@ -16,18 +44,20 @@
   --success: #2e9e6b;
   --success-glow: rgba(46, 158, 107, 0.25);
   --gold: #a87b1f;
-  --bg: #faf7f2;
+  --bg: #eee7df;
   --bg-elevated: #ffffff;
   --bg-hover: rgba(158, 27, 50, 0.06);
-  --bg-card: #ffffff;
+  --bg-card: #f2ede7;
   --border: #c6b394;
   --border-hover: #a9884f;
   --text: #2e2721;
   --text-secondary: #5f554a;
   --text-muted: #8d8072;
   /* 双主题语义变量：浅色值 */
-  --header-bg: rgba(255, 255, 255, 0.88);
-  --menu-bg: rgba(255, 255, 255, 0.96);
+  --header-bg: rgba(221, 210, 197, 0.88);
+  --menu-bg: rgba(242, 237, 231, 0.96);
+  --overlay-rgb: 62 57 52;
+  --panel-tint: rgba(120, 92, 68, 0.1);
   --btn-bg: #f5efe7;
   --chip-bg: #f5efe7;
   --chip-text: var(--text);
@@ -36,9 +66,9 @@
   --info-blue: #2563eb;
   --title-grad: linear-gradient(135deg, #9e1b32 0%, #c0485c 55%, #c9a063 100%);
   --sec-grad: linear-gradient(90deg, #9e1b32, #b07d28);
-  --map-fade: rgba(255, 255, 255, 0.85);
+  --map-fade: rgba(232, 224, 214, 0.85);
   --measure-num: #9e1b32;
-  --icon-chip: rgba(255, 255, 255, 0.65);
+  --icon-chip: rgba(242, 237, 231, 0.65);
   /* 浅色交互语义：红色系 */
   --hover-bg: rgba(158, 27, 50, 0.08);
   --hover-text: #9e1b32;
@@ -46,6 +76,8 @@
   --sel-text: #9e1b32;
   --focus-border: #9e1b32;
   --accent-ui: #9e1b32;
+  --range-accent: #785c44;
+  --calculation-progress: var(--range-accent);
   --scrub-accent: #9e1b32;
   --track-hover-text: #c0485c;
   --anim-active-bg: rgba(158, 27, 50, 0.12);
@@ -88,7 +120,7 @@
   --shadow-glow-secondary: 0 0 20px var(--secondary-glow);
 }
 
-/* 暗色主题（默认）：红色系，仅按反馈微调个别控件（html[data-theme="dark"]） */
+/* 深色主题：雾蓝底色 */
 :root[data-theme="dark"] {
   --primary: #c0485c;
   --primary-light: #d9708a;
@@ -102,17 +134,19 @@
   --success: #34d399;
   --success-glow: rgba(52, 211, 153, 0.3);
   --gold: #e3b855;
-  --bg: #0f172a;
+  --bg: #162431;
   --bg-elevated: rgba(255, 255, 255, 0.06);
   --bg-hover: rgba(255, 255, 255, 0.12);
-  --bg-card: rgba(30, 41, 59, 0.7);
+  --bg-card: rgba(32, 47, 62, 0.78);
   --border: rgba(255, 255, 255, 0.12);
   --border-hover: rgba(255, 255, 255, 0.25);
   --text: #f8fafc;
   --text-secondary: #94a3b8;
   --text-muted: #64748b;
-  --header-bg: rgba(17, 24, 39, 0.88);
-  --menu-bg: rgba(30, 41, 59, 0.96);
+  --header-bg: rgba(24, 38, 52, 0.88);
+  --menu-bg: rgba(32, 47, 62, 0.96);
+  --overlay-rgb: 11 20 28;
+  --panel-tint: rgba(76, 104, 128, 0.1);
   --btn-bg: rgba(255, 255, 255, 0.05);
   --chip-bg: rgba(255, 255, 255, 0.08);
   --chip-text: rgba(248, 250, 252, 0.85);
@@ -121,8 +155,8 @@
   --info-blue: #60a5fa;
   --title-grad: linear-gradient(135deg, #fff 0%, #d9708a 40%, #ddbe8c 100%);
   --sec-grad: linear-gradient(90deg, #d9708a, #ddbe8c);
-  --map-fade: rgba(21, 30, 50, 0.92);
-  --icon-chip: rgba(15, 23, 42, 0.55);
+  --map-fade: rgba(29, 44, 60, 0.92);
+  --icon-chip: rgba(22, 36, 49, 0.55);
   /* 暗色交互语义：悬停/选中文字不变色，个别控件恢复原版配色 */
   --hover-bg: rgba(158, 27, 50, 0.08);
   --hover-text: var(--text);
@@ -130,6 +164,8 @@
   --sel-text: var(--text);
   --focus-border: #c0485c;
   --accent-ui: #38bdf8;
+  --range-accent: #708fa6;
+  --calculation-progress: var(--range-accent);
   --scrub-accent: #f472b6;
   --track-hover-text: #d9708a;
   --anim-active-bg: rgba(244, 114, 182, 0.25);
@@ -169,6 +205,7 @@
 }
 :root[data-theme="dark"] body::before {
   background:
+    radial-gradient(ellipse at 50% 32%, rgba(76, 104, 128, 0.04) 0%, transparent 42%),
     radial-gradient(circle at 20% 30%, rgba(192, 72, 92, 0.13) 0%, transparent 40%),
     radial-gradient(circle at 80% 70%, rgba(201, 160, 99, 0.1) 0%, transparent 40%),
     radial-gradient(circle at 50% 50%, rgba(201, 160, 99, 0.06) 0%, transparent 50%);
@@ -176,11 +213,14 @@
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
+html:is(:lang(en), :lang(vi)) {
+  --font-body: 'Essay Text Italic', var(--font-heading);
+}
+
 html { scroll-behavior: smooth; }
 
 body {
-  font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI',
-    'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-family: var(--font-body);
   background: var(--bg);
   color: var(--text);
   min-height: 100vh;
@@ -189,12 +229,20 @@ body {
   position: relative;
 }
 
+:where(h1, h2, h3, h4, h5, h6, summary, th, button, input, select, textarea,
+  .header .subtitle, .map-title-group, .map-switch-item, .home-card-name, .home-card-name-en,
+  .ded-sec-title, .ded-sec-en, .tac-sec-label, .site-card-name, .updates-title,
+  .tac-timeline-time) {
+  font-family: var(--font-heading);
+}
+
 body::before {
   content: '';
   position: fixed;
   top: -50%; left: -50%;
   width: 200%; height: 200%;
   background:
+    radial-gradient(ellipse at 52% 34%, rgba(250, 246, 241, 0.28) 0%, transparent 45%),
     radial-gradient(circle at 20% 30%, rgba(158, 27, 50, 0.03) 0%, transparent 40%),
     radial-gradient(circle at 80% 70%, rgba(201, 160, 99, 0.04) 0%, transparent 40%),
     radial-gradient(circle at 50% 50%, rgba(201, 160, 99, 0.02) 0%, transparent 50%);
@@ -480,6 +528,7 @@ body:not(.has-tabs) .header .theme-toggle { display: none; }
   box-shadow: var(--shadow);
   color: var(--text);
   font: inherit;
+  font-family: var(--font-heading);
   font-size: 17px;
   font-weight: 800;
   line-height: 1.25;
@@ -497,7 +546,12 @@ body:not(.has-tabs) .header .theme-toggle { display: none; }
   outline-offset: 3px;
 }
 .home-shortcut-content { display: grid; gap: 5px; min-width: 0; }
+html:lang(zh) .home-shortcut-content > :first-child {
+  font-family: 'Hanyi Identity V Home', var(--font-heading);
+  font-size: 1.28em;
+}
 .home-shortcut-description {
+  font-family: var(--font-body);
   color: var(--text-secondary);
   font-size: 12px;
   font-weight: 500;
@@ -1579,7 +1633,7 @@ html[lang="vi-VN"] .coord-pair .coord-value {
   position: fixed;
   inset: 0;
   z-index: 970;
-  background: rgba(5, 8, 18, 0.85);
+  background: rgb(var(--overlay-rgb) / 0.85);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1807,7 +1861,7 @@ html[lang="vi-VN"] .coord-pair .coord-value {
   gap: 16px;
 }
 .hunter-position-card {
-  background: linear-gradient(135deg, rgba(99, 102, 241, 0.08), rgba(244, 114, 182, 0.04));
+  background: linear-gradient(135deg, var(--panel-tint), rgba(244, 114, 182, 0.04));
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 13px 24px;
@@ -1833,7 +1887,7 @@ html[lang="vi-VN"] .coord-pair .coord-value {
   gap: 7px;
 }
 .hint-card {
-  background: linear-gradient(135deg, rgba(99, 102, 241, 0.08), rgba(244, 114, 182, 0.04));
+  background: linear-gradient(135deg, var(--panel-tint), rgba(244, 114, 182, 0.04));
   border: 1px solid var(--border);
 }
 .hint-card::before {
@@ -1879,9 +1933,10 @@ html[lang="vi-VN"] .coord-pair .coord-value {
 .coord-value.name {
   font-size: 10px;
   font-weight: 900;
-  font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: var(--font-heading);
   color: var(--text);
 }
+.sel-analysis-card .coord-value { font-family: var(--font-body); }
 
 
 .coord-row.two-col {
@@ -2002,7 +2057,7 @@ html[lang="vi-VN"] .coord-pair .coord-value {
 .cipher-row .cipher-coord:nth-child(2) {
   font-size: 13px;
   font-weight: 800;
-  font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: var(--font-body);
   color: var(--row-text);
   letter-spacing: 0.5px;
 }
@@ -3408,6 +3463,7 @@ button.site-card-url { background: none; border: 0; padding: 0; }
   cursor: pointer;
 }
 .tac-cipher-row-slider {
+  --range-accent: var(--accent-ui);
   width: 100%;
   min-width: 0;
   accent-color: var(--accent-ui);
@@ -3415,6 +3471,7 @@ button.site-card-url { background: none; border: 0; padding: 0; }
 .tac-cipher-row-val {
   min-width: 0;
   text-align: right;
+  font-family: var(--font-body);
   font-weight: 700;
   color: var(--pct-text);
   font-variant-numeric: tabular-nums;
@@ -3654,6 +3711,9 @@ body.tac-timeline-visible .footer { display: none; }
   font-size: 12px;
 }
 .tac-speed-role option { color: #000; background: #fff; }
+.tac-speed-role,
+.tac-panel select { font-family: var(--font-body); }
+:is(.tac-speed-role, .tac-panel select) option { font-family: inherit; }
 .tac-buffs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .tac-buff {
   display: flex;
@@ -3742,6 +3802,7 @@ body.tac-timeline-visible .footer { display: none; }
 .tac-status2 {
   flex: 0 1 auto; min-width: 0;
   font-size: 11px; color: var(--text-secondary);
+  font-family: var(--font-body);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   cursor: default; user-select: none;
 }
@@ -4419,7 +4480,7 @@ tr.tac-base-row:hover td { background: rgba(255, 255, 255, 0.05); }
   color: #fff;
   box-shadow: 0 2px 8px rgb(0 0 0 / 55%);
   font-size: 14px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: var(--font-body);
   font-weight: 700;
   line-height: 1.25;
   font-variant-numeric: tabular-nums;
@@ -4584,6 +4645,7 @@ div.tac-fixed-spawn .cam-dir.up {
 #tacRolesCard .tac-camp-tabs .side-btn.active { color: #fff; }
 #tacRolesCard .tac-carry-sep { border-top: 1px solid var(--border); margin-top: 12px; }
 #tacRolesCard .tac-roles { margin-top: 12px; }
+#tacRolesCard :is(.tac-role, .tac-item) { font-family: var(--font-body); }
 .tac-role {
   display: flex;
   flex-direction: column;
@@ -4607,6 +4669,7 @@ div.tac-fixed-spawn .cam-dir.up {
   align-items: center;
   justify-content: center;
   font-size: 15px;
+  font-family: var(--font-heading);
   font-weight: 900;
   color: #fff;
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.28), rgba(0, 0, 0, 0.32)), var(--rc);
@@ -4897,6 +4960,7 @@ div.tac-fixed-spawn .cam-dir.up {
 }
 .tac-manage-info .tac-manage-count {
   font-size: 12px;
+  font-family: var(--font-body);
   color: var(--text-secondary);
   text-align: left;
 }
@@ -4996,7 +5060,7 @@ div.tac-fixed-spawn .cam-dir.up {
   pointer-events: none;
 }
 .tac-manage-btn .tac-manage-btn-name {
-  
+  font-family: var(--font-body);
   font-size: 11px;
   max-width: 100%;
   text-align: center;
@@ -5088,7 +5152,7 @@ div.tac-fixed-spawn .cam-dir.up {
 }
 .tac-width-row input { flex: 1; }
 .tac-width-val { min-width: 12px; text-align: right; color: var(--text); font-weight: 700; }
-:is(.tac-panel, :where(#regionSettingsCard)) input[type="range"] { accent-color: var(--accent-ui); cursor: pointer; width: 100%; }
+:is(.tac-panel, :where(#regionSettingsCard)) input[type="range"] { accent-color: var(--range-accent); cursor: pointer; width: 100%; }
 #regionSettingsCard .tac-display-snap { flex-wrap: nowrap; }
 .region-lock-style { display: flex; align-items: center; gap: 6px; }
 .region-lock-style .side-toggle { padding: 2px; }
@@ -5480,7 +5544,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: rgba(5, 8, 18, 0.72);
+  background: rgb(var(--overlay-rgb) / 0.72);
 }
 .toy-link-overlay[hidden] { display: none; }
 .toy-link-box {
@@ -5558,7 +5622,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
   position: fixed;
   inset: 0;
   z-index: 960;
-  background: rgba(5, 8, 18, 0.85);
+  background: rgb(var(--overlay-rgb) / 0.85);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -5698,6 +5762,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
   }
   .home-shortcuts button::after { display: none; }
   .home-shortcut-content { gap: 4px; }
+  html:lang(zh) .home-shortcut-content > :first-child { font-size: 16px; }
   .home-shortcut-description { font-size: 11px; line-height: 1.35; }
   .home-shortcut-icon { width: 32px; height: 32px; border-radius: 9px; }
   .home-shortcut-icon::before, .home-shortcut-icon::after { scale: .8; }
@@ -5870,6 +5935,18 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
   #tacticMapToolbar { --map-reset-space: 76px; }
   html[lang="zh-CN"] :is(#tacticMapToolbar, #regionMapToolbar, #deduceMapToolbar) { --map-reset-space: 64px; }
   :is(#tacticMapToolbar, #regionMapToolbar, #deduceMapToolbar) .map-title { word-break: keep-all; }
+  html[lang="zh-CN"] :is(#tacticMapToolbar, #regionMapToolbar, #deduceMapToolbar) .map-title-group { gap: 6px; }
+  html[lang="zh-CN"] :is(#tacticMapToolbar, #regionMapToolbar, #deduceMapToolbar) .map-title {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  html[lang="zh-CN"] :is(#tacticMapToolbar, #regionMapToolbar, #deduceMapToolbar) .map-title-en {
+    min-width: 0;
+    padding-inline-start: 6px;
+    font-size: clamp(8px, 3cqi, 10px);
+    letter-spacing: .35px;
+    overflow-wrap: break-word;
+  }
   .top-bar .reset-btn:is(#tacClearBtn, #resetBtn, #dedResetBtn) {
     position: absolute;
     inset-block-start: 0;
@@ -6107,7 +6184,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
 #tacPathCard .tac-carry-progress-bar {
   height: 100%;
   width: 0;
-  background: #3b82f6;
+  background: var(--calculation-progress);
   transition: width .12s linear;
 }
 #tacCarryCard .tac-carry-summary,
@@ -6358,14 +6435,22 @@ text.tac-map-label {
   z-index: 2;
 }
 
-/* 一级展开分区开关：更大更醒目（二级开关保持 11px 次要色） */
-.tac-detail-toggle.tac-lvl1 {
-  font-size: 13px;
-  letter-spacing: 2px;
+/* 一级折叠标题共用样式，适用于回放分区和设置区、结果区的按钮。 */
+.tac-detail-toggle.tac-lvl1,
+.tac-replay-section > summary {
+  background: none;
   color: var(--text);
+  cursor: pointer;
+  font-family: var(--font-heading);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  line-height: inherit;
   padding: 6px 0 2px;
+  text-align: start;
 }
-.tac-detail-toggle.tac-lvl1:hover { color: var(--hover-text); }
+.tac-detail-toggle.tac-lvl1:hover,
+.tac-replay-section > summary:hover { color: var(--hover-text); }
 .tac-detail:has(> .tac-detail-head > .tac-detail-toggle.tac-lvl1) { margin-top: 10px; }
 /* 测算卡片：分区细线分隔（与推算卡片一致） */
 #tacMeasureCard .tac-carry-sep { border-top: 1px solid var(--border); margin-top: 12px; }
@@ -6435,7 +6520,7 @@ text.tac-map-label {
   padding: 10px 12px 10px 16px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: linear-gradient(135deg, rgba(99, 102, 241, 0.08), rgba(244, 114, 182, 0.04));
+  background: linear-gradient(135deg, var(--panel-tint), rgba(244, 114, 182, 0.04));
   overflow: hidden;
 }
 .tac-replay-file-box::before {
@@ -6561,13 +6646,10 @@ text.tac-map-label {
   margin: 0;
 }
 .tac-replay-section > summary {
-  display: list-item; width: auto; cursor: pointer; list-style: none;
-  background: none; padding: 6px 0 2px;
-  color: var(--text); font-size: 13px; font-weight: 700; letter-spacing: 2px;
+  display: list-item; width: auto; list-style: none;
 }
 .tac-replay-section > summary::before { content: '▾ '; }
 .tac-replay-section:not([open]) > summary::before { content: '▸ '; }
-.tac-replay-section > summary:hover { color: var(--hover-text); }
 .tac-replay-section[open] > summary { margin-bottom: 8px; }
 .tac-replay-help-dialog .tac-modal-body { font-size: 13px; line-height: 1.7; }
 .tac-replay-guide p { margin: 4px 0; overflow-wrap: anywhere; }
