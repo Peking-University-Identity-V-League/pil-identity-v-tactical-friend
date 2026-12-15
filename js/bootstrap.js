@@ -147,7 +147,7 @@ function initThemeToggle() {
 }
 
 function bindLandscapeLayout() {
-  if (!globalThis.CSS?.supports('zoom', '0.5')) return;
+  const supportsZoom = globalThis.CSS?.supports('zoom', '0.5');
   const landscape = window.matchMedia('(orientation: landscape) and (max-height: 500px) and (pointer: coarse)');
   const root = document.documentElement;
   const container = document.querySelector('.main-container');
@@ -164,8 +164,8 @@ function bindLandscapeLayout() {
   };
   const fit = () => {
     const state = landscape.matches && toyState?.orientation === 'landscape' ? toyState : null;
-    for (const [side, property] of [['left', '--safe-l'], ['right', '--safe-r'], ['bottom', '--toy-safe-bottom']]) {
-      const inset = state?.safeArea?.[side];
+    for (const [side, property] of [['top', '--safe-t'], ['left', '--safe-l'], ['right', '--safe-r'], ['bottom', '--toy-safe-bottom']]) {
+      const inset = (side === 'top' ? toyState : state)?.safeArea?.[side];
       if (Number.isFinite(inset) && inset > 0) {
         root.style.setProperty(property, `max(env(safe-area-inset-${side}, 0px), ${inset}px)`);
       }
@@ -176,7 +176,7 @@ function bindLandscapeLayout() {
     const viewportWidth = Number.isFinite(toyWidth) && toyWidth > 0
       ? Math.min(container.clientWidth, toyWidth) : container.clientWidth;
     const width = viewportWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-    const scaled = landscape.matches && width > 0 && width < desktopWidth;
+    const scaled = Boolean(supportsZoom && landscape.matches && width > 0 && width < desktopWidth);
     if (scaled) root.style.setProperty('--landscape-scale', String(Math.floor(width / desktopWidth * 10000) / 10000));
     root.classList.toggle('mobile-landscape-scaled', scaled);
     tacticView.classList.toggle('tac-scaled', scaled);

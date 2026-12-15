@@ -287,6 +287,7 @@ body::before {
 
 
 .header {
+  --header-space-top: 34px;
   position: relative;
   display: flex;
   align-items: center;
@@ -295,7 +296,9 @@ body::before {
   padding: 34px 16px 23px;
   z-index: 100;
 }
+#appHeader { padding-top: calc(var(--header-space-top) + var(--safe-t)); }
 body.has-tabs .header {
+  --header-space-top: 10px;
   position: sticky;
   top: 0;
   justify-content: space-between;
@@ -2218,7 +2221,7 @@ html[lang="vi-VN"] .coord-pair .coord-value {
     padding: 0 12px 18px;
     gap: 12px;
   }
-  .header:not(:where(.mobile-landscape-scaled *)) { padding: 24px 12px 18px; }
+  .header:not(:where(.mobile-landscape-scaled *)) { --header-space-top: 24px; padding: 24px 12px 18px; }
   .header h1:not(:where(.mobile-landscape-scaled *)) { font-size: 26px; }
   .home-map-grid:not(:where(.mobile-landscape-scaled *)) { gap: 11px; }
   .home-card-info:not(:where(.mobile-landscape-scaled *)) { padding: 10px 11px; }
@@ -3713,7 +3716,7 @@ body.tac-timeline-visible .footer { display: none; }
 .tac-speed-role option { color: #000; background: #fff; }
 .tac-speed-role,
 .tac-panel select { font-family: var(--font-body); }
-:is(.tac-speed-role, .tac-panel select) option { font-family: inherit; }
+:is(.tac-speed-role, .tac-panel select, .tac-talent-row select) option { font-family: inherit; }
 .tac-buffs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .tac-buff {
   display: flex;
@@ -3835,6 +3838,7 @@ body.tac-timeline-visible .footer { display: none; }
 .tac-buff-rows { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 4px 2px; }
 .tac-buff-rows input {
   width: 200px; box-sizing: border-box; padding: 6px 8px;
+  font-family: var(--font-body);
   border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.15);
   background: rgba(255, 255, 255, 0.06);
   color: var(--text-primary, #e5e7eb); font-size: 12px;
@@ -3938,6 +3942,7 @@ tr.tac-base-row:hover td { background: rgba(255, 255, 255, 0.05); }
   display: flex; align-items: center; justify-content: space-between;
   padding: 12px 14px;
   border-bottom: 1px solid var(--border);
+  font-family: var(--font-heading);
   color: var(--gold); font-size: 13px; font-weight: 800; letter-spacing: 1px;
 }
 .tac-modal-head button {
@@ -3957,10 +3962,11 @@ tr.tac-base-row:hover td { background: rgba(255, 255, 255, 0.05); }
   font-size: 12px; color: var(--text);
 }
 .tac-talent-row:last-child { border-bottom: none; }
-.tac-talent-name { flex: 1 1 auto; min-width: 0; font-weight: 700; }
-.tac-talent-name small { display: block; font-weight: 400; color: var(--text-secondary); font-size: 10.5px; }
+.tac-talent-name { flex: 1 1 auto; min-width: 0; font-family: var(--font-heading); font-weight: 700; }
+.tac-talent-name small { display: block; font-family: var(--font-body); font-weight: 400; color: var(--text-secondary); font-size: 10.5px; }
 .tac-talent-row select {
   padding: 2px 4px; border-radius: 6px;
+  font-family: var(--font-body);
   border: 1px solid rgba(0, 0, 0, 0.25);
   background: #fff; color: #000; font-size: 11px;
 }
@@ -5531,6 +5537,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
 
 /* ===== 手机端横屏适配 ===== */
 :root {
+  --safe-t: env(safe-area-inset-top, 0px);
   --safe-l: env(safe-area-inset-left, 0px);
   --safe-r: env(safe-area-inset-right, 0px);
 }
@@ -5666,7 +5673,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
     padding: 0 calc(10px + var(--safe-r)) 10px calc(10px + var(--safe-l));
     gap: 8px;
   }
-  :where(:root:not(.mobile-landscape-scaled)) .header { padding: 8px 12px 6px; }
+  :where(:root:not(.mobile-landscape-scaled)) .header { --header-space-top: 8px; padding: 8px 12px 6px; }
   :where(:root:not(.mobile-landscape-scaled)) .header h1 { font-size: 18px; }
   :where(:root:not(.mobile-landscape-scaled)) .header .subtitle { display: none; }
   .content-grid {
@@ -5727,6 +5734,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
   padding-left: calc(16px + var(--safe-l) / var(--landscape-scale));
   padding-right: calc(16px + var(--safe-r) / var(--landscape-scale));
 }
+.mobile-landscape-scaled #appHeader {
+  padding-top: calc(var(--header-space-top) + var(--safe-t) / var(--landscape-scale));
+}
 .mobile-landscape-scaled :is(.home-shortcuts, .home-map-grid) { zoom: var(--landscape-scale); }
 .mobile-landscape-scaled body.has-tabs .header {
   flex-wrap: nowrap;
@@ -5741,7 +5751,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
   body.has-tabs .header {
     flex-wrap: wrap;
     gap: 3px;
-    padding: calc(3px + env(safe-area-inset-top, 0px)) calc(8px + var(--safe-r)) 3px calc(8px + var(--safe-l));
+    --header-space-top: 3px;
+    padding: 3px calc(8px + var(--safe-r)) 3px calc(8px + var(--safe-l));
   }
   body.has-tabs .main-container { padding-top: 8px; }
   .main-container {
@@ -6034,6 +6045,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
   .tac-display-row .switch-btn { flex-shrink: 0; width: 22px; height: 22px; }
   .ded-card .tac-manage-row .tac-manage-slider { min-width: 0; }
   .ded-card .tac-manage-row label input[type="range"] { width: clamp(36px, 12vw, 96px); }
+  html:lang(zh) #tacCipherCard .tac-manage-entry:has(#tacCipherCardSize) { gap: 4px; }
+  html:lang(zh) #tacCipherCard .tac-manage-row:has(#tacCipherCardSize) { gap: 4px; padding-inline: 4px; }
+  html:lang(zh) #tacCipherCard .tac-display-mid:has(#tacCipherCardDuo) { gap: 3px; }
   #tacCipherCard #tacCipherCardSize { width: clamp(30px, 9vw, 96px); }
   :is(#tacDisplayCard, #regionSettingsCard, .tac-replay-settings) :is(.tac-display-list, .tac-display-group),
   .tac-replay-settings { gap: 6px; }
