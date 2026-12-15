@@ -3615,7 +3615,7 @@ button.site-card-url { background: none; border: 0; padding: 0; }
   right: 0;
   bottom: 0;
   z-index: 100;
-  padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
+  padding: 6px 10px calc(6px + var(--safe-b));
   border-radius: 10px 10px 0 0;
   background: var(--header-bg);
   backdrop-filter: blur(14px);
@@ -3633,7 +3633,8 @@ body.tac-timeline-visible .footer { display: none; }
 .tac-timeline-play { min-width: 34px; }
 .tac-timeline-fold { min-width: 30px; }
 .tac-timeline-speed { flex: none; white-space: nowrap; }
-.tac-timeline-rate option { color: #000; background: #fff; }
+.tac-timeline-rate { font-family: var(--font-body); }
+.tac-timeline-rate option { font-family: inherit; color: #000; background: #fff; }
 .tac-timeline.collapsed .tac-timeline-tracks { display: none; }
 .tac-timeline-scrub { flex: 1; min-width: 0; accent-color: var(--scrub-accent); }
 .tac-timeline-time {
@@ -5537,9 +5538,11 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
 
 /* ===== 手机端横屏适配 ===== */
 :root {
-  --safe-t: env(safe-area-inset-top, 0px);
+  /* 保留 WebView 原有的顶部留白，SDK 的顶部安全区可以扩大它。 */
+  --safe-t: max(env(safe-area-inset-top, 0px), var(--toy-safe-t, 0px));
   --safe-l: env(safe-area-inset-left, 0px);
   --safe-r: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
 }
 
 /* 站外链接复制提示（B站 App 内无法直接打开站外链接） */
@@ -5727,7 +5730,6 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
 .tactic-view.tac-scaled > .tac-timeline {
   padding-left: calc(10px + var(--safe-l));
   padding-right: calc(10px + var(--safe-r));
-  padding-bottom: calc(6px + var(--toy-safe-bottom, env(safe-area-inset-bottom, 0px)));
 }
 .mobile-landscape-scaled :is(.header, body.has-tabs .header, .footer) {
   zoom: var(--landscape-scale);
@@ -6106,14 +6108,14 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
   }
   .tac-manage-order-actions { display: flex; grid-column: 1 / -1; gap: 6px; }
 
-  .tac-timeline { padding: 4px 8px calc(4px + env(safe-area-inset-bottom, 0px)); }
+  .tac-timeline { padding: 4px 8px calc(4px + var(--safe-b)); }
   .tac-timeline-ctl { gap: 5px; }
   .tac-timeline .tac-anim-btn { min-height: 28px; padding: 3px 6px; }
   .tac-timeline-time { font-size: 11px; }
 
   .footer {
     margin-top: 6px;
-    padding: 10px calc(8px + var(--safe-r)) calc(10px + env(safe-area-inset-bottom, 0px)) calc(8px + var(--safe-l));
+    padding: 10px calc(8px + var(--safe-r)) calc(10px + var(--safe-b)) calc(8px + var(--safe-l));
   }
   .footer .footer-lang { justify-content: center; gap: 5px; margin-bottom: 6px; }
   .footer .footer-lang-btn { min-height: 30px; padding: 4px 9px; }

@@ -20,10 +20,10 @@ function localeDisplayName(locale) {
 }
 
 async function startApplication() {
+  bindViewportLayout();
   initToyNavigation();
   await initializeI18n();
   initThemeToggle();
-  bindLandscapeLayout();
   initUpdatesUI();
   await import('./main.js');
   for (const toolbar of document.querySelectorAll('#tabBar, #tacTopTools, #zonesAndCiphersTools, #moreSitesTools')) {
@@ -146,8 +146,9 @@ function initThemeToggle() {
   });
 }
 
-function bindLandscapeLayout() {
+function bindViewportLayout() {
   const supportsZoom = globalThis.CSS?.supports('zoom', '0.5');
+  const orientation = window.matchMedia('(orientation: landscape)');
   const landscape = window.matchMedia('(orientation: landscape) and (max-height: 500px) and (pointer: coarse)');
   const root = document.documentElement;
   const container = document.querySelector('.main-container');
@@ -163,13 +164,15 @@ function bindLandscapeLayout() {
     }
   };
   const fit = () => {
-    const state = landscape.matches && toyState?.orientation === 'landscape' ? toyState : null;
-    for (const [side, property] of [['top', '--safe-t'], ['left', '--safe-l'], ['right', '--safe-r'], ['bottom', '--toy-safe-bottom']]) {
-      const inset = (side === 'top' ? toyState : state)?.safeArea?.[side];
-      if (Number.isFinite(inset) && inset > 0) {
-        root.style.setProperty(property, `max(env(safe-area-inset-${side}, 0px), ${inset}px)`);
+    const direction = orientation.matches ? 'landscape' : 'portrait';
+    const state = !toyState?.orientation || toyState.orientation === direction ? toyState : null;
+    for (const [side, property] of [['top', '--toy-safe-t'], ['left', '--safe-l'], ['right', '--safe-r'], ['bottom', '--safe-b']]) {
+      const inset = state?.safeArea?.[side];
+      if (Number.isFinite(inset) && inset >= 0) {
+        root.style.setProperty(property, `${inset}px`);
+      } else {
+        root.style.removeProperty(property);
       }
-      else root.style.removeProperty(property);
     }
     const style = getComputedStyle(container);
     const toyWidth = state?.viewport?.width;
@@ -185,29 +188,37 @@ function bindLandscapeLayout() {
   new ResizeObserver(fit).observe(container);
   new ResizeObserver(fitHeight).observe(grid);
   landscape.addEventListener('change', fit);
+  orientation.addEventListener('change', fit);
   fit();
 
-  void bindToyContainerState((state) => {
+  bindToyContainerState((state) => {
     toyState = state;
     fit();
   });
 }
 
-async function bindToyContainerState(update) {
-  const sdk = await getSupportedToySdk('getContainerState');
-  if (!sdk) return;
-  try {
-    update(await sdk.getContainerState());
-  } catch {
-    // 初始容器状态读取失败时，继续使用浏览器尺寸。
-  }
-  const eventSdk = await getSupportedToySdk('onContainerChange');
-  if (!eventSdk) return;
-  try {
-    eventSdk.onContainerChange(update);
-  } catch {
-    update(null);
-  }
+function bindToyContainerState(update) {
+  let receivedChange = false;
+  void getSupportedToySdk('getContainerState').then(async (sdk) => {
+    if (!sdk) return;
+    try {
+      const state = await sdk.getContainerState();
+      if (!receivedChange) update(state);
+    } catch {
+      // 容器状态也可由 onContainerChange 的首次通知提供。
+    }
+  });
+  void getSupportedToySdk('onContainerChange').then((sdk) => {
+    if (!sdk) return;
+    try {
+      sdk.onContainerChange((state) => {
+        receivedChange = true;
+        update(state);
+      });
+    } catch {
+      // 保留已取得的容器状态。
+    }
+  });
 }
 
 // 软键盘遮挡：iOS 键盘不压缩布局窗口，靠 visualViewport 把焦点输入框滚回可视区
