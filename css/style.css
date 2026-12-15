@@ -1632,14 +1632,17 @@ html[lang="vi-VN"] .coord-pair .coord-value {
 }
 .footer-updates-btn svg { display: block; }
 .footer-lang:has(> .theme-toggle) { justify-content: center; }
-.updates-overlay {
+.updates-overlay,
+.tac-modal-mask {
   position: fixed;
   inset: 0;
   z-index: 970;
-  background: rgb(var(--overlay-rgb) / 0.85);
   display: flex;
   align-items: center;
   justify-content: center;
+}
+.updates-overlay {
+  background: rgb(var(--overlay-rgb) / 0.85);
   padding: 20px;
 }
 .updates-overlay[hidden] { display: none; }
@@ -3926,9 +3929,7 @@ tr.tac-base-row:hover td { background: rgba(255, 255, 255, 0.05); }
 }
 
 .tac-modal-mask {
-  position: fixed; inset: 0; z-index: 90;
   background: rgba(0, 0, 0, 0.55);
-  display: flex; align-items: center; justify-content: center;
 }
 .tac-modal {
   width: min(560px, calc(100vw - 40px));
@@ -4502,7 +4503,7 @@ tr.tac-base-row:hover td { background: rgba(255, 255, 255, 0.05); }
   .tac-hospital-stairs button {
     border: 0;
     background: transparent;
-    font-size: 12px;
+    font-size: 6px;
   }
   .tac-hospital-stairs button::before {
     content: "";
@@ -4512,6 +4513,7 @@ tr.tac-base-row:hover td { background: rgba(255, 255, 255, 0.05); }
     border: 1px solid #a5f3fc;
     border-radius: 5px;
     background: #142b36;
+    transform: scale(.5);
   }
   .tac-coords-tip {
     padding: 2px 5px;
@@ -4762,6 +4764,7 @@ div.tac-fixed-spawn .cam-dir.up {
   margin: 8px 0;
 }
 .tac-speed-line .tac-sub-label { margin: 0; flex: none; min-width: 60px; }
+.tac-speed-selects { display: contents; }
 .tac-sub-label {
   font-size: 11px;
   font-weight: 600;
@@ -5750,6 +5753,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
 
 /* 手机竖屏：地图保留整列宽度，缩小工具栏、控件和卡片的留白。 */
 @media (orientation: portrait) and (max-width: 768px) {
+  .tac-speed-selects { display: flex; flex: 1 1 100%; min-width: 0; gap: 6px; }
+  .tac-speed-selects .tac-speed-role { flex: 1 1 0; }
   body.has-tabs .header {
     flex-wrap: wrap;
     gap: 3px;
