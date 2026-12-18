@@ -16,6 +16,7 @@ export const COMMON_ICON_URL = {
   box: 'https://patchwiki.biligame.com/images/dwrg/3/31/hs9ynk4iy1nqn0jhybqux5e60yuoxbb.png',
   phoneBooth: 'https://patchwiki.biligame.com/images/dwrg/5/52/cunw06ks9ek7s8njb400kyvhev8n1ms.png',
   springBox: 'https://patchwiki.biligame.com/images/dwrg/thumb/3/38/8xes1ox11le44dsz5g0y0idc4o4ctvh.png/90px-%E7%A7%AF%E9%9B%AA%E7%9A%84%E7%A4%BC%E7%89%A9%E7%9B%92.png',
+  shotgun: 'https://patchwiki.biligame.com/images/dwrg/thumb/2/20/anms11p13f67g4k7de11gbcc5os2fw9.png/200px-%E6%9C%BA%E6%A2%B0%E5%B8%88%E7%8B%AC%E7%89%B9%E5%93%81%E8%B4%A8%E9%9A%8F%E8%BA%AB%E7%89%A9%E5%93%81_%E7%8C%8E%E6%9E%AA.png',
 };
 
 

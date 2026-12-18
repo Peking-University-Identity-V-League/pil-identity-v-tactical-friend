@@ -592,4 +592,8 @@ export const tacSpringBoxRangeEl = $('tacSpringBoxRange');
 export const tacSpringBoxSizeEl = $('tacSpringBoxSize');
 export const tacSpringBoxSizeDefEl = $('tacSpringBoxSizeDef');
 
+export const tacShowShotgunsEl = $('tacShowShotguns');
+export const tacShotgunSizeEl = $('tacShotgunSize');
+export const tacShotgunSizeDefEl = $('tacShotgunSizeDef');
+
 export const tacShowBoxBasementEl = $('tacShowBoxBasement');

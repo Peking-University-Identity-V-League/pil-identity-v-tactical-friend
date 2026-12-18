@@ -33,6 +33,7 @@ import {
   tacDuoSpawnPoints,
   tacFixedSpawnItems,
   tacRotK,
+  tacShotgunPoints,
   tacZoomState,
 } from './board.js';
 import { tacLineStyle, tacMeasureSegColor } from './measure.js';
@@ -172,12 +173,13 @@ async function tacExportImage() {
   });
   ctx.restore();
 
-  const [ciphIcon, dungeonIcon, doorIcon, chairIcon, lockerIcon, boxIcon, phoneBoothIcon, springBoxIcon, spawnSurvIcon, spawnHuntIcon] = await Promise.all([
+  const [ciphIcon, dungeonIcon, doorIcon, chairIcon, lockerIcon, boxIcon, phoneBoothIcon, springBoxIcon, shotgunIcon, spawnSurvIcon, spawnHuntIcon] = await Promise.all([
     tacLoadImg(CIPHER_ICON_URL), tacLoadImg(COMMON_ICON_URL.dungeon),
     tacLoadImg(COMMON_ICON_URL.escapeDoor), tacLoadImg(COMMON_ICON_URL.rocketChair),
     tacLoadImg(COMMON_ICON_URL.locker), tacLoadImg(COMMON_ICON_URL.box),
     tacLoadImg(COMMON_ICON_URL.phoneBooth),
     tacLoadImg(COMMON_ICON_URL.springBox),
+    tacShotgunPoints().length ? tacLoadImg(COMMON_ICON_URL.shotgun) : null,
     tacLoadImg(COMMON_ICON_URL.survivor), tacLoadImg(COMMON_ICON_URL.hunter)]);
 
 
@@ -324,6 +326,14 @@ async function tacExportImage() {
       if (tacDisplay.boxesBasement && bs2.length) {
         bs2[S.tacChairBasementIndex % bs2.length].chests.forEach(drawBox);
       }
+    }
+
+    if (shotgunIcon) {
+      const size = tacDisplay.shotgunSize / 100 * W * K;
+      tacShotgunPoints().forEach(([px, pz]) => {
+        const [x, y] = PXY(px / W0, pz / H0);
+        uctx.drawImage(shotgunIcon, x - size / 2, y - size / 2, size, size);
+      });
     }
 
     // 固定点位图标（教授鳞片 / 摄影师照相机 / 疯眼控制台 / 小丑零件 / 冒险家书页）

@@ -79,7 +79,7 @@ import {
   tacDedOnMapSwitch,
 } from './analysis-carry.js';
 import { renderTacPathPoints, repaintHospitalPath } from './analysis-path.js';
-import { bindMapFloors, mapFloorView, renderMapFloors, resetMapFloor, showsMapFloor } from './map-floors.js';
+import { bindMapFloors, mapFloorForHeight, mapFloorView, renderMapFloors, resetMapFloor, showsMapFloor } from './map-floors.js';
 import { GROUND_FLOOR } from '../core/hospital-route.js';
 import { renderTacAnimDots, renderTacTimeline, tacAdoptLegacyMirrorAnimations, tacAnimOf, tacAnimVisibleTargets } from './animation.js';
 import {
@@ -170,6 +170,9 @@ function syncTacImage() {
   if (phoneBoothEntry) phoneBoothEntry.style.display = MAPS_DATA[S.currentMapId].phoneBooths ? '' : 'none';
   const springBoxEntry = $('tacSpringBoxEntry');
   if (springBoxEntry) springBoxEntry.style.display = MAPS_DATA[S.currentMapId].springBox ? '' : 'none';
+  renderTacShotguns();
+  const shotgunEntry = $('tacShotgunEntry');
+  if (shotgunEntry) shotgunEntry.style.display = MAPS_DATA[S.currentMapId].shotguns?.length ? '' : 'none';
   const basementEntry = $('tacBasementEntry');
   if (basementEntry) {
     const map = MAPS_DATA[S.currentMapId];
@@ -1054,6 +1057,34 @@ function renderTacSpringBoxes() {
   });
 }
 
+export function tacShotgunPoints() {
+  if (!tacDisplay.shotguns) return [];
+  const points = MAPS_DATA[S.currentMapId]?.shotguns ?? [];
+  return points
+    .filter(pt => showsMapFloor(pt.length > 2 ? mapFloorForHeight(pt[1]) : GROUND_FLOOR))
+    .map(pt => [pt[0], pt.length > 2 ? pt[2] : pt[1]]);
+}
+
+function renderTacShotguns() {
+  if (!tacMapWrap) return;
+  tacMapWrap.querySelectorAll('.tac-shotgun').forEach(el => el.remove());
+  const map = MAPS_DATA[S.currentMapId];
+  if (!map) return;
+  const [imgW, imgH] = map.mapSize;
+  tacShotgunPoints().forEach(([px, pz]) => {
+    const el = document.createElement('img');
+    el.className = 'tac-shotgun';
+    el.src = COMMON_ICON_URL.shotgun;
+    el.alt = translate("common.shotgun");
+    el.draggable = false;
+    el.style.left = `${(px / imgW) * 100}%`;
+    el.style.top = `${(pz / imgH) * 100}%`;
+    el.style.width = `${tacDisplay.shotgunSize}%`;
+    el.style.transform = `translate(-50%, -50%) rotate(${tacUpRot()}deg)`;
+    tacLayer().appendChild(el);
+  });
+}
+
 function renderTacBoxes() {
   if (!tacMapWrap) return;
   tacMapWrap.querySelectorAll('.tac-box').forEach((el) => el.remove());
@@ -1089,6 +1120,7 @@ export function renderTacFloorMarkers() {
   renderTacChairs();
   renderTacLockers();
   renderTacBoxes();
+  renderTacShotguns();
 }
 
 const tacZoomState = { scale: 1, tx: 0, ty: 0, pan: false, locked: true };
@@ -1116,6 +1148,7 @@ function tacSetRot(k) {
   renderTacBoxes();
   renderTacPhoneBooths();
   renderTacSpringBoxes();
+  renderTacShotguns();
   renderTacBoard();
 }
 
@@ -1939,6 +1972,7 @@ export {
   renderTacLandmarks,
   renderTacLockers,
   renderTacPhoneBooths,
+  renderTacShotguns,
   renderTacSpawns,
   renderTacSpringBoxes,
   renderTacTreasure,

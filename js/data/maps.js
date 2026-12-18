@@ -2188,6 +2188,8 @@ export const MAPS_DATA = [
       },
     };
 
+    const shotguns = [[842, 452], [506, 844], [500, 404], [656, 566], [880, 756]];
+
     const spawnPoints = {
       survivor: [
         { id: 's_1', location: [237, 401] },
@@ -2267,7 +2269,7 @@ export const MAPS_DATA = [
       mapImage, mapSize, widthM, zonesInfo, zones,
       law_urls, ciphers, cipherCombinations, cipherAll, fixedHint, hints,
       escapeDoors, dungeons, rocketChairs, rocketChairCombinations, rocketChairAll, lockers, chests,
-      basements, spawnPoints, spawnPointCombinations, fixedSpawns,
+      shotguns, basements, spawnPoints, spawnPointCombinations, fixedSpawns,
       deduction: (() => {
         const { region, exactly, either, atMost1, same, chain } = dedHelpers(ciphers);
         const CIPHERS_EAST = [translate("maps.darkwoods.cipher.e1.name"), translate("maps.darkwoods.cipher.e2.name"), translate("maps.darkwoods.cipher.e3.name"), translate("maps.darkwoods.cipher.e4.name"), translate("maps.darkwoods.cipher.e5.name")];

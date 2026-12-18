@@ -44,10 +44,15 @@ export const MORE_SITE_CATEGORIES = [
       },
       {
         id: 3,
-        recommend: true,
         url: 'https://pkuidv.com/lottery',
         source: 'https://pkuidv.com',
         time: '2026-10-31',
+      },
+      {
+        id: 5,
+        url: 'https://pkuidv.com/naiwa',
+        source: 'https://pkuidv.com',
+        time: '2026-12-18',
       },
     ],
   },
@@ -260,6 +265,12 @@ export const MORE_SITE_CATEGORIES = [
       },
       {
         id: 41,
+        url: 'https://www.xiaohongshu.com/s/posterbackup?bgimg=https%3A%2F%2Fsns-redskillhub-s1.xhscdn.com%2Fred_app_image%2F1040g4m8328tvvp9g2i505o8ntngg90ap86l6cdg%3Fsign%3D9a443c86dde0829a3c5ec66dfef235f8%26t%3D6d06608b&xhsshare=CopyLink&appuid=6117ede10000000001008159&apptime=1797598476&deeplink=xhsdiscover%3A%2F%2FminiTool%2F6b1f8f8415df2c0015af85f4%3Fsource%3Dh5%26page_key%3D28%26xhsMpScreenMode%3Dfull%26share_id%3D2ff63126f66e483687a4751fe9470a09%26share_channel%3Dcopy_link&share_id=2ff63126f66e483687a4751fe9470a09',
+        source: 'https://www.xiaohongshu.com/explore/6b1faa2a000000002503943b',
+        time: '2026-12-15',
+      }, 
+      {
+        id: 46,
         url: 'https://www.xiaohongshu.com/explore/69e5e4e9000000001b002d7f',
         source: 'https://www.xiaohongshu.com/explore/69e5e4e9000000001b002d7f',
         time: '2026-04-20',
@@ -628,6 +639,12 @@ export const MORE_SITE_CATEGORIES = [
         url: 'https://www.bilibili.com/toy/dwrgck',
         source: 'https://www.bilibili.com/video/BV18T1MzzEoY',
         time: '2026-11-28',
+      },
+      {
+        id: 7,
+        url: 'https://www.xiaohongshu.com/s/posterbackup?bgimg=https%3A%2F%2Fsns-redskillhub-s1.xhscdn.com%2Fred_app_image%2F1040g4m8328tvvp9g2i405o8ntngg90apctek2vo%3Fsign%3Dfc80073c8433c153a194d33e43989c1c%26t%3D6d0660b4&xhsshare=CopyLink&appuid=6117ede10000000001008159&apptime=1797598517&deeplink=xhsdiscover%3A%2F%2FminiTool%2F6b21414ca80e8400157c9161%3Fsource%3Dh5%26page_key%3D28%26xhsMpScreenMode%3Dfull%26share_id%3D189ef59459c547b580e4761e451c3159%26share_channel%3Dcopy_link&share_id=189ef59459c547b580e4761e451c3159',
+        source: 'https://www.xiaohongshu.com/discovery/item/6b215c0e000000000d00705b',
+        time: '2026-12-18',
       },
       {
         id: 61,

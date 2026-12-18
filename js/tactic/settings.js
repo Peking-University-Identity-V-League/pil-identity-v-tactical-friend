@@ -40,6 +40,9 @@ import {
   tacShowLockersEl,
   tacShowPhoneBoothsEl,
   tacShowSpawnsEl,
+  tacShowShotgunsEl,
+  tacShotgunSizeEl,
+  tacShotgunSizeDefEl,
   tacShowSpringBoxesEl,
   tacShowTimeEl,
   tacShowZonesEl,
@@ -75,6 +78,7 @@ import {
   renderTacLandmarks,
   renderTacLockers,
   renderTacPhoneBooths,
+  renderTacShotguns,
   renderTacSpawns,
   renderTacSpringBoxes,
   renderTacZones,
@@ -160,6 +164,9 @@ function syncTacDisplayUI() {
   tacSpringBoxRangeEl.checked = tacDisplay.springBoxRange;
   tacSpringBoxSizeEl.value = tacDisplay.springBoxSize;
   tacSpringBoxSizeDefEl.checked = tacDisplay.springBoxSize === TAC_DISPLAY_DEFAULT.springBoxSize;
+  tacShowShotgunsEl.checked = tacDisplay.shotguns;
+  tacShotgunSizeEl.value = tacDisplay.shotgunSize;
+  tacShotgunSizeDefEl.checked = tacDisplay.shotgunSize === TAC_DISPLAY_DEFAULT.shotgunSize;
   tacShowBoxBasementEl.checked = tacDisplay.boxesBasement;
   syncDoorDisplayControls();
   tacSnapCipherEl.checked = tacDrawSettings.snap.cipher;
@@ -289,6 +296,7 @@ export function bindDisplaySettings() {
   tacBoxSizeDefEl._default = TAC_DISPLAY_DEFAULT.boxSize;
 
   tacPhoneBoothSizeDefEl._default = TAC_DISPLAY_DEFAULT.phoneBoothSize;
+  tacShotgunSizeDefEl._default = TAC_DISPLAY_DEFAULT.shotgunSize;
 
   tacShowZonesEl.addEventListener('change', () => {
     tacDisplay.zones = tacShowZonesEl.checked;
@@ -342,6 +350,10 @@ export function bindDisplaySettings() {
   bindTacDisplayRow(tacShowSpringBoxesEl, tacSpringBoxSizeEl, tacSpringBoxSizeDefEl,
     (v) => { tacDisplay.springBoxes = v; renderTacSpringBoxes(); },
     (v) => { tacDisplay.springBoxSize = v; renderTacSpringBoxes(); });
+
+  bindTacDisplayRow(tacShowShotgunsEl, tacShotgunSizeEl, tacShotgunSizeDefEl,
+    (v) => { tacDisplay.shotguns = v; renderTacShotguns(); },
+    (v) => { tacDisplay.shotgunSize = v; renderTacShotguns(); });
 
   tacSpringBoxRangeEl.addEventListener('change', () => {
     tacDisplay.springBoxRange = tacSpringBoxRangeEl.checked;
