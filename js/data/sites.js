@@ -308,6 +308,12 @@ export const MORE_SITE_CATEGORIES = [
         time: '2026-12-11',
       },
       {
+        id: 26,
+        url: 'https://badge.idv-lab.workers.dev',
+        source: 'https://www.bilibili.com/video/BV1XuUhz7EmQ',
+        time: '2026-12-18',
+      },
+      {
         id: 3,
         recommend: true,
         url: 'https://cage-arena.app.workbuddy.host',

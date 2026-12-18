@@ -1,5 +1,7 @@
 // Pixel transforms from the 3D board calibrations or, for Kreiburg, from aligned replay landmarks.
 // [a, b, c, d, e, f]: pixel X = a*x+c*z+e, pixel Y = b*x+d*z+f.
+export const REPLAY_WORLD_UNITS_PER_METER = 11.85;
+
 export const REPLAY_WORLD_TO_PIXEL = {
   0: [-0.0008264348338313186, -0.38064168134748944, -0.3812366780020509, -2.727211348238128e-05, 945.1458505596731, 913.1771268842034],
   1: [-0.00020366986267494574, -0.3601669421795496, -0.35878128858257574, 0.0008861179554926486, 322.240291871556, 307.2365973102056],

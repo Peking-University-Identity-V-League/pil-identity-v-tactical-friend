@@ -1,4 +1,5 @@
-import { SPAWN_DISTANCE_DEFAULT } from '../data/spawn-samples.js';
+import { REPLAY_WORLD_TO_PIXEL, REPLAY_WORLD_UNITS_PER_METER } from '../data/replay-calibration.js';
+import { SPAWN_DISTANCE_DEFAULT, SPAWN_REPLAYS } from '../data/spawn-samples.js';
 import { spawnHeightsAt } from './spawn-grid.js';
 
 // Nested bands approximate the observed nearest hunter–survivor distance.
@@ -12,6 +13,31 @@ export const SPAWN_MODEL_PRESETS = {
   samples: { off: 0, default: 0.25, strong: 0.5 },
   spacing: { relaxed: 25, default: 17, strict: 10 },
 };
+
+const projectedReplays = new Map();
+
+// The probability model consumes board pixels and elevation in meters.
+// Preserve the original world coordinates in SPAWN_REPLAYS for analysis.
+export function getProjectedSpawnReplays(mapId) {
+  if (!projectedReplays.has(mapId)) {
+    const transform = REPLAY_WORLD_TO_PIXEL[mapId];
+    const matches = SPAWN_REPLAYS[mapId] ?? [];
+    if (!transform || !matches.length) return [];
+    const [a, b, c, d, e, f] = transform;
+    const project = ([zone, x, y, z]) => [
+      zone,
+      a * x + c * z + e,
+      b * x + d * z + f,
+      y / REPLAY_WORLD_UNITS_PER_METER,
+    ];
+    projectedReplays.set(mapId, matches.map(match => ({
+      ...match,
+      hunter: project(match.hunter),
+      survivors: match.survivors.map(project),
+    })));
+  }
+  return projectedReplays.get(mapId);
+}
 
 export function buildSpawnCandidates(zone, grid) {
   const { grid: walkable, gridW, gridH, metersPerCell } = grid;

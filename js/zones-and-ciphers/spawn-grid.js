@@ -1,8 +1,8 @@
 import { NAV_GRID_MANIFEST } from '../data/nav-grid-manifest.js';
 import { MAPS_DATA } from '../data/maps.js';
+import { REPLAY_WORLD_UNITS_PER_METER } from '../data/replay-calibration.js';
 
 const cache = new Map();
-const sourceUnitsPerMeter = 11.85;
 
 // Escape-gate outward normals in board-pixel axes, in MAPS_DATA gate order.
 // The lock's offset follows the wall and cannot identify the exterior side.
@@ -68,7 +68,7 @@ export function spawnHeightsAt(grid, x, y) {
   const heights = [];
   for (let channel = 0; channel < 3; channel++) {
     const v = grid.floors[index + channel];
-    if (v) heights.push((v - 101) * 2 / sourceUnitsPerMeter);
+    if (v) heights.push((v - 101) * 2 / REPLAY_WORLD_UNITS_PER_METER);
   }
   return heights;
 }

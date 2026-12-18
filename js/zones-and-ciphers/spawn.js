@@ -3,8 +3,8 @@ import { showToast } from '../core/dom.js';
 import { translate } from '../core/i18n.js';
 import { loadSpawnGrid, spawnHeightsAt } from './spawn-grid.js';
 import { mapsZonesRelative } from '../data/geo.js';
-import { SPAWN_DISTANCE_BY_MAP, SPAWN_REPLAYS } from '../data/spawn-samples.js';
-import { buildSpawnCandidates, estimateSpawnDistributions, matchSpawnHistory, SPAWN_MODEL_PRESETS, weightSpawnCandidates } from './spawn-model.js';
+import { SPAWN_DISTANCE_BY_MAP } from '../data/spawn-samples.js';
+import { buildSpawnCandidates, estimateSpawnDistributions, getProjectedSpawnReplays, matchSpawnHistory, SPAWN_MODEL_PRESETS, weightSpawnCandidates } from './spawn-model.js';
 import { renderSpawnHeatmap } from './spawn-heatmap.js';
 import { rotateMapPoint } from './map-rotation.js';
 
@@ -230,7 +230,7 @@ export function refreshSpawn() {
   } else if (key !== lastKey) {
     const sampleInfluence = SPAWN_MODEL_PRESETS.samples[modelSettings.samples];
     const zoneGameIds = zonesBySlot.map(zone => mapZones[zone].game_id);
-    const history = matchSpawnHistory(sampleInfluence ? SPAWN_REPLAYS[mapId] ?? [] : [], zoneGameIds, fixed, grid.metersPerCell);
+    const history = matchSpawnHistory(sampleInfluence ? getProjectedSpawnReplays(mapId) : [], zoneGameIds, fixed, grid.metersPerCell);
     const pools = zonesBySlot.map((zone, slot) => {
       const point = fixed.get(slot);
       if (!point) return weightSpawnCandidates(candidatesFor(zone), history.samples[slot], grid.metersPerCell, sampleInfluence);
