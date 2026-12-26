@@ -273,12 +273,10 @@ export function bindMap3dNavigation() {
         });
         tacSave();
         flushSave();
-        // Off-origin deployments (e.g. the bilibili toy) cannot host the 3D assets:
-        // open the official 3D page in a new window; closing it returns to the 2D board.
-        // B站 App 会拦截站外跳转，改为复制链接提示。
         const external = isExternalMap3dEntry(target);
-        if (external && !promptExternalNavigation(target)) window.open(target, '_blank', 'noopener');
-        else if (!external) window.location.assign(target);
+        if (promptExternalNavigation(target, external ? '_blank' : '_self')) return;
+        if (external) window.open(target, '_blank', 'noopener');
+        else window.location.assign(target);
       } catch {
         showToast(translate('ui.map3d.error'));
       }

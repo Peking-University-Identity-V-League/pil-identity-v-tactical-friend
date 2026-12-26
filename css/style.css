@@ -5549,7 +5549,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
   --safe-b: env(safe-area-inset-bottom, 0px);
 }
 
-/* 站外链接复制提示（B站 App 内无法直接打开站外链接） */
+/* 网页链接确认与复制弹窗 */
 .toy-link-overlay {
   position: fixed;
   inset: 0;
@@ -5618,8 +5618,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
   user-select: text;
 }
 .toy-link-url:focus { outline: 2px solid var(--focus-border); outline-offset: 1px; }
-.toy-link-actions { display: flex; justify-content: flex-end; }
-.toy-link-copy {
+.toy-link-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+.toy-link-copy,
+.toy-link-open {
   padding: 8px 22px;
   border: 1px solid var(--border);
   border-radius: 999px;
@@ -5629,7 +5630,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-ui); }
   font-size: 13px;
   cursor: pointer;
 }
-.toy-link-copy:hover { background: var(--hover-bg); color: var(--hover-text); }
+.toy-link-open { text-decoration: none; }
+.toy-link-copy:hover,
+.toy-link-open:hover { background: var(--hover-bg); color: var(--hover-text); }
 
 /* 长按保存弹层（微信 / B 站 App 内导出） */
 .tac-save-overlay {

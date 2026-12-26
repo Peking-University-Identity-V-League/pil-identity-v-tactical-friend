@@ -7,16 +7,18 @@ const BILIBILI_LINK_HOSTS = /(^|\.)(bilibili\.com|bilibili\.tv|bilibilitoy\.com|
 let navigationSdk;
 let appOnlyCapability = false;
 
+function isMobileBilibiliContainer() {
+  return isBilibiliApp() || (appOnlyCapability && isMobileBrowser());
+}
+
 export async function initToyNavigation() {
   const toyPage = isToyPage();
-  if (!toyPage && !isBilibiliApp()) return;
 
-  // 复制弹窗也适用于 B站 App 打开的独立部署，SDK 跳转只在 Toy 页面启用。
   document.addEventListener('click', event => {
     const link = event.target.closest?.('a[href]');
-    if (!link || link.hasAttribute('download')) return;
+    if (!link || link.hasAttribute('download') || link.id === 'toyLinkOpen') return;
     if (tryToyNavigation(event, link.href)) return;
-    tryToyLinkPrompt(event, link.href);
+    tryToyLinkPrompt(event, link.href, link.target || '_self');
   }, { capture: true });
 
   if (!toyPage) return;
@@ -65,7 +67,7 @@ export function getToyDestination({ protocol, hostname, pathname }) {
 }
 
 export function tryToyNavigation(event, href) {
-  if (!navigationSdk || event.defaultPrevented || event.button !== 0
+  if (!navigationSdk || !isMobileBilibiliContainer() || event.defaultPrevented || event.button !== 0
     || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return false;
   let url;
   try { url = new URL(href); } catch { return false; }
@@ -77,21 +79,21 @@ export function tryToyNavigation(event, href) {
   return true;
 }
 
-// 站外链接在 B站 App 内会被 WebView 静默拦截；改弹复制框，让用户到系统浏览器打开。
-export function promptExternalNavigation(href) {
-  if (!(isBilibiliApp() || (appOnlyCapability && isMobileBrowser()))) return false;
+export function promptExternalNavigation(href, target = '_blank') {
   let url;
   try { url = new URL(href, window.location.href); } catch { return false; }
   if (url.protocol !== 'https:' && url.protocol !== 'http:') return false;
-  const { origin, pathname } = window.location;
-  if (BILIBILI_LINK_HOSTS.test(url.hostname) || (url.origin === origin && url.pathname === pathname)) return false;
-  return showToyLinkPrompt(url.href);
+  const { origin, pathname, search } = window.location;
+  if (url.origin === origin && url.pathname === pathname && url.search === search) return false;
+  const copyOnly = isMobileBilibiliContainer();
+  if (copyOnly && BILIBILI_LINK_HOSTS.test(url.hostname)) return false;
+  return showToyLinkPrompt(url.href, { copyOnly, target });
 }
 
-export function tryToyLinkPrompt(event, href) {
+function tryToyLinkPrompt(event, href, target) {
   if (event.defaultPrevented || event.button !== 0
     || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return false;
-  if (!promptExternalNavigation(href)) return false;
+  if (!promptExternalNavigation(href, target)) return false;
   event.preventDefault();
   return true;
 }

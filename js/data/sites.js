@@ -316,8 +316,10 @@ export const MORE_SITE_CATEGORIES = [
       {
         id: 3,
         recommend: true,
-        url: 'https://cage-arena.app.workbuddy.host',
-        source: 'https://www.bilibili.com/video/BV1jUaD6sE25',
+        url: 'https://goat-man-trainer-xiangcai.netlify.app',
+        source: 'https://www.bilibili.com/video/BV1DWmQzeEoQ',
+        // url: 'https://cage-arena.app.workbuddy.host',
+        // source: 'https://www.bilibili.com/video/BV1jUaD6sE25',
         time: '2026-10-03',
       },
       {
@@ -506,6 +508,12 @@ export const MORE_SITE_CATEGORIES = [
         time: '2026-11-28',
       },
       {
+        id: 61,
+        url: 'https://www.douyin.com/user/MS4wLjABAAAA-3ydApM8EHlHIKuYxiokAdutWBEf58pvN3kBC7vGKzM',
+        source: 'https://www.douyin.com/user/MS4wLjABAAAA-3ydApM8EHlHIKuYxiokAdutWBEf58pvN3kBC7vGKzM',
+        time: '2026-12-10',
+      },
+      {
         id: 11,
         url: 'https://website.homeworkkun.top/WIKI/%E6%97%B6%E8%A3%85%E7%A8%80%E6%9C%89%E5%BA%A6',
         source: 'https://www.bilibili.com/video/BV141DxBLErt',
@@ -513,6 +521,14 @@ export const MORE_SITE_CATEGORIES = [
       },
       {
         id: 12,
+        recommend: true,
+        flag_wechat: { url : true, source : false },
+        url: '庄园寻宝助手',
+        source: 'https://www.bilibili.com/video/BV1S6aP6VEBf',
+        time: '2026-09-24',
+      },
+      {
+        id: 13,
         url: 'https://d5rg.site',
         source: 'https://www.bilibili.com/video/BV16R1CzWEt9',
         time: '2026-11-29',
@@ -559,6 +575,13 @@ export const MORE_SITE_CATEGORIES = [
         url: 'https://www.bilibili.com/video/BV1m2jnz8EDa',
         source: 'https://www.bilibili.com/video/BV1m2jnz8EDa',
         time: '2025-05-24',
+      }, 
+      {
+        id: 34,
+        flag_wechat: { url : true, source : true },
+        url: '第五藏宝阁账号计算器',
+        source: '第五藏宝阁账号计算器',
+        time: '2026-01-01',
       }, 
       {
         id: 31,
@@ -740,10 +763,22 @@ export const MORE_SITE_CATEGORIES = [
         time: '2026-11-27',
       }, 
       {
+        id: 34,
+        url: 'https://www.xiaohongshu.com/explore/6b28eb4300000000130050f4',
+        source: 'https://www.xiaohongshu.com/explore/6b28eb4300000000130050f4',
+        time: '2026-12-21',
+      }, 
+      {
         id: 41,
         url: 'https://www.bilibili.com/video/BV1gCJD6yESK',
         source: 'https://www.bilibili.com/video/BV1gCJD6yESK',
         time: '2026-10-16',
+      },
+      {
+        id: 43,
+        url: 'https://www.bilibili.com/toy/dwrgsm',
+        source: 'https://www.bilibili.com/video/BV1fsSJzhEnA',
+        time: '2026-12-18',
       },
       {
         id: 42,

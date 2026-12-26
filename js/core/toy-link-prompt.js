@@ -1,12 +1,10 @@
 import { showToast } from './dom.js';
 import { translate } from './i18n.js';
 
-// B站 App 的 WebView 会拦截站外链接的默认跳转（含 target=_blank），
-// 点击后没有任何反馈。此时改为弹出提示，让用户复制链接到系统浏览器打开。
-
 let overlay;
 let urlInput;
 let copyButton;
+let openLink;
 let previousFocus;
 let currentPrompt;
 
@@ -14,6 +12,7 @@ function closePrompt() {
   if (!overlay || overlay.hidden) return;
   overlay.hidden = true;
   currentPrompt = null;
+  openLink.removeAttribute('href');
   if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
   previousFocus = null;
 }
@@ -82,6 +81,7 @@ function buildPrompt() {
       <p class="toy-link-hint"></p>
       <div class="toy-link-actions">
         <button type="button" class="toy-link-copy" id="toyLinkCopy"></button>
+        <a class="toy-link-open" id="toyLinkOpen" rel="noopener noreferrer" hidden></a>
       </div>
     </div>`;
 
@@ -89,17 +89,23 @@ function buildPrompt() {
   closeButton.setAttribute('aria-label', translate('common.close'));
   closeButton.textContent = '×';
   copyButton = overlay.querySelector('.toy-link-copy');
+  openLink = overlay.querySelector('.toy-link-open');
   urlInput = overlay.querySelector('.toy-link-url');
 
   closeButton.addEventListener('click', closePrompt);
   copyButton.addEventListener('click', () => { void copyURL(); });
+  openLink.addEventListener('click', () => {
+    // Let the confirmed anchor finish its default navigation before clearing href.
+    const prompt = currentPrompt;
+    setTimeout(() => { if (currentPrompt === prompt) closePrompt(); }, 0);
+  });
   urlInput.addEventListener('focus', selectURL);
   overlay.addEventListener('click', (event) => {
     if (event.target === overlay) closePrompt();
   });
   overlay.addEventListener('keydown', (event) => {
     if (event.key !== 'Tab') return;
-    const focusable = [...overlay.querySelectorAll('button, input')];
+    const focusable = [...overlay.querySelectorAll('button, input, a[href]')];
     if (!focusable.length) return;
     const index = focusable.indexOf(document.activeElement);
     const next = index + (event.shiftKey ? -1 : 1);
@@ -118,7 +124,7 @@ function buildPrompt() {
   document.body.appendChild(overlay);
 }
 
-function showCopyPrompt(value, messages, inputMode) {
+function showCopyPrompt(value, messages, inputMode, openTarget) {
   if (!value) return false;
   buildPrompt();
   if (!overlay) return false;
@@ -128,6 +134,14 @@ function showCopyPrompt(value, messages, inputMode) {
     overlay.querySelector(`.toy-link-${part}`).textContent = translate(`${messages}.${part}`);
   }
   copyButton.textContent = translate(`${messages}.copy`);
+  openLink.hidden = !openTarget;
+  if (openTarget) {
+    openLink.href = value;
+    openLink.target = openTarget;
+    openLink.textContent = translate('ui.webLink.open');
+  } else {
+    openLink.removeAttribute('href');
+  }
   urlInput.value = value;
   urlInput.title = value;
   urlInput.inputMode = inputMode;
@@ -137,8 +151,8 @@ function showCopyPrompt(value, messages, inputMode) {
   return true;
 }
 
-export function showToyLinkPrompt(href) {
-  return showCopyPrompt(href, 'ui.toyLink', 'url');
+export function showToyLinkPrompt(href, { copyOnly, target }) {
+  return showCopyPrompt(href, copyOnly ? 'ui.toyLink' : 'ui.webLink', 'url', copyOnly ? null : target);
 }
 
 export function showWechatSearchPrompt(name) {
